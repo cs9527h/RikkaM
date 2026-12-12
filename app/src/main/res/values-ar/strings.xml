@@ -2331,4 +2331,5 @@
     <string name="memory_file_page_confidence">مستوى الثقة</string>
     <string name="memory_file_page_source">المصدر</string>
     <string name="memory_file_page_confidence_invalid">أدخل رقمًا بين 0 و 1</string>
+  <string name="chat_page_select_messages_to_export">حدد الرسائل المراد تصديرها</string>
 </resources>

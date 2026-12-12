@@ -2331,4 +2331,5 @@
     <string name="memory_file_page_confidence">Vertrauen</string>
     <string name="memory_file_page_source">Quelle</string>
     <string name="memory_file_page_confidence_invalid">Geben Sie eine Zahl zwischen 0 und 1 ein</string>
+  <string name="chat_page_select_messages_to_export">Nachrichten zum Exportieren auswählen</string>
 </resources>

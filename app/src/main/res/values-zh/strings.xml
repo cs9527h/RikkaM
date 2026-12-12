@@ -2330,4 +2330,5 @@
     <string name="memory_file_page_confidence">置信度</string>
     <string name="memory_file_page_source">来源</string>
     <string name="memory_file_page_confidence_invalid">请输入 0 到 1 之间的数值</string>
+  <string name="chat_page_select_messages_to_export">选择要导出的消息</string>
 </resources>
