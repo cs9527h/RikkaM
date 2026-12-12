@@ -97,7 +97,7 @@ fun EmojiPicker(
                         leadingIcon = {
                             Icon(
                                 imageVector = HugeIcons.Search01,
-                                contentDescription = "Search"
+                                contentDescription = null
                             )
                         },
                         modifier = Modifier
