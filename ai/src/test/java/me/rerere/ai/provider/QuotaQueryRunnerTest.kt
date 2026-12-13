@@ -14,6 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Clock
 
 class QuotaQueryRunnerTest {
     private var captured: Request? = null
@@ -210,4 +211,20 @@ class QuotaQueryRunnerTest {
         assertNull(quota)
         assertNull(captured)
     }
+
+    @Test
+    fun `quota result carries the query timestamp`() = runTest {
+        val setting = ProviderSetting.OpenAI(baseUrl = "https://api.example.com/v1")
+        val query = QuotaQuery(enabled = true, url = "{{baseUrl}}/credits", resultPath = "data.total")
+
+        val before = Clock.System.now()
+        val quota = client("""{"data":{"total":1}}""")
+            .runQuotaQuery(setting.copy(quotaQuery = query)) { "sk-1" }
+        val after = Clock.System.now()
+
+        checkNotNull(quota)
+        assertTrue(quota.fetchedAt >= before)
+        assertTrue(quota.fetchedAt <= after)
+    }
+
 }

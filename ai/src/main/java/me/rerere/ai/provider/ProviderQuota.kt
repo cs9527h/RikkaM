@@ -1,6 +1,7 @@
 package me.rerere.ai.provider
 
 import kotlinx.serialization.Serializable
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
@@ -9,15 +10,36 @@ import kotlin.time.Instant
  * 按语义而不是按提供商分类型，界面按类型分别展示；新的提供商优先复用已有类型。
  */
 sealed interface ProviderQuota {
+    /**
+     * 查询结果实际返回的时间。
+     *
+     * 界面必须显示这个时间，用户才能判断这是刚查到的真实额度还是几分钟前的缓存；
+     * 不能把它当成「当前余额」。
+     */
+    val fetchedAt: Instant
+
     /** 余额。用户自定义查询（[QuotaQuery]）的结果都归到这里 */
-    data class Balance(val value: String) : ProviderQuota
+    data class Balance(
+        val value: String,
+        override val fetchedAt: Instant = Clock.System.now(),
+    ) : ProviderQuota {
+        // 查询时间只是快照元数据，不参与值相等：同一余额两次查询仍是同一个值。
+        override fun equals(other: Any?): Boolean = other is Balance && other.value == value
+        override fun hashCode(): Int = value.hashCode()
+    }
 
     /** 订阅制的用量限制，按时间窗口统计已用比例 */
     data class UsageLimits(
         val windows: List<UsageWindow>,
         // 已经触发限额，暂时不能继续使用
         val limitReached: Boolean,
-    ) : ProviderQuota
+        override val fetchedAt: Instant = Clock.System.now(),
+    ) : ProviderQuota {
+        override fun equals(other: Any?): Boolean =
+            other is UsageLimits && other.windows == windows && other.limitReached == limitReached
+
+        override fun hashCode(): Int = 31 * windows.hashCode() + limitReached.hashCode()
+    }
 }
 
 data class UsageWindow(

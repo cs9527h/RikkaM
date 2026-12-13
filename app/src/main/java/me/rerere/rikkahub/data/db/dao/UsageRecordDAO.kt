@@ -57,6 +57,23 @@ interface UsageRecordDAO {
             "GROUP BY source ORDER BY SUM(prompt_tokens + completion_tokens) DESC"
     )
     suspend fun getTotalsBySource(since: Long): List<SourceUsage>
+
+    /**
+     * 按项目汇总。项目来自会话固定下来的 `workspace_id`，不读助手配置——
+     * 同一助手可以服务多个项目，只有会话上的值能说明这次请求实际属于哪个项目。
+     * 会话已删除或从未固定项目时 workspaceId 为空，统计里归到「未归属」。
+     */
+    @Query(
+        "SELECT c.workspace_id AS workspaceId, " +
+            "SUM(u.prompt_tokens) AS promptTokens, SUM(u.completion_tokens) AS completionTokens, " +
+            "SUM(u.cached_tokens) AS cachedTokens, SUM(u.cache_write_tokens) AS cacheWriteTokens, " +
+            "SUM(u.reasoning_tokens) AS reasoningTokens " +
+            "FROM usage_record u LEFT JOIN ConversationEntity c ON c.id = u.conversation_id " +
+            "WHERE u.created_at >= :since " +
+            "GROUP BY c.workspace_id " +
+            "ORDER BY SUM(u.prompt_tokens + u.completion_tokens) DESC"
+    )
+    suspend fun getTotalsByWorkspace(since: Long): List<WorkspaceUsage>
 }
 
 data class UsageTotals(
@@ -93,6 +110,16 @@ data class ModelUsage(
 
 data class SourceUsage(
     val source: String,
+    val promptTokens: Long,
+    val completionTokens: Long,
+    val cachedTokens: Long,
+    val cacheWriteTokens: Long = 0,
+    val reasoningTokens: Long = 0,
+)
+
+data class WorkspaceUsage(
+    /** 空表示会话已删除或从未固定项目 */
+    val workspaceId: String?,
     val promptTokens: Long,
     val completionTokens: Long,
     val cachedTokens: Long,

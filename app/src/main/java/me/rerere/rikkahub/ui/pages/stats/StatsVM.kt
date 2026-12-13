@@ -17,6 +17,8 @@ import me.rerere.rikkahub.data.db.dao.SourceUsage
 import me.rerere.rikkahub.data.db.dao.UsageBucket
 import me.rerere.rikkahub.data.db.dao.UsageRecordDAO
 import me.rerere.rikkahub.data.db.dao.UsageTotals
+import me.rerere.rikkahub.data.db.dao.WorkspaceDAO
+import me.rerere.rikkahub.data.db.dao.WorkspaceUsage
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -62,12 +64,25 @@ data class ModelUsageItem(
     val currency: me.rerere.ai.provider.Currency? = null,
     // 该模型的推理 Token 合计，是 totalTokens 里输出部分的子集
     val reasoningTokens: Long = 0,
+    val promptTokens: Long = 0,
+    val completionTokens: Long = 0,
+    val cachedTokens: Long = 0,
+    val cacheWriteTokens: Long = 0,
 )
 
 /** 按币种分别汇总；不做汇率换算，避免给出一个看起来精确其实错误的总额。 */
 data class CurrencyCost(
     val currency: me.rerere.ai.provider.Currency,
     val amount: Double,
+)
+
+/** 一个项目的用量；项目已删除时只保留 id，界面上按「未归属」处理。 */
+data class ProjectUsageItem(
+    val workspaceId: String?,
+    val name: String?,
+    val totalTokens: Long,
+    val promptTokens: Long = 0,
+    val completionTokens: Long = 0,
 )
 
 data class UsageStats(
@@ -77,6 +92,7 @@ data class UsageStats(
     val byMonth: Boolean,
     val models: List<ModelUsageItem>,
     val sources: List<SourceUsage>,
+    val projects: List<ProjectUsageItem> = emptyList(),
     val costs: List<CurrencyCost> = emptyList(),
 )
 
@@ -84,6 +100,7 @@ class StatsVM(
     private val conversationDAO: ConversationDAO,
     private val messageNodeDAO: MessageNodeDAO,
     private val usageRecordDAO: UsageRecordDAO,
+    private val workspaceDAO: WorkspaceDAO,
     private val settingsStore: SettingsStore,
 ) : ViewModel() {
 
@@ -174,6 +191,11 @@ class StatsVM(
                         )
                     },
                     currency = pricing?.currency,
+                    reasoningTokens = usage.reasoningTokens,
+                    promptTokens = usage.promptTokens,
+                    completionTokens = usage.completionTokens,
+                    cachedTokens = usage.cachedTokens,
+                    cacheWriteTokens = usage.cacheWriteTokens,
                 )
             }
             val costs = models
@@ -181,6 +203,17 @@ class StatsVM(
                 .groupBy({ it.first }, { it.second })
                 .map { (currency, amounts) -> CurrencyCost(currency!!, amounts.sum()) }
                 .sortedByDescending { it.amount }
+            // 项目用量按会话固定下来的 workspace_id 汇总；项目改名后仍跟随 id，不按名字猜。
+            val workspaceNames = workspaceDAO.getAll().associate { it.id to it.name }
+            val projects = usageRecordDAO.getTotalsByWorkspace(since).map { usage: WorkspaceUsage ->
+                ProjectUsageItem(
+                    workspaceId = usage.workspaceId,
+                    name = usage.workspaceId?.let { workspaceNames[it] },
+                    totalTokens = usage.promptTokens + usage.completionTokens,
+                    promptTokens = usage.promptTokens,
+                    completionTokens = usage.completionTokens,
+                )
+            }
             _usage.value = UsageStats(
                 range = range,
                 totals = totals,
@@ -188,6 +221,7 @@ class StatsVM(
                 byMonth = byMonth,
                 models = models,
                 sources = usageRecordDAO.getTotalsBySource(since),
+                projects = projects,
                 costs = costs,
             )
         }

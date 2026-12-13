@@ -21,9 +21,12 @@ import me.rerere.ai.core.ReasoningLevel
 import me.rerere.ai.core.Tool
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelAbility
+import me.rerere.ai.provider.ModelTaskRequirements
+import me.rerere.ai.provider.Modality
 import me.rerere.ai.provider.ProviderManager
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.TextGenerationParams
+import me.rerere.ai.provider.suitabilityFor
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.limitContext
@@ -264,7 +267,21 @@ class ChatRequestFactory internal constructor(
             ?.takeIf { it != turn.model.id }
             ?.let { turn.settings.findModelById(it) }
         val fallbackProvider = fallbackModel?.findProvider(turn.settings.providers)
-        val failover = if (fallbackModel != null && fallbackProvider != null) {
+        // 备用模型必须接得住这一轮的真实请求：用户带了图片就要支持图片输入，
+        // 本轮会发工具就要求 TOOL 能力；否则切过去只会把一次可恢复的网络错误换成不可恢复的协议错误。
+        val fallbackRequirements = ModelTaskRequirements(
+            inputModalities = messages
+                .flatMap { it.parts }
+                .filterIsInstance<UIMessagePart.Image>()
+                .map { Modality.IMAGE }
+                .toSet(),
+            requiresTools = turn.tools.isNotEmpty() && ModelAbility.TOOL in turn.model.abilities,
+        )
+        val fallbackSuitability = fallbackModel?.suitabilityFor(fallbackRequirements)
+        if (fallbackModel != null && fallbackSuitability?.eligible == false) {
+            Log.i(TAG, "fallback model rejected ${fallbackModel.id}: ${fallbackSuitability.reason}")
+        }
+        val failover = if (fallbackModel != null && fallbackProvider != null && fallbackSuitability?.eligible == true) {
             FailoverTarget(
                 provider = usageRecorder.wrap(
                     providerManager.getProviderByType(fallbackProvider),

@@ -2,6 +2,7 @@ package me.rerere.rikkahub.ui.pages.stats
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +24,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -57,9 +62,11 @@ import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Brain02
 import me.rerere.hugeicons.stroke.ChartColumn
 import me.rerere.hugeicons.stroke.Download04
+import me.rerere.hugeicons.stroke.File01
 import me.rerere.hugeicons.stroke.Message01
 import me.rerere.hugeicons.stroke.PercentCircle
 import me.rerere.hugeicons.stroke.Rocket01
+import me.rerere.hugeicons.stroke.Share01
 import me.rerere.hugeicons.stroke.Upload02
 import me.rerere.hugeicons.stroke.Zap
 import me.rerere.rikkahub.R
@@ -91,6 +98,12 @@ fun StatsPage(vm: StatsVM = koinViewModel()) {
     val stats by vm.stats.collectAsStateWithLifecycle()
     val usage by vm.usage.collectAsStateWithLifecycle()
     val range by vm.range.collectAsStateWithLifecycle()
+    val exportState = rememberUsageCsvExportState()
+    var showExport by rememberSaveable { mutableStateOf(false) }
+    val unassignedProject = stringResource(R.string.stats_page_unassigned_project)
+    val exportCsv = remember(usage, unassignedProject) {
+        usage?.let { UsageCsv.build(it, unassignedLabel = unassignedProject) }
+    }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
@@ -100,6 +113,17 @@ fun StatsPage(vm: StatsVM = koinViewModel()) {
             LargeFlexibleTopAppBar(
                 title = { Text(stringResource(R.string.stats_page_title)) },
                 navigationIcon = { BackButton() },
+                actions = {
+                    IconButton(
+                        onClick = { showExport = true },
+                        enabled = exportCsv != null,
+                    ) {
+                        Icon(
+                            imageVector = HugeIcons.Download04,
+                            contentDescription = stringResource(R.string.stats_page_export_csv),
+                        )
+                    }
+                },
                 scrollBehavior = scrollBehavior,
                 colors = CustomColors.topBarColors,
             )
@@ -171,6 +195,17 @@ fun StatsPage(vm: StatsVM = koinViewModel()) {
                                 modifier = Modifier.padding(horizontal = RmSpace.Sm.value),
                             )
                         }
+                        if (usage.projects.isNotEmpty()) {
+                            item {
+                                RankingCard(
+                                    title = stringResource(R.string.stats_page_by_project),
+                                    items = usage.projects.map { project ->
+                                        (project.name ?: unassignedProject) to project.totalTokens
+                                    },
+                                    modifier = Modifier.padding(horizontal = RmSpace.Sm.value),
+                                )
+                            }
+                        }
                         item {
                             RankingCard(
                                 title = stringResource(R.string.stats_page_by_source),
@@ -182,7 +217,87 @@ fun StatsPage(vm: StatsVM = koinViewModel()) {
                 }
             }
         }
+        if (showExport && exportCsv != null) {
+            UsageExportDialog(
+                title = stringResource(R.string.stats_page_export_csv),
+                onSave = {
+                    exportState.save(exportCsv, UsageCsv.fileName())
+                    showExport = false
+                },
+                onShare = {
+                    exportState.share(exportCsv, UsageCsv.fileName())
+                    showExport = false
+                },
+                onDismiss = { showExport = false },
+            )
+        }
     }
+}
+
+@Composable
+private fun UsageExportDialog(
+    title: String,
+    onSave: () -> Unit,
+    onShare: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+                OutlinedCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onSave)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(RmSpace.Lg.value),
+                        horizontalArrangement = Arrangement.spacedBy(RmSpace.Md.value),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(HugeIcons.File01, contentDescription = null)
+                        Column {
+                            Text(
+                                text = stringResource(R.string.export_to_file),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = stringResource(R.string.stats_page_export_to_file_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                OutlinedCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onShare)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(RmSpace.Lg.value),
+                        horizontalArrangement = Arrangement.spacedBy(RmSpace.Md.value),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(HugeIcons.Share01, contentDescription = null)
+                        Column {
+                            Text(
+                                text = stringResource(R.string.export_share),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = stringResource(R.string.export_share_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.export_cancel))
+            }
+        },
+    )
 }
 
 @Composable

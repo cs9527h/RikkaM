@@ -973,6 +973,7 @@
   <string name="setting_provider_page_balance_currency_symbol">Currency symbol (optional)</string>
   <string name="setting_provider_page_balance_currency_hint">Display label only; exchange rates are not converted.</string>
   <string name="provider_quota_unavailable">Balance unavailable</string>
+  <string name="provider_quota_updated_at">Updated %1$s</string>
   <string name="setting_provider_page_basic_settings">Basic Settings</string>
   <string name="setting_provider_page_chat_model">Chat</string>
   <string name="setting_provider_page_claude_prompt_cache_ttl">Prompt cache TTL</string>
@@ -1684,6 +1685,10 @@
   <string name="stats_page_usage_monthly">Monthly usage</string>
   <string name="stats_page_usage_period_total">Total for this period</string>
   <string name="stats_page_by_model">By model</string>
+  <string name="stats_page_by_project">By project</string>
+  <string name="stats_page_unassigned_project">No project</string>
+  <string name="stats_page_export_to_file_desc">Save as CSV file</string>
+  <string name="stats_page_export_csv">Export usage CSV</string>
   <string name="stats_page_by_source">By source</string>
   <string name="stats_page_other">Other</string>
   <string name="stats_page_unknown_model">Unknown model</string>

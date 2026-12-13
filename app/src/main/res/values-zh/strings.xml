@@ -941,6 +941,7 @@
   <string name="setting_provider_page_balance_currency_symbol">货币符号（可选）</string>
   <string name="setting_provider_page_balance_currency_hint">仅添加货币符号，不自动换算汇率。</string>
   <string name="provider_quota_unavailable">余额不可用</string>
+  <string name="provider_quota_updated_at">更新于 %1$s</string>
   <string name="setting_provider_page_basic_settings">基本设置</string>
   <string name="setting_provider_page_chat_model">聊天</string>
   <string name="setting_provider_page_claude_prompt_cache_ttl">提示缓存时长</string>
@@ -1684,6 +1685,10 @@
   <string name="stats_page_usage_monthly">每月用量</string>
   <string name="stats_page_usage_period_total">本期总计</string>
   <string name="stats_page_by_model">按模型</string>
+  <string name="stats_page_by_project">按项目</string>
+  <string name="stats_page_unassigned_project">未归属项目</string>
+  <string name="stats_page_export_to_file_desc">保存为 CSV 文件</string>
+  <string name="stats_page_export_csv">导出用量 CSV</string>
   <string name="stats_page_by_source">按来源</string>
   <string name="stats_page_other">其他</string>
   <string name="stats_page_unknown_model">未知模型</string>

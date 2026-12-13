@@ -33,7 +33,11 @@ import me.rerere.rikkahub.utils.SimpleCache
 import me.rerere.rikkahub.utils.toDp
 import org.koin.compose.koinInject
 import java.util.concurrent.TimeUnit
+import java.time.Instant as JavaInstant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import kotlin.time.Instant
 import me.rerere.rikkahub.ui.theme.RmSpace
 
 private val cache = SimpleCache.builder<String, ProviderQuota>()
@@ -88,11 +92,15 @@ fun ProviderQuotaText(
     val text = when {
         result == null -> "~"
         quota == null -> stringResource(R.string.provider_quota_unavailable)
-        else -> when (quota) {
-            is ProviderQuota.Balance -> quota.value
-            is ProviderQuota.UsageLimits -> quota.windows.joinToString(" · ") { window ->
-                "${window.shortLabel()} ${window.usedPercent.roundToInt()}%".trim()
+        else -> {
+            val value = when (quota) {
+                is ProviderQuota.Balance -> quota.value
+                is ProviderQuota.UsageLimits -> quota.windows.joinToString(" · ") { window ->
+                    "${window.shortLabel()} ${window.usedPercent.roundToInt()}%".trim()
+                }
             }
+            // 额度是查询那一刻的快照，不是实时余额；把查询时间一起显示，避免用户误读。
+            "$value · " + stringResource(R.string.provider_quota_updated_at, quota.fetchedAt.clockLabel())
         }
     }
 
@@ -157,3 +165,11 @@ internal fun UsageWindow.longLabel(): String {
         WindowUnit.MINUTE -> stringResource(R.string.setting_provider_page_usage_limit_minutes, count)
     }
 }
+
+/**
+ * 额度查询时间只显示到分钟：额度本身是低频快照，秒级精度没有意义，单行也更省位置。
+ */
+internal fun Instant.clockLabel(zone: ZoneId = ZoneId.systemDefault()): String =
+    JavaInstant.ofEpochMilli(toEpochMilliseconds())
+        .atZone(zone)
+        .format(DateTimeFormatter.ofPattern("HH:mm"))
