@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +18,7 @@ import androidx.lifecycle.viewModelScope
 import io.requery.android.database.sqlite.RequerySQLiteOpenHelperFactory
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import me.rerere.rikkahub.ui.testutil.describeSemanticsTrees
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.db.AppDatabase
@@ -125,8 +127,16 @@ class MemoryFileSourceDetailTest {
     }
 
     private fun waitForText(text: String) {
-        compose.waitUntil(timeoutMillis = 20_000) {
-            compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        try {
+            compose.waitUntil(timeoutMillis = 20_000) {
+                compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (timeout: ComposeTimeoutException) {
+            // 超时把当前语义树带出来：区分"还在加载"、"显示了不可用提示"与"组件根本没渲染"。
+            throw AssertionError(
+                "等待文本超时: $text\n可见语义树:\n" + compose.describeSemanticsTrees(),
+                timeout,
+            )
         }
         compose.onNodeWithText(text).assertIsDisplayed()
     }

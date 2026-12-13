@@ -119,7 +119,7 @@ bash scripts/ci/rerun_evidence_test.sh rm002-send-anchor
 PR 的 tiered instrumented 不会选中 `ui/components/message` 的排版用例，所以这里登记一条
 `evidence-rerun.yml` 可直接派发的目标：
 
-- `（2.3.2 新增：元信息垂直节奏，等价的自动入口是 daily-build / release 的全量 connected 运行）`
+- `（2.3.2 新增：元信息垂直节奏，等价的自动入口是 daily-build 的 chat-message 批次）`
   → `me.rerere.rikkahub.ui.components.message.ChatMessageMetaSpacingLayoutTest`
 - 触发：`gh workflow run evidence-rerun.yml -f target=rm013-message-meta-rhythm`
 - 2.3.2 首次实测：6 例全过（用户/助手 × 100%/200% × LTR/RTL），CONNECTED_TEST_EVIDENCE cases=6 failed=0。
@@ -142,10 +142,10 @@ PR 的 tiered instrumented 不会选中 `ui/components/message` 的排版用例�
 
 - 测试类：`me.rerere.rikkahub.ui.components.message.ChatMessageReasoningOverlapTest`
   与 JVM 侧 `ChatMessageContentFlowContractTest`
-- 自动入口：`daily-build.yml` / `release.yml` 的全量 `connectedGithubDebugAndroidTest`
+- 自动入口：`daily-build.yml` 的 `chat-message` 批次（package `me.rerere.rikkahub.ui.components.message`）
 - 按需复跑：`gh workflow run evidence-rerun.yml --ref <branch> -f target=rm014-message-reasoning-overlap`
 
-其 workflow 标记串：`（2.3.3 新增：思考条不得压住正文，等价的自动入口是 daily-build / release 的全量 connected 运行）`。
+其 workflow 标记串：`（2.3.3 新增：思考条不得压住正文，等价的自动入口是 daily-build 的 chat-message 批次）`。
 
 ## rm015-message-time-single-line（2.3.4）
 
@@ -156,5 +156,29 @@ PR 的 tiered instrumented 不会选中 `ui/components/message` 的排版用例�
 
 - 测试类：`me.rerere.rikkahub.ui.components.message.ChatMessageTimeStampLayoutTest`
   与 JVM 侧 `ChatTimeStampContractTest`、`ChatTimeLabelsTest`
-- workflow 标记串：`（2.3.4 新增：消息时间必须单行，等价的自动入口是 daily-build / release 的全量 connected 运行）`
+- workflow 标记串：`（2.3.4 新增：消息时间必须单行，等价的自动入口是 daily-build 的 chat-message 批次）`
 - 按需复跑：`gh workflow run evidence-rerun.yml --ref <branch> -f target=rm015-message-time-single-line`
+
+## 2026-12-11 更正：上面三处「全量 connected」入口并不存在
+
+`rm013-message-meta-rhythm` / `rm014-message-reasoning-overlap` / `rm015-message-time-single-line`
+三条原来把自动入口写成「`daily-build.yml` / `release.yml` 的全量 `connectedGithubDebugAndroidTest`」。
+核对结果：`release.yml` 里没有任何 connected 调用，`daily-build.yml` 也从没有全量作业，只有逐批次选择器。
+三个测试类因此从未进过 CI。本轮新增 `chat-message` 批次（package `me.rerere.rikkahub.ui.components.message`，
+push/dispatch 必跑，PR 改 `ui/components/message` 时跑），标记串同步改为真实批次名；
+详见 `docs/audit/2026-12-11-chat-message-batch.md`。
+
+## 2026-12-11 补记：退役时丢了 8 个类的执行入口
+
+按上面的登记表逐条核对 `.github/workflows/*.yml` 与 `scripts/ci/*`（排除登记表自身）后确认：
+`rm001-startup`（`StartupNotificationChannelsTest`、`startup.AfterFirstContentDrawTest`）、
+`rm005-image-decode`（`ImagePreviewDecodeTest`）、`rm005-preview-cache`（`ImagePreviewCacheStressTest`）、
+`rm021-chat-selection`（`ChatSelectionAccessibilityTest`）、
+`rm036-memory-source`（`MemoryFileSourceDetailTest`）、
+`rm049-managed-file-preview`（`ManagedFilePreviewDialogTest`）这 7 条门禁的 8 个类，退役后没有任何
+workflow 在跑——"用例还在仓库里"不等于"有人执行它"。
+
+本轮已把它们接进 `daily-build.yml` 的 `startup-guards` / `image-guards` / `chat-pages` / `file-guards`
+四个批次，并在 `scripts/test_evidence_targets.py` 加了
+`test_retired_gate_classes_still_run_somewhere`，以后再出现"只在登记表里挂着"的类会直接红。
+详见 `docs/audit/2026-12-11-retired-gate-orphans.md`。

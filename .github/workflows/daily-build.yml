@@ -158,7 +158,7 @@ jobs:
             instrumented=false
             while IFS= read -r path; do
               case "$path" in
-                app/src/androidTest/*|app/src/main/java/me/rerere/rikkahub/data/db/*|app/src/main/java/me/rerere/rikkahub/data/ai/memory/*|app/src/main/java/me/rerere/rikkahub/data/files/*|app/src/main/java/me/rerere/rikkahub/ui/pages/chat/*|app/src/main/java/me/rerere/rikkahub/ui/components/chat/*|app/src/main/java/me/rerere/rikkahub/ui/components/richtext/*|scripts/ci/run_instrumented_test_batch.sh|scripts/ci/run_code_block_interaction_test.sh|.github/workflows/daily-build.yml)
+                app/src/androidTest/*|app/src/main/java/me/rerere/rikkahub/data/db/*|app/src/main/java/me/rerere/rikkahub/data/ai/memory/*|app/src/main/java/me/rerere/rikkahub/data/files/*|app/src/main/java/me/rerere/rikkahub/data/repository/*|app/src/main/java/me/rerere/rikkahub/data/ai/transformers/*|app/src/main/java/me/rerere/rikkahub/ui/pages/chat/*|app/src/main/java/me/rerere/rikkahub/ui/pages/translator/*|app/src/main/java/me/rerere/rikkahub/ui/hooks/*|app/src/main/java/me/rerere/rikkahub/data/chat/*|app/src/main/java/me/rerere/rikkahub/data/ai/tools/*|app/src/main/java/me/rerere/rikkahub/ui/pages/mediacreation/*|app/src/main/java/me/rerere/rikkahub/ui/pages/backup/*|app/src/main/java/me/rerere/rikkahub/ui/pages/setting/*|app/src/main/java/me/rerere/rikkahub/ui/a11y/*|app/src/main/java/me/rerere/rikkahub/ui/components/file/*|app/src/main/java/me/rerere/rikkahub/ui/components/chat/*|app/src/main/java/me/rerere/rikkahub/ui/components/message/*|app/src/main/java/me/rerere/rikkahub/ui/components/richtext/*|app/src/main/java/me/rerere/rikkahub/utils/*|scripts/ci/run_instrumented_test_batch.sh|scripts/ci/run_code_block_interaction_test.sh|.github/workflows/daily-build.yml)
                   instrumented=true; break ;;
               esac
             done <<< "$files"
@@ -244,6 +244,8 @@ jobs:
           python3 scripts/test_check_evidence_gates.py
           # 退役门禁必须仍然有可执行的复跑入口（类是否存在、dispatch 入口是否还在）
           python3 -m unittest scripts.test_evidence_targets -v
+          # 仪器化证据校验器的契约：既要求「类跑过」，也要求「源码里每条 @Test 都真跑了」
+          python3 -m unittest scripts.test_verify_android_test_results -v
       - name: Diagnostic redaction gate
         # RM-066：异常 message / 完整堆栈不能直接进 logcat。源码层门禁，任何 PR 都跑。
         run: |
@@ -433,7 +435,11 @@ jobs:
           script: |
             bash scripts/ci/run_instrumented_test_batch.sh memory me.rerere.rikkahub.data.ai.memory me.rerere.rikkahub.data.ai.memory.HistoryMemoryMigrationTest me.rerere.rikkahub.data.ai.memory.HistoryMemoryIntegrationTest 'me.rerere.rikkahub.data.ai.memory.UsageReasoningMigrationTest#addsReasoningColumnAndKeepsExistingRows' me.rerere.rikkahub.data.ai.memory.ConversationProjectMigrationTest me.rerere.rikkahub.data.ai.memory.ProjectMemoryConcurrencyTest me.rerere.rikkahub.data.ai.memory.PromptPrefixRequestTest
             bash scripts/ci/run_instrumented_test_batch.sh dao me.rerere.rikkahub.data.db.dao me.rerere.rikkahub.data.db.dao.MessageNodePagingTest
-            bash scripts/ci/run_instrumented_test_batch.sh migrations me.rerere.rikkahub.data.db.migrations.FullMigrationMatrixTest
+            bash scripts/ci/run_instrumented_test_batch.sh schema me.rerere.rikkahub.data.db.migrations me.rerere.rikkahub.data.db.migrations.Migration_11_12_Test me.rerere.rikkahub.data.db.migrations.Migration_30_31_Test me.rerere.rikkahub.data.db.migrations.Migration_32_33_Test me.rerere.rikkahub.data.db.migrations.MemoryCandidateScopeMigrationTest me.rerere.rikkahub.data.db.migrations.MemoryFailureColumnsMigrationTest me.rerere.rikkahub.data.db.migrations.MemoryRecallDiagnosticsMigrationTest me.rerere.rikkahub.data.db.migrations.MemoryTaskLogMigrationTest me.rerere.rikkahub.data.db.migrations.MemoryTrashMigrationTest me.rerere.rikkahub.data.db.migrations.MemoryTwoMigrationTest me.rerere.rikkahub.data.db.migrations.MessageMigrationRetentionTest me.rerere.rikkahub.data.db.migrations.FullMigrationMatrixTest
+            bash scripts/ci/run_instrumented_test_batch.sh fts me.rerere.rikkahub.data.db.fts me.rerere.rikkahub.data.db.fts.MessageFtsManagerTest
+            bash scripts/ci/run_instrumented_test_batch.sh files me.rerere.rikkahub.data.files me.rerere.rikkahub.data.files.AvatarStorageTest me.rerere.rikkahub.data.files.FilesManagerDeleteTest me.rerere.rikkahub.data.files.ImageEncodingBoundsTest
+            bash scripts/ci/run_instrumented_test_batch.sh sync me.rerere.rikkahub.data.sync me.rerere.rikkahub.data.sync.BackupManagerTest me.rerere.rikkahub.data.sync.DatabaseBackupTest me.rerere.rikkahub.data.sync.IndependentInstallBackupRestoreTest
+            bash scripts/ci/run_instrumented_test_batch.sh chat-message me.rerere.rikkahub.ui.components.message me.rerere.rikkahub.ui.components.message.ChatMessageUserAvatarLayoutTest me.rerere.rikkahub.ui.components.message.ChatMessageAssistantAvatarLayoutTest me.rerere.rikkahub.ui.components.message.ChatMessageDeletionTest me.rerere.rikkahub.ui.components.message.ChatMessageMenuTest me.rerere.rikkahub.ui.components.message.ChatMessageMetaSpacingLayoutTest me.rerere.rikkahub.ui.components.message.ChatMessageReasoningOverlapTest me.rerere.rikkahub.ui.components.message.ChatMessageRhythmAndMenuTest me.rerere.rikkahub.ui.components.message.ChatMessageSelectionQuoteTest me.rerere.rikkahub.ui.components.message.ChatMessageTimeRowLayoutTest me.rerere.rikkahub.ui.components.message.ChatMessageTimeStampLayoutTest me.rerere.rikkahub.ui.components.message.ChatMessageUsageProvenanceTest
             bash scripts/ci/run_instrumented_test_batch.sh page-leak me.rerere.rikkahub.ui.pages.leak.RepeatedPageEntryLeakTest
             bash scripts/ci/run_instrumented_test_batch.sh feedback-paging me.rerere.rikkahub.ui.pages.feedback.FeedbackCenterPagingUiTest
             if [ "${{ steps.code-block-scope.outputs.run }}" = true ]; then bash scripts/ci/run_code_block_interaction_test.sh; fi
@@ -460,3 +466,184 @@ jobs:
           path: app/build/message-menu-evidence/**
           if-no-files-found: warn
           retention-days: 7
+  instrumented-guards:
+    name: Instrumented tests (guards)
+    # 门禁收口批次单独一台模拟器：退役门禁遗留的类 + 从未进批次的 chat 页类。
+    # 实测把这批 UI 弹层用例压在 15 个批次之后跑会撞 Compose 的 20s 等待窗口
+    # （同一类单独跑 3/3 通过），所以分开负载，而不是放宽等待。
+    # 2026-12-12 补：本作业内部的顺序也会重演同一问题——连续几次失败都落在**最后一个批次**
+    # （file-guards 的 ManagedFilePreviewDialogTest / MemoryFileSourceDetailTest 各自单独跑都过），
+    # 说明是同一台模拟器连续 instrumented 之后的退化。故把最重的 UI 弹层批次排到最前。
+    needs: [preflight, scope]
+    if: >-
+      needs.preflight.outputs.superseded != 'true' &&
+      needs.scope.result == 'success' &&
+      (github.event_name != 'pull_request' ||
+       needs.scope.outputs.instrumented == 'true' ||
+       contains(github.event.pull_request.labels.*.name, 'ci:full'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare web-ui build tools
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.15.0 --activate
+          bash scripts/ci/pnpm-install.sh
+      - name: Install Android SDK packages
+        run: bash scripts/ci/install-android-sdk.sh
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          script: |
+            bash scripts/ci/run_instrumented_test_batch.sh file-guards 'me.rerere.rikkahub.ui.components.file.ManagedFilePreviewDialogTest,me.rerere.rikkahub.ui.pages.memory.MemoryFileSourceDetailTest' me.rerere.rikkahub.ui.components.file.ManagedFilePreviewDialogTest me.rerere.rikkahub.ui.pages.memory.MemoryFileSourceDetailTest
+            bash scripts/ci/run_instrumented_test_batch.sh chat-pages 'me.rerere.rikkahub.ui.pages.chat.ChatSelectionAccessibilityTest,me.rerere.rikkahub.ui.pages.chat.ChatComposerInsetsTest,me.rerere.rikkahub.ui.pages.chat.DrawerActionIconTest,me.rerere.rikkahub.ui.pages.chat.DrawerQuoteHeaderLayoutTest,me.rerere.rikkahub.ui.pages.chat.MeshGradientVisibilityTest' me.rerere.rikkahub.ui.pages.chat.ChatSelectionAccessibilityTest me.rerere.rikkahub.ui.pages.chat.ChatComposerInsetsTest me.rerere.rikkahub.ui.pages.chat.DrawerActionIconTest me.rerere.rikkahub.ui.pages.chat.DrawerQuoteHeaderLayoutTest me.rerere.rikkahub.ui.pages.chat.MeshGradientVisibilityTest
+            bash scripts/ci/run_instrumented_test_batch.sh image-guards 'me.rerere.rikkahub.ui.components.ui.ImagePreviewDecodeTest,me.rerere.rikkahub.ui.components.ui.ImagePreviewCacheStressTest' me.rerere.rikkahub.ui.components.ui.ImagePreviewDecodeTest me.rerere.rikkahub.ui.components.ui.ImagePreviewCacheStressTest
+            bash scripts/ci/run_instrumented_test_batch.sh startup-guards 'me.rerere.rikkahub.StartupNotificationChannelsTest,me.rerere.rikkahub.startup.AfterFirstContentDrawTest' me.rerere.rikkahub.StartupNotificationChannelsTest me.rerere.rikkahub.startup.AfterFirstContentDrawTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CI-instrumented-guards
+          path: |
+            app/build/instrumented-evidence/**
+          if-no-files-found: warn
+
+  instrumented-misc:
+    name: Instrumented tests (misc)
+    # 第三台模拟器：既不是「主批次」也不是「退役门禁遗留」，而是从未进过任何 CI 的类。
+    # 2026-12-12 实测：MediaCreationRepositoryTest 等 8 个类 31 例在 master 上没有任何
+    # workflow 或 scripts/ci 入口，合入后零执行；放进主作业会把它推到 15 个批次之后
+    # （见 instrumented-guards 的注释），故与主作业、guards 作业分开负载。
+    needs: [preflight, scope]
+    if: >-
+      needs.preflight.outputs.superseded != 'true' &&
+      needs.scope.result == 'success' &&
+      (github.event_name != 'pull_request' ||
+       needs.scope.outputs.instrumented == 'true' ||
+       contains(github.event.pull_request.labels.*.name, 'ci:full'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare web-ui build tools
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.15.0 --activate
+          bash scripts/ci/pnpm-install.sh
+      - name: Install Android SDK packages
+        run: bash scripts/ci/install-android-sdk.sh
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          script: |
+            bash scripts/ci/run_instrumented_test_batch.sh layout-guards 'me.rerere.rikkahub.ui.a11y.NarrowViewportLayoutTest,me.rerere.rikkahub.ui.components.file.ManagedPdfNavigationTest,me.rerere.rikkahub.ui.pages.backup.BackupBusyDialogLayoutTest,me.rerere.rikkahub.ui.pages.setting.ManagedFileExportContractTest,me.rerere.rikkahub.utils.UpdateMainThreadInstrumentedTest' me.rerere.rikkahub.ui.a11y.NarrowViewportLayoutTest me.rerere.rikkahub.ui.components.file.ManagedPdfNavigationTest me.rerere.rikkahub.ui.pages.backup.BackupBusyDialogLayoutTest me.rerere.rikkahub.ui.pages.setting.ManagedFileExportContractTest me.rerere.rikkahub.utils.UpdateMainThreadInstrumentedTest
+            bash scripts/ci/run_instrumented_test_batch.sh media-guards 'me.rerere.rikkahub.data.repository.MediaCreationRepositoryTest,me.rerere.rikkahub.ui.pages.mediacreation.MediaComposerInteractionTest,me.rerere.rikkahub.data.ai.transformers.PlaceholderTransformerTest' me.rerere.rikkahub.data.repository.MediaCreationRepositoryTest me.rerere.rikkahub.ui.pages.mediacreation.MediaComposerInteractionTest me.rerere.rikkahub.data.ai.transformers.PlaceholderTransformerTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CI-instrumented-misc
+          path: |
+            app/build/instrumented-evidence/**
+          if-no-files-found: warn
+
+  instrumented-pr-only:
+    name: Instrumented tests (pr-only gates)
+    # 第四台模拟器：这些类原本只有一个「只在 pull_request 触发」的专属 workflow
+    # （rm018 草稿切换、rm020 折叠屏、rm021 大字号无障碍、translator 视口）。
+    # 那条 workflow 只在 PR 改动相关文件时执行，合进 master 以后这些用例再也没有跑过：
+    # master 上改坏 ui/pages/translator、data/chat、data/ai/tools 里的实现，没有任何
+    # 仪器化用例会红。2026-12-12 把它们按默认配置接进主线门禁（9 类 32 例），
+    # 专属 workflow 保持不动，继续在 PR 上跑同一批用例。
+    needs: [preflight, scope]
+    if: >-
+      needs.preflight.outputs.superseded != 'true' &&
+      needs.scope.result == 'success' &&
+      (github.event_name != 'pull_request' ||
+       needs.scope.outputs.instrumented == 'true' ||
+       contains(github.event.pull_request.labels.*.name, 'ci:full'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare web-ui build tools
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.15.0 --activate
+          bash scripts/ci/pnpm-install.sh
+      - name: Install Android SDK packages
+        run: bash scripts/ci/install-android-sdk.sh
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          script: |
+            bash scripts/ci/run_instrumented_test_batch.sh a11y-guards 'me.rerere.rikkahub.ui.a11y.LargeFontAccessibilityTest,me.rerere.rikkahub.ui.a11y.LargeFontPageCoverageTest,me.rerere.rikkahub.ui.a11y.MessageUsagePanelLayoutTest' me.rerere.rikkahub.ui.a11y.LargeFontAccessibilityTest me.rerere.rikkahub.ui.a11y.LargeFontPageCoverageTest me.rerere.rikkahub.ui.a11y.MessageUsagePanelLayoutTest
+            bash scripts/ci/run_instrumented_test_batch.sh draft-guards 'me.rerere.rikkahub.data.chat.ChatDraftPersistenceTest,me.rerere.rikkahub.ui.pages.chat.ChatDraftStopLifecycleTest,me.rerere.rikkahub.ui.pages.chat.ChatDraftSwitchWhileGeneratingTest' me.rerere.rikkahub.data.chat.ChatDraftPersistenceTest me.rerere.rikkahub.ui.pages.chat.ChatDraftStopLifecycleTest me.rerere.rikkahub.ui.pages.chat.ChatDraftSwitchWhileGeneratingTest
+            bash scripts/ci/run_instrumented_test_batch.sh adaptive-guards 'me.rerere.rikkahub.ui.pages.chat.ChatAdaptiveFoldStateTest,me.rerere.rikkahub.ui.pages.translator.TranslatorViewportTest' me.rerere.rikkahub.ui.pages.chat.ChatAdaptiveFoldStateTest me.rerere.rikkahub.ui.pages.translator.TranslatorViewportTest
+            bash scripts/ci/run_instrumented_test_batch.sh ai-tools 'me.rerere.rikkahub.data.ai.tools.ChatProjectMemoryToolTest' me.rerere.rikkahub.data.ai.tools.ChatProjectMemoryToolTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CI-instrumented-pr-only
+          path: |
+            app/build/instrumented-evidence/**
+          if-no-files-found: warn
