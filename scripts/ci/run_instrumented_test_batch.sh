@@ -6,7 +6,7 @@ target=${2:?test package or class required}
 shift 2
 
 case "$batch" in
-  memory|dao|schema|fts|files|sync|chat-message) selector=package ;;
+  memory|dao|schema|fts|files|sync|chat-message|automation) selector=package ;;
   file-catalog|chat-window|chat-anchor|page-leak|feedback-paging) selector=class ;;
   # `classes` 批次传逗号类名列表，脚本逐类各跑一次 connectedAndroidTest。
   # 不能把逗号列表直接塞给 runner 的 class 参数：实测只会执行第一个类（XML 恒为 cases=4，
