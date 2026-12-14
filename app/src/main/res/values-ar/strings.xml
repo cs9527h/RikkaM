@@ -1658,6 +1658,11 @@
   <string name="stats_page_usage_monthly">الاستخدام الشهري</string>
   <string name="stats_page_usage_period_total">إجمالي هذه الفترة</string>
   <string name="stats_page_by_model">حسب النموذج</string>
+  <string name="provider_quota_updated_at">تم التحديث %1$s</string>
+  <string name="stats_page_by_project">حسب المشروع</string>
+  <string name="stats_page_export_csv">تصدير الاستخدام بصيغة CSV</string>
+  <string name="stats_page_export_to_file_desc">حفظ كملف CSV</string>
+  <string name="stats_page_unassigned_project">بدون مشروع</string>
   <string name="stats_page_by_source">حسب المصدر</string>
   <string name="stats_page_other">أخرى</string>
   <string name="stats_page_unknown_model">نموذج غير معروف</string>
@@ -2247,6 +2252,11 @@
   <string name="setting_daily_quote_schedule_note">يتحدث في 12:00 و00:00 بالتوقيت المحلي، بطلب نموذج واحد على الأكثر في كل مرة. بعد الفشل ينتظر 30 دقيقة قبل إعادة المحاولة تلقائيًا، والتوليد اليدوي غير محدود. قد يؤخر أندرويد العمل في الخلفية، لذا يتحقق التطبيق عند فتحه.</string>
   <string name="setting_daily_quote_privacy">تُرسل المطالبة فقط. لا تُضمَّن المحادثات أو الذكريات أو المرفقات.</string>
   <string name="chat_drawer_daily_quote_setup">اضغط لإعداد عبارة اليوم</string>
+  <string name="developer_request_diagnostics_title">تشخيص الطلب</string>
+  <string name="developer_request_diagnostics_desc">هيكل طلب منقّح محليًا فقط: أعداد وقدرات دون محتوى أو روابط أو مفاتيح أو نص استثناء.</string>
+  <string name="developer_request_diagnostics_clear">مسح السجلات</string>
+  <string name="developer_request_diagnostics_count">السجلات: %1$d / 30</string>
+  <string name="developer_request_diagnostics_empty">لا توجد طلبات مسجلة بعد.</string>
   <string name="developer_diagnostics_title">رفع سجل التشخيص</string>
   <string name="developer_diagnostics_desc">بيانات تشخيص تقنية فقط</string>
   <string name="developer_diagnostics_upload_now">رفع سجل التشخيص الآن</string>
@@ -2274,4 +2284,17 @@
   <string name="memory_continuity_memory_off">الذاكرة مغلقة، لذا لن تحمل المحادثات الجديدة هذه الملاحظات.</string>
   <string name="setting_display_page_swipe_to_conversation_map_title">اسحب لليسار لعرض خريطة المحادثة</string>
   <string name="setting_display_page_swipe_to_conversation_map_desc">اسحب لليسار في صفحة الدردشة لفتح خريطة المحادثة. أوقف التفعيل لتجنب فتحها عن غير قصد أثناء تمرير الصيغ أو التعليمات البرمجية</string>
+  <string name="assistant_page_model_routing">Automatic model routing</string>
+  <string name="assistant_page_model_routing_desc">Score the enabled models for every request by cost, speed and quality.</string>
+  <string name="assistant_page_routing_weights">Routing weights</string>
+  <string name="assistant_page_routing_weights_desc">Cost, speed and quality. They are normalized automatically.</string>
+  <string name="assistant_page_routing_budget">Budget per request</string>
+  <string name="assistant_page_routing_budget_desc">Estimated input + output cost. Empty means no cap. Unknown prices are never treated as free.</string>
+  <string name="assistant_page_routing_budget_none">No budget</string>
+  <string name="assistant_page_routing_preferred">Preferred model</string>
+  <string name="assistant_page_routing_preferred_desc">If it still meets capability and budget, it always wins.</string>
+  <string name="assistant_page_routing_preferred_none">No preferred model</string>
+  <string name="assistant_page_routing_rules">Routing rules</string>
+  <string name="assistant_page_routing_rules_desc">Rules: capability/modality/context first; budget filters unknown prices and currency mismatches; then weighted score. Speed is a context-size heuristic and quality is an ability heuristic, not measured latency or benchmark results.</string>
+  <string name="developer_request_diagnostics_routing">Last routing decision</string>
 </resources>

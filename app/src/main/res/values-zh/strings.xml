@@ -2251,6 +2251,11 @@
   <string name="setting_daily_quote_schedule_note">每天 12:00 和 00:00 各刷新一次，每次最多一次模型请求；失败后 30 分钟内不自动重试，手动生成不受限制。系统可能延后后台任务，打开应用时也会补一次检查。</string>
   <string name="setting_daily_quote_privacy">只发送生成提示词，不会包含聊天记录、记忆或附件。</string>
   <string name="chat_drawer_daily_quote_setup">点此设置每日一句</string>
+  <string name="developer_request_diagnostics_title">请求诊断</string>
+  <string name="developer_request_diagnostics_desc">仅本机保存的脱敏请求结构：只含计数与能力，不含正文、URL、密钥或异常文本。</string>
+  <string name="developer_request_diagnostics_clear">清空记录</string>
+  <string name="developer_request_diagnostics_count">记录：%1$d / 30</string>
+  <string name="developer_request_diagnostics_empty">还没有请求记录。</string>
   <string name="developer_diagnostics_title">上传诊断日志</string>
   <string name="developer_diagnostics_desc">仅上传技术诊断数据</string>
   <string name="developer_diagnostics_upload_now">立即上传诊断日志</string>
@@ -2278,4 +2283,17 @@
   <string name="memory_continuity_memory_off">记忆已关闭，新对话不会带上这些内容。</string>
   <string name="setting_display_page_swipe_to_conversation_map_title">左滑进入对话地图</string>
   <string name="setting_display_page_swipe_to_conversation_map_desc">在聊天页向左滑动打开对话地图。关闭后可避免滑动公式或代码时误触</string>
+  <string name="assistant_page_model_routing">自动模型路由</string>
+  <string name="assistant_page_model_routing_desc">每次请求按成本、速度和质量给已启用的模型打分，自动挑一个。</string>
+  <string name="assistant_page_routing_weights">路由权重</string>
+  <string name="assistant_page_routing_weights_desc">成本、速度、质量三项权重，保存时会自动归一化。</string>
+  <string name="assistant_page_routing_budget">单次请求预算</string>
+  <string name="assistant_page_routing_budget_desc">按输入+输出估算费用；留空表示不限。未配置价格的模型不会被当成免费。</string>
+  <string name="assistant_page_routing_budget_none">不限预算</string>
+  <string name="assistant_page_routing_preferred">指定模型</string>
+  <string name="assistant_page_routing_preferred_desc">只要仍然满足能力和预算，就优先使用它。</string>
+  <string name="assistant_page_routing_preferred_none">不指定</string>
+  <string name="assistant_page_routing_rules">路由规则</string>
+  <string name="assistant_page_routing_rules_desc">规则：先过滤能力、模态和上下文；预算会淘汰价格未知或币种不同的模型；再按加权分数选择。速度看上下文规模，质量看能力标签，二者都是启发式，不是实测延迟或评测分数。</string>
+  <string name="developer_request_diagnostics_routing">最近一次路由决策</string>
 </resources>

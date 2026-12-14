@@ -1658,6 +1658,11 @@
   <string name="stats_page_usage_monthly">Использование за месяц</string>
   <string name="stats_page_usage_period_total">Всего за этот период</string>
   <string name="stats_page_by_model">По модели</string>
+  <string name="provider_quota_updated_at">Обновлено %1$s</string>
+  <string name="stats_page_by_project">По проектам</string>
+  <string name="stats_page_export_csv">Экспорт использования в CSV</string>
+  <string name="stats_page_export_to_file_desc">Сохранить как файл CSV</string>
+  <string name="stats_page_unassigned_project">Без проекта</string>
   <string name="stats_page_by_source">По источнику</string>
   <string name="stats_page_other">Другое</string>
   <string name="stats_page_unknown_model">Неизвестная модель</string>
@@ -2247,6 +2252,11 @@
   <string name="setting_daily_quote_schedule_note">Обновление в 12:00 и 00:00 по местному времени, не более одного запроса к модели за раз. После ошибки автоповтор ждёт 30 минут, ручная генерация не ограничена. Android может задержать фоновую работу, поэтому при открытии приложение проверяет ещё раз.</string>
   <string name="setting_daily_quote_privacy">Отправляется только запрос. Чаты, воспоминания и вложения не включаются.</string>
   <string name="chat_drawer_daily_quote_setup">Нажмите, чтобы настроить цитату дня</string>
+  <string name="developer_request_diagnostics_title">Диагностика запросов</string>
+  <string name="developer_request_diagnostics_desc">Только локальная обезличенная структура запроса: счётчики и возможности, без текста, URL, ключей и исключений.</string>
+  <string name="developer_request_diagnostics_clear">Очистить записи</string>
+  <string name="developer_request_diagnostics_count">Записи: %1$d / 30</string>
+  <string name="developer_request_diagnostics_empty">Запросов пока нет.</string>
   <string name="developer_diagnostics_title">Отправить диагностику</string>
   <string name="developer_diagnostics_desc">Только технические данные</string>
   <string name="developer_diagnostics_upload_now">Отправить диагностику сейчас</string>
@@ -2274,4 +2284,17 @@
   <string name="memory_continuity_memory_off">Память выключена, поэтому новые чаты не получат эти заметки.</string>
   <string name="setting_display_page_swipe_to_conversation_map_title">Смахните влево для карты диалога</string>
   <string name="setting_display_page_swipe_to_conversation_map_desc">Смахните влево на странице чата, чтобы открыть карту диалога. Выключите, чтобы избежать случайного открытия при прокрутке формул или кода.</string>
+  <string name="assistant_page_model_routing">Automatic model routing</string>
+  <string name="assistant_page_model_routing_desc">Score the enabled models for every request by cost, speed and quality.</string>
+  <string name="assistant_page_routing_weights">Routing weights</string>
+  <string name="assistant_page_routing_weights_desc">Cost, speed and quality. They are normalized automatically.</string>
+  <string name="assistant_page_routing_budget">Budget per request</string>
+  <string name="assistant_page_routing_budget_desc">Estimated input + output cost. Empty means no cap. Unknown prices are never treated as free.</string>
+  <string name="assistant_page_routing_budget_none">No budget</string>
+  <string name="assistant_page_routing_preferred">Preferred model</string>
+  <string name="assistant_page_routing_preferred_desc">If it still meets capability and budget, it always wins.</string>
+  <string name="assistant_page_routing_preferred_none">No preferred model</string>
+  <string name="assistant_page_routing_rules">Routing rules</string>
+  <string name="assistant_page_routing_rules_desc">Rules: capability/modality/context first; budget filters unknown prices and currency mismatches; then weighted score. Speed is a context-size heuristic and quality is an ability heuristic, not measured latency or benchmark results.</string>
+  <string name="developer_request_diagnostics_routing">Last routing decision</string>
 </resources>

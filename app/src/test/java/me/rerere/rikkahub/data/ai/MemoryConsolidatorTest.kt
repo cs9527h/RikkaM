@@ -5,6 +5,11 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import me.rerere.ai.core.MessageRole
+import me.rerere.ai.provider.Model
+import me.rerere.ai.provider.ModelAbility
+import me.rerere.ai.provider.ProviderSetting
+import me.rerere.rikkahub.data.datastore.Settings
+import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.rikkahub.data.ai.tools.MemoryToolNames
@@ -217,3 +222,42 @@ class MemoryConsolidatorTest {
         )
     }
 }
+
+    @Test
+    fun `consolidation refuses a final fallback model without tool ability`() {
+        val noTools = Model(
+            modelId = "no-tools",
+            displayName = "No tools",
+            abilities = emptyList(),
+        )
+        val settings = Settings(
+            providers = listOf(ProviderSetting.OpenAI(models = listOf(noTools))),
+            memoryModelId = noTools.id,
+            fastModelId = Uuid.random(),
+            chatModelId = noTools.id,
+        )
+
+        assertNull(settings.consolidationModel(conversation = null, assistant = Assistant(chatModelId = noTools.id)))
+    }
+
+    @Test
+    fun `consolidation accepts a final fallback model that satisfies tool requirements`() {
+        val capable = Model(
+            modelId = "capable",
+            displayName = "Capable",
+            abilities = listOf(ModelAbility.TOOL),
+        )
+        val settings = Settings(
+            providers = listOf(ProviderSetting.OpenAI(models = listOf(capable))),
+            memoryModelId = null,
+            fastModelId = Uuid.random(),
+            chatModelId = capable.id,
+        )
+
+        val result = settings.consolidationModel(
+            conversation = null,
+            assistant = Assistant(chatModelId = capable.id),
+        )
+
+        assertEquals("capable", result?.first?.modelId)
+    }

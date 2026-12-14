@@ -1581,6 +1581,11 @@
   <string name="stats_page_usage_monthly">Monatliche Nutzung</string>
   <string name="stats_page_usage_period_total">Gesamt für diesen Zeitraum</string>
   <string name="stats_page_by_model">Nach Modell</string>
+  <string name="provider_quota_updated_at">Aktualisiert %1$s</string>
+  <string name="stats_page_by_project">Nach Projekt</string>
+  <string name="stats_page_export_csv">Nutzung als CSV exportieren</string>
+  <string name="stats_page_export_to_file_desc">Als CSV-Datei speichern</string>
+  <string name="stats_page_unassigned_project">Kein Projekt</string>
   <string name="stats_page_by_source">Nach Quelle</string>
   <string name="stats_page_other">Sonstige</string>
   <string name="chat_page_compress_keep_recent_desc">Diese Nachrichten werden nicht komprimiert und bleiben nach der Zusammenfassung. 0 komprimiert alles und nutzt den Prompt-Cache am besten; wenn die Unterhaltung zu lang zum Komprimieren ist, behalte mehr Nachrichten.</string>
@@ -2247,6 +2252,11 @@
   <string name="setting_daily_quote_schedule_note">Aktualisierung um 12:00 und 00:00 Ortszeit, höchstens eine Modellanfrage pro Durchlauf. Nach einem Fehler wird 30 Minuten nicht automatisch wiederholt; manuelles Generieren ist nicht begrenzt. Android kann Hintergrundarbeit verzögern, daher prüft die App beim Öffnen erneut.</string>
   <string name="setting_daily_quote_privacy">Nur der Prompt wird gesendet. Chats, Erinnerungen und Anhänge sind nie enthalten.</string>
   <string name="chat_drawer_daily_quote_setup">Tippen, um das Tageszitat einzurichten</string>
+  <string name="developer_request_diagnostics_title">Anfrage-Diagnose</string>
+  <string name="developer_request_diagnostics_desc">Nur lokal gespeicherte, bereinigte Anfragestruktur: Zahlen und Fähigkeiten, keine Inhalte, URLs, Schlüssel oder Fehlertexte.</string>
+  <string name="developer_request_diagnostics_clear">Einträge löschen</string>
+  <string name="developer_request_diagnostics_count">Einträge: %1$d / 30</string>
+  <string name="developer_request_diagnostics_empty">Noch keine Anfragen aufgezeichnet.</string>
   <string name="developer_diagnostics_title">Diagnoseprotokoll senden</string>
   <string name="developer_diagnostics_desc">Nur technische Diagnosedaten</string>
   <string name="developer_diagnostics_upload_now">Diagnoseprotokoll jetzt senden</string>
@@ -2274,4 +2284,17 @@
   <string name="memory_continuity_memory_off">Erinnerung ist aus; neue Chats bekommen diese Notizen nicht.</string>
   <string name="setting_display_page_swipe_to_conversation_map_title">Nach links wischen für Konversationskarte</string>
   <string name="setting_display_page_swipe_to_conversation_map_desc">Wische auf der Chat-Seite nach links, um die Konversationskarte zu öffnen. Deaktiviere dies, um zu vermeiden, dass sie beim Scrollen durch Formeln oder Code versehentlich geöffnet wird</string>
+  <string name="assistant_page_model_routing">Automatic model routing</string>
+  <string name="assistant_page_model_routing_desc">Score the enabled models for every request by cost, speed and quality.</string>
+  <string name="assistant_page_routing_weights">Routing weights</string>
+  <string name="assistant_page_routing_weights_desc">Cost, speed and quality. They are normalized automatically.</string>
+  <string name="assistant_page_routing_budget">Budget per request</string>
+  <string name="assistant_page_routing_budget_desc">Estimated input + output cost. Empty means no cap. Unknown prices are never treated as free.</string>
+  <string name="assistant_page_routing_budget_none">No budget</string>
+  <string name="assistant_page_routing_preferred">Preferred model</string>
+  <string name="assistant_page_routing_preferred_desc">If it still meets capability and budget, it always wins.</string>
+  <string name="assistant_page_routing_preferred_none">No preferred model</string>
+  <string name="assistant_page_routing_rules">Routing rules</string>
+  <string name="assistant_page_routing_rules_desc">Rules: capability/modality/context first; budget filters unknown prices and currency mismatches; then weighted score. Speed is a context-size heuristic and quality is an ability heuristic, not measured latency or benchmark results.</string>
+  <string name="developer_request_diagnostics_routing">Last routing decision</string>
 </resources>

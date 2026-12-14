@@ -155,6 +155,11 @@ fun SettingDeveloperPage() {
                         supportingContent = { Text(stringResource(R.string.developer_diagnostics_stats_desc)) },
                     )
                     item(
+                        onClick = { navController.navigate(Screen.SettingRequestDiagnostics) },
+                        headlineContent = { Text(stringResource(R.string.developer_request_diagnostics_title)) },
+                        supportingContent = { Text(stringResource(R.string.developer_request_diagnostics_desc)) },
+                    )
+                    item(
                         onClick = { navController.navigate(Screen.FeedbackAdmin) },
                         headlineContent = { Text(stringResource(R.string.feedback_admin_title)) },
                         supportingContent = { Text(stringResource(R.string.feedback_admin_entry_desc)) },

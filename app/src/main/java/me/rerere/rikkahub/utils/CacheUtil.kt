@@ -10,17 +10,19 @@ import java.util.concurrent.TimeUnit
 class SimpleCache<K, V>(
     private val expireAfterWriteMillis: Long,
     private val maximumSize: Int = Int.MAX_VALUE,
+    private val now: () -> Long = System::currentTimeMillis,
 ) {
     init {
         require(maximumSize > 0) { "maximumSize must be positive" }
+        require(expireAfterWriteMillis >= 0) { "expireAfterWriteMillis must not be negative" }
     }
 
     private data class CacheEntry<V>(
         val value: V,
-        val timestamp: Long = System.currentTimeMillis()
+        val timestamp: Long,
     ) {
-        fun isExpired(expireAfterWriteMillis: Long): Boolean {
-            return System.currentTimeMillis() - timestamp > expireAfterWriteMillis
+        fun isExpired(expireAfterWriteMillis: Long, now: Long): Boolean {
+            return now - timestamp > expireAfterWriteMillis
         }
     }
 
@@ -28,7 +30,7 @@ class SimpleCache<K, V>(
 
     fun getIfPresent(key: K): V? {
         val entry = cache[key] ?: return null
-        return if (entry.isExpired(expireAfterWriteMillis)) {
+        return if (entry.isExpired(expireAfterWriteMillis, now())) {
             cache.remove(key)
             null
         } else {
@@ -37,7 +39,7 @@ class SimpleCache<K, V>(
     }
 
     fun put(key: K, value: V) {
-        cache[key] = CacheEntry(value)
+        cache[key] = CacheEntry(value, now())
         trimToMaximumSize()
     }
 
@@ -58,7 +60,7 @@ class SimpleCache<K, V>(
     }
 
     fun cleanUp() {
-        cache.entries.removeIf { it.value.isExpired(expireAfterWriteMillis) }
+        cache.entries.removeIf { it.value.isExpired(expireAfterWriteMillis, now()) }
     }
 
     fun size(): Int = cache.size

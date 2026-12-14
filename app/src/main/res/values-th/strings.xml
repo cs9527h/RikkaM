@@ -1626,6 +1626,11 @@
   <string name="stats_page_usage_monthly">การใช้งานรายเดือน</string>
   <string name="stats_page_usage_period_total">รวมในช่วงนี้</string>
   <string name="stats_page_by_model">ตามโมเดล</string>
+  <string name="provider_quota_updated_at">อัปเดต %1$s</string>
+  <string name="stats_page_by_project">ตามโปรเจกต์</string>
+  <string name="stats_page_export_csv">ส่งออกการใช้งานเป็น CSV</string>
+  <string name="stats_page_export_to_file_desc">บันทึกเป็นไฟล์ CSV</string>
+  <string name="stats_page_unassigned_project">ไม่มีโปรเจกต์</string>
   <string name="stats_page_by_source">ตามแหล่งที่มา</string>
   <string name="stats_page_other">อื่นๆ</string>
   <string name="stats_page_unknown_model">โมเดลที่ไม่รู้จัก</string>
@@ -2246,6 +2251,11 @@
   <string name="setting_daily_quote_schedule_note">รีเฟรชเวลา 12:00 และ 00:00 ตามเวลาท้องถิ่น โดยเรียกโมเดลได้ครั้งละไม่เกินหนึ่งครั้ง หากล้มเหลวจะรอ 30 นาทีก่อนลองใหม่เอง ส่วนการสร้างด้วยมือไม่มีข้อจำกัด Android อาจเลื่อนงานเบื้องหลังได้ แอปจึงตรวจอีกครั้งเมื่อเปิด</string>
   <string name="setting_daily_quote_privacy">ส่งเฉพาะพรอมป์ต์ ไม่มีแชต ความจำ หรือไฟล์แนบ</string>
   <string name="chat_drawer_daily_quote_setup">แตะเพื่อตั้งค่าประโยคประจำวัน</string>
+  <string name="developer_request_diagnostics_title">การวินิจฉัยคำขอ</string>
+  <string name="developer_request_diagnostics_desc">โครงสร้างคำขอแบบปิดข้อมูลที่เก็บในเครื่องเท่านั้น: เฉพาะจำนวนและความสามารถ ไม่มีเนื้อหา URL คีย์ หรือข้อความข้อผิดพลาด</string>
+  <string name="developer_request_diagnostics_clear">ล้างบันทึก</string>
+  <string name="developer_request_diagnostics_count">บันทึก: %1$d / 30</string>
+  <string name="developer_request_diagnostics_empty">ยังไม่มีคำขอที่บันทึกไว้</string>
   <string name="developer_diagnostics_title">อัปโหลดบันทึกการวินิจฉัย</string>
   <string name="developer_diagnostics_desc">เฉพาะข้อมูลวินิจฉัยทางเทคนิค</string>
   <string name="developer_diagnostics_upload_now">อัปโหลดบันทึกการวินิจฉัย ตอนนี้</string>
@@ -2273,4 +2283,17 @@
   <string name="memory_continuity_memory_off">ความจำปิดอยู่ แชทใหม่จะไม่ได้รับเนื้อหาเหล่านี้</string>
   <string name="setting_display_page_swipe_to_conversation_map_title">ปัดไปทางซ้ายเพื่อดูแผนผังบทสนทนา</string>
   <string name="setting_display_page_swipe_to_conversation_map_desc">ปัดซ้ายบนหน้าแชทเพื่อเปิดแผนผังบทสนทนา ปิดเพื่อหลีกเลี่ยงการเปิดโดยไม่ตั้งใจขณะเลื่อนสูตรหรือโค้ด</string>
+  <string name="assistant_page_model_routing">Automatic model routing</string>
+  <string name="assistant_page_model_routing_desc">Score the enabled models for every request by cost, speed and quality.</string>
+  <string name="assistant_page_routing_weights">Routing weights</string>
+  <string name="assistant_page_routing_weights_desc">Cost, speed and quality. They are normalized automatically.</string>
+  <string name="assistant_page_routing_budget">Budget per request</string>
+  <string name="assistant_page_routing_budget_desc">Estimated input + output cost. Empty means no cap. Unknown prices are never treated as free.</string>
+  <string name="assistant_page_routing_budget_none">No budget</string>
+  <string name="assistant_page_routing_preferred">Preferred model</string>
+  <string name="assistant_page_routing_preferred_desc">If it still meets capability and budget, it always wins.</string>
+  <string name="assistant_page_routing_preferred_none">No preferred model</string>
+  <string name="assistant_page_routing_rules">Routing rules</string>
+  <string name="assistant_page_routing_rules_desc">Rules: capability/modality/context first; budget filters unknown prices and currency mismatches; then weighted score. Speed is a context-size heuristic and quality is an ability heuristic, not measured latency or benchmark results.</string>
+  <string name="developer_request_diagnostics_routing">Last routing decision</string>
 </resources>

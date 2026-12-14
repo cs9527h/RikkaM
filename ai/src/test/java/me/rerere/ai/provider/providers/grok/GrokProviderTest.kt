@@ -10,6 +10,7 @@ import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelAbility
 import me.rerere.ai.provider.OAuthCredential
 import me.rerere.ai.provider.ProviderQuota
+import me.rerere.ai.provider.assertQuotaValueEquals
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.provider.UsageWindow
@@ -124,7 +125,7 @@ class GrokProviderTest {
             now = Instant.parse("2026-10-19T00:00:00Z"),
         )
 
-        assertEquals(
+        assertQuotaValueEquals(
             ProviderQuota.UsageLimits(
                 windows = listOf(UsageWindow(37.5, 10080, Instant.parse("2026-10-20T00:00:00Z"))),
                 limitReached = false,
@@ -172,7 +173,7 @@ class GrokProviderTest {
 
         assertEquals(UsageWindow(100.0, 30 * 24 * 60, Instant.parse("2026-10-31T00:00:00Z")), usage.windows.single())
         assertTrue(usage.limitReached)
-        assertEquals(
+        assertQuotaValueEquals(
             ProviderQuota.UsageLimits(windows = emptyList(), limitReached = false),
             parseGrokMonthlyUsage(
                 json(monthlyBilling(limit = "0", used = "0")),

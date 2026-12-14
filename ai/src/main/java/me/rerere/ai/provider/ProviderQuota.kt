@@ -22,11 +22,7 @@ sealed interface ProviderQuota {
     data class Balance(
         val value: String,
         override val fetchedAt: Instant = Clock.System.now(),
-    ) : ProviderQuota {
-        // 查询时间只是快照元数据，不参与值相等：同一余额两次查询仍是同一个值。
-        override fun equals(other: Any?): Boolean = other is Balance && other.value == value
-        override fun hashCode(): Int = value.hashCode()
-    }
+    ) : ProviderQuota
 
     /** 订阅制的用量限制，按时间窗口统计已用比例 */
     data class UsageLimits(
@@ -34,12 +30,7 @@ sealed interface ProviderQuota {
         // 已经触发限额，暂时不能继续使用
         val limitReached: Boolean,
         override val fetchedAt: Instant = Clock.System.now(),
-    ) : ProviderQuota {
-        override fun equals(other: Any?): Boolean =
-            other is UsageLimits && other.windows == windows && other.limitReached == limitReached
-
-        override fun hashCode(): Int = 31 * windows.hashCode() + limitReached.hashCode()
-    }
+    ) : ProviderQuota
 }
 
 data class UsageWindow(

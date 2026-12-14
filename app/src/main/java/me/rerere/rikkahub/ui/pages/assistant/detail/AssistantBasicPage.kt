@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import me.rerere.ai.provider.Currency
 import me.rerere.ai.provider.ModelType
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.db.entity.WorkspaceEntity
@@ -130,6 +131,17 @@ internal fun AssistantBasicContent(
     ModelListSheet(
         state = fallbackModelListState,
         onSelect = { onUpdate(assistant.copy(fallbackModelId = it.id)) },
+    )
+    val routingPreferredState = rememberModelListState(
+        modelId = assistant.modelRouting.preferredModelId,
+        providers = providers,
+        type = ModelType.CHAT,
+    )
+    ModelListSheet(
+        state = routingPreferredState,
+        onSelect = {
+            onUpdate(assistant.copy(modelRouting = assistant.modelRouting.copy(preferredModelId = it.id)))
+        },
     )
 
     Column(
@@ -462,6 +474,108 @@ internal fun AssistantBasicContent(
                         }
                     }
                 )
+            }
+        }
+
+        CardGroup {
+            switchItem(
+                checked = assistant.modelRouting.enabled,
+                onCheckedChange = { enabled ->
+                    onUpdate(assistant.copy(modelRouting = assistant.modelRouting.copy(enabled = enabled)))
+                },
+                headlineContent = { Text(stringResource(R.string.assistant_page_model_routing)) },
+                supportingContent = { Text(stringResource(R.string.assistant_page_model_routing_desc)) },
+            )
+            if (assistant.modelRouting.enabled) {
+                formItem(
+                    headlineContent = { Text(stringResource(R.string.assistant_page_routing_weights)) },
+                    supportingContent = { Text(stringResource(R.string.assistant_page_routing_weights_desc)) },
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        val routing = assistant.modelRouting
+                        Text("成本 ${(routing.costWeight * 100).roundToInt()}%")
+                        Slider(
+                            value = routing.costWeight,
+                            onValueChange = { value ->
+                                onUpdate(assistant.copy(modelRouting = routing.copy(costWeight = value)))
+                            },
+                            valueRange = 0f..1f,
+                        )
+                        Text("速度 ${(routing.speedWeight * 100).roundToInt()}%")
+                        Slider(
+                            value = routing.speedWeight,
+                            onValueChange = { value ->
+                                onUpdate(assistant.copy(modelRouting = routing.copy(speedWeight = value)))
+                            },
+                            valueRange = 0f..1f,
+                        )
+                        Text("质量 ${(routing.qualityWeight * 100).roundToInt()}%")
+                        Slider(
+                            value = routing.qualityWeight,
+                            onValueChange = { value ->
+                                onUpdate(assistant.copy(modelRouting = routing.copy(qualityWeight = value)))
+                            },
+                            valueRange = 0f..1f,
+                        )
+                    }
+                }
+                formItem(
+                    headlineContent = { Text(stringResource(R.string.assistant_page_routing_budget)) },
+                    supportingContent = { Text(stringResource(R.string.assistant_page_routing_budget_desc)) },
+                ) {
+                    var budgetText by remember(assistant.id) {
+                        mutableStateOf(assistant.modelRouting.budgetPerRequest?.toString() ?: "")
+                    }
+                    OutlinedTextField(
+                        value = budgetText,
+                        onValueChange = { text ->
+                            val normalized = text.filter { it.isDigit() || it == '.' }
+                            budgetText = normalized
+                            onUpdate(
+                                assistant.copy(
+                                    modelRouting = assistant.modelRouting.copy(
+                                        budgetPerRequest = normalized.toDoubleOrNull()
+                                    )
+                                )
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text(stringResource(R.string.assistant_page_routing_budget_none)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                    )
+                    Select(
+                        options = Currency.entries,
+                        selectedOption = assistant.modelRouting.budgetCurrency,
+                        onOptionSelected = { currency ->
+                            onUpdate(assistant.copy(modelRouting = assistant.modelRouting.copy(budgetCurrency = currency)))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        optionToString = { it.code },
+                    )
+                }
+                formItem(
+                    headlineContent = { Text(stringResource(R.string.assistant_page_routing_preferred)) },
+                    supportingContent = { Text(stringResource(R.string.assistant_page_routing_preferred_desc)) },
+                ) {
+                    ModelField(
+                        model = providers.flatMap { it.models }
+                            .firstOrNull { it.id == assistant.modelRouting.preferredModelId },
+                        onClick = { routingPreferredState.open() },
+                        placeholder = stringResource(R.string.assistant_page_routing_preferred_none),
+                        onClear = {
+                            onUpdate(assistant.copy(modelRouting = assistant.modelRouting.copy(preferredModelId = null)))
+                        },
+                    )
+                }
+                formItem(
+                    headlineContent = { Text(stringResource(R.string.assistant_page_routing_rules)) },
+                ) {
+                    Text(
+                        text = stringResource(R.string.assistant_page_routing_rules_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         }
 

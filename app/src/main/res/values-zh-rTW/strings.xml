@@ -1671,6 +1671,11 @@
   <string name="stats_page_usage_monthly">每月使用量</string>
   <string name="stats_page_usage_period_total">本期總計</string>
   <string name="stats_page_by_model">依模型</string>
+  <string name="provider_quota_updated_at">更新於 %1$s</string>
+  <string name="stats_page_by_project">依專案</string>
+  <string name="stats_page_export_csv">匯出用量 CSV</string>
+  <string name="stats_page_export_to_file_desc">儲存為 CSV 檔案</string>
+  <string name="stats_page_unassigned_project">未歸屬專案</string>
   <string name="stats_page_by_source">依來源</string>
   <string name="stats_page_other">其他</string>
   <string name="stats_page_unknown_model">未知模型</string>
@@ -2246,6 +2251,11 @@
   <string name="setting_daily_quote_schedule_note">每天 12:00 和 00:00 各刷新一次，每次最多一次模型請求；失敗後 30 分鐘內不自動重試，手動生成不受限制。系統可能延後背景任務，開啟應用時也會補一次檢查。</string>
   <string name="setting_daily_quote_privacy">只傳送生成提示詞，不會包含聊天記錄、記憶或附件。</string>
   <string name="chat_drawer_daily_quote_setup">點此設定每日一句</string>
+  <string name="developer_request_diagnostics_title">請求診斷</string>
+  <string name="developer_request_diagnostics_desc">僅本機儲存的去識別化請求結構：只含計數與能力，不含正文、URL、金鑰或例外文字。</string>
+  <string name="developer_request_diagnostics_clear">清除記錄</string>
+  <string name="developer_request_diagnostics_count">記錄：%1$d / 30</string>
+  <string name="developer_request_diagnostics_empty">還沒有請求記錄。</string>
   <string name="developer_diagnostics_title">上傳診斷記錄</string>
   <string name="developer_diagnostics_desc">僅上傳技術診斷資料</string>
   <string name="developer_diagnostics_upload_now">立即上傳診斷記錄</string>
@@ -2273,4 +2283,17 @@
   <string name="memory_continuity_memory_off">記憶已關閉，新對話不會帶上這些內容。</string>
   <string name="setting_display_page_swipe_to_conversation_map_title">左滑進入對話地圖</string>
   <string name="setting_display_page_swipe_to_conversation_map_desc">在聊天頁面向左滑動即可開啟對話地圖。關閉此功能可避免在捲動公式或程式碼時不小心開啟</string>
+  <string name="assistant_page_model_routing">自動模型路由</string>
+  <string name="assistant_page_model_routing_desc">每次請求按成本、速度和品質給已啟用的模型打分，自動挑一個。</string>
+  <string name="assistant_page_routing_weights">路由權重</string>
+  <string name="assistant_page_routing_weights_desc">成本、速度、品質三項權重，儲存時會自動歸一化。</string>
+  <string name="assistant_page_routing_budget">單次請求預算</string>
+  <string name="assistant_page_routing_budget_desc">按輸入+輸出估算費用；留空表示不限。未配置價格的模型不會被當成免費。</string>
+  <string name="assistant_page_routing_budget_none">不限預算</string>
+  <string name="assistant_page_routing_preferred">指定模型</string>
+  <string name="assistant_page_routing_preferred_desc">只要仍然滿足能力和預算，就優先使用它。</string>
+  <string name="assistant_page_routing_preferred_none">不指定</string>
+  <string name="assistant_page_routing_rules">路由規則</string>
+  <string name="assistant_page_routing_rules_desc">規則：先過濾能力、模態和上下文；預算會淘汰價格未知或幣種不同的模型；再按加權分數選擇。速度看上下文規模，品質看能力標籤，二者都是啟發式，不是實測延遲或評測分數。</string>
+  <string name="developer_request_diagnostics_routing">最近一次路由决策</string>
 </resources>

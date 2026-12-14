@@ -70,7 +70,7 @@ class QuotaQueryRunnerTest {
         assertEquals("1", request.header("X-Extra"))
         assertEquals("GET", request.method)
         assertEquals(1, keys)
-        assertEquals(ProviderQuota.Balance("%.2f".format(12.5f)), quota)
+        assertQuotaValueEquals(ProviderQuota.Balance("%.2f".format(12.5f)), quota)
     }
 
     @Test
@@ -92,7 +92,7 @@ class QuotaQueryRunnerTest {
         assertEquals("POST", request.method)
         assertEquals("""{"key":"sk-1"}""", buffer.readUtf8())
         assertEquals("application/json; charset=utf-8", request.body!!.contentType().toString())
-        assertEquals(ProviderQuota.Balance("%.2f".format(3.0)), quota)
+        assertQuotaValueEquals(ProviderQuota.Balance("%.2f".format(3.0)), quota)
     }
 
     @Test
@@ -102,7 +102,7 @@ class QuotaQueryRunnerTest {
 
         val quota = client("""{"plan":"unlimited"}""").runQuotaQuery(setting.copy(quotaQuery = query)) { "key" }
 
-        assertEquals(ProviderQuota.Balance("unlimited"), quota)
+        assertQuotaValueEquals(ProviderQuota.Balance("unlimited"), quota)
         assertEquals("key", captured!!.header("x-api-key"))
     }
 
@@ -120,7 +120,7 @@ class QuotaQueryRunnerTest {
             """{"data":{"user_quota":{"total_available":2495799}}}"""
         ).runQuotaQuery(setting) { "sk-test" }
 
-        assertEquals(ProviderQuota.Balance("$4.99"), quota)
+        assertQuotaValueEquals(ProviderQuota.Balance("$4.99"), quota)
         assertEquals("https://api.example.com/api/usage/token", captured!!.url.toString())
     }
 
@@ -166,7 +166,7 @@ class QuotaQueryRunnerTest {
                 quotaQuery = QuotaQuery(enabled = true, resultPath = resultPath, currencySymbol = "$"),
             )
             for (payload in payloads) {
-                assertEquals(
+                assertQuotaValueEquals(
                     ProviderQuota.Balance("$0.00"),
                     client(payload).runQuotaQuery(setting) { "synthetic-key" },
                 )

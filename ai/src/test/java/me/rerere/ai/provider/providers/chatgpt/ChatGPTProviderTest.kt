@@ -9,6 +9,7 @@ import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelAbility
 import me.rerere.ai.provider.OAuthCredential
 import me.rerere.ai.provider.ProviderQuota
+import me.rerere.ai.provider.assertQuotaValueEquals
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.provider.UsageWindow
@@ -209,7 +210,7 @@ class ChatGPTProviderTest {
                 "credits":{"has_credits":false,"unlimited":false,"balance":null}}"""
         )
 
-        assertEquals(
+        assertQuotaValueEquals(
             ProviderQuota.UsageLimits(
                 windows = listOf(
                     UsageWindow(

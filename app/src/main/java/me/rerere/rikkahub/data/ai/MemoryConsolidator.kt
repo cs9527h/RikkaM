@@ -444,15 +444,21 @@ private fun List<Batch>.withinTranscriptBudget(): List<Batch> {
 }
 
 // 依次用记忆整理模型、快速模型，推理强度跟着用上的那个；整理要调用工具，都不支持时退回对话模型
-private fun Settings.consolidationModel(
+internal fun Settings.consolidationModel(
     conversation: Conversation?,
     assistant: Assistant,
 ): Pair<Model, ReasoningLevel>? {
+    val requirements = ModelTaskRequirements(requiresTools = true)
+
     fun toolModel(id: Uuid?) = id?.let { findModelById(it) }
-        ?.takeIf { it.suitabilityFor(ModelTaskRequirements(requiresTools = true)).eligible }
+        ?.takeIf { it.suitabilityFor(requirements).eligible }
+
     val (model, reasoningLevel) = toolModel(memoryModelId)?.let { it to memoryModelReasoningLevel }
         ?: toolModel(fastModelId)?.let { it to fastModelReasoningLevel }
+        // 最后的对话模型也必须过同一道能力门禁：没有 TOOL 的模型无法写记忆，
+        // 宁可本轮不整理，也不要用一个注定失败的工具请求浪费额度。
         ?: (conversation?.let { getChatModelOf(it) } ?: findModelById(assistant.chatModelId ?: chatModelId))
+            ?.takeIf { it.suitabilityFor(requirements).eligible }
             ?.let { it to fastModelReasoningLevel }
         ?: return null
     return model.copy(tools = emptySet()) to reasoningLevel

@@ -56,6 +56,7 @@ import me.rerere.common.util.runCatchingCancellable
 import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.ai.ChatRequestFactory
+import me.rerere.rikkahub.data.ai.diagnostics.RequestDiagnosticsStore
 import me.rerere.rikkahub.data.ai.ChatTurnContext
 import me.rerere.rikkahub.data.ai.ConversationMetaGenerator
 import me.rerere.rikkahub.data.ai.MemoryConsolidationScheduler
@@ -1126,6 +1127,7 @@ class ChatService(
         } catch (e: Exception) {
             // #638：只记错误码与次数，异常原文仍只走本机日志。
             DiagnosticsChatMetrics.recordApiFailure(e)
+            RequestDiagnosticsStore.recordFailure(conversationId, e)
             // 兜底取消 Live Update 通知（生成开始前失败时上面的 finally 不会执行）
             markReplyInterrupted(session)
             appEventBus.tryEmit(AppEvent.ChatGenerationEnded(conversationId, senderName, null, senderAvatar))

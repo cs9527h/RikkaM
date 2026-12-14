@@ -132,6 +132,7 @@ import me.rerere.rikkahub.ui.pages.setting.SettingAboutPage
 import me.rerere.rikkahub.ui.pages.setting.SettingDailyQuotePage
 import me.rerere.rikkahub.ui.pages.setting.SettingDeveloperPage
 import me.rerere.rikkahub.ui.pages.setting.SettingTelemetryStatsPage
+import me.rerere.rikkahub.ui.pages.setting.SettingRequestDiagnosticsPage
 import me.rerere.rikkahub.ui.pages.setting.SettingPreferencesPage
 import me.rerere.rikkahub.ui.pages.setting.SettingPreferencesThemePage
 import me.rerere.rikkahub.ui.pages.setting.SettingPreferencesNotificationPage
@@ -604,6 +605,9 @@ class RouteActivity : ComponentActivity() {
                             entry<Screen.SettingTelemetryStats> {
                                 SettingTelemetryStatsPage()
                             }
+                            entry<Screen.SettingRequestDiagnostics> {
+                                SettingRequestDiagnosticsPage()
+                            }
 
                             entry<Screen.Feedback> {
                                 FeedbackCenterPage()
@@ -933,6 +937,8 @@ sealed interface Screen : NavKey {
 
     @Serializable
     data object SettingTelemetryStats : Screen
+
+    data object SettingRequestDiagnostics : Screen
 
     @Serializable
     data object Feedback : Screen

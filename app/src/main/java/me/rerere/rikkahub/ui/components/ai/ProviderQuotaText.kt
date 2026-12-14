@@ -32,18 +32,24 @@ import me.rerere.rikkahub.R
 import me.rerere.rikkahub.utils.SimpleCache
 import me.rerere.rikkahub.utils.toDp
 import org.koin.compose.koinInject
-import java.util.concurrent.TimeUnit
 import java.time.Instant as JavaInstant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import kotlin.time.Clock
 import kotlin.time.Instant
 import me.rerere.rikkahub.ui.theme.RmSpace
 
-private val cache = SimpleCache.builder<String, ProviderQuota>()
-    .expireAfterWrite(2, TimeUnit.MINUTES)
-    .maximumSize(64)
-    .build()
+/** 额度快照缓存 2 分钟；测试与实现共用这一口径。 */
+internal object ProviderQuotaCachePolicy {
+    const val TTL_MILLIS: Long = 2 * 60 * 1000L
+    const val MAX_ENTRIES: Int = 64
+}
+
+private val cache = SimpleCache<String, ProviderQuota>(
+    expireAfterWriteMillis = ProviderQuotaCachePolicy.TTL_MILLIS,
+    maximumSize = ProviderQuotaCachePolicy.MAX_ENTRIES,
+)
 
 /**
  * 查询提供商的额度，结果缓存 2 分钟，失败不缓存。返回 null 表示还在查询。
@@ -100,7 +106,7 @@ fun ProviderQuotaText(
                 }
             }
             // 额度是查询那一刻的快照，不是实时余额；把查询时间一起显示，避免用户误读。
-            "$value · " + stringResource(R.string.provider_quota_updated_at, quota.fetchedAt.clockLabel())
+            "$value · " + stringResource(R.string.provider_quota_updated_at, quota.fetchedAt.quotaTimeLabel())
         }
     }
 
@@ -167,9 +173,15 @@ internal fun UsageWindow.longLabel(): String {
 }
 
 /**
- * 额度查询时间只显示到分钟：额度本身是低频快照，秒级精度没有意义，单行也更省位置。
+ * 额度查询时间。当天只显示 HH:mm，跨天补上 MM-dd，避免昨天的 14:00 看起来像刚查的。
+ * 纯函数，时区和「现在」都可注入，便于单测跨日边界。
  */
-internal fun Instant.clockLabel(zone: ZoneId = ZoneId.systemDefault()): String =
-    JavaInstant.ofEpochMilli(toEpochMilliseconds())
-        .atZone(zone)
-        .format(DateTimeFormatter.ofPattern("HH:mm"))
+internal fun Instant.quotaTimeLabel(
+    now: Instant = Clock.System.now(),
+    zone: ZoneId = ZoneId.systemDefault(),
+): String {
+    val fetched = JavaInstant.ofEpochMilli(toEpochMilliseconds()).atZone(zone)
+    val today = JavaInstant.ofEpochMilli(now.toEpochMilliseconds()).atZone(zone).toLocalDate()
+    val pattern = if (fetched.toLocalDate() == today) "HH:mm" else "MM-dd HH:mm"
+    return fetched.format(DateTimeFormatter.ofPattern(pattern))
+}

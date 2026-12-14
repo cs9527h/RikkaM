@@ -18,6 +18,7 @@ import me.rerere.ai.agent.expandNotices
 import me.rerere.ai.agent.withRetry
 import me.rerere.ai.core.MessageRole
 import me.rerere.ai.core.ReasoningLevel
+import me.rerere.ai.diagnostics.summarizeRequestShape
 import me.rerere.ai.core.Tool
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelAbility
@@ -33,7 +34,10 @@ import me.rerere.ai.ui.limitContext
 import me.rerere.common.util.formatExceptionForLog
 import me.rerere.rikkahub.BuildConfig
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.ai.diagnostics.RequestDiagnosticsStore
 import me.rerere.rikkahub.data.ai.diagnostics.PromptPrefixAudit
+import me.rerere.rikkahub.data.ai.routing.ModelRoutePlanner
+import me.rerere.rikkahub.data.ai.routing.ModelRouter
 import me.rerere.rikkahub.data.ai.memory.MemoryRecallStore
 import me.rerere.rikkahub.data.ai.memory.RecallResult
 import me.rerere.rikkahub.utils.DiagnosticsMetrics
@@ -227,9 +231,22 @@ class ChatRequestFactory internal constructor(
     suspend fun createContext(settings: Settings, conversation: Conversation): ChatTurnContext {
         // 模型、思考级别、搜索、工具等以会话上固定的配置为准
         val assistant = settings.getAssistantOf(conversation)
-        val model = settings.getChatModelOf(conversation)
+        val configuredModel = settings.getChatModelOf(conversation)
             ?: throw IllegalStateException("No chat model selected")
-        val provider = model.findProvider(settings.providers) ?: error("Provider not found")
+        // RM3-106：开启路由后，用本轮真实消息模态/工具需求/上下文估算先挑模型；
+        // 没有合格候选时回退到会话原本的模型，避免路由配置让对话直接不可用。
+        val routeDecision = if (assistant.modelRouting.enabled) {
+            ModelRouter.route(
+                settings = settings,
+                assistant = assistant,
+                requirements = ModelRoutePlanner.requirements(assistant, conversation),
+            ).also { RequestDiagnosticsStore.recordRouting(it.explanation) }
+        } else {
+            null
+        }
+        val routed = routeDecision?.selected
+        val model = routed?.model ?: configuredModel
+        val provider = routed?.provider ?: model.findProvider(settings.providers) ?: error("Provider not found")
         return ChatTurnContext(
             settings = settings,
             assistant = assistant,
@@ -308,7 +325,16 @@ class ChatRequestFactory internal constructor(
         val hooks = object : AgentHooks {
             override suspend fun prepareStep(messages: List<UIMessage>): StepRequest {
                 Log.i(TAG, "prepareStep: ${turn.model.id}")
-                return buildStep(turn, messages, processingStatus, recordRecall = true)
+                val step = buildStep(turn, messages, processingStatus, recordRecall = true)
+                // 真实请求装配完成后记录脱敏结构；内容、URL、Key 都不进诊断存储。
+                RequestDiagnosticsStore.record(
+                    source = "CHAT",
+                    conversationId = turn.conversationId,
+                    provider = turn.providerSetting,
+                    model = turn.model,
+                    shape = summarizeRequestShape(step.messages, step.params),
+                )
+                return step
             }
 
             override suspend fun previewStep(message: UIMessage, newPartsFrom: Int) =
@@ -363,6 +389,13 @@ class ChatRequestFactory internal constructor(
         compressPrompt: String,
     ): String {
         val (requestMessages, params) = buildStep(turn, messages)
+        RequestDiagnosticsStore.record(
+            source = "COMPRESSION",
+            conversationId = turn.conversationId,
+            provider = turn.providerSetting,
+            model = turn.model,
+            shape = summarizeRequestShape(requestMessages + UIMessage.user(compressPrompt), params),
+        )
         // 压缩指令不经过输入转换器，模板转换器会把其中的花括号当成模板语法
         val result = withRetry(
             policy = turn.settings.retryPolicy(),

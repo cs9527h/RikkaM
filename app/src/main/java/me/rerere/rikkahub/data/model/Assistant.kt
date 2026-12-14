@@ -20,6 +20,8 @@ data class Assistant(
     val id: Uuid = Uuid.random(),
     val chatModelId: Uuid? = null, // 如果为null, 使用全局默认模型
     val fallbackModelId: Uuid? = null, // 主模型请求失败时在同一轮切换一次；null 表示关闭
+    /** RM3-106：按成本/速度/质量自动挑本轮模型；关闭时仍用 chatModelId */
+    val modelRouting: ModelRoutingConfig = ModelRoutingConfig(),
     val name: String = "",
     val avatar: Avatar = Avatar.Dummy,
     val useAssistantAvatar: Boolean = false, // 使用助手头像替代模型头像

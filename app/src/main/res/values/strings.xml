@@ -2250,6 +2250,11 @@
   <string name="setting_daily_quote_schedule_note">Refreshes at 12:00 and 00:00 local time, with at most one model request each time. After a failure it waits 30 minutes before retrying automatically; manual generation is never limited. Android may delay background work, so the app checks again when opened.</string>
   <string name="setting_daily_quote_privacy">Only the prompt is sent. Chats, memories and attachments are never included.</string>
   <string name="chat_drawer_daily_quote_setup">Tap to set up a daily quote</string>
+  <string name="developer_request_diagnostics_title">Request diagnostics</string>
+  <string name="developer_request_diagnostics_desc">Local-only redacted request structure: counts and capability only, no content, URLs, keys or exception text.</string>
+  <string name="developer_request_diagnostics_clear">Clear records</string>
+  <string name="developer_request_diagnostics_count">Records: %1$d / 30</string>
+  <string name="developer_request_diagnostics_empty">No requests recorded yet.</string>
   <string name="developer_diagnostics_title">Upload diagnostics</string>
   <string name="developer_diagnostics_desc">Technical diagnostics only</string>
   <string name="developer_diagnostics_upload_now">Upload diagnostics now</string>
@@ -2277,4 +2282,17 @@
   <string name="memory_continuity_memory_off">Memory is off, so new chats will not carry these notes.</string>
   <string name="setting_display_page_swipe_to_conversation_map_title">Swipe Left for Conversation Map</string>
   <string name="setting_display_page_swipe_to_conversation_map_desc">Swipe left on the chat page to open the conversation map. Turn off to avoid opening it by accident while scrolling formulas or code</string>
+  <string name="assistant_page_model_routing">Automatic model routing</string>
+  <string name="assistant_page_model_routing_desc">Score the enabled models for every request by cost, speed and quality.</string>
+  <string name="assistant_page_routing_weights">Routing weights</string>
+  <string name="assistant_page_routing_weights_desc">Cost, speed and quality. They are normalized automatically.</string>
+  <string name="assistant_page_routing_budget">Budget per request</string>
+  <string name="assistant_page_routing_budget_desc">Estimated input + output cost. Empty means no cap. Unknown prices are never treated as free.</string>
+  <string name="assistant_page_routing_budget_none">No budget</string>
+  <string name="assistant_page_routing_preferred">Preferred model</string>
+  <string name="assistant_page_routing_preferred_desc">If it still meets capability and budget, it always wins.</string>
+  <string name="assistant_page_routing_preferred_none">No preferred model</string>
+  <string name="assistant_page_routing_rules">Routing rules</string>
+  <string name="assistant_page_routing_rules_desc">Rules: capability/modality/context first; budget filters unknown prices and currency mismatches; then weighted score. Speed is a context-size heuristic and quality is an ability heuristic, not measured latency or benchmark results.</string>
+  <string name="developer_request_diagnostics_routing">Last routing decision</string>
 </resources>
