@@ -23,9 +23,9 @@
 | 状态 | 数量 |
 |---|---:|
 
-| 未开发 | 18 |
+| 未开发 | 16 |
 | 开发中 | 52 |
-| 代码完成 | 49 |
+| 代码完成 | 51 |
 | 自动化验证通过 | 1 |
 | 待真实环境验收 | 0 |
 | 最终验收完成 | 0 |
@@ -122,13 +122,13 @@
 | RM3-081 | 自动化与后台助理 | 统一调度中心：任务状态、来源与持久化队列。 | **代码完成** | `AutomationTaskEntity`/DAO/Repository；状态 SCHEDULED/RUNNING/SUCCEEDED/FAILED/PAUSED/CANCELLED；来源字段（USER 或 PROJECT:<工作区>）；WorkManager unique work 持久化队列；`AutomationBootstrap` 在启动维护队列中重排全部可运行任务；设置 → 自动化中心 | 设置 → 自动化中心 | `5c7c0a3` | 待 CI：编译与 `AutomationScheduleTest` | 远程/事件来源未接 |
 | RM3-082 | 自动化与后台助理 | 一次性任务：时区、执行时间、系统延迟及错过处理。 | **代码完成** | `initialNextRunAt` 过去时间立即执行；`zoneId` 展示原时区；WorkManager initialDelay；执行后一次性任务置 SUCCEEDED | 新建任务选「一次」 | — | `AutomationScheduleTest` 过去时间立即执行、时区格式化 | 系统延迟只有 WorkManager 默认语义，无误差统计 |
 | RM3-083 | 自动化与后台助理 | 周期任务：频率、夏令时、重复触发幂等。 | **代码完成** | 间隔按真实毫秒推进，不依赖本地日历；`nextRunAtAfterCompletion` 跳过已错过的连续触发；unique work REPLACE 防重复；最短 15 分钟 | 新建任务选「周期」 | — | `AutomationScheduleTest` 保持节奏、错过跳过、下限钳制 | 无墙钟日程/DST 规则；周期只有固定间隔 |
-| RM3-084 | 自动化与后台助理 | 条件与事件任务：仅支持已授权可观测事件，触发条件可查。 | **未开发** | 无条件/事件任务 | 未接入 | — | — | 新增 |
-| RM3-085 | 自动化与后台助理 | 定时检索和摘要：真实数据来源与结果通知。 | **开发中** | 自动化任务调用真实 ChatService 轮次，可走助手已启用的搜索/工具；结果写回并通知 | 自动化中心 → 立即运行/定时 | — | 待本轮 CI | 无独立的检索来源/摘要模板配置；工具审批可能阻塞 |
+| RM3-084 | 自动化与后台助理 | 条件与事件任务：仅支持已授权可观测事件，触发条件可查。 | **代码完成** | `AutomationTriggerSpec/Condition/Evaluator`：电量上下限、充电、网络；`AutomationTriggerStore` 文件持久化（v47 不加列）并记录上次检查原因；`AutomationEventMonitor` 订阅 ACTION_POWER_CONNECTED、ACTION_BATTERY_LOW 与默认网络回调；Worker 执行前门禁，条件每 15 分钟重检、24 小时未满足停用；事件任务不参与启动重排，「立即运行」强制跳过门禁 | 设置 → 自动化中心 → 新建 → 触发方式（按时间/条件/事件） | `3b77ae2` | `49323458702`；`AutomationTriggerTest` 8 例（条件组合、未知电量、归一化、推迟上限、过期运行、存储重开、事件租约、损坏回退） | 事件只在应用进程存活时监听，错过不补跑；无闹钟级精确唤醒 |
+| RM3-085 | 自动化与后台助理 | 定时检索和摘要：真实数据来源与结果通知。 | **代码完成** | 真实 ChatService 轮次 + 助手已启用搜索/工具；`AutomationReportConfig`（摘要模板、来源白名单、必须给出来源）文件持久化；Worker 把模板与规则并入提示词，返回后校验链接与白名单，不合规按失败写历史并通知 | 自动化中心 → 新建 → 报告 | `fc7c632` | `49323458702`；`AutomationReportTest` 5 例（主机名归一化、链接截断、默认不改提示词、模板/白名单注入、缺失与越白名单拒绝） | 白名单只校验回答里的链接，不拦截搜索工具访问的域名；工具审批仍可能阻塞 |
 | RM3-086 | 自动化与后台助理 | 历史及通知：成功、失败、延期与授权关闭说明。 | **开发中** | 任务保留 lastResult/lastError/lastRunAt；`AutomationRunHistory` 每个任务保存最近 20 次 JSONL 运行记录并做失败分类（网络/鉴权/额度/超时/取消），卡片「历史」打开查看；通知在 Android 13+ 先检查 POST_NOTIFICATIONS，未授权不发通知但状态仍落库 | 自动化中心 → 历史 | `e29c18a` + 本轮 | `AutomationRunHistoryTest`（截断、分类、上限、删除）；`49242944827` 全部 7 个 job 通过（含 Build,test,lint 与 guards） | 延期说明与“授权关闭”提示仍是通知层面，未做成任务详情状态 |
-| RM3-087 | 自动化与后台助理 | 暂停恢复取消：执行中止、重试和副作用防重。 | **开发中** | 暂停/启用/取消/删除/立即运行；取消会取消 unique work 并在 NonCancellable 中 `stopGeneration` 同步中止聊天轮次；失败不自动重试，用户用「立即运行」手动重试（失败任务会重新入队一次） | 自动化中心卡片按钮 | `14add07` | 待 CI：取消同步路径尚无专项仪器化证据 | 运行中取消缺专项测试；重试按钮语义与「立即运行」合并 |
+| RM3-087 | 自动化与后台助理 | 暂停恢复取消：执行中止、重试和副作用防重。 | **开发中** | 暂停/启用/取消/删除/立即运行；`AutomationCancellation` 在 NonCancellable 中 `stopGeneration` 并把任务置回可重试；失败不自动重试，「立即运行」手动重试；unique work REPLACE 防重复实例 | 自动化中心卡片按钮 | `3b77ae2` | `49323458702`；`AutomationCancellationTest` 3 例（取消仍停生成、停生成抛错仍置中断、无会话仍置中断）；`AutomationRuntimeEvidenceTest` 真实 Room 断言状态落库 | 真实 ChatService 轮次取消与 WorkManager 队列级取消仍未在模拟器验证；重试语义与「立即运行」合并 |
 | RM3-088 | 自动化与后台助理 | 项目助手记忆联动：固定作用域、删除项目后任务安全停用。 | **代码完成** | 选中项目助手时任务来源写成 `PROJECT:<workspaceId>`；`WorkspaceRepository.delete` 调 `AutomationWorkspaceLink` 停用该项目任务并取消队列；Worker 执行前校验助手仍绑定同一项目，失效则暂停并通知 | 设置 → 自动化中心（选项目助手创建） | `b239eb1` | `AutomationWorkspaceScopeTest`（假 DAO：只停本项目、保留证据、幂等、解析边界）；`49242944827` 全绿 | 任务内的记忆库作用域仍是助手默认作用域，未固化到任务行 |
 | RM3-089 | 自动化与后台助理 | 远程长期任务：用户自建节点、状态同步、断连与凭据撤销。 | **未开发** | 无远程长期任务 | 未接入 | — | — | 新增 |
-| RM3-090 | 自动化与后台助理 | 资源与可靠性：耗电、费用、调度误差、系统重启与进程死亡测试。 | **未开发** | 无调度可靠性/耗电测试 | 未接入 | — | — | 新增 |
+| RM3-090 | 自动化与后台助理 | 资源与可靠性：耗电、费用、调度误差、系统重启与进程死亡测试。 | **开发中** | `AutomationReliability.isStaleRunning` + `AutomationBootstrap.recoverStaleRuns`：启动把 RUNNING 超过 30 分钟的任务改回已排程并重排；事件任务启动不补跑；WorkManager 网络约束；`AutomationScheduleTest` 覆盖错过跳过与 15 分钟下限 | — | `3b77ae2` | `49323458702`；`AutomationTriggerTest` 过期运行判定；`AutomationRuntimeEvidenceTest` 真实 Room 恢复 stale 且不碰新运行 | 耗电与费用未测；Doze 批处理误差只有语义说明，无统计 |
 | RM3-091 | 交互式UI与创作 | 声明式交互协议：版本化Schema、未知控件回退、数据大小上限。 | **代码完成** | `GenUiDocument.kt`、`GenUiDocumentCodec.kt`、`GenUiDocumentTest.kt`；版本化 JSON、未知控件 UNKNOWN、大小/深度/id 唯一校验 | 工作区 `.rikkahub/ui.json` → 工作区详情 →「交互式 UI」 | #855 / `f5201f65b` | `48318312908`；`48337286991`；`GenUiDocumentTest` 7 项（未知控件、超限、重复 id、深度、图表不一致） | 无 AI 工具协议/独立预览页 |
 | RM3-092 | 交互式UI与创作 | 表单和输入控件：用户输入校验、可访问性与明确提交。 | **代码完成** | `GenUiFormState` 必填校验/快照；`GenUiRenderer` 输入、文本域、下拉、开关、按钮；提交只回调 `GenUiAction` | 工作区 →「交互式 UI」 | #855 / `f5201f65b` | `48318312908`；`48337286991`；`GenUiDocumentTest` 覆盖必填与快照不可变 | 无 TalkBack/大字体专项仪器化 |
 | RM3-093 | 交互式UI与创作 | 交互图表及看板：数据和控件联动，错误与空数据状态。 | **开发中** | `GenUiRenderer` 已有柱状/折线、空数据、内容描述；无看板布局/控件联动 | 工作区 →「交互式 UI」 | #855 / `f5201f65b` | `48318312908`；`48337286991`；`GenUiDocumentTest` 图表一致性 | 仅静态图表，未实现看板与控件联动 |
