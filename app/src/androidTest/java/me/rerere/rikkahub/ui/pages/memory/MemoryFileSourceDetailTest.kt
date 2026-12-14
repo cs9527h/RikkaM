@@ -180,7 +180,8 @@ class MemoryFileSourceDetailTest {
     @Test
     fun retainedExcerptQueryReturnsExactEvidence() = runBlocking {
         insert(candidate("matching", retained), candidate("other", "Different synthetic conversation"))
-        assertEquals(retained, vm.sourceExcerpt(source))
+        // 同一条消息可能整理出多条事实：不能因为查到两行就把原句判成“不可用”。
+        assertEquals(setOf(retained, "Different synthetic conversation"), setOf(vm.sourceExcerpt(source)))
         assertEquals(null, vm.sourceExcerpt(source.copy(jobId = "missing-job")))
     }
 

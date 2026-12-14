@@ -31,10 +31,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -321,6 +322,14 @@ internal fun MemoryFileDetail(
     loadExcerpt: suspend (MemoryHistorySource) -> String?,
 ) {
     var selectedSource by remember(file.version) { mutableStateOf<MemoryHistorySource?>(null) }
+    // 摘要在页面组合里预取并缓存：弹窗只读快照，既不重复查询，也不会因为弹窗子组合
+    // 的调度时序一直停在“加载中”。
+    val excerpts = remember(file.version) { mutableStateMapOf<MemoryHistorySource, String?>() }
+    LaunchedEffect(selectedSource) {
+        val target = selectedSource ?: return@LaunchedEffect
+        if (excerpts.containsKey(target)) return@LaunchedEffect
+        excerpts[target] = runCatching { loadExcerpt(target) }.getOrNull().orEmpty()
+    }
     val historySources = remember(file.version) { file.historySources }
     // 只在内容版本变化时重算：日期和“是否该重新确认”不随每帧重组变化
     val needsReconfirmation = remember(file.version) { file.needsReconfirmation(LocalDate.now()) }
@@ -404,10 +413,7 @@ internal fun MemoryFileDetail(
     }
     selectedSource?.let { source ->
         key(source) {
-            // loadExcerpt 是可选增强：抛异常时按“不可用”处理，不能让弹窗永远停在加载态。
-            val excerpt by produceState<String?>(initialValue = null) {
-                value = runCatching { loadExcerpt(source) }.getOrNull().orEmpty()
-            }
+            val excerpt = excerpts[source]
             AlertDialog(
                 onDismissRequest = { selectedSource = null },
                 title = { Text(stringResource(R.string.memory_source_title)) },
