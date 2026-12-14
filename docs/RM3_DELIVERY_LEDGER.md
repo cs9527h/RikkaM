@@ -18,14 +18,14 @@
 
 硬规则：已有 2.5 入口只记“代码完成”，不因合并、CI 通过或文档写完提前升级状态；真机/真实 API 缺口必须保留。
 
-## 1. 当前分布（2026-12-12 复核）
+## 1. 当前分布（2026-12-14 复核）
 
 | 状态 | 数量 |
 |---|---:|
 
-| 未开发 | 26 |
-| 开发中 | 50 |
-| 代码完成 | 43 |
+| 未开发 | 25 |
+| 开发中 | 49 |
+| 代码完成 | 45 |
 | 自动化验证通过 | 1 |
 | 待真实环境验收 | 0 |
 | 最终验收完成 | 0 |
@@ -144,7 +144,7 @@
 | RM3-103 | 模型路由与成本 | 额度查询：仅展示授权接口提供的真实值和时间戳。 | **代码完成** | `ProviderQuota.Balance/UsageLimits.fetchedAt`；`ProviderQuotaText` 显示查询时间（HH:mm） | 模型列表、提供商详情额度行 | — | `QuotaQueryRunnerTest` 13 例；`ProviderQuotaSnapshotTest` 3 例（相同余额时间参与相等）；`ProviderQuotaTextTest` 4 例（当日/跨日、缓存 TTL/上限） | 待 CI 专项证据 |
 | RM3-104 | 模型路由与成本 | 多账号密钥：隔离、撤销、选择、脱敏及备份选项。 | **代码完成** | `ApiKeyInventory.kt`、ProviderConfigure 多密钥管理弹窗、`KeyRoulette` 轮换 | 设置 → 提供商配置 → API 密钥管理 | #855 / `d5bf25bdc`、`21d94c59f` | `48329630344`；`48337286991`；`ApiKeyInventoryTest` 3 例（分隔、去重、脱敏/撤销） | 无显式“当前密钥”选择开关；备份沿用现有设置导出 |
 | RM3-105 | 模型路由与成本 | 任务模型选择：能力、上下文、媒体与工具支持约束。 | **代码完成** | `ModelTaskRequirements`/`suitabilityFor` 纯引擎；`ChatRequestFactory` 备用模型门禁（图片/工具）；`MemoryConsolidator` 工具模型门禁 | 自动生效：备用模型切换、记忆整理模型选择 | — | `ModelTaskConstraintsTest` 8 例（输入/输出模态、工具、推理、上下文、过滤顺序）；`MemoryConsolidatorTest` 覆盖最终回退模型无 TOOL 拒绝 | 待 CI 专项证据；模型选择器尚未展示约束原因 |
-| RM3-106 | 模型路由与成本 | 成本速度质量路由：可解释规则、用户覆盖及预算。 | **未开发** | 无成本/速度/质量路由 | 未接入 | — | — | 新增可解释路由 |
+| RM3-106 | 模型路由与成本 | 成本速度质量路由：可解释规则、用户覆盖及预算。 | **代码完成** | `ModelRouter` 硬门禁+预算+归一化加权；`ModelRoutePlanner` 从真实消息/助手配置推导条件；`ChatRequestFactory.createContext` 接入生产轮次；`RequestDiagnosticsStore` 记录解释；助手页权重/预算/指定模型 UI | 助手基础设置 → 自动模型路由；诊断页 → 最近一次路由决策 | — | `ModelRouterTest` 7 例（成本/质量/预算/能力/指定覆盖/超预算指定不生效/解释） | 待 CI 专项证据 |
 | RM3-107 | 模型路由与成本 | 故障切换：仅可重试请求自动切换，副作用幂等。 | **开发中** | 跨 Provider `FailoverTarget` 已实现：仅可重试错误切换、已产生内容/已执行工具不重放 | 自动生效：助手备用模型 | — | `AgentFailoverTest` 5 例（可重试切换、鉴权不切换、部分流不重放、工具不重放、非流式） | 待 CI 专项证据；台账此前未复核 |
 | RM3-108 | 模型路由与成本 | 请求级账本：输入/输出/缓存读写及币种，未知价格不当零。 | **开发中** | `UsageRecorder`/`UsageCost` 已覆盖输入、输出、缓存读写、推理与币种；未配置价格返回 null 而非 0 | 统计页 | — | `UsageCostTest` 13 例、`UsageRecorderTest` 4 例 | 待 CI 专项证据；台账此前未复核 |
 | RM3-109 | 模型路由与成本 | 使用趋势：按项目/模型/时间统计，活动热力图及数据导出。 | **代码完成** | 新增 `UsageRecordDAO.getTotalsByWorkspace`（会话 workspace_id 汇总）与 `UsageCsv`（项目/模型/时间/来源；未知价格留空、公式注入防护）；统计页新增按项目排行与 CSV 保存/分享 | 统计页 → 按项目排行；顶栏 CSV 导出 | — | `UsageCsvTest` 8 例 | 待 CI 专项证据；热力图沿用既有实现 |

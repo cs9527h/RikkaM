@@ -97,7 +97,7 @@ class ModelRouterTest {
     fun `preferred user override wins while still respecting eligibility`() {
         val decision = ModelRouter.route(
             settings,
-            assistant(cost = 1f, preferred = premium.id.toString().let { java.util.UUID.fromString(it) }),
+            assistant(cost = 1f, preferred = premium.id),
             requirements,
         )
         assertEquals("premium", decision.selected?.model?.modelId)
@@ -109,7 +109,7 @@ class ModelRouterTest {
     fun `non-preferred preferred model that exceeds budget is not forced`() {
         val decision = ModelRouter.route(
             settings,
-            assistant(cost = 1f, budget = 0.001, preferred = premium.id.toString().let { java.util.UUID.fromString(it) }),
+            assistant(cost = 1f, budget = 0.001, preferred = premium.id),
             requirements,
         )
         assertEquals("cheap", decision.selected?.model?.modelId)

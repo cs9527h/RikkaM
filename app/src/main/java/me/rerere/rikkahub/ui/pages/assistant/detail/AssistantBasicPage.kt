@@ -491,7 +491,7 @@ internal fun AssistantBasicContent(
                     headlineContent = { Text(stringResource(R.string.assistant_page_routing_weights)) },
                     supportingContent = { Text(stringResource(R.string.assistant_page_routing_weights_desc)) },
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
                         val routing = assistant.modelRouting
                         Text("成本 ${(routing.costWeight * 100).roundToInt()}%")
                         Slider(
@@ -545,7 +545,7 @@ internal fun AssistantBasicContent(
                         singleLine = true,
                     )
                     Select(
-                        options = Currency.entries,
+                        options = Currency.entries.toList(),
                         selectedOption = assistant.modelRouting.budgetCurrency,
                         onOptionSelected = { currency ->
                             onUpdate(assistant.copy(modelRouting = assistant.modelRouting.copy(budgetCurrency = currency)))

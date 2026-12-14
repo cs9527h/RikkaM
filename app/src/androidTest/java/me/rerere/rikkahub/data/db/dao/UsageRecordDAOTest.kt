@@ -106,7 +106,7 @@ class UsageRecordDAOTest {
         assertEquals(9L, afterDelete.single { it.workspaceId == null }.promptTokens)
     }
 
-    private suspend fun insertUsage(conversationId: String, prompt: Long, completion: Long) {
+    private suspend fun insertUsage(conversationId: String, prompt: Int, completion: Int) {
         dao.insert(
             UsageRecordEntity(
                 createdAt = epochMillis("2026-12-13T12:00:00"),
