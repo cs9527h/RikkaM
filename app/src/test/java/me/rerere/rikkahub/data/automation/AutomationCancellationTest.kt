@@ -1,6 +1,7 @@
 package me.rerere.rikkahub.data.automation
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -18,7 +19,8 @@ class AutomationCancellationTest {
         val stopped = AtomicReference<Uuid?>()
         var interrupted = false
 
-        val job = launch {
+        // UNDISPATCHED：先真正进入协程体并挂起，再取消；默认调度会在首次执行前就被取消。
+        val job = launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 awaitCancellation()
             } catch (cancelled: CancellationException) {
@@ -39,7 +41,8 @@ class AutomationCancellationTest {
     @Test
     fun `stop failure never skips the interrupted state`() = runBlocking {
         var interrupted = false
-        val job = launch {
+        // UNDISPATCHED：先真正进入协程体并挂起，再取消；默认调度会在首次执行前就被取消。
+        val job = launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 awaitCancellation()
             } catch (cancelled: CancellationException) {

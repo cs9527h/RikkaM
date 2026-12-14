@@ -18,7 +18,8 @@ data class AutomationReportConfig(
 }
 
 object AutomationReportPolicy {
-    private val URL = Regex("""https?://[^\s<>"'\u3000）)】\]]+""", RegexOption.IGNORE_CASE)
+    // 只吃 ASCII URL 字符：遇到中文标点（。，）】）自然截断，不会把后文并进链接。
+    private val URL = Regex("""https?://[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+""", RegexOption.IGNORE_CASE)
 
     /** 用户可能粘贴完整 URL，这里只留主机名，避免把协议和路径写进白名单。 */
     fun normalizeHosts(raw: String): List<String> = raw.split(',', '，', ' ', '\n')
