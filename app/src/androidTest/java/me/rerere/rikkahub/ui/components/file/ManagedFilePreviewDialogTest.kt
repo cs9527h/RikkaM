@@ -154,9 +154,13 @@ class ManagedFilePreviewDialogTest {
         }
     }
 
+    /**
+     * 预览是异步解析：冷启动的模拟器上 DOCX 解压 + XML 解析可能明显超过 30s，
+     * 这里给 60s 只影响等待上限，断言本身仍然是逐字匹配 + 原文件字节不变。
+     */
     private fun waitForText(text: String) {
         try {
-            compose.waitUntil(timeoutMillis = 30_000) {
+            compose.waitUntil(timeoutMillis = 60_000) {
                 compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
             }
         } catch (timeout: ComposeTimeoutException) {

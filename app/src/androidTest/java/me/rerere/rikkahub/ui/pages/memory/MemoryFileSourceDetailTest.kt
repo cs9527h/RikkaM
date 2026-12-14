@@ -128,7 +128,7 @@ class MemoryFileSourceDetailTest {
 
     private fun waitForText(text: String) {
         try {
-            compose.waitUntil(timeoutMillis = 20_000) {
+            compose.waitUntil(timeoutMillis = 60_000) {
                 compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
             }
         } catch (timeout: ComposeTimeoutException) {
