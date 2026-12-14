@@ -4,7 +4,8 @@
 
 ## 当前提交
 
-- 最新：`a080b0c`（自动化中心：实体/DAO/仓库/Worker/UI）
+- 最新：`5c7c0a3`（自动化任务启动重排）
+- 自动化中心：`a080b0c`，仓库状态方法由 `d24d4de` 恢复
 - 上一个稳定基准：`5ef5c29`（CI Build, test and lint 已成功）
 - 仓库：`/home/user/Doubao/chats/38460207387957250/repo`
 - 远程：`cs9527h/Rikkahub-M`
@@ -43,11 +44,13 @@ export PATH=$JAVA_HOME/bin:$PATH
   - Room 47 schema/46→47 自动迁移；
   - `AutomationCenterPage` / WorkManager Worker 编译；
   - `AutomationScheduleTest`。
+- `d24d4de`（仓库状态方法修复）：`Build, test and lint` 仍为 in_progress；Instrumented tests、misc 通过，guards 失败。
+- `5c7c0a3`：在 Koin 启动后通过 `AutomationBootstrap` 重排全部可运行任务；等待 CI。
 
 ## 下一步队列（按优先级）
 
 1. 修复 `a080b0c` CI 编译/测试失败，取得绿色证据。
-2. 自动化中心补齐：应用启动重排、运行中取消 ChatService、任务历史表、手动重试、项目/记忆联动（RM3-084/087/088/090）。
+2. 自动化中心补齐：运行中取消专项测试、任务历史表、手动重试、项目/记忆联动（RM3-084/087/088/090）；启动重排已落地。
 3. 继续未开发模块：RM3-004 并行回答、RM3-007/008 编辑器与选区改写、RM3-014 摘要编辑、RM3-050 扩展框架、RM3-052～057 智能体、RM3-076/077 Phone Use、RM3-097 文档成果、RM3-120 最终交付。
 4. 每完成一项：生产链路 + 可复现测试 + CI 证据 + 台账状态，不得以代码量代替完成度。
 
