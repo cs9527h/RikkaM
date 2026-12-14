@@ -14,6 +14,7 @@ import me.rerere.rikkahub.data.automation.AutomationTaskRepository
 class AutomationCenterVM(
     private val repository: AutomationTaskRepository,
     private val context: Context,
+    private val runHistory: me.rerere.rikkahub.data.automation.AutomationRunHistory,
 ) : ViewModel() {
     val tasks = repository.tasks.stateIn(
         viewModelScope,
@@ -63,6 +64,11 @@ class AutomationCenterVM(
         viewModelScope.launch {
             AutomationScheduler.cancel(context, task.id)
             repository.delete(task.id)
+            runHistory.forget(task.id)
         }
     }
+
+    /** 运行历史在应用私有目录里，打开弹窗时读一次即可。 */
+    fun history(task: AutomationTask): List<me.rerere.rikkahub.data.automation.AutomationRunRecord> =
+        runHistory.read(task.id)
 }

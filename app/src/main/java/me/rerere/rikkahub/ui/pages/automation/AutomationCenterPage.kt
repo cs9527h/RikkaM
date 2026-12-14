@@ -1,5 +1,7 @@
 package me.rerere.rikkahub.ui.pages.automation
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -53,6 +55,40 @@ fun AutomationCenterPage() {
     val settings = LocalSettings.current
     var showCreate by remember { mutableStateOf(false) }
 
+    var historyTask by remember { mutableStateOf<AutomationTask?>(null) }
+    historyTask?.let { target ->
+        val records = remember(target.id, target.updatedAt) { vm.history(target) }
+        AlertDialog(
+            onDismissRequest = { historyTask = null },
+            title = { Text("运行历史") },
+            text = {
+                if (records.isEmpty()) {
+                    Text("还没有运行记录。")
+                } else {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+                    ) {
+                        records.forEach { record ->
+                            Text(
+                                buildString {
+                                    append(if (record.success) "成功" else "失败(${record.category})")
+                                    append(" · ")
+                                    append(java.time.Instant.ofEpochMilli(record.finishedAt).atZone(target.zone()).format(HISTORY_FORMAT))
+                                    append("\n")
+                                    append(record.summary ?: record.error ?: "")
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { historyTask = null }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -92,6 +128,7 @@ fun AutomationCenterPage() {
                         onRunNow = { vm.runNow(task) },
                         onCancel = { vm.cancel(task) },
                         onDelete = { vm.delete(task) },
+                        onShowHistory = { historyTask = task },
                     )
                 }
             }
@@ -127,6 +164,7 @@ private fun AutomationTaskCard(
     onRunNow: () -> Unit,
     onCancel: () -> Unit,
     onDelete: () -> Unit,
+    onShowHistory: () -> Unit,
 ) {
     CardGroup {
         item(
@@ -150,6 +188,7 @@ private fun AutomationTaskCard(
                     if (task.enabled) TextButton(onClick = onPause) { Text("暂停") }
                     else TextButton(onClick = onResume) { Text("启用") }
                     TextButton(onClick = onRunNow) { Text("立即运行") }
+                    TextButton(onClick = onShowHistory) { Text("历史") }
                     if (task.status != AutomationTaskStatus.CANCELLED) {
                         TextButton(onClick = onCancel) { Text("取消") }
                     }
@@ -284,3 +323,5 @@ private fun statusLabel(status: AutomationTaskStatus): String = when (status) {
     AutomationTaskStatus.PAUSED -> "已暂停"
     AutomationTaskStatus.CANCELLED -> "已取消"
 }
+
+private val HISTORY_FORMAT = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")

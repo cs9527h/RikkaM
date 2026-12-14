@@ -32,6 +32,7 @@ class AutomationTaskWorker(
     private val chatService: ChatService by inject()
     private val conversationRepository: ConversationRepository by inject()
     private val settingsStore: SettingsStore by inject()
+    private val runHistory: AutomationRunHistory by inject()
 
     override suspend fun doWork(): Result {
         val id = inputData.getString(KEY_TASK_ID) ?: return Result.success()
@@ -65,12 +66,9 @@ class AutomationTaskWorker(
             if (updated != null && next != null) {
                 AutomationScheduler.schedule(applicationContext, updated)
             }
-            AutomationNotification.notify(
-                applicationContext,
-                task,
-                success = true,
-                text = reply?.takeIf { it.isNotBlank() } ?: "任务已完成，但没有返回文本。",
-            )
+            val text = reply?.takeIf { it.isNotBlank() } ?: "任务已完成，但没有返回文本。"
+            runHistory.append(runHistory.record(task, success = true, summary = text, error = null))
+            AutomationNotification.notify(applicationContext, task, success = true, text = text)
         } catch (cancelled: CancellationException) {
             // WorkManager 取消只停 Worker 协程；聊天轮次还在 ChatService 自己的 job 里跑。
             // 用 NonCancellable 显式停掉这一轮，避免界面显示「已取消」但模型继续产生副作用。
@@ -83,6 +81,7 @@ class AutomationTaskWorker(
             val message = formatExceptionForLog("automation.task", error)
             Log.w(TAG, message)
             repository.markFailure(id, message)
+            runHistory.append(runHistory.record(task, success = false, summary = null, error = message))
             AutomationNotification.notify(applicationContext, task, success = false, text = "任务执行失败：$message")
         }
         return Result.success()

@@ -49,6 +49,11 @@ val repositoryModule = module {
     }
 
     single {
+        val root = java.io.File(get<android.content.Context>().filesDir, "automation-runs")
+        me.rerere.rikkahub.data.automation.AutomationRunHistory(root)
+    }
+
+    single {
         FolderRepository(get(), get())
     }
 

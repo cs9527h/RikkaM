@@ -1,0 +1,77 @@
+package me.rerere.rikkahub.data.automation
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class AutomationRunHistoryTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private fun task(id: String = "task-1") = AutomationTask(
+        id = id,
+        title = "t",
+        prompt = "p",
+        assistantId = "00000000-0000-0000-0000-000000000001",
+        scheduleType = AutomationScheduleType.INTERVAL,
+        nextRunAt = 0,
+        intervalMinutes = 30,
+        zoneId = "Asia/Shanghai",
+        status = AutomationTaskStatus.SCHEDULED,
+        enabled = true,
+        source = SOURCE_USER,
+        conversationId = null,
+        lastRunAt = null,
+        lastResult = null,
+        lastError = null,
+        createdAt = 0,
+        updatedAt = 0,
+    )
+
+    @Test
+    fun keepsNewestRecordsAndCapsFile() {
+        var now = 1_000L
+        val history = AutomationRunHistory(folder.root, maxRecords = 3, clock = { now })
+        repeat(5) { index ->
+            now += 1_000
+            history.append(history.record(task(), success = true, summary = "run $index", error = null))
+        }
+
+        val records = history.read("task-1")
+        assertEquals(3, records.size)
+        assertEquals(listOf("run 4", "run 3", "run 2"), records.map { it.summary })
+    }
+
+    @Test
+    fun failureCategoryAndTruncation() {
+        var now = 1L
+        val history = AutomationRunHistory(folder.root, clock = { now++ })
+        history.append(history.record(task(), success = false, summary = null, error = "HTTP 429 rate limit"))
+        history.append(history.record(task(), success = false, summary = null, error = "x".repeat(2_000)))
+
+        val records = history.read("task-1")
+        assertEquals(AutomationFailureCategory.QUOTA.name, records.first { it.error?.startsWith("HTTP") }.category)
+        assertTrue(records.any { it.error!!.length <= 500 })
+    }
+
+    @Test
+    fun classifierCoversCoreCategories() {
+        assertEquals(AutomationFailureCategory.TIMEOUT, classifyAutomationFailure("等待超时: 15 分钟"))
+        assertEquals(AutomationFailureCategory.AUTH, classifyAutomationFailure("HTTP 401 api key invalid"))
+        assertEquals(AutomationFailureCategory.NETWORK, classifyAutomationFailure("network unreachable"))
+        assertEquals(AutomationFailureCategory.CANCELLED, classifyAutomationFailure("执行被取消"))
+        assertEquals(AutomationFailureCategory.UNKNOWN, classifyAutomationFailure(""))
+    }
+
+    @Test
+    fun forgettingTaskRemovesFile() {
+        val history = AutomationRunHistory(folder.root)
+        history.append(history.record(task("abc"), success = true, summary = "ok", error = null))
+        assertFalse(history.read("abc").isEmpty())
+        history.forget("abc")
+        assertTrue(history.read("abc").isEmpty())
+    }
+}
