@@ -13,6 +13,7 @@ import me.rerere.rikkahub.data.automation.AutomationTask
 import me.rerere.rikkahub.data.automation.AutomationTaskRepository
 import me.rerere.rikkahub.data.automation.AutomationTriggerInfo
 import me.rerere.rikkahub.data.automation.AutomationTriggerKind
+import me.rerere.rikkahub.data.automation.AutomationReportConfig
 import me.rerere.rikkahub.data.automation.AutomationTriggerSpec
 import me.rerere.rikkahub.data.automation.AutomationTriggerStore
 
@@ -42,10 +43,12 @@ class AutomationCenterVM(
         intervalMinutes: Int?,
         source: String = me.rerere.rikkahub.data.automation.SOURCE_USER,
         trigger: AutomationTriggerSpec = AutomationTriggerSpec(),
+        report: AutomationReportConfig = AutomationReportConfig(),
     ) {
         viewModelScope.launch {
             val task = repository.create(title, prompt, assistantId, scheduleType, runAt, intervalMinutes, source)
             triggerStore.put(task.id, trigger)
+            if (!report.isDefault) triggerStore.putReport(task.id, report)
             // 事件任务不预先排期：等真实事件到达由 AutomationEventMonitor 入队。
             if (trigger.kind != AutomationTriggerKind.EVENT) {
                 AutomationScheduler.schedule(context, task)

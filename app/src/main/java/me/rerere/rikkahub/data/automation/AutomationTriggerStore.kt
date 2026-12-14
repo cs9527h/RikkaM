@@ -16,6 +16,7 @@ data class AutomationTriggerInfo(
     val lastGatePassed: Boolean? = null,
     val lastGateReason: String? = null,
     val pendingEvent: String? = null,
+    val report: AutomationReportConfig = AutomationReportConfig(),
 )
 
 /**
@@ -43,6 +44,7 @@ class AutomationTriggerStore(
         val pendingEvent: String? = null,
         val pendingEventAt: Long? = null,
         val lastRunAt: Long? = null,
+        val report: AutomationReportConfig = AutomationReportConfig(),
     )
 
     @Serializable
@@ -51,6 +53,13 @@ class AutomationTriggerStore(
     suspend fun spec(taskId: String): AutomationTriggerSpec = read()[taskId]?.spec ?: AutomationTriggerSpec()
 
     suspend fun specs(): Map<String, AutomationTriggerSpec> = read().mapValues { it.value.spec }
+
+    suspend fun report(taskId: String): AutomationReportConfig = read()[taskId]?.report ?: AutomationReportConfig()
+
+    suspend fun putReport(taskId: String, config: AutomationReportConfig) = mutate { entries ->
+        val entry = entries[taskId] ?: Entry()
+        entries + (taskId to entry.copy(report = config))
+    }
 
     suspend fun info(taskId: String): AutomationTriggerInfo {
         val entry = read()[taskId] ?: return AutomationTriggerInfo(

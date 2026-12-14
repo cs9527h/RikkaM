@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.ui.pages.automation
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,8 @@ import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.automation.AutomationCondition
 import me.rerere.rikkahub.data.automation.AutomationEventType
 import me.rerere.rikkahub.data.automation.AutomationNetworkRequirement
+import me.rerere.rikkahub.data.automation.AutomationReportConfig
+import me.rerere.rikkahub.data.automation.AutomationReportPolicy
 import me.rerere.rikkahub.data.automation.AutomationScheduleType
 import me.rerere.rikkahub.data.automation.AutomationTask
 import me.rerere.rikkahub.data.automation.AutomationTaskStatus
@@ -148,7 +151,7 @@ fun AutomationCenterPage() {
             assistants = settings.assistants,
             initialAssistantId = settings.getCurrentAssistant().id.toString(),
             onDismiss = { showCreate = false },
-            onCreate = { title, prompt, assistantId, type, runAt, interval, trigger ->
+            onCreate = { title, prompt, assistantId, type, runAt, interval, trigger, report ->
                 // 选中项目助手时把工作区写进来源；项目被真删后据此停用，不会拿旧上下文继续跑。
                 val workspaceId = settings.assistants
                     .firstOrNull { it.id.toString() == assistantId }
@@ -158,6 +161,7 @@ fun AutomationCenterPage() {
                     source = workspaceId?.let { me.rerere.rikkahub.data.automation.projectSource(it) }
                         ?: me.rerere.rikkahub.data.automation.SOURCE_USER,
                     trigger = trigger,
+                    report = report,
                 )
                 showCreate = false
             },
@@ -233,6 +237,7 @@ private fun CreateAutomationDialog(
         Long,
         Int?,
         AutomationTriggerSpec,
+        AutomationReportConfig,
     ) -> Unit,
 ) {
     var title by remember { mutableStateOf("") }
@@ -248,6 +253,9 @@ private fun CreateAutomationDialog(
     var requireCharging by remember { mutableStateOf(false) }
     var networkRequirement by remember { mutableStateOf(AutomationNetworkRequirement.ANY) }
     var eventType by remember { mutableStateOf(AutomationEventType.CHARGING_STARTED) }
+    var templateText by remember { mutableStateOf("") }
+    var hostsText by remember { mutableStateOf("") }
+    var requireCitations by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var assistantId by remember { mutableStateOf(initialAssistantId) }
 
@@ -255,7 +263,10 @@ private fun CreateAutomationDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.automation_center_new)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -341,7 +352,10 @@ private fun CreateAutomationDialog(
                     }
                 }
                 if (triggerKind == AutomationTriggerKind.EVENT) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+                    ) {
                         AutomationEventType.entries.forEach { event ->
                             FilterChip(
                                 selected = eventType == event,
@@ -377,8 +391,11 @@ private fun CreateAutomationDialog(
                         onValueChange = { runAtText = it },
                         label = {
                             Text(
-                                if (triggerKind == AutomationTriggerKind.CONDITION) "首次检查（yyyy-MM-dd HH:mm，本地时区）"
-                                else "首次执行（yyyy-MM-dd HH:mm，本地时区）"
+                                text = if (triggerKind == AutomationTriggerKind.CONDITION) {
+                                    "首次检查（yyyy-MM-dd HH:mm，本地时区）"
+                                } else {
+                                    "首次执行（yyyy-MM-dd HH:mm，本地时区）"
+                                }
                             )
                         },
                         singleLine = true,
@@ -394,6 +411,26 @@ private fun CreateAutomationDialog(
                         )
                     }
                 }
+                Text("报告（可选）", style = MaterialTheme.typography.labelMedium)
+                OutlinedTextField(
+                    value = templateText,
+                    onValueChange = { templateText = it.take(2000) },
+                    label = { Text("摘要模板") },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = hostsText,
+                    onValueChange = { hostsText = it.take(500) },
+                    label = { Text("来源白名单（逗号分隔，留空沿用助手搜索源）") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                FilterChip(
+                    selected = requireCitations,
+                    onClick = { requireCitations = !requireCitations },
+                    label = { Text("必须给出来源链接") },
+                )
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -443,7 +480,12 @@ private fun CreateAutomationDialog(
                             event = eventType,
                         )
                     }
-                    onCreate(title, prompt, assistantId, scheduleType, runAt, interval, spec)
+                    val report = AutomationReportConfig(
+                        summaryTemplate = templateText.trim(),
+                        allowedHosts = AutomationReportPolicy.normalizeHosts(hostsText),
+                        requireCitations = requireCitations,
+                    )
+                    onCreate(title, prompt, assistantId, scheduleType, runAt, interval, spec, report)
                 },
             ) { Text("保存") }
         },

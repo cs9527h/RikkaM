@@ -86,6 +86,7 @@ class AutomationTaskWorker(
             AutomationTriggerKind.TIME -> Unit
         }
         repository.markRunning(id, startedAt)
+        val report = triggerStore.report(id)
         var conversationId: kotlin.uuid.Uuid? = task.conversationId?.let { kotlin.uuid.Uuid.parse(it) }
         try {
             val activeConversationId = conversationId ?: createConversation(task.assistantId).also {
@@ -93,9 +94,25 @@ class AutomationTaskWorker(
             }
             conversationId = activeConversationId
             val reply = withTimeout(TIMEOUT_MILLIS) {
-                chatService.enqueueVoiceMessage(activeConversationId, task.prompt).await()
+                chatService.enqueueVoiceMessage(
+                    activeConversationId,
+                    AutomationReportPolicy.composePrompt(task.prompt, report),
+                ).await()
             }
-            val next = task.nextRunAtAfterCompletion()
+            val reportProblem = AutomationReportPolicy.verify(reply, report)
+            if (reportProblem != null) {
+                repository.markFailure(id, reportProblem)
+                runHistory.append(runHistory.record(task, success = false, summary = null, error = reportProblem))
+                AutomationNotification.notify(
+                    applicationContext,
+                    task,
+                    success = false,
+                    text = "报告未通过来源校验：$reportProblem",
+                )
+                return Result.success()
+            }
+            // 事件任务的节奏由下一次事件决定，不能沿用周期任务的间隔。
+            val next = if (spec.kind == AutomationTriggerKind.EVENT) null else task.nextRunAtAfterCompletion()
             val updated = repository.markSuccess(id, reply, next)
             if (updated != null && next != null) {
                 AutomationScheduler.schedule(applicationContext, updated)
