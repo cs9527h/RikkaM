@@ -221,7 +221,6 @@ class MemoryConsolidatorTest {
             transcript,
         )
     }
-}
 
     @Test
     fun `consolidation refuses a final fallback model without tool ability`() {
@@ -261,3 +260,4 @@ class MemoryConsolidatorTest {
 
         assertEquals("capable", result?.first?.modelId)
     }
+}
