@@ -102,7 +102,7 @@ class UsageRecordDAOTest {
         conversationDao.deleteById("c-deleted")
 
         val afterDelete = dao.getTotalsByWorkspace(epochMillis("2026-12-01T00:00:00"))
-        assertEquals(listOf("w-project", "", null), afterDelete.map { it.workspaceId })
+        assertEquals(listOf("w-project", null, ""), afterDelete.map { it.workspaceId })
         // 删除会话后历史用量仍在，但项目归属未知，归入「未归属」，不能凭空消失
         assertEquals(79L, afterDelete.single { it.workspaceId == null }.promptTokens)
     }

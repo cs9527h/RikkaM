@@ -18,6 +18,7 @@ import me.rerere.rikkahub.data.repository.ProjectTaskRepository
 import me.rerere.rikkahub.data.repository.MemoryRepository
 import me.rerere.rikkahub.data.repository.TranslationHistoryRepository
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
+import me.rerere.rikkahub.data.automation.AutomationTaskRepository
 import me.rerere.rikkahub.data.skills.SkillManager
 import me.rerere.rikkahub.data.sync.importer.DeepSeekMigrator
 import me.rerere.workspace.ProotShellRunner
@@ -32,6 +33,10 @@ import java.io.File
 val repositoryModule = module {
     single {
         ConversationRepository(get(), get(), get(), get(), get(), get())
+    }
+
+    single {
+        AutomationTaskRepository(get())
     }
 
     single {

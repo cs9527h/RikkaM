@@ -1,0 +1,84 @@
+package me.rerere.rikkahub.data.automation
+
+import android.content.Context
+import android.util.Log
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeout
+import me.rerere.common.util.formatExceptionForLog
+import me.rerere.rikkahub.data.model.Conversation
+import me.rerere.rikkahub.data.repository.ConversationRepository
+import me.rerere.rikkahub.service.ChatService
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
+
+/**
+ * 自动化任务的真实执行链：WorkManager → 新建会话 → ChatService 入队并等待这一轮结束
+ * → 写回结果/下一次触发 → 通知。
+ *
+ * 没有自动重试：任务提示词可能已经对工作区产生副作用，重复跑比失败更危险；
+ * 失败会保留错误，用户可在中心里手动「立即运行」。
+ */
+class AutomationTaskWorker(
+    appContext: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(appContext, params), KoinComponent {
+    private val repository: AutomationTaskRepository by inject()
+    private val chatService: ChatService by inject()
+    private val conversationRepository: ConversationRepository by inject()
+
+    override suspend fun doWork(): Result {
+        val id = inputData.getString(KEY_TASK_ID) ?: return Result.success()
+        val task = repository.get(id) ?: return Result.success()
+        if (!task.isRunnable) return Result.success()
+
+        repository.markRunning(id)
+        try {
+            val conversationId = task.conversationId?.let { kotlin.uuid.Uuid.parse(it) } ?: createConversation(task.assistantId).also {
+                repository.attachConversation(id, it.toString())
+            }
+            val reply = withTimeout(TIMEOUT_MILLIS) {
+                chatService.enqueueVoiceMessage(conversationId, task.prompt).await()
+            }
+            val next = task.nextRunAtAfterCompletion()
+            val updated = repository.markSuccess(id, reply, next)
+            if (updated != null && next != null) {
+                AutomationScheduler.schedule(applicationContext, updated)
+            }
+            AutomationNotification.notify(
+                applicationContext,
+                task,
+                success = true,
+                text = reply?.takeIf { it.isNotBlank() } ?: "任务已完成，但没有返回文本。",
+            )
+        } catch (cancelled: CancellationException) {
+            repository.markInterrupted(id)
+            throw cancelled
+        } catch (error: Throwable) {
+            val message = formatExceptionForLog("automation.task", error)
+            Log.w(TAG, message)
+            repository.markFailure(id, message)
+            AutomationNotification.notify(applicationContext, task, success = false, text = "任务执行失败：$message")
+        }
+        return Result.success()
+    }
+
+    private suspend fun createConversation(assistantId: String): kotlin.uuid.Uuid {
+        val id = kotlin.uuid.Uuid.random()
+        conversationRepository.insertConversation(
+            Conversation(
+                id = id,
+                assistantId = kotlin.uuid.Uuid.parse(assistantId),
+                messageNodes = emptyList(),
+            )
+        )
+        return id
+    }
+
+    companion object {
+        const val KEY_TASK_ID = "automation_task_id"
+        private const val TAG = "AutomationTaskWorker"
+        private const val TIMEOUT_MILLIS = 15 * 60 * 1000L
+    }
+}

@@ -2296,4 +2296,9 @@
   <string name="assistant_page_routing_rules">Routing rules</string>
   <string name="assistant_page_routing_rules_desc">Rules: capability/modality/context first; budget filters unknown prices and currency mismatches; then weighted score. Speed is a context-size heuristic and quality is an ability heuristic, not measured latency or benchmark results.</string>
   <string name="developer_request_diagnostics_routing">Last routing decision</string>
+  <string name="automation_center_title">Automation center</string>
+  <string name="automation_center_new">New task</string>
+  <string name="automation_center_empty">No automation tasks yet. Create one to run a prompt on a schedule.</string>
+  <string name="setting_page_automation">Automation</string>
+  <string name="setting_page_automation_desc">Run prompts on a schedule and review results</string>
 </resources>

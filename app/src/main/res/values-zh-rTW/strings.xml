@@ -2296,4 +2296,9 @@
   <string name="assistant_page_routing_rules">路由規則</string>
   <string name="assistant_page_routing_rules_desc">規則：先過濾能力、模態和上下文；預算會淘汰價格未知或幣種不同的模型；再按加權分數選擇。速度看上下文規模，品質看能力標籤，二者都是啟發式，不是實測延遲或評測分數。</string>
   <string name="developer_request_diagnostics_routing">最近一次路由决策</string>
+  <string name="automation_center_title">自动化中心</string>
+  <string name="automation_center_new">新建任务</string>
+  <string name="automation_center_empty">还没有自动化任务。新建一个，让助手按计划执行提示词。</string>
+  <string name="setting_page_automation">自动化</string>
+  <string name="setting_page_automation_desc">按计划执行提示词并查看结果</string>
 </resources>
