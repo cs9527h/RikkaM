@@ -53,8 +53,8 @@ class AutomationRunHistoryTest {
         history.append(history.record(task(), success = false, summary = null, error = "x".repeat(2_000)))
 
         val records = history.read("task-1")
-        assertEquals(AutomationFailureCategory.QUOTA.name, records.first { it.error?.startsWith("HTTP") }.category)
-        assertTrue(records.any { it.error!!.length <= 500 })
+        assertEquals(AutomationFailureCategory.QUOTA.name, records.first { it.error?.startsWith("HTTP") == true }.category)
+        assertTrue(records.any { (it.error?.length ?: Int.MAX_VALUE) <= 500 })
     }
 
     @Test
