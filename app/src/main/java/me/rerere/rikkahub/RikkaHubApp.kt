@@ -311,6 +311,7 @@ class RikkaHubApp : Application() {
             runMaintenanceStep("extractBuiltinSkills") { get<SkillManager>().ensureBuiltinSkillsExtracted() }
             // RM-038：语义向量召回按设置装配；关闭或未配置时 provider 为 null，召回保持纯关键词。
             runMaintenanceStep("memoryEmbeddingWiring") { get<MemoryEmbeddingWiring>().start() }
+            runMaintenanceStep("automationReschedule") { get<me.rerere.rikkahub.data.automation.AutomationBootstrap>().rescheduleAll() }
         }
     }
 

@@ -18,6 +18,7 @@ import me.rerere.rikkahub.data.repository.ProjectTaskRepository
 import me.rerere.rikkahub.data.repository.MemoryRepository
 import me.rerere.rikkahub.data.repository.TranslationHistoryRepository
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
+import me.rerere.rikkahub.data.automation.AutomationBootstrap
 import me.rerere.rikkahub.data.automation.AutomationTaskRepository
 import me.rerere.rikkahub.data.skills.SkillManager
 import me.rerere.rikkahub.data.sync.importer.DeepSeekMigrator
@@ -37,6 +38,10 @@ val repositoryModule = module {
 
     single {
         AutomationTaskRepository(get())
+    }
+
+    single {
+        AutomationBootstrap(get(), get())
     }
 
     single {
