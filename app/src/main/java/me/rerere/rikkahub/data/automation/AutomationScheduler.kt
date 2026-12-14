@@ -19,7 +19,12 @@ import java.util.concurrent.TimeUnit
 object AutomationScheduler {
     private fun uniqueName(id: String) = "rm-automation-$id"
 
-    fun schedule(context: Context, task: AutomationTask, now: Long = System.currentTimeMillis()) {
+    fun schedule(
+        context: Context,
+        task: AutomationTask,
+        now: Long = System.currentTimeMillis(),
+        force: Boolean = false,
+    ) {
         if (!task.isRunnable) {
             cancel(context, task.id)
             return
@@ -27,7 +32,12 @@ object AutomationScheduler {
         val delay = (task.nextRunAt - now).coerceAtLeast(0)
         val request = OneTimeWorkRequestBuilder<AutomationTaskWorker>()
             .setInitialDelay(delay, TimeUnit.MILLISECONDS)
-            .setInputData(workDataOf(AutomationTaskWorker.KEY_TASK_ID to task.id))
+            .setInputData(
+                workDataOf(
+                    AutomationTaskWorker.KEY_TASK_ID to task.id,
+                    AutomationTaskWorker.KEY_FORCE_RUN to force,
+                )
+            )
             .setConstraints(
                 Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -41,8 +51,9 @@ object AutomationScheduler {
         )
     }
 
+    /** 用户手动「立即运行」：跳过条件/事件门禁，明确表达这一次就是要跑。 */
     fun runNow(context: Context, task: AutomationTask) {
-        schedule(context, task.copy(nextRunAt = System.currentTimeMillis()))
+        schedule(context, task.copy(nextRunAt = System.currentTimeMillis()), force = true)
     }
 
     fun cancel(context: Context, id: String) {

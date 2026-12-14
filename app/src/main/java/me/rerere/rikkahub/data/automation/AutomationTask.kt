@@ -130,3 +130,16 @@ val AutomationTask.sourceWorkspaceId: String?
     get() = source.removePrefix(SOURCE_PROJECT_PREFIX)
         .takeIf { source.startsWith(SOURCE_PROJECT_PREFIX) && it.isNotBlank() }
 
+/**
+ * 调度可靠性口径：进程在 RUNNING 中死亡时，数据库不会有任何回调，
+ * 只能按 lastRunAt 判断“这个运行已经不可能还活着”，启动时统一改回可重试状态。
+ */
+object AutomationReliability {
+    const val STALE_RUNNING_MS = 30 * 60 * 1000L
+
+    fun isStaleRunning(task: AutomationTask, now: Long): Boolean {
+        if (task.status != AutomationTaskStatus.RUNNING) return false
+        val startedAt = task.lastRunAt ?: return true
+        return now - startedAt >= STALE_RUNNING_MS
+    }
+}

@@ -312,6 +312,8 @@ class RikkaHubApp : Application() {
             // RM-038：语义向量召回按设置装配；关闭或未配置时 provider 为 null，召回保持纯关键词。
             runMaintenanceStep("memoryEmbeddingWiring") { get<MemoryEmbeddingWiring>().start() }
             runMaintenanceStep("automationReschedule") { get<me.rerere.rikkahub.data.automation.AutomationBootstrap>().rescheduleAll() }
+            // RM3-084：充电/电量低/网络恢复事件只在进程存活期间订阅；先注册再重排，避免启动瞬间漏事件。
+            runMaintenanceStep("automationEvents") { get<me.rerere.rikkahub.data.automation.AutomationEventMonitor>().start() }
         }
     }
 

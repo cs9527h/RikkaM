@@ -112,6 +112,21 @@ class AutomationTaskRepository(
         )
     }
 
+    /** 条件未满足：不改 enabled，只把下一次检查推到 15 分钟后，状态仍是已排程。 */
+    suspend fun deferForCondition(id: String, nextCheckAt: Long, now: Long = System.currentTimeMillis()) = mutate(id) {
+        it.copy(status = AutomationTaskStatus.SCHEDULED, nextRunAt = nextCheckAt, lastError = null, updatedAt = now)
+    }
+
+    /** 条件 24 小时都没满足：停用并保留原因，防止后台无限空转。 */
+    suspend fun pauseForConditionTimeout(id: String, reason: String, now: Long = System.currentTimeMillis()) = mutate(id) {
+        it.copy(
+            enabled = false,
+            status = AutomationTaskStatus.PAUSED,
+            lastError = reason.take(MAX_ERROR_CHARS),
+            updatedAt = now,
+        )
+    }
+
     suspend fun attachConversation(id: String, conversationId: String) = mutate(id) {
         it.copy(conversationId = conversationId)
     }

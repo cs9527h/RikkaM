@@ -5,8 +5,6 @@ import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import me.rerere.common.util.formatExceptionForLog
 import me.rerere.rikkahub.data.datastore.SettingsStore
@@ -33,6 +31,8 @@ class AutomationTaskWorker(
     private val conversationRepository: ConversationRepository by inject()
     private val settingsStore: SettingsStore by inject()
     private val runHistory: AutomationRunHistory by inject()
+    private val triggerStore: AutomationTriggerStore by inject()
+    private val deviceState: AutomationDeviceStateReader by inject()
 
     override suspend fun doWork(): Result {
         val id = inputData.getString(KEY_TASK_ID) ?: return Result.success()
@@ -51,6 +51,40 @@ class AutomationTaskWorker(
         }
 
         val startedAt = System.currentTimeMillis()
+        val spec = triggerStore.spec(id)
+        val forced = inputData.getBoolean(KEY_FORCE_RUN, false)
+        when (if (forced) AutomationTriggerKind.TIME else spec.kind) {
+            AutomationTriggerKind.EVENT -> {
+                // 只有事件监控真正投递过才算触发；启动重排或遗留队列里的旧 work 不能直接跑。
+                val fired = triggerStore.consumeEvent(id, startedAt)
+                if (fired == null || fired != spec.event) return Result.success()
+            }
+            AutomationTriggerKind.CONDITION -> {
+                val gate = AutomationTriggerEvaluator.evaluate(spec, deviceState.read())
+                triggerStore.recordGate(id, gate, startedAt)
+                if (!gate.passed) {
+                    val firstDeferred = triggerStore.deferStart(id, startedAt)
+                    if (AutomationTriggerEvaluator.deferExpired(firstDeferred, startedAt)) {
+                        repository.pauseForConditionTimeout(id, "条件 24 小时未满足（${gate.reason}），任务已暂停")
+                        AutomationNotification.notify(
+                            applicationContext,
+                            task,
+                            success = false,
+                            text = "条件 24 小时未满足，任务已暂停：${gate.reason}",
+                        )
+                    } else {
+                        repository.deferForCondition(
+                            id,
+                            startedAt + AutomationTriggerEvaluator.RECHECK_INTERVAL_MS,
+                        )
+                        repository.get(id)?.let { AutomationScheduler.schedule(applicationContext, it, startedAt) }
+                    }
+                    return Result.success()
+                }
+                triggerStore.clearDeferred(id)
+            }
+            AutomationTriggerKind.TIME -> Unit
+        }
         repository.markRunning(id, startedAt)
         var conversationId: kotlin.uuid.Uuid? = task.conversationId?.let { kotlin.uuid.Uuid.parse(it) }
         try {
@@ -67,15 +101,17 @@ class AutomationTaskWorker(
                 AutomationScheduler.schedule(applicationContext, updated)
             }
             val text = reply?.takeIf { it.isNotBlank() } ?: "任务已完成，但没有返回文本。"
+            triggerStore.touchRun(id)
             runHistory.append(runHistory.record(task, success = true, summary = text, error = null))
             AutomationNotification.notify(applicationContext, task, success = true, text = text)
         } catch (cancelled: CancellationException) {
             // WorkManager 取消只停 Worker 协程；聊天轮次还在 ChatService 自己的 job 里跑。
             // 用 NonCancellable 显式停掉这一轮，避免界面显示「已取消」但模型继续产生副作用。
-            withContext(NonCancellable) {
-                conversationId?.let { runCatching { chatService.stopGeneration(it) } }
-                repository.markInterrupted(id)
-            }
+            AutomationCancellation.handle(
+                conversationId = conversationId,
+                stopGeneration = { chatService.stopGeneration(it) },
+                markInterrupted = { repository.markInterrupted(id) },
+            )
             throw cancelled
         } catch (error: Throwable) {
             val message = formatExceptionForLog("automation.task", error)
@@ -110,6 +146,7 @@ class AutomationTaskWorker(
 
     companion object {
         const val KEY_TASK_ID = "automation_task_id"
+        const val KEY_FORCE_RUN = "automation_force_run"
         private const val TAG = "AutomationTaskWorker"
         private const val TIMEOUT_MILLIS = 15 * 60 * 1000L
     }

@@ -30,9 +30,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.ai.provider.ModelType
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.automation.AutomationCondition
+import me.rerere.rikkahub.data.automation.AutomationEventType
+import me.rerere.rikkahub.data.automation.AutomationNetworkRequirement
 import me.rerere.rikkahub.data.automation.AutomationScheduleType
 import me.rerere.rikkahub.data.automation.AutomationTask
 import me.rerere.rikkahub.data.automation.AutomationTaskStatus
+import me.rerere.rikkahub.data.automation.AutomationTriggerInfo
+import me.rerere.rikkahub.data.automation.AutomationTriggerKind
+import me.rerere.rikkahub.data.automation.AutomationTriggerSpec
 import me.rerere.rikkahub.data.automation.formatRunAt
 import me.rerere.rikkahub.data.datastore.getCurrentAssistant
 import me.rerere.rikkahub.ui.components.nav.BackButton
@@ -52,6 +58,7 @@ private val RUN_AT_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 fun AutomationCenterPage() {
     val vm: AutomationCenterVM = koinViewModel()
     val tasks by vm.tasks.collectAsStateWithLifecycle()
+    val triggers by vm.triggers.collectAsStateWithLifecycle()
     val settings = LocalSettings.current
     var showCreate by remember { mutableStateOf(false) }
 
@@ -123,6 +130,7 @@ fun AutomationCenterPage() {
                 items(tasks, key = { it.id }) { task ->
                     AutomationTaskCard(
                         task = task,
+                        trigger = triggers[task.id],
                         onPause = { vm.setEnabled(task, false) },
                         onResume = { vm.setEnabled(task, true) },
                         onRunNow = { vm.runNow(task) },
@@ -140,7 +148,7 @@ fun AutomationCenterPage() {
             assistants = settings.assistants,
             initialAssistantId = settings.getCurrentAssistant().id.toString(),
             onDismiss = { showCreate = false },
-            onCreate = { title, prompt, assistantId, type, runAt, interval ->
+            onCreate = { title, prompt, assistantId, type, runAt, interval, trigger ->
                 // 选中项目助手时把工作区写进来源；项目被真删后据此停用，不会拿旧上下文继续跑。
                 val workspaceId = settings.assistants
                     .firstOrNull { it.id.toString() == assistantId }
@@ -149,6 +157,7 @@ fun AutomationCenterPage() {
                     title, prompt, assistantId, type, runAt, interval,
                     source = workspaceId?.let { me.rerere.rikkahub.data.automation.projectSource(it) }
                         ?: me.rerere.rikkahub.data.automation.SOURCE_USER,
+                    trigger = trigger,
                 )
                 showCreate = false
             },
@@ -159,6 +168,7 @@ fun AutomationCenterPage() {
 @Composable
 private fun AutomationTaskCard(
     task: AutomationTask,
+    trigger: AutomationTriggerInfo?,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onRunNow: () -> Unit,
@@ -172,6 +182,17 @@ private fun AutomationTaskCard(
             supportingContent = {
                 Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Hairline.value)) {
                     Text("${statusLabel(task.status)} · ${task.scheduleType.name}")
+                    trigger?.let {
+                        Text("触发：${it.description}", style = MaterialTheme.typography.bodySmall)
+                        it.lastGateReason?.let { reason ->
+                            Text(
+                                "上次检查：${reason}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (it.lastGatePassed == false) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     Text("下次: ${formatRunAt(task, task.nextRunAt)}（${task.zoneId}）")
                     task.lastResult?.takeIf { it.isNotBlank() }?.let {
                         Text("结果: ${it.take(160)}", style = MaterialTheme.typography.bodySmall)
@@ -211,6 +232,7 @@ private fun CreateAutomationDialog(
         AutomationScheduleType,
         Long,
         Int?,
+        AutomationTriggerSpec,
     ) -> Unit,
 ) {
     var title by remember { mutableStateOf("") }
@@ -220,6 +242,12 @@ private fun CreateAutomationDialog(
         mutableStateOf(LocalDateTime.now().plusMinutes(10).format(RUN_AT_FORMAT))
     }
     var intervalText by remember { mutableStateOf("60") }
+    var triggerKind by remember { mutableStateOf(AutomationTriggerKind.TIME) }
+    var batteryMinText by remember { mutableStateOf("") }
+    var batteryMaxText by remember { mutableStateOf("") }
+    var requireCharging by remember { mutableStateOf(false) }
+    var networkRequirement by remember { mutableStateOf(AutomationNetworkRequirement.ANY) }
+    var eventType by remember { mutableStateOf(AutomationEventType.CHARGING_STARTED) }
     var error by remember { mutableStateOf<String?>(null) }
     var assistantId by remember { mutableStateOf(initialAssistantId) }
 
@@ -254,31 +282,117 @@ private fun CreateAutomationDialog(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
                     FilterChip(
-                        selected = scheduleType == AutomationScheduleType.ONE_TIME,
-                        onClick = { scheduleType = AutomationScheduleType.ONE_TIME },
-                        label = { Text("一次") },
+                        selected = triggerKind == AutomationTriggerKind.TIME,
+                        onClick = { triggerKind = AutomationTriggerKind.TIME },
+                        label = { Text("按时间") },
                     )
                     FilterChip(
-                        selected = scheduleType == AutomationScheduleType.INTERVAL,
-                        onClick = { scheduleType = AutomationScheduleType.INTERVAL },
-                        label = { Text("周期") },
+                        selected = triggerKind == AutomationTriggerKind.CONDITION,
+                        onClick = { triggerKind = AutomationTriggerKind.CONDITION },
+                        label = { Text("条件") },
+                    )
+                    FilterChip(
+                        selected = triggerKind == AutomationTriggerKind.EVENT,
+                        onClick = { triggerKind = AutomationTriggerKind.EVENT },
+                        label = { Text("事件") },
                     )
                 }
-                OutlinedTextField(
-                    value = runAtText,
-                    onValueChange = { runAtText = it },
-                    label = { Text("首次执行（yyyy-MM-dd HH:mm，本地时区）") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (scheduleType == AutomationScheduleType.INTERVAL) {
+                if (triggerKind == AutomationTriggerKind.CONDITION) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+                        OutlinedTextField(
+                            value = batteryMinText,
+                            onValueChange = { batteryMinText = it.filter(Char::isDigit) },
+                            label = { Text("电量 ≥ %") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedTextField(
+                            value = batteryMaxText,
+                            onValueChange = { batteryMaxText = it.filter(Char::isDigit) },
+                            label = { Text("电量 ≤ %") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+                        FilterChip(
+                            selected = requireCharging,
+                            onClick = { requireCharging = !requireCharging },
+                            label = { Text("充电中") },
+                        )
+                        FilterChip(
+                            selected = networkRequirement == AutomationNetworkRequirement.CONNECTED,
+                            onClick = {
+                                networkRequirement = if (networkRequirement == AutomationNetworkRequirement.CONNECTED) {
+                                    AutomationNetworkRequirement.ANY
+                                } else AutomationNetworkRequirement.CONNECTED
+                            },
+                            label = { Text("已联网") },
+                        )
+                        FilterChip(
+                            selected = networkRequirement == AutomationNetworkRequirement.UNMETERED,
+                            onClick = {
+                                networkRequirement = if (networkRequirement == AutomationNetworkRequirement.UNMETERED) {
+                                    AutomationNetworkRequirement.ANY
+                                } else AutomationNetworkRequirement.UNMETERED
+                            },
+                            label = { Text("不计流量") },
+                        )
+                    }
+                }
+                if (triggerKind == AutomationTriggerKind.EVENT) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+                        AutomationEventType.entries.forEach { event ->
+                            FilterChip(
+                                selected = eventType == event,
+                                onClick = { eventType = event },
+                                label = {
+                                    Text(
+                                        when (event) {
+                                            AutomationEventType.CHARGING_STARTED -> "开始充电"
+                                            AutomationEventType.BATTERY_LOW -> "电量低"
+                                            AutomationEventType.NETWORK_AVAILABLE -> "网络恢复"
+                                        }
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    Text("事件只在应用进程存活时监听，错过的事件不会补跑。", style = MaterialTheme.typography.labelSmall)
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+                        FilterChip(
+                            selected = scheduleType == AutomationScheduleType.ONE_TIME,
+                            onClick = { scheduleType = AutomationScheduleType.ONE_TIME },
+                            label = { Text("一次") },
+                        )
+                        FilterChip(
+                            selected = scheduleType == AutomationScheduleType.INTERVAL,
+                            onClick = { scheduleType = AutomationScheduleType.INTERVAL },
+                            label = { Text("周期") },
+                        )
+                    }
                     OutlinedTextField(
-                        value = intervalText,
-                        onValueChange = { intervalText = it.filter(Char::isDigit) },
-                        label = { Text("间隔分钟（至少 15）") },
+                        value = runAtText,
+                        onValueChange = { runAtText = it },
+                        label = {
+                            Text(
+                                if (triggerKind == AutomationTriggerKind.CONDITION) "首次检查（yyyy-MM-dd HH:mm，本地时区）"
+                                else "首次执行（yyyy-MM-dd HH:mm，本地时区）"
+                            )
+                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (scheduleType == AutomationScheduleType.INTERVAL) {
+                        OutlinedTextField(
+                            value = intervalText,
+                            onValueChange = { intervalText = it.filter(Char::isDigit) },
+                            label = { Text("间隔分钟（至少 15）") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
@@ -305,7 +419,31 @@ private fun CreateAutomationDialog(
                         error = "周期任务间隔至少 15 分钟"
                         return@TextButton
                     }
-                    onCreate(title, prompt, assistantId, scheduleType, runAt, interval)
+                    val batteryMin = batteryMinText.toIntOrNull()
+                    val batteryMax = batteryMaxText.toIntOrNull()
+                    if (triggerKind == AutomationTriggerKind.CONDITION && batteryMin == null &&
+                        batteryMax == null && !requireCharging && networkRequirement == AutomationNetworkRequirement.ANY
+                    ) {
+                        error = "条件任务至少要设置一个条件"
+                        return@TextButton
+                    }
+                    val spec = when (triggerKind) {
+                        AutomationTriggerKind.TIME -> AutomationTriggerSpec(kind = AutomationTriggerKind.TIME)
+                        AutomationTriggerKind.CONDITION -> AutomationTriggerSpec(
+                            kind = AutomationTriggerKind.CONDITION,
+                            condition = AutomationCondition(
+                                batteryMin = batteryMin,
+                                batteryMax = batteryMax,
+                                requireCharging = requireCharging,
+                                network = networkRequirement,
+                            ),
+                        )
+                        AutomationTriggerKind.EVENT -> AutomationTriggerSpec(
+                            kind = AutomationTriggerKind.EVENT,
+                            event = eventType,
+                        )
+                    }
+                    onCreate(title, prompt, assistantId, scheduleType, runAt, interval, spec)
                 },
             ) { Text("保存") }
         },

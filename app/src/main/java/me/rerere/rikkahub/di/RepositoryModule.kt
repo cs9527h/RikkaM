@@ -41,7 +41,26 @@ val repositoryModule = module {
     }
 
     single {
-        AutomationBootstrap(get(), get())
+        AutomationBootstrap(get(), get(), get())
+    }
+
+    single {
+        me.rerere.rikkahub.data.automation.AutomationTriggerStore(
+            java.io.File(get<android.content.Context>().filesDir, "automation-triggers")
+        )
+    }
+
+    single {
+        me.rerere.rikkahub.data.automation.AutomationDeviceStateReader(get())
+    }
+
+    single {
+        me.rerere.rikkahub.data.automation.AutomationEventMonitor(
+            context = get(),
+            repository = get(),
+            triggerStore = get(),
+            scope = get<AppScope>(),
+        )
     }
 
     single {
