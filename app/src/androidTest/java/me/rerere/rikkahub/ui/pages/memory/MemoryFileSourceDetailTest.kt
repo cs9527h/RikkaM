@@ -133,8 +133,16 @@ class MemoryFileSourceDetailTest {
             }
         } catch (timeout: ComposeTimeoutException) {
             // 超时把当前语义树带出来：区分"还在加载"、"显示了不可用提示"与"组件根本没渲染"。
+            // 语义树可能被 CI 截断，先把结论性的三态标记放在消息最前面。
+            val loading = context.getString(R.string.memory_source_loading).let {
+                compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty()
+            }
+            val unavailable = context.getString(R.string.memory_source_unavailable).let {
+                compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty()
+            }
             throw AssertionError(
-                "等待文本超时: $text\n可见语义树:\n" + compose.describeSemanticsTrees(),
+                "等待文本超时: $text\nloading=$loading unavailable=$unavailable loadRequests=$loadRequests\n" +
+                    "可见语义树:\n" + compose.describeSemanticsTrees(),
                 timeout,
             )
         }
@@ -163,6 +171,17 @@ class MemoryFileSourceDetailTest {
 
         compose.onNodeWithText(context.getString(R.string.memory_source_open_chat)).performClick()
         compose.runOnIdle { assertEquals(listOf(source.conversationId.toString()), opened) }
+    }
+
+    /**
+     * 弹窗内容来自 DAO：先证明查询本身能在真实 Room 上取回带首尾空格、换行与标点的原始证据，
+     * 这样 UI 断言失败时可以直接区分“查询没取到”与“弹窗没渲染”。
+     */
+    @Test
+    fun retainedExcerptQueryReturnsExactEvidence() = runBlocking {
+        insert(candidate("matching", retained), candidate("other", "Different synthetic conversation"))
+        assertEquals(retained, vm.sourceExcerpt(source))
+        assertEquals(null, vm.sourceExcerpt(source.copy(jobId = "missing-job")))
     }
 
     @Test

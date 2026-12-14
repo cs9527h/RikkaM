@@ -404,8 +404,9 @@ internal fun MemoryFileDetail(
     }
     selectedSource?.let { source ->
         key(source) {
+            // loadExcerpt 是可选增强：抛异常时按“不可用”处理，不能让弹窗永远停在加载态。
             val excerpt by produceState<String?>(initialValue = null) {
-                value = loadExcerpt(source).orEmpty()
+                value = runCatching { loadExcerpt(source) }.getOrNull().orEmpty()
             }
             AlertDialog(
                 onDismissRequest = { selectedSource = null },
