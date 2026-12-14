@@ -104,7 +104,15 @@ fun AutomationCenterPage() {
             initialAssistantId = settings.getCurrentAssistant().id.toString(),
             onDismiss = { showCreate = false },
             onCreate = { title, prompt, assistantId, type, runAt, interval ->
-                vm.create(title, prompt, assistantId, type, runAt, interval)
+                // 选中项目助手时把工作区写进来源；项目被真删后据此停用，不会拿旧上下文继续跑。
+                val workspaceId = settings.assistants
+                    .firstOrNull { it.id.toString() == assistantId }
+                    ?.workspaceId?.toString()
+                vm.create(
+                    title, prompt, assistantId, type, runAt, interval,
+                    source = workspaceId?.let { me.rerere.rikkahub.data.automation.projectSource(it) }
+                        ?: me.rerere.rikkahub.data.automation.SOURCE_USER,
+                )
                 showCreate = false
             },
         )

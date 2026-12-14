@@ -9,6 +9,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import me.rerere.common.util.formatExceptionForLog
+import me.rerere.rikkahub.data.datastore.SettingsStore
+import me.rerere.rikkahub.data.datastore.getAssistantById
 import me.rerere.rikkahub.data.model.Conversation
 import me.rerere.rikkahub.data.repository.ConversationRepository
 import me.rerere.rikkahub.service.ChatService
@@ -29,11 +31,23 @@ class AutomationTaskWorker(
     private val repository: AutomationTaskRepository by inject()
     private val chatService: ChatService by inject()
     private val conversationRepository: ConversationRepository by inject()
+    private val settingsStore: SettingsStore by inject()
 
     override suspend fun doWork(): Result {
         val id = inputData.getString(KEY_TASK_ID) ?: return Result.success()
         val task = repository.get(id) ?: return Result.success()
         if (!task.isRunnable) return Result.success()
+        if (!projectStillAvailable(task)) {
+            // 项目没了就别再拿旧助手跑：固定作用域失效时安全停用，保留记录给用户看。
+            repository.pauseForMissingProject(id)
+            AutomationNotification.notify(
+                applicationContext,
+                task,
+                success = false,
+                text = "所属项目已删除或助手已解绑，任务已停用。",
+            )
+            return Result.success()
+        }
 
         val startedAt = System.currentTimeMillis()
         repository.markRunning(id, startedAt)
@@ -72,6 +86,15 @@ class AutomationTaskWorker(
             AutomationNotification.notify(applicationContext, task, success = false, text = "任务执行失败：$message")
         }
         return Result.success()
+    }
+
+    /** 项目来源的任务要求助手仍然绑在同一个工作区；用户手工任务不受影响。 */
+    private fun projectStillAvailable(task: AutomationTask): Boolean {
+        val workspaceId = task.sourceWorkspaceId ?: return true
+        val assistant = runCatching {
+            settingsStore.settingsFlow.value.getAssistantById(kotlin.uuid.Uuid.parse(task.assistantId))
+        }.getOrNull() ?: return false
+        return assistant.workspaceId?.toString() == workspaceId
     }
 
     private suspend fun createConversation(assistantId: String): kotlin.uuid.Uuid {

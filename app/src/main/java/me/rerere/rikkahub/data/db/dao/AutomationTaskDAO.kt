@@ -22,6 +22,9 @@ interface AutomationTaskDAO {
     @Update
     suspend fun update(task: AutomationTaskEntity)
 
+    @Query("SELECT * FROM automation_task WHERE source = :source")
+    suspend fun listBySource(source: String): List<AutomationTaskEntity>
+
     @Query("DELETE FROM automation_task WHERE id = :id")
     suspend fun delete(id: String)
 

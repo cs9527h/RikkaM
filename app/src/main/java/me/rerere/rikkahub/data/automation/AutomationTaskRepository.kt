@@ -25,6 +25,7 @@ class AutomationTaskRepository(
         scheduleType: AutomationScheduleType,
         runAt: Long,
         intervalMinutes: Int? = null,
+        source: String = SOURCE_USER,
     ): AutomationTask {
         require(title.isNotBlank()) { "title required" }
         require(prompt.isNotBlank()) { "prompt required" }
@@ -42,7 +43,7 @@ class AutomationTaskRepository(
             zoneId = ZoneId.systemDefault().id,
             status = AutomationTaskStatus.SCHEDULED,
             enabled = true,
-            source = "USER",
+            source = source,
             conversationId = null,
             lastRunAt = null,
             lastResult = null,
@@ -60,6 +61,37 @@ class AutomationTaskRepository(
 
     suspend fun cancel(id: String) = mutate(id) {
         it.copy(enabled = false, status = AutomationTaskStatus.CANCELLED)
+    }
+
+    /**
+     * 项目被永久删除后调用：该项目来源的任务全部停用，保留行与最近结果，便于用户看到发生了什么。
+     * 返回被停用的任务 id，调用方据此取消 WorkManager 队列。
+     */
+    suspend fun pauseTasksForWorkspace(workspaceId: String): List<String> {
+        val prefix = projectSource(workspaceId)
+        val now = System.currentTimeMillis()
+        return dao.listBySource(prefix).mapNotNull { row ->
+            val current = row.toDomain()
+            if (!current.enabled && current.status == AutomationTaskStatus.PAUSED) return@mapNotNull null
+            dao.update(
+                current.copy(
+                    enabled = false,
+                    status = AutomationTaskStatus.PAUSED,
+                    lastError = "所属项目已删除，任务已停用",
+                    updatedAt = now,
+                ).toEntity()
+            )
+            current.id
+        }
+    }
+
+    /** 执行时发现项目作用域已失效：停用任务并留下原因，不删除行。 */
+    suspend fun pauseForMissingProject(id: String) = mutate(id) {
+        it.copy(
+            enabled = false,
+            status = AutomationTaskStatus.PAUSED,
+            lastError = "所属项目已删除或助手已解绑，任务已停用",
+        )
     }
 
     suspend fun delete(id: String) {

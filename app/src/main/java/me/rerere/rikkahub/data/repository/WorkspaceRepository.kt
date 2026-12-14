@@ -52,6 +52,8 @@ class WorkspaceRepository(
     private val rootfsInstaller: RootfsInstaller,
     private val settingsStore: SettingsStore,
     private val sshPool: SshConnectionPool,
+    /** 项目被永久删除时停用该项目来源的自动化任务；测试可直接传 null。 */
+    private val automationLink: me.rerere.rikkahub.data.automation.AutomationWorkspaceLink? = null,
 ) {
     internal val memoryAccess = WorkspaceMemoryAccess(dao)
 
@@ -462,6 +464,7 @@ class WorkspaceRepository(
             manager.deleteWorkspace(workspace.root)
         }
         cleanupAssistantReferences(id)
+        automationLink?.onWorkspaceDeleted(id)
         return true
     }
 

@@ -45,6 +45,10 @@ val repositoryModule = module {
     }
 
     single {
+        me.rerere.rikkahub.data.automation.AutomationWorkspaceLink(get(), get())
+    }
+
+    single {
         FolderRepository(get(), get())
     }
 
@@ -120,7 +124,7 @@ val repositoryModule = module {
     } onClose { it?.close() }
 
     single {
-        WorkspaceRepository(get(), get(), get(), get(), get())
+        WorkspaceRepository(get(), get(), get(), get(), get(), get())
     }
 
     single {

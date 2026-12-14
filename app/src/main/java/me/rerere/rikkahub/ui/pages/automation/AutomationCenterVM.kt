@@ -28,9 +28,10 @@ class AutomationCenterVM(
         scheduleType: AutomationScheduleType,
         runAt: Long,
         intervalMinutes: Int?,
+        source: String = me.rerere.rikkahub.data.automation.SOURCE_USER,
     ) {
         viewModelScope.launch {
-            val task = repository.create(title, prompt, assistantId, scheduleType, runAt, intervalMinutes)
+            val task = repository.create(title, prompt, assistantId, scheduleType, runAt, intervalMinutes, source)
             AutomationScheduler.schedule(context, task)
         }
     }

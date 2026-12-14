@@ -119,3 +119,14 @@ fun formatRunAt(task: AutomationTask, epochMillis: Long): String =
 
 const val MIN_INTERVAL_MINUTES = 15
 
+/** 任务来源。项目任务写成 PROJECT:<workspaceId>，项目被真删时据此安全停用。 */
+const val SOURCE_USER = "USER"
+const val SOURCE_PROJECT_PREFIX = "PROJECT:"
+
+fun projectSource(workspaceId: String): String = SOURCE_PROJECT_PREFIX + workspaceId
+
+/** 项目任务绑定到哪个工作区；用户手工任务返回 null。 */
+val AutomationTask.sourceWorkspaceId: String?
+    get() = source.removePrefix(SOURCE_PROJECT_PREFIX)
+        .takeIf { source.startsWith(SOURCE_PROJECT_PREFIX) && it.isNotBlank() }
+

@@ -48,6 +48,8 @@ import coil3.request.ImageRequest
 import com.jvziyaoyao.scale.image.pager.ImagePager
 import com.jvziyaoyao.scale.zoomable.pager.rememberZoomablePagerState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -90,6 +92,8 @@ private sealed interface ManagedPreviewState {
     data class Failure(val message: String) : ManagedPreviewState
 }
 
+private const val PREVIEW_TIMEOUT_MILLIS = 30_000L
+
 /** Full-screen native preview. [onExport] only delegates to the caller's SAF CreateDocument flow. */
 @Composable
 fun ManagedFilePreviewDialog(
@@ -117,7 +121,9 @@ private fun ManagedFilePreviewDialogContent(
     val state by produceState<ManagedPreviewState>(ManagedPreviewState.Loading, file, fileOnDisk) {
         value = ManagedPreviewState.Loading
         value = try {
-            ManagedPreviewState.Ready(withContext(Dispatchers.IO) {
+            // 解析必须有上限：坏文件或异常解压器不能把预览永远停在转圈上，
+            // 超时按普通失败处理，原文件仍然可以导出。
+            ManagedPreviewState.Ready(withTimeout(PREVIEW_TIMEOUT_MILLIS) { withContext(Dispatchers.IO) {
                 requireReadableManagedFile(fileOnDisk)
                 val kind = managedFilePreviewKind(file.displayName, file.mimeType)
                 try {
@@ -145,7 +151,10 @@ private fun ManagedFilePreviewDialogContent(
                     // A preview decoder failure must not prevent exporting the intact source.
                     ManagedPreviewContent(kind, previewError = error.localizedMessage ?: "内容预览失败，可导出原文件。")
                 }
-            })
+            } })
+        } catch (timeout: TimeoutCancellationException) {
+            // withTimeout 抛的也是 CancellationException，必须单独接住，否则界面会永远停在加载态。
+            ManagedPreviewState.Failure("预览解析超时，可导出原文件。")
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
