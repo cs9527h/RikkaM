@@ -66,38 +66,6 @@ class AutomationTaskRepository(
         dao.delete(id)
     }
 
-    suspend fun markRunning(id: String, now: Long = System.currentTimeMillis()) = mutate(id) {
-        it.copy(status = AutomationTaskStatus.RUNNING, lastRunAt = now, lastError = null)
-    }
-
-    suspend fun markSuccess(id: String, result: String?, nextRunAt: Long?, now: Long = System.currentTimeMillis()) = mutate(id) {
-        it.copy(
-            status = if (nextRunAt != null) AutomationTaskStatus.SCHEDULED else AutomationTaskStatus.SUCCEEDED,
-            nextRunAt = nextRunAt ?: it.nextRunAt,
-            conversationId = it.conversationId,
-            lastResult = result?.take(MAX_RESULT_CHARS),
-            lastError = null,
-            updatedAt = now,
-        )
-    }
-
-    suspend fun attachConversation(id: String, conversationId: String) = mutate(id) {
-        it.copy(conversationId = conversationId)
-    }
-
-    suspend fun markFailure(id: String, error: String, now: Long = System.currentTimeMillis()) = mutate(id) {
-        it.copy(
-            status = AutomationTaskStatus.FAILED,
-            lastError = error.take(MAX_ERROR_CHARS),
-            updatedAt = now,
-        )
-    }
-
-    suspend fun markInterrupted(id: String) = mutate(id) {
-        if (it.status == AutomationTaskStatus.CANCELLED) it
-        else it.copy(status = AutomationTaskStatus.SCHEDULED, lastError = "执行被系统中断")
-    }
-
     private suspend fun mutate(id: String, block: (AutomationTask) -> AutomationTask): AutomationTask? {
         val current = dao.getById(id)?.toDomain() ?: return null
         val changed = block(current).copy(updatedAt = System.currentTimeMillis())

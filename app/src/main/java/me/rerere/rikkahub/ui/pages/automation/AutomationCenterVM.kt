@@ -57,6 +57,7 @@ class AutomationCenterVM(
         }
     }
 
+
     fun delete(task: AutomationTask) {
         viewModelScope.launch {
             AutomationScheduler.cancel(context, task.id)

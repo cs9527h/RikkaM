@@ -118,3 +118,4 @@ fun formatRunAt(task: AutomationTask, epochMillis: Long): String =
     )
 
 const val MIN_INTERVAL_MINUTES = 15
+

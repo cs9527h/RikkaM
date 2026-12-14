@@ -5,6 +5,8 @@ import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import me.rerere.common.util.formatExceptionForLog
 import me.rerere.rikkahub.data.model.Conversation
@@ -33,13 +35,16 @@ class AutomationTaskWorker(
         val task = repository.get(id) ?: return Result.success()
         if (!task.isRunnable) return Result.success()
 
-        repository.markRunning(id)
+        val startedAt = System.currentTimeMillis()
+        repository.markRunning(id, startedAt)
+        var conversationId: kotlin.uuid.Uuid? = task.conversationId?.let { kotlin.uuid.Uuid.parse(it) }
         try {
-            val conversationId = task.conversationId?.let { kotlin.uuid.Uuid.parse(it) } ?: createConversation(task.assistantId).also {
+            val activeConversationId = conversationId ?: createConversation(task.assistantId).also {
                 repository.attachConversation(id, it.toString())
             }
+            conversationId = activeConversationId
             val reply = withTimeout(TIMEOUT_MILLIS) {
-                chatService.enqueueVoiceMessage(conversationId, task.prompt).await()
+                chatService.enqueueVoiceMessage(activeConversationId, task.prompt).await()
             }
             val next = task.nextRunAtAfterCompletion()
             val updated = repository.markSuccess(id, reply, next)
@@ -53,7 +58,12 @@ class AutomationTaskWorker(
                 text = reply?.takeIf { it.isNotBlank() } ?: "任务已完成，但没有返回文本。",
             )
         } catch (cancelled: CancellationException) {
-            repository.markInterrupted(id)
+            // WorkManager 取消只停 Worker 协程；聊天轮次还在 ChatService 自己的 job 里跑。
+            // 用 NonCancellable 显式停掉这一轮，避免界面显示「已取消」但模型继续产生副作用。
+            withContext(NonCancellable) {
+                conversationId?.let { runCatching { chatService.stopGeneration(it) } }
+                repository.markInterrupted(id)
+            }
             throw cancelled
         } catch (error: Throwable) {
             val message = formatExceptionForLog("automation.task", error)

@@ -24,4 +24,5 @@ interface AutomationTaskDAO {
 
     @Query("DELETE FROM automation_task WHERE id = :id")
     suspend fun delete(id: String)
+
 }
