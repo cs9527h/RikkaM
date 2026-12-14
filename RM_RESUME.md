@@ -4,7 +4,7 @@
 
 ## 当前提交
 
-- 最新：`5c7c0a3`（自动化任务启动重排）
+- 最新：`96fa807`（记忆原句多事实修复 + 来源摘要预取缓存）
 - 自动化中心：`a080b0c`，仓库状态方法由 `d24d4de` 恢复
 - 上一个稳定基准：`5ef5c29`（CI Build, test and lint 已成功）
 - 仓库：`/home/user/Doubao/chats/38460207387957250/repo`
@@ -45,7 +45,10 @@ export PATH=$JAVA_HOME/bin:$PATH
   - `AutomationCenterPage` / WorkManager Worker 编译；
   - `AutomationScheduleTest`。
 - `d24d4de`（仓库状态方法修复）：`Build, test and lint` 仍为 in_progress；Instrumented tests、misc 通过，guards 失败。
-- `5c7c0a3`：在 Koin 启动后通过 `AutomationBootstrap` 重排全部可运行任务；等待 CI。
+- `5c7c0a3`：在 Koin 启动后通过 `AutomationBootstrap` 重排全部可运行任务。
+- `b239eb1`：自动化任务绑定 `PROJECT:<workspaceId>`，删除项目停用任务；预览解析 30s 上限；新增 `AutomationWorkspaceScopeTest`。
+- `96fa807`：`sourceExcerpt` 由 `singleOrNull` 改为 `firstOrNull`（同一消息多条事实曾导致原句恒为“不可用”）；来源摘要改页面级 `LaunchedEffect` 预取缓存，弹窗只读快照。
+- CI 现状（截至本文件更新）：`49233115282` 仪器化通过（DOCX 预览 3/3），guards 因新增 DAO 断言把“多事实返回 null”暴露出来而红；修复已推送 `96fa807`。
 
 ## 下一步队列（按优先级）
 
