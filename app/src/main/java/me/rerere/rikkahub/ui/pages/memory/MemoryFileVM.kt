@@ -92,7 +92,7 @@ internal class MemoryFileVM(
                 conversationId = source.conversationId.toString(),
                 messageId = source.messageId.toString(),
                 time = source.time,
-            ).firstOrNull()
+            ).singleOrNull()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

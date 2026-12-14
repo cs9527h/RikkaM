@@ -179,9 +179,15 @@ class MemoryFileSourceDetailTest {
      */
     @Test
     fun retainedExcerptQueryReturnsExactEvidence() = runBlocking {
-        insert(candidate("matching", retained), candidate("other", "Different synthetic conversation"))
-        // 同一条消息可能整理出多条事实：不能因为查到两行就把原句判成“不可用”。
-        assertEquals(setOf(retained, "Different synthetic conversation"), setOf(vm.sourceExcerpt(source)))
+        // 一条事实：原句必须逐字返回，含首尾空格、换行与标点。
+        insert(candidate("matching", retained))
+        assertEquals(retained, vm.sourceExcerpt(source))
+        // 同一条消息里重复保存同一段证据（DISTINCT 后仍是一条）也照常返回。
+        insert(candidate("duplicate", retained))
+        assertEquals(retained, vm.sourceExcerpt(source))
+        // 同一消息出现两段不同证据时不猜，宁可显示“不可用”。
+        insert(candidate("other", "Different synthetic conversation"))
+        assertEquals(null, vm.sourceExcerpt(source))
         assertEquals(null, vm.sourceExcerpt(source.copy(jobId = "missing-job")))
     }
 

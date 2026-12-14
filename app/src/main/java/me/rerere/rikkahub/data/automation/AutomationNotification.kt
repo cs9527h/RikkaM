@@ -1,10 +1,14 @@
 package me.rerere.rikkahub.data.automation
 
+import android.Manifest
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import me.rerere.rikkahub.CHAT_COMPLETED_NOTIFICATION_CHANNEL_ID
 import me.rerere.rikkahub.RouteActivity
 
@@ -27,6 +31,11 @@ internal object AutomationNotification {
             .setAutoCancel(true)
             .setContentIntent(contentIntent)
             .build()
+        // Android 13 起通知是运行时权限：没授权就直接不发，任务状态仍然写在数据库里。
+        val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!allowed) return
         runCatching {
             NotificationManagerCompat.from(context).notify("$TAG-${task.id}".hashCode(), notification)
         }
