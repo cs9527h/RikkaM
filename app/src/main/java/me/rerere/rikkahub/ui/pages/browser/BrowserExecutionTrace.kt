@@ -148,10 +148,13 @@ class BrowserTakeoverController {
     var takeoverCount: Int = 0
         private set
 
+    /** 同一毫秒内连续 startRun（停止后立刻重开）也必须拿到不同的 runId。 */
+    private var runSeq: Long = 0
+
     @Synchronized
     fun startRun(id: String = ""): Boolean {
         if (mode == BrowserControlMode.USER) return false
-        runId = id.ifBlank { "browser-run-${System.currentTimeMillis()}" }
+        runId = id.ifBlank { "browser-run-${System.currentTimeMillis()}-${++runSeq}" }
         mode = BrowserControlMode.AUTOMATION
         epoch++
         return true

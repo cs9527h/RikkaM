@@ -32,13 +32,17 @@ class BrowserTraceStoreInstrumentedTest {
         root.deleteRecursively()
     }
 
-    private fun entry(seq: Int, target: String = "https://example.com/page") = BrowserTraceEntry(
+    private fun entry(
+        seq: Int,
+        target: String = "https://example.com/page",
+        detail: String = "步骤 $seq",
+    ) = BrowserTraceEntry(
         seq = seq,
         atMillis = 1_000L + seq,
         kind = BrowserActionKind.CLICK.code,
         outcome = BrowserActionOutcome.OK.code,
         target = target,
-        detail = "步骤 $seq",
+        detail = detail,
         host = "example.com",
     )
 
