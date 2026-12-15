@@ -73,6 +73,12 @@ val repositoryModule = module {
     }
 
     single {
+        me.rerere.rikkahub.data.automation.AutomationResourceRecorder(
+            java.io.File(get<android.content.Context>().filesDir, "automation-runs")
+        )
+    }
+
+    single {
         me.rerere.rikkahub.data.automation.RemoteCredentialVault(get())
     }
 

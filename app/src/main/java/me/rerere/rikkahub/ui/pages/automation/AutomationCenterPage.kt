@@ -74,28 +74,40 @@ fun AutomationCenterPage() {
     var historyTask by remember { mutableStateOf<AutomationTask?>(null) }
     historyTask?.let { target ->
         val records = remember(target.id, target.updatedAt) { vm.history(target) }
+        val resource = remember(target.id, target.updatedAt) { vm.resourceSummary(target) }
         AlertDialog(
             onDismissRequest = { historyTask = null },
             title = { Text("运行历史") },
             text = {
-                if (records.isEmpty()) {
-                    Text("还没有运行记录。")
-                } else {
-                    Column(
-                        modifier = Modifier.verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
-                    ) {
-                        records.forEach { record ->
-                            Text(
-                                buildString {
-                                    append(if (record.success) "成功" else "失败(${record.category})")
-                                    append(" · ")
-                                    append(java.time.Instant.ofEpochMilli(record.finishedAt).atZone(target.zone()).format(HISTORY_FORMAT))
-                                    append("\n")
-                                    append(record.summary ?: record.error ?: "")
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                            )
+                Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+                    if (resource.runs > 0) {
+                        Text(
+                            "近 ${resource.runs} 次：平均耗时 ${resource.averageDurationMs / 1000}s · " +
+                                "平均唤醒延迟 ${resource.averageWakeDelayMs / 1000}s（最大 ${resource.maxWakeDelayMs / 1000}s）· " +
+                                "耗电 ${resource.batteryDrop}% · tokens ${resource.promptTokens}+${resource.completionTokens}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (records.isEmpty()) {
+                        Text("还没有运行记录。")
+                    } else {
+                        Column(
+                            modifier = Modifier.verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+                        ) {
+                            records.forEach { record ->
+                                Text(
+                                    buildString {
+                                        append(if (record.success) "成功" else "失败(${record.category})")
+                                        append(" · ")
+                                        append(java.time.Instant.ofEpochMilli(record.finishedAt).atZone(target.zone()).format(HISTORY_FORMAT))
+                                        append("\n")
+                                        append(record.summary ?: record.error ?: "")
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
                         }
                     }
                 }
@@ -143,8 +155,10 @@ fun AutomationCenterPage() {
                     AutomationTaskCard(
                         task = task,
                         trigger = triggers[task.id],
-                        remoteNode = remoteBindings[task.id]?.let { binding -> remoteNodes.firstOrNull { it.id == binding.nodeId } },
-                        remoteBinding = remoteBindings[task.id],
+                        remoteNode = remoteBindings.firstOrNull { it.taskId == task.id }?.let { binding ->
+                            remoteNodes.firstOrNull { it.id == binding.nodeId }
+                        },
+                        remoteBinding = remoteBindings.firstOrNull { it.taskId == task.id },
                         onPause = { vm.setEnabled(task, false) },
                         onResume = { vm.setEnabled(task, true) },
                         onRunNow = { vm.runNow(task) },

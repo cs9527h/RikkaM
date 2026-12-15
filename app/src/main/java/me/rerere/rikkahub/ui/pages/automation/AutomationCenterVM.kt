@@ -31,6 +31,7 @@ class AutomationCenterVM(
     private val remoteStore: RemoteNodeStore,
     private val remoteRunner: RemoteTaskRunner,
     private val remoteClient: me.rerere.rikkahub.data.automation.RemoteTaskClient,
+    private val resources: me.rerere.rikkahub.data.automation.AutomationResourceRecorder,
 ) : ViewModel() {
     val tasks = repository.tasks.stateIn(
         viewModelScope,
@@ -160,6 +161,7 @@ class AutomationCenterVM(
             repository.delete(task.id)
             runHistory.forget(task.id)
             triggerStore.remove(task.id)
+            resources.forget(task.id)
             refreshRemote()
         }
     }
@@ -167,6 +169,8 @@ class AutomationCenterVM(
     /** 运行历史在应用私有目录里，打开弹窗时读一次即可。 */
     fun history(task: AutomationTask): List<me.rerere.rikkahub.data.automation.AutomationRunRecord> =
         runHistory.read(task.id)
+
+    fun resourceSummary(task: AutomationTask) = resources.summary(task.id)
 
     companion object {
         const val REMOTE_DEFAULT_DEADLINE_MINUTES = 6 * 60
