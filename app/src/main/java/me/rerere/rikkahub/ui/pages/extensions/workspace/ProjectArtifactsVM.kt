@@ -19,6 +19,12 @@ data class ArtifactPreview(
     val text: String,
 )
 
+data class ArtifactSharePayload(
+    val title: String,
+    val sourcePath: String,
+    val text: String,
+)
+
 data class ProjectArtifactsState(
     val loading: Boolean = true,
     val saving: Boolean = false,
@@ -27,6 +33,7 @@ data class ProjectArtifactsState(
     val error: String? = null,
     val preview: ArtifactPreview? = null,
     val previewLoading: Boolean = false,
+    val sharePayload: ArtifactSharePayload? = null,
 )
 
 class ProjectArtifactsVM(
@@ -132,4 +139,31 @@ class ProjectArtifactsVM(
     }
 
     fun dismissPreview() = _state.update { it.copy(preview = null) }
+
+    /** 只把用户点选的那一个成果的最新快照交给分享层，不扫描工作区。 */
+    fun prepareShare(artifactId: String) {
+        viewModelScope.launch {
+            _state.update { it.copy(error = null) }
+            try {
+                val artifact = _state.value.board.find(artifactId) ?: error("成果不存在")
+                val version = artifact.latestVersion ?: error("成果还没有可分享的版本")
+                val text = repository.readVersion(workspaceId, artifactId, version.version)
+                _state.update {
+                    it.copy(
+                        sharePayload = ArtifactSharePayload(
+                            title = artifact.title,
+                            sourcePath = artifact.sourcePath,
+                            text = text,
+                        ),
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(error = e.message ?: "准备分享失败") }
+            }
+        }
+    }
+
+    fun consumeShare() = _state.update { it.copy(sharePayload = null) }
 }

@@ -27,23 +27,29 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Add01
 import me.rerere.hugeicons.stroke.Delete01
 import me.rerere.hugeicons.stroke.Refresh01
+import me.rerere.hugeicons.stroke.Share08
+import me.rerere.rikkahub.data.files.ProjectArtifactSharing
 import me.rerere.rikkahub.data.model.ProjectArtifact
 import me.rerere.rikkahub.data.model.ProjectTask
 import me.rerere.rikkahub.ui.components.nav.BackButton
+import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.rikkahub.ui.theme.RmSpace
 import org.koin.androidx.compose.koinViewModel
+import me.rerere.ui.toast.ToastType
 import org.koin.core.parameter.parametersOf
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -53,8 +59,27 @@ import java.util.Locale
 fun ProjectArtifactsPage(workspaceId: String) {
     val vm: ProjectArtifactsVM = koinViewModel(parameters = { parametersOf(workspaceId) })
     val state by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val toaster = LocalToaster.current
     var showAdd by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<ArtifactPreview?>(null) }
+
+    LaunchedEffect(state.sharePayload) {
+        val payload = state.sharePayload ?: return@LaunchedEffect
+        runCatching {
+            ProjectArtifactSharing.share(
+                context = context,
+                title = payload.title,
+                sourcePath = payload.sourcePath,
+                text = payload.text,
+            )
+        }.onSuccess {
+            toaster.show("已打开分享面板", type = ToastType.Success)
+        }.onFailure {
+            toaster.show(it.message ?: "分享失败", type = ToastType.Error)
+        }
+        vm.consumeShare()
+    }
 
     Scaffold(
         topBar = {
@@ -107,6 +132,7 @@ fun ProjectArtifactsPage(workspaceId: String) {
                         sourceTaskTitle = state.tasks.firstOrNull { it.id == artifact.sourceTaskId }?.title,
                         onNewVersion = { vm.createVersion(artifact.id) },
                         onPreview = { version -> vm.preview(artifact.id, version) },
+                        onShare = { vm.prepareShare(artifact.id) },
                         onDelete = { vm.delete(artifact.id) },
                     )
                 }
@@ -178,6 +204,7 @@ private fun ArtifactCard(
     enabled: Boolean,
     onNewVersion: () -> Unit,
     onPreview: (Int) -> Unit,
+    onShare: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val latest = artifact.latestVersion
@@ -198,6 +225,9 @@ private fun ArtifactCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                IconButton(onClick = onShare, enabled = enabled && latest != null) {
+                    Icon(HugeIcons.Share08, contentDescription = "分享最新版本")
                 }
                 IconButton(onClick = onDelete, enabled = enabled) {
                     Icon(HugeIcons.Delete01, contentDescription = "删除成果")
