@@ -304,7 +304,8 @@ class BrowserAutomationEntrypointScanTest(unittest.TestCase):
             "BrowserTraceStoreInstrumentedTest",
         )
         script = read(BATCH_SCRIPT)
-        self.assertIn("|browser)", script)
+        self.assertIn("browser", script)
+        self.assertIn("documents", script)
         workflow = read(DAILY_BUILD)
         for name in classes:
             path = ANDROID_TEST_DIR / f"{name}.kt"

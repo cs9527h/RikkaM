@@ -51,6 +51,7 @@ import me.rerere.rikkahub.ui.theme.RmTheme
 import me.rerere.rikkahub.ui.components.richtext.CodeHighlightText
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.hugeicons.HugeIcons
+import me.rerere.hugeicons.stroke.File02
 import me.rerere.rikkahub.ui.components.message.ChatMessageDocumentChip
 import me.rerere.rikkahub.ui.components.message.openLocalFile
 import me.rerere.hugeicons.stroke.ArrowRight01

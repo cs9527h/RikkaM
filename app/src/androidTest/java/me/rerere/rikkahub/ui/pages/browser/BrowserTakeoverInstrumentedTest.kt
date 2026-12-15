@@ -77,7 +77,7 @@ class BrowserTakeoverInstrumentedTest {
     fun guardedScriptWithValidTokenActuallyRuns() {
         val token = "itoken-1"
         eval(BrowserRunToken.assignScript(token))
-        val raw = eval(BrowserRunToken.guardedScript("window.__hits = window.__hits + 1; JSON.stringify({ok:true});", token))
+        val raw = eval(BrowserRunToken.guardedScript("JSON.stringify((window.__hits = (window.__hits || 0) + 1, {ok:true}))", token))
         assertTrue("合法令牌下脚本应当执行：$raw", raw.contains("ok"))
         assertEquals(1, hits())
     }
@@ -86,12 +86,12 @@ class BrowserTakeoverInstrumentedTest {
     fun clearingTheRunTokenCancelsNewScriptsInTheRealRenderer() {
         val token = "itoken-2"
         eval(BrowserRunToken.assignScript(token))
-        eval(BrowserRunToken.guardedScript("window.__hits = window.__hits + 1; JSON.stringify({ok:true});", token))
+        eval(BrowserRunToken.guardedScript("JSON.stringify((window.__hits = (window.__hits || 0) + 1, {ok:true}))", token))
         assertEquals(1, hits())
 
         // 停止/接管时页面会把令牌清空：之后派发的脚本必须自己提前返回，不产生副作用。
         eval(BrowserRunToken.assignScript(""))
-        val raw = eval(BrowserRunToken.guardedScript("window.__hits = window.__hits + 2; JSON.stringify({ok:true});", token))
+        val raw = eval(BrowserRunToken.guardedScript("JSON.stringify((window.__hits = (window.__hits || 0) + 2, {ok:true}))", token))
         assertTrue("应当返回 RUN_CANCELLED：$raw", raw.contains(BrowserRunToken.CANCELLED_ERROR))
         assertEquals(1, hits())
     }
@@ -104,7 +104,7 @@ class BrowserTakeoverInstrumentedTest {
             instrumentation.runOnMainSync { webView.evaluateJavascript(script) { raw -> callback(raw) } }
         }
         assertTrue(runtime.startRun(source = "instrumented"))
-        val clickScript = "window.__hits = window.__hits + 1; JSON.stringify({ok:true});"
+        val clickScript = "JSON.stringify((window.__hits = (window.__hits || 0) + 1, {ok:true}))"
         val first = runtime.execute(
             kind = BrowserActionKind.CLICK,
             target = "go",
