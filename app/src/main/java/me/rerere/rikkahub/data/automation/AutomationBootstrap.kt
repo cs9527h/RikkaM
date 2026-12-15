@@ -17,24 +17,36 @@ class AutomationBootstrap(
     private val repository: AutomationTaskRepository,
     private val context: Context,
     private val triggerStore: AutomationTriggerStore,
+    private val remoteStore: RemoteNodeStore? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     suspend fun rescheduleAll() {
         val tasks = repository.tasks.first()
-        recoverStaleRuns(tasks)
+        // 远程任务的长任务可能跑几小时，不能按本地 30 分钟判死；有活跃 jobId 就继续轮询。
+        val remoteBindings = remoteStore?.bindings().orEmpty()
+            .filterNot { it.terminal }
+            .associateBy { it.taskId }
+        recoverStaleRuns(tasks, protectedIds = remoteBindings.keys)
         val specs = triggerStore.specs()
         tasks.filter { it.isRunnable }
             .filter { task -> (specs[task.id]?.kind ?: AutomationTriggerKind.TIME) != AutomationTriggerKind.EVENT }
-            .forEach { AutomationScheduler.schedule(context, it) }
+            .forEach { task ->
+                if (remoteBindings.containsKey(task.id)) {
+                    AutomationScheduler.scheduleRemotePoll(context, task, delayMs = 1_000)
+                } else {
+                    AutomationScheduler.schedule(context, task)
+                }
+            }
     }
 
     /** 处理进程死亡留下的 RUNNING 行；返回被恢复的任务 id。 */
     suspend fun recoverStaleRuns(
         tasks: List<AutomationTask>? = null,
         now: Long = clock(),
+        protectedIds: Set<String> = emptySet(),
     ): List<String> {
         val rows = tasks ?: repository.tasks.first()
-        val stale = rows.filter { AutomationReliability.isStaleRunning(it, now) }
+        val stale = rows.filter { it.id !in protectedIds && AutomationReliability.isStaleRunning(it, now) }
         stale.forEach { repository.markInterrupted(it.id) }
         return stale.map { it.id }
     }

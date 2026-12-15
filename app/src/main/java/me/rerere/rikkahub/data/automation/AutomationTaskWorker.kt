@@ -33,6 +33,8 @@ class AutomationTaskWorker(
     private val runHistory: AutomationRunHistory by inject()
     private val triggerStore: AutomationTriggerStore by inject()
     private val deviceState: AutomationDeviceStateReader by inject()
+    private val remoteStore: RemoteNodeStore by inject()
+    private val remoteRunner: RemoteTaskRunner by inject()
 
     override suspend fun doWork(): Result {
         val id = inputData.getString(KEY_TASK_ID) ?: return Result.success()
@@ -51,6 +53,10 @@ class AutomationTaskWorker(
         }
 
         val startedAt = System.currentTimeMillis()
+        val remoteBinding = remoteStore.binding(id)
+        if (remoteBinding != null) {
+            return runRemote(task, remoteBinding)
+        }
         val spec = triggerStore.spec(id)
         val forced = inputData.getBoolean(KEY_FORCE_RUN, false)
         when (if (forced) AutomationTriggerKind.TIME else spec.kind) {
@@ -140,6 +146,44 @@ class AutomationTaskWorker(
         return Result.success()
     }
 
+    /**
+     * 远程任务的一次轮询。Worker 不在 doWork 里等待几小时：拿到“还在跑”就按退避
+     * 再入队一次；进程死了，下次启动由 [AutomationBootstrap] 重新排期，jobId 不变。
+     */
+    private suspend fun runRemote(task: AutomationTask, binding: RemoteJobBinding): Result {
+        val report = triggerStore.report(task.id)
+        val outcome = try {
+            remoteRunner.poll(task, binding, report)
+        } catch (cancelled: CancellationException) {
+            // 显式取消（WorkManager cancel / 用户删除）才走到这里；进程被杀不会执行 catch。
+            remoteRunner.cancelRemote(task)
+            repository.markInterrupted(task.id)
+            throw cancelled
+        }
+        return when (outcome) {
+            is RemoteRunOutcome.PollLater -> {
+                AutomationScheduler.scheduleRemotePoll(applicationContext, task, outcome.delayMs)
+                Result.success()
+            }
+            is RemoteRunOutcome.Finished -> {
+                AutomationNotification.notify(
+                    applicationContext,
+                    task,
+                    success = outcome.success,
+                    text = outcome.text,
+                )
+                if (outcome.success) {
+                    repository.get(task.id)?.let { updated ->
+                        if (updated.enabled && updated.status == AutomationTaskStatus.SCHEDULED) {
+                            AutomationScheduler.schedule(applicationContext, updated)
+                        }
+                    }
+                }
+                Result.success()
+            }
+        }
+    }
+
     /** 项目来源的任务要求助手仍然绑在同一个工作区；用户手工任务不受影响。 */
     private fun projectStillAvailable(task: AutomationTask): Boolean {
         val workspaceId = task.sourceWorkspaceId ?: return true
@@ -164,6 +208,7 @@ class AutomationTaskWorker(
     companion object {
         const val KEY_TASK_ID = "automation_task_id"
         const val KEY_FORCE_RUN = "automation_force_run"
+        const val KEY_REMOTE_POLL = "automation_remote_poll"
         private const val TAG = "AutomationTaskWorker"
         private const val TIMEOUT_MILLIS = 15 * 60 * 1000L
     }

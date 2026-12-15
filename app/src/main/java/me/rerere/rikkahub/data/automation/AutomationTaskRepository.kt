@@ -139,6 +139,11 @@ class AutomationTaskRepository(
         )
     }
 
+    /** 远程任务轮询期间只更新可见进度，状态保持 RUNNING，不触发重排。 */
+    suspend fun updateRemoteProgress(id: String, note: String, now: Long = System.currentTimeMillis()) = mutate(id) {
+        it.copy(status = AutomationTaskStatus.RUNNING, lastError = note.take(MAX_ERROR_CHARS), updatedAt = now)
+    }
+
     suspend fun markInterrupted(id: String) = mutate(id) {
         if (it.status == AutomationTaskStatus.CANCELLED) it
         else it.copy(status = AutomationTaskStatus.SCHEDULED, lastError = "执行被系统中断")
