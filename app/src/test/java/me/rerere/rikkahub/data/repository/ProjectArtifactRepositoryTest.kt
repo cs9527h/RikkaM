@@ -64,4 +64,20 @@ class ProjectArtifactRepositoryTest {
         assertEquals("second", storage.readText("w", "docs/readme.md"))
         assertEquals(listOf(1, 2, 3), restored.find(artifact.id)!!.versions.map { it.version })
     }
+
+    @Test
+    fun recordSaveReusesArtifactBySourcePath() = runTest {
+        val storage = FakeStorage()
+        storage.writeText("w", "src/main.kt", "fun main() = 1", overwrite = true)
+        val repository = ProjectArtifactRepository(storage)
+
+        var board = repository.recordSave("w", "main.kt", "src/main.kt")
+        assertEquals(1, board.artifacts.single().versions.single().version)
+
+        storage.writeText("w", "src/main.kt", "fun main() = 2", overwrite = true)
+        board = repository.recordSave("w", "main.kt", "src/main.kt")
+        assertEquals(1, board.artifacts.size)
+        assertEquals(listOf(1, 2), board.artifacts.single().versions.map { it.version })
+        assertEquals("fun main() = 2", repository.readVersion("w", board.artifacts.single().id, 2))
+    }
 }

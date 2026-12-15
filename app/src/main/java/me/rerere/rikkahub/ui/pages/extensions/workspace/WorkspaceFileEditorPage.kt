@@ -38,6 +38,7 @@ import me.rerere.ui.toast.ToastType
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.repository.ProjectArtifactRepository
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.context.LocalToaster
@@ -62,6 +63,7 @@ fun WorkspaceFileEditorPage(
     path: String,
 ) {
     val repository = koinInject<WorkspaceRepository>()
+    val artifactRepository = koinInject<ProjectArtifactRepository>()
     val toaster = LocalToaster.current
     val scope = rememberCoroutineScope()
     val editable = area == WorkspaceStorageArea.FILES
@@ -77,6 +79,7 @@ fun WorkspaceFileEditorPage(
     val loading = loadState.loading
     val loadError = loadState.error
     var saving by remember { mutableStateOf(false) }
+    var showHistory by rememberSaveable(id, area, path) { mutableStateOf(false) }
 
     val loadAttempt = loadState.attempt
     LaunchedEffect(id, area, path, loadAttempt) {
@@ -113,6 +116,7 @@ fun WorkspaceFileEditorPage(
                         }
                     }
                     if (editable && !loading && loadError == null) {
+                        TextButton(onClick = { showHistory = true }) { Text("历史") }
                         TextButton(
                             onClick = {
                                 if (saving) return@TextButton
@@ -125,6 +129,9 @@ fun WorkspaceFileEditorPage(
                                             text = textState.text.toString(),
                                             overwrite = true,
                                         )
+                                        // 版本登记失败不回滚已保存的文件，但要在日志里留下证据。
+                                        runCatching { artifactRepository.recordSave(id, fileName, path) }
+                                            .onFailure { Log.e("WorkspaceFileEditor", formatExceptionForLog("Workspace.recordSave", it)) }
                                     }.onSuccess {
                                         toaster.show("已保存", type = ToastType.Success)
                                     }.onFailure {
@@ -189,6 +196,22 @@ fun WorkspaceFileEditorPage(
                 ),
             )
         }
+    }
+
+    if (showHistory) {
+        WorkspaceFileHistoryDialog(
+            workspaceId = id,
+            path = path,
+            title = fileName,
+            currentText = textState.text.toString(),
+            artifactRepository = artifactRepository,
+            workspaceRepository = repository,
+            onRestored = { restored ->
+                textState.setTextAndPlaceCursorAtEnd(restored)
+                toaster.show("已回滚到所选版本", type = ToastType.Success)
+            },
+            onDismiss = { showHistory = false },
+        )
     }
 }
 

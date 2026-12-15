@@ -71,6 +71,23 @@ class ProjectArtifactRepository(
         return board
     }
 
+    /**
+     * 编辑器保存后的版本登记：第一次保存登记成果，之后每次保存追加版本。
+     * 这样用户不需要先到「项目成果」页手动登记，编辑区本身就是版本链的入口。
+     */
+    suspend fun recordSave(
+        workspaceId: String,
+        title: String,
+        sourcePath: String,
+    ): ProjectArtifactBoard {
+        val existing = load(workspaceId).findBySourcePath(sourcePath)
+        return if (existing == null) {
+            create(workspaceId, title, sourcePath)
+        } else {
+            createVersion(workspaceId, existing.id)
+        }
+    }
+
     suspend fun createVersion(workspaceId: String, artifactId: String): ProjectArtifactBoard {
         val board = load(workspaceId)
         val artifact = board.find(artifactId) ?: error("成果不存在：$artifactId")

@@ -71,6 +71,14 @@ data class ProjectArtifactBoard(
 
     fun find(id: String): ProjectArtifact? = artifacts.firstOrNull { it.id == id }
 
+    /** 同一工作区文件只保留一个成果条目；编辑器保存时据此续写版本，而不是重复登记。 */
+    fun findBySourcePath(sourcePath: String): ProjectArtifact? {
+        val clean = ProjectArtifactSnapshot.normalizedSourcePath(sourcePath)
+        return artifacts.firstOrNull {
+            ProjectArtifactSnapshot.normalizedSourcePath(it.sourcePath) == clean
+        }
+    }
+
     fun nextVersion(artifactId: String): Int =
         (find(artifactId)?.versions?.maxOfOrNull { it.version } ?: 0) + 1
 }
