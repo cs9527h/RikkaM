@@ -42,6 +42,9 @@ import me.rerere.rikkahub.data.automation.AutomationTaskStatus
 import me.rerere.rikkahub.data.automation.AutomationTriggerInfo
 import me.rerere.rikkahub.data.automation.AutomationTriggerKind
 import me.rerere.rikkahub.data.automation.AutomationTriggerSpec
+import me.rerere.rikkahub.data.automation.RemoteJobBinding
+import me.rerere.rikkahub.data.automation.RemoteNodeConfig
+import me.rerere.rikkahub.data.automation.RemoteTaskProtocol
 import me.rerere.rikkahub.data.automation.formatRunAt
 import me.rerere.rikkahub.data.datastore.getCurrentAssistant
 import me.rerere.rikkahub.ui.components.nav.BackButton
@@ -62,34 +65,49 @@ fun AutomationCenterPage() {
     val vm: AutomationCenterVM = koinViewModel()
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val triggers by vm.triggers.collectAsStateWithLifecycle()
+    val remoteNodes by vm.remoteNodes.collectAsStateWithLifecycle()
+    val remoteBindings by vm.remoteBindings.collectAsStateWithLifecycle()
     val settings = LocalSettings.current
     var showCreate by remember { mutableStateOf(false) }
+    var showNodes by remember { mutableStateOf(false) }
 
     var historyTask by remember { mutableStateOf<AutomationTask?>(null) }
     historyTask?.let { target ->
         val records = remember(target.id, target.updatedAt) { vm.history(target) }
+        val resource = remember(target.id, target.updatedAt) { vm.resourceSummary(target) }
         AlertDialog(
             onDismissRequest = { historyTask = null },
             title = { Text("运行历史") },
             text = {
-                if (records.isEmpty()) {
-                    Text("还没有运行记录。")
-                } else {
-                    Column(
-                        modifier = Modifier.verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
-                    ) {
-                        records.forEach { record ->
-                            Text(
-                                buildString {
-                                    append(if (record.success) "成功" else "失败(${record.category})")
-                                    append(" · ")
-                                    append(java.time.Instant.ofEpochMilli(record.finishedAt).atZone(target.zone()).format(HISTORY_FORMAT))
-                                    append("\n")
-                                    append(record.summary ?: record.error ?: "")
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                            )
+                Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+                    if (resource.runs > 0) {
+                        Text(
+                            "近 ${resource.runs} 次：平均耗时 ${resource.averageDurationMs / 1000}s · " +
+                                "平均唤醒延迟 ${resource.averageWakeDelayMs / 1000}s（最大 ${resource.maxWakeDelayMs / 1000}s）· " +
+                                "耗电 ${resource.batteryDrop}% · tokens ${resource.promptTokens}+${resource.completionTokens}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (records.isEmpty()) {
+                        Text("还没有运行记录。")
+                    } else {
+                        Column(
+                            modifier = Modifier.verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+                        ) {
+                            records.forEach { record ->
+                                Text(
+                                    buildString {
+                                        append(if (record.success) "成功" else "失败(${record.category})")
+                                        append(" · ")
+                                        append(java.time.Instant.ofEpochMilli(record.finishedAt).atZone(target.zone()).format(HISTORY_FORMAT))
+                                        append("\n")
+                                        append(record.summary ?: record.error ?: "")
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
                         }
                     }
                 }
@@ -104,6 +122,9 @@ fun AutomationCenterPage() {
             TopAppBar(
                 title = { Text(stringResource(R.string.automation_center_title)) },
                 navigationIcon = { BackButton() },
+                actions = {
+                    TextButton(onClick = { showNodes = true }) { Text("远程节点") }
+                },
                 colors = CustomColors.topBarColors,
             )
         },
@@ -134,6 +155,10 @@ fun AutomationCenterPage() {
                     AutomationTaskCard(
                         task = task,
                         trigger = triggers[task.id],
+                        remoteNode = remoteBindings.firstOrNull { it.taskId == task.id }?.let { binding ->
+                            remoteNodes.firstOrNull { it.id == binding.nodeId }
+                        },
+                        remoteBinding = remoteBindings.firstOrNull { it.taskId == task.id },
                         onPause = { vm.setEnabled(task, false) },
                         onResume = { vm.setEnabled(task, true) },
                         onRunNow = { vm.runNow(task) },
@@ -149,9 +174,10 @@ fun AutomationCenterPage() {
     if (showCreate) {
         CreateAutomationDialog(
             assistants = settings.assistants,
+            remoteNodes = remoteNodes,
             initialAssistantId = settings.getCurrentAssistant().id.toString(),
             onDismiss = { showCreate = false },
-            onCreate = { title, prompt, assistantId, type, runAt, interval, trigger, report ->
+            onCreate = { title, prompt, assistantId, type, runAt, interval, trigger, report, remoteNodeId, deadlineMinutes ->
                 // 选中项目助手时把工作区写进来源；项目被真删后据此停用，不会拿旧上下文继续跑。
                 val workspaceId = settings.assistants
                     .firstOrNull { it.id.toString() == assistantId }
@@ -162,9 +188,21 @@ fun AutomationCenterPage() {
                         ?: me.rerere.rikkahub.data.automation.SOURCE_USER,
                     trigger = trigger,
                     report = report,
+                    remoteNodeId = remoteNodeId,
+                    remoteDeadlineMinutes = deadlineMinutes,
                 )
                 showCreate = false
             },
+        )
+    }
+
+    if (showNodes) {
+        RemoteNodesDialog(
+            nodes = remoteNodes,
+            onAdd = { name, url, token, onError -> vm.addRemoteNode(name, url, token, onError) },
+            onRevoke = vm::revokeRemoteNode,
+            onRemove = vm::removeRemoteNode,
+            onDismiss = { showNodes = false },
         )
     }
 }
@@ -173,6 +211,8 @@ fun AutomationCenterPage() {
 private fun AutomationTaskCard(
     task: AutomationTask,
     trigger: AutomationTriggerInfo?,
+    remoteNode: RemoteNodeConfig?,
+    remoteBinding: RemoteJobBinding?,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onRunNow: () -> Unit,
@@ -186,6 +226,15 @@ private fun AutomationTaskCard(
             supportingContent = {
                 Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Hairline.value)) {
                     Text("${statusLabel(task.status)} · ${task.scheduleType.name}")
+                    remoteBinding?.let { binding ->
+                        Text(
+                            "远程节点：${remoteNode?.name ?: "已删除"} · ${binding.lastState}" +
+                                if (binding.terminal) " · 已结束" else " · 轮询中",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (remoteNode?.revoked == true) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     trigger?.let {
                         Text("触发：${it.description}", style = MaterialTheme.typography.bodySmall)
                         it.lastGateReason?.let { reason ->
@@ -227,6 +276,7 @@ private fun AutomationTaskCard(
 @Composable
 private fun CreateAutomationDialog(
     assistants: List<me.rerere.rikkahub.data.model.Assistant>,
+    remoteNodes: List<RemoteNodeConfig>,
     initialAssistantId: String,
     onDismiss: () -> Unit,
     onCreate: (
@@ -238,6 +288,8 @@ private fun CreateAutomationDialog(
         Int?,
         AutomationTriggerSpec,
         AutomationReportConfig,
+        String?,
+        Int,
     ) -> Unit,
 ) {
     var title by remember { mutableStateOf("") }
@@ -258,6 +310,9 @@ private fun CreateAutomationDialog(
     var requireCitations by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var assistantId by remember { mutableStateOf(initialAssistantId) }
+    var remoteMode by remember { mutableStateOf(false) }
+    var remoteNodeId by remember { mutableStateOf(remoteNodes.firstOrNull { !it.revoked }?.id.orEmpty()) }
+    var remoteDeadlineText by remember { mutableStateOf("360") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -411,6 +466,53 @@ private fun CreateAutomationDialog(
                         )
                     }
                 }
+                if (triggerKind == AutomationTriggerKind.TIME) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+                        FilterChip(
+                            selected = !remoteMode,
+                            onClick = { remoteMode = false },
+                            label = { Text("本机执行") },
+                        )
+                        FilterChip(
+                            selected = remoteMode,
+                            onClick = { remoteMode = true },
+                            label = { Text("远程节点") },
+                        )
+                    }
+                    if (remoteMode) {
+                        if (remoteNodes.isEmpty()) {
+                            Text(
+                                "还没有节点。先点右上角「远程节点」添加一台常在线服务器。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        } else {
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+                            ) {
+                                remoteNodes.forEach { node ->
+                                    FilterChip(
+                                        selected = node.id == remoteNodeId,
+                                        onClick = { if (!node.revoked) remoteNodeId = node.id },
+                                        label = { Text(node.name + if (node.revoked) "（已撤销）" else "") },
+                                    )
+                                }
+                            }
+                        }
+                        OutlinedTextField(
+                            value = remoteDeadlineText,
+                            onValueChange = { remoteDeadlineText = it.filter(Char::isDigit) },
+                            label = { Text("最长运行分钟（15 - 10080）") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            "手机只提交和轮询；节点负责持续执行。断网、杀进程后仍按 jobId 续查，取消会通知节点终止。",
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                }
                 Text("报告（可选）", style = MaterialTheme.typography.labelMedium)
                 OutlinedTextField(
                     value = templateText,
@@ -485,12 +587,105 @@ private fun CreateAutomationDialog(
                         allowedHosts = AutomationReportPolicy.normalizeHosts(hostsText),
                         requireCitations = requireCitations,
                     )
-                    onCreate(title, prompt, assistantId, scheduleType, runAt, interval, spec, report)
+                    val deadline = remoteDeadlineText.toIntOrNull()
+                    if (remoteMode) {
+                        val node = remoteNodes.firstOrNull { it.id == remoteNodeId && !it.revoked }
+                        if (node == null) {
+                            error = "请选择一台未撤销的远程节点"
+                            return@TextButton
+                        }
+                        if (deadline == null || deadline !in 15..10_080) {
+                            error = "最长运行时间应为 15 - 10080 分钟"
+                            return@TextButton
+                        }
+                    }
+                    onCreate(
+                        title, prompt, assistantId, scheduleType, runAt, interval, spec, report,
+                        remoteNodeId.takeIf { remoteMode },
+                        deadline ?: AutomationCenterVM.REMOTE_DEFAULT_DEADLINE_MINUTES,
+                    )
                 },
             ) { Text("保存") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("取消") }
+        },
+    )
+}
+
+@Composable
+private fun RemoteNodesDialog(
+    nodes: List<RemoteNodeConfig>,
+    onAdd: (String, String, String, (String) -> Unit) -> Unit,
+    onRevoke: (RemoteNodeConfig) -> Unit,
+    onRemove: (RemoteNodeConfig) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    var url by remember { mutableStateOf("https://") }
+    var token by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("远程节点") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+            ) {
+                Text(
+                    "节点是你自己部署的常在线服务，任务和结果都走你的服务器。令牌保存在 Android Keystore，撤销后立即删除。",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                nodes.forEach { node ->
+                    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Hairline.value)) {
+                        Text("${node.name}${if (node.revoked) "（已撤销）" else ""}")
+                        Text(node.baseUrl, style = MaterialTheme.typography.labelSmall)
+                        Text("凭据：${node.tokenId}", style = MaterialTheme.typography.labelSmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+                            if (!node.revoked) {
+                                TextButton(onClick = { onRevoke(node) }) { Text("撤销凭据") }
+                            }
+                            TextButton(onClick = { onRemove(node) }) { Text("移除") }
+                        }
+                    }
+                }
+                Text("添加节点", style = MaterialTheme.typography.labelMedium)
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(60) },
+                    label = { Text("名称") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it.take(300) },
+                    label = { Text("地址（生产必须 HTTPS）") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = token,
+                    onValueChange = { token = it.take(200) },
+                    label = { Text("节点令牌（至少 16 位）") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    error = null
+                    onAdd(name, url, token) { message -> error = RemoteTaskProtocol.redact(message) }
+                },
+            ) { Text("添加") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("关闭") }
         },
     )
 }

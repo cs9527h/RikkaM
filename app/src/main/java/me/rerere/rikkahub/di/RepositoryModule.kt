@@ -41,7 +41,7 @@ val repositoryModule = module {
     }
 
     single {
-        AutomationBootstrap(get(), get(), get())
+        AutomationBootstrap(get(), get(), get(), get())
     }
 
     single {
@@ -70,6 +70,36 @@ val repositoryModule = module {
     single {
         val root = java.io.File(get<android.content.Context>().filesDir, "automation-runs")
         me.rerere.rikkahub.data.automation.AutomationRunHistory(root)
+    }
+
+    single {
+        me.rerere.rikkahub.data.automation.AutomationResourceRecorder(
+            java.io.File(get<android.content.Context>().filesDir, "automation-runs")
+        )
+    }
+
+    single {
+        me.rerere.rikkahub.data.automation.RemoteCredentialVault(get())
+    }
+
+    single {
+        me.rerere.rikkahub.data.automation.RemoteNodeStore(
+            root = java.io.File(get<android.content.Context>().filesDir, "remote-tasks"),
+            vault = get(),
+        )
+    }
+
+    single {
+        me.rerere.rikkahub.data.automation.RemoteTaskClient()
+    }
+
+    single {
+        me.rerere.rikkahub.data.automation.RemoteTaskRunner(
+            repository = get(),
+            store = get(),
+            client = get(),
+            history = get(),
+        )
     }
 
     single {

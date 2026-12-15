@@ -20,6 +20,18 @@ interface UsageRecordDAO {
     )
     suspend fun getTotals(since: Long = 0): UsageTotals
 
+    /** 自动化一次运行的实际 token 消耗；会话由 Worker 创建并独占，时间窗兜住并发写入。 */
+    @Query(
+        "SELECT COALESCE(SUM(prompt_tokens), 0) AS promptTokens, " +
+            "COALESCE(SUM(completion_tokens), 0) AS completionTokens, " +
+            "COALESCE(SUM(cached_tokens), 0) AS cachedTokens, " +
+            "COALESCE(SUM(cache_write_tokens), 0) AS cacheWriteTokens, " +
+            "COALESCE(SUM(reasoning_tokens), 0) AS reasoningTokens " +
+            "FROM usage_record WHERE conversation_id = :conversationId " +
+            "AND created_at >= :since AND created_at <= :until"
+    )
+    suspend fun getTotalsForConversation(conversationId: String, since: Long, until: Long): UsageTotals
+
     /** 按本地时间分桶汇总，[format] 是 strftime 格式，比如按天用 `%Y-%m-%d`、按月用 `%Y-%m` */
     @Query(
         "SELECT strftime(:format, created_at / 1000, 'unixepoch', 'localtime') AS bucket, " +

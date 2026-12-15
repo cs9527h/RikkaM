@@ -9,6 +9,7 @@ import kotlinx.coroutines.withTimeout
 import me.rerere.common.util.formatExceptionForLog
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.datastore.getAssistantById
+import me.rerere.rikkahub.data.db.AppDatabase
 import me.rerere.rikkahub.data.model.Conversation
 import me.rerere.rikkahub.data.repository.ConversationRepository
 import me.rerere.rikkahub.service.ChatService
@@ -33,6 +34,10 @@ class AutomationTaskWorker(
     private val runHistory: AutomationRunHistory by inject()
     private val triggerStore: AutomationTriggerStore by inject()
     private val deviceState: AutomationDeviceStateReader by inject()
+    private val remoteStore: RemoteNodeStore by inject()
+    private val remoteRunner: RemoteTaskRunner by inject()
+    private val resources: AutomationResourceRecorder by inject()
+    private val database: AppDatabase by inject()
 
     override suspend fun doWork(): Result {
         val id = inputData.getString(KEY_TASK_ID) ?: return Result.success()
@@ -51,6 +56,12 @@ class AutomationTaskWorker(
         }
 
         val startedAt = System.currentTimeMillis()
+        val scheduledAt = task.nextRunAt
+        val batteryStart = runCatching { deviceState.read().batteryPercent }.getOrNull()
+        val remoteBinding = remoteStore.binding(id)
+        if (remoteBinding != null) {
+            return runRemote(task, remoteBinding)
+        }
         val spec = triggerStore.spec(id)
         val forced = inputData.getBoolean(KEY_FORCE_RUN, false)
         when (if (forced) AutomationTriggerKind.TIME else spec.kind) {
@@ -103,6 +114,7 @@ class AutomationTaskWorker(
             if (reportProblem != null) {
                 repository.markFailure(id, reportProblem)
                 runHistory.append(runHistory.record(task, success = false, summary = null, error = reportProblem))
+                recordResources(task, startedAt, scheduledAt, batteryStart, conversationId, success = false, category = "UNKNOWN")
                 AutomationNotification.notify(
                     applicationContext,
                     task,
@@ -120,6 +132,7 @@ class AutomationTaskWorker(
             val text = reply?.takeIf { it.isNotBlank() } ?: "任务已完成，但没有返回文本。"
             triggerStore.touchRun(id)
             runHistory.append(runHistory.record(task, success = true, summary = text, error = null))
+            recordResources(task, startedAt, scheduledAt, batteryStart, conversationId, success = true, category = "UNKNOWN")
             AutomationNotification.notify(applicationContext, task, success = true, text = text)
         } catch (cancelled: CancellationException) {
             // WorkManager 取消只停 Worker 协程；聊天轮次还在 ChatService 自己的 job 里跑。
@@ -129,15 +142,90 @@ class AutomationTaskWorker(
                 stopGeneration = { chatService.stopGeneration(it) },
                 markInterrupted = { repository.markInterrupted(id) },
             )
+            recordResources(task, startedAt, scheduledAt, batteryStart, conversationId, success = false, category = "CANCELLED")
             throw cancelled
         } catch (error: Throwable) {
             val message = formatExceptionForLog("automation.task", error)
             Log.w(TAG, message)
             repository.markFailure(id, message)
             runHistory.append(runHistory.record(task, success = false, summary = null, error = message))
+            recordResources(task, startedAt, scheduledAt, batteryStart, conversationId, success = false, category = "UNKNOWN")
             AutomationNotification.notify(applicationContext, task, success = false, text = "任务执行失败：$message")
         }
         return Result.success()
+    }
+
+    /**
+     * 远程任务的一次轮询。Worker 不在 doWork 里等待几小时：拿到“还在跑”就按退避
+     * 再入队一次；进程死了，下次启动由 [AutomationBootstrap] 重新排期，jobId 不变。
+     */
+    private suspend fun runRemote(task: AutomationTask, binding: RemoteJobBinding): Result {
+        val report = triggerStore.report(task.id)
+        val outcome = try {
+            remoteRunner.poll(task, binding, report)
+        } catch (cancelled: CancellationException) {
+            // 显式取消（WorkManager cancel / 用户删除）才走到这里；进程被杀不会执行 catch。
+            remoteRunner.cancelRemote(task)
+            repository.markInterrupted(task.id)
+            throw cancelled
+        }
+        return when (outcome) {
+            is RemoteRunOutcome.PollLater -> {
+                AutomationScheduler.scheduleRemotePoll(applicationContext, task, outcome.delayMs)
+                Result.success()
+            }
+            is RemoteRunOutcome.Finished -> {
+                AutomationNotification.notify(
+                    applicationContext,
+                    task,
+                    success = outcome.success,
+                    text = outcome.text,
+                )
+                if (outcome.success) {
+                    repository.get(task.id)?.let { updated ->
+                        if (updated.enabled && updated.status == AutomationTaskStatus.SCHEDULED) {
+                            AutomationScheduler.schedule(applicationContext, updated)
+                        }
+                    }
+                }
+                Result.success()
+            }
+        }
+    }
+
+    /** 一次运行结束后落一行资源台账；查询/写盘失败都不能影响任务本身。 */
+    private suspend fun recordResources(
+        task: AutomationTask,
+        startedAt: Long,
+        scheduledAt: Long,
+        batteryStart: Int?,
+        conversationId: kotlin.uuid.Uuid?,
+        success: Boolean,
+        category: String,
+    ) {
+        runCatching {
+            val finishedAt = System.currentTimeMillis()
+            val usage = conversationId?.let { id ->
+                database.usageRecordDao().getTotalsForConversation(id.toString(), startedAt, finishedAt)
+            }
+            val batteryEnd = runCatching { deviceState.read().batteryPercent }.getOrNull()
+            resources.append(
+                AutomationRunMetrics(
+                    taskId = task.id,
+                    startedAt = startedAt,
+                    finishedAt = finishedAt,
+                    scheduledAt = scheduledAt,
+                    durationMs = (finishedAt - startedAt).coerceAtLeast(0),
+                    wakeDelayMs = (startedAt - scheduledAt).coerceAtLeast(0),
+                    batteryStart = batteryStart,
+                    batteryEnd = batteryEnd,
+                    promptTokens = usage?.promptTokens ?: 0,
+                    completionTokens = usage?.completionTokens ?: 0,
+                    success = success,
+                    category = category,
+                )
+            )
+        }
     }
 
     /** 项目来源的任务要求助手仍然绑在同一个工作区；用户手工任务不受影响。 */
@@ -164,6 +252,7 @@ class AutomationTaskWorker(
     companion object {
         const val KEY_TASK_ID = "automation_task_id"
         const val KEY_FORCE_RUN = "automation_force_run"
+        const val KEY_REMOTE_POLL = "automation_remote_poll"
         private const val TAG = "AutomationTaskWorker"
         private const val TIMEOUT_MILLIS = 15 * 60 * 1000L
     }

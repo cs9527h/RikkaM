@@ -56,6 +56,32 @@ object AutomationScheduler {
         schedule(context, task.copy(nextRunAt = System.currentTimeMillis()), force = true)
     }
 
+    /**
+     * 远程任务轮询：不复用 nextRunAt（它仍是任务的下一次业务触发时刻），
+     * 只按退避时间把同一个 Worker 再排一次。REPLACE 保证同一任务不会并行轮询。
+     */
+    fun scheduleRemotePoll(context: Context, task: AutomationTask, delayMs: Long) {
+        val request = OneTimeWorkRequestBuilder<AutomationTaskWorker>()
+            .setInitialDelay(delayMs.coerceAtLeast(1_000), TimeUnit.MILLISECONDS)
+            .setInputData(
+                workDataOf(
+                    AutomationTaskWorker.KEY_TASK_ID to task.id,
+                    AutomationTaskWorker.KEY_REMOTE_POLL to true,
+                )
+            )
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build()
+            )
+            .build()
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+            uniqueName(task.id),
+            ExistingWorkPolicy.REPLACE,
+            request,
+        )
+    }
+
     fun cancel(context: Context, id: String) {
         WorkManager.getInstance(context.applicationContext).cancelUniqueWork(uniqueName(id))
     }
