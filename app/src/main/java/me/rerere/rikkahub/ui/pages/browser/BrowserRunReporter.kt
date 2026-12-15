@@ -40,6 +40,7 @@ data class BrowserRunEvent(
             taskId = BrowserRunReporter.taskIdFor(runId),
             finishedAt = atMillis,
             success = false,
+            summary = "停止 · 已执行 $steps 步",
             error = "已取消：用户停止（已执行 $steps 步）",
             category = AutomationFailureCategory.CANCELLED.name,
         )
