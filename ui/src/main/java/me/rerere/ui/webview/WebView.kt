@@ -2,9 +2,11 @@ package me.rerere.ui.webview
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
+import android.net.Uri
 import android.util.Log
 import android.view.ViewGroup.LayoutParams
 import android.webkit.ConsoleMessage
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -26,6 +28,15 @@ import androidx.compose.ui.viewinterop.AndroidView
 
 private const val TAG = "WebView"
 
+/** 网页发起的下载请求；是否落盘、落到哪里都由宿主决定（RM3-076）。 */
+data class WebDownloadRequest(
+    val url: String,
+    val userAgent: String?,
+    val contentDisposition: String?,
+    val mimeType: String?,
+    val contentLength: Long,
+)
+
 internal class MyWebChromeClient(private val state: WebViewState) : WebChromeClient() {
     override fun onProgressChanged(view: WebView?, newProgress: Int) {
         state.loadingProgress = newProgress / 100f
@@ -34,6 +45,22 @@ internal class MyWebChromeClient(private val state: WebViewState) : WebChromeCli
     override fun onReceivedTitle(view: WebView?, title: String?) {
         super.onReceivedTitle(view, title)
         state.pageTitle = title
+    }
+
+    /**
+     * `<input type=file>` 走宿主的显式授权：宿主返回 true 表示自己接管这次选择，
+     * 必须保证最终调用一次 `filePathCallback.onReceiveValue`（拒绝时传 null）。
+     */
+    override fun onShowFileChooser(
+        webView: WebView?,
+        filePathCallback: ValueCallback<Array<Uri>>?,
+        fileChooserParams: FileChooserParams?,
+    ): Boolean {
+        val handler = state.fileChooserHandler
+        if (handler == null || filePathCallback == null || fileChooserParams == null) {
+            return super.onShowFileChooser(webView, filePathCallback, fileChooserParams)
+        }
+        return handler(fileChooserParams, filePathCallback)
     }
 
     override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
@@ -157,6 +184,11 @@ fun WebView(
                     // Use the created clients
                     this.webChromeClient = webChromeClient
                     this.webViewClient = webViewClient
+                    setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
+                        state.downloadHandler?.invoke(
+                            WebDownloadRequest(url.orEmpty(), userAgent, contentDisposition, mimeType, contentLength),
+                        )
+                    }
 
                     state.interfaces.forEach { (name, obj) ->
                         addJavascriptInterface(obj, name)
@@ -179,6 +211,11 @@ fun WebView(
                 binding.attach(webView, state)
                 webView.webChromeClient = webChromeClient
                 webView.webViewClient = webViewClient
+                webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
+                    state.downloadHandler?.invoke(
+                        WebDownloadRequest(url.orEmpty(), userAgent, contentDisposition, mimeType, contentLength),
+                    )
+                }
                 state.interfaces.forEach { (name, obj) ->
                     webView.addJavascriptInterface(obj, name)
                 }
@@ -284,6 +321,14 @@ class WebViewState(
 
     // --- Settings ---
     var javaScriptEnabled: Boolean by mutableStateOf(true) // Example setting
+
+    // --- 文件桥（RM3-076）---
+
+    /** `<input type=file>` 的接管回调；返回 true 表示宿主负责最终回调一次选择结果。 */
+    var fileChooserHandler: ((WebChromeClient.FileChooserParams, ValueCallback<Array<Uri>>) -> Boolean)? = null
+
+    /** 网页下载回调；由宿主做类型校验与成果保存，未设置时下载被丢弃。 */
+    var downloadHandler: ((WebDownloadRequest) -> Unit)? = null
 
     // --- WebView Instance ---
     // Hold the WebView instance internally to perform actions.
