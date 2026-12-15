@@ -44,4 +44,8 @@ sealed class LocalToolOption {
     @Serializable
     @SerialName("sequential_thinking")
     data object SequentialThinking : LocalToolOption()
+
+    @Serializable
+    @SerialName("document_export")
+    data object DocumentExport : LocalToolOption()
 }

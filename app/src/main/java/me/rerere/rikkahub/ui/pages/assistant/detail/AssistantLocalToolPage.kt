@@ -288,6 +288,12 @@ private fun AssistantLocalToolContent(
                 title = R.string.assistant_page_local_tools_sequential_thinking_title,
                 description = R.string.assistant_page_local_tools_sequential_thinking_desc,
             )
+            toolItem(
+                option = LocalToolOption.DocumentExport,
+                icon = HugeIcons.File02,
+                title = R.string.assistant_page_local_tools_document_export_title,
+                description = R.string.assistant_page_local_tools_document_export_desc,
+            )
             // 只有 github 渠道的 Android 11 及以上才有
             if (PhoneUseManager.isSupported) {
                 toolItem(

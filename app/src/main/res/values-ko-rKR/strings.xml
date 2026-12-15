@@ -2095,6 +2095,8 @@
   <string name="setting_mcp_auth_saved">저장됨</string>
   <string name="assistant_page_local_tools_sequential_thinking_title">순차적 사고</string>
   <string name="assistant_page_local_tools_sequential_thinking_desc">복잡한 문제를 순서가 있고 수정 가능한 사고 단계로 나눕니다. 전부 기기에서 실행됩니다.</string>
+  <string name="assistant_page_local_tools_document_export_title">문서 내보내기</string>
+  <string name="assistant_page_local_tools_document_export_desc">DOCX, XLSX, PPTX, PDF 파일 생성</string>
   <string name="chat_message_usage_panel_title">사용량 통계</string>
   <string name="chat_message_usage_panel_context">컨텍스트</string>
   <string name="chat_message_usage_panel_cache_hit">캐시 적중률</string>

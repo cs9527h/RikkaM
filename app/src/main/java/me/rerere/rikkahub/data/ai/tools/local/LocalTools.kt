@@ -38,6 +38,8 @@ class LocalTools(
 
     val sequentialThinkingTool by lazy { buildSequentialThinkingTool() }
 
+    val documentExportTool by lazy { buildDocumentExportTool(filesManager) }
+
     val phoneUseTool by lazy {
         buildPhoneUseTool(
             ownPackageName = context.packageName,
@@ -83,6 +85,9 @@ class LocalTools(
         }
         if (options.contains(LocalToolOption.SequentialThinking)) {
             tools.add(sequentialThinkingTool)
+        }
+        if (options.contains(LocalToolOption.DocumentExport)) {
+            tools.add(documentExportTool)
         }
         // 不支持的渠道和系统版本上，之前在别处开过（比如导入的备份）也不提供
         if (options.contains(LocalToolOption.PhoneUse) && PhoneUseManager.isSupported) {

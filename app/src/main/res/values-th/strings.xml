@@ -2094,6 +2094,8 @@
   <string name="setting_mcp_auth_saved">บันทึกแล้ว</string>
   <string name="assistant_page_local_tools_sequential_thinking_title">การคิดแบบลำดับ</string>
   <string name="assistant_page_local_tools_sequential_thinking_desc">แบ่งปัญหาซับซ้อนเป็นขั้นคิดที่มีลำดับและแก้ไขได้ ทำงานในเครื่องทั้งหมด</string>
+  <string name="assistant_page_local_tools_document_export_title">ส่งออกเอกสาร</string>
+  <string name="assistant_page_local_tools_document_export_desc">สร้างไฟล์ DOCX, XLSX, PPTX และ PDF</string>
   <string name="chat_message_usage_panel_title">สถิติการใช้งาน</string>
   <string name="chat_message_usage_panel_context">บริบท</string>
   <string name="chat_message_usage_panel_cache_hit">อัตราการอ่านแคชสำเร็จ</string>

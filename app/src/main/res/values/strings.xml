@@ -2211,6 +2211,8 @@
   <string name="setting_mcp_auth_saved">Saved</string>
   <string name="assistant_page_local_tools_sequential_thinking_title">Sequential thinking</string>
   <string name="assistant_page_local_tools_sequential_thinking_desc">Break a complex problem into ordered, revisable steps, fully on-device.</string>
+  <string name="assistant_page_local_tools_document_export_title">Document Export</string>
+  <string name="assistant_page_local_tools_document_export_desc">Create DOCX, XLSX, PPTX, and PDF files</string>
   <string name="chat_drawer_assistants">Assistants</string>
   <string name="chat_drawer_stats">Stats</string>
   <string name="safe_mode_description_runtime">The app crashed while running last time and restarted in safe mode.</string>

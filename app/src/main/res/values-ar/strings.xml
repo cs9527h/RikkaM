@@ -2095,6 +2095,8 @@
   <string name="setting_mcp_auth_saved">تم الحفظ</string>
   <string name="assistant_page_local_tools_sequential_thinking_title">التفكير المتسلسل</string>
   <string name="assistant_page_local_tools_sequential_thinking_desc">يقسّم المشكلة المعقدة إلى خطوات تفكير مرتبة قابلة للمراجعة، على الجهاز بالكامل.</string>
+  <string name="assistant_page_local_tools_document_export_title">تصدير المستندات</string>
+  <string name="assistant_page_local_tools_document_export_desc">إنشاء ملفات DOCX وXLSX وPPTX وPDF</string>
   <string name="chat_message_usage_panel_title">إحصاءات الاستخدام</string>
   <string name="chat_message_usage_panel_context">السياق</string>
   <string name="chat_message_usage_panel_cache_hit">معدل إصابة الذاكرة المؤقتة</string>

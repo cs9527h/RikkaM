@@ -137,11 +137,14 @@ class AutomationTaskWorker(
         } catch (cancelled: CancellationException) {
             // WorkManager 取消只停 Worker 协程；聊天轮次还在 ChatService 自己的 job 里跑。
             // 用 NonCancellable 显式停掉这一轮，避免界面显示「已取消」但模型继续产生副作用。
-            AutomationCancellation.handle(
+            val stopConfirmed = AutomationCancellation.handle(
                 conversationId = conversationId,
                 stopGeneration = { chatService.stopGeneration(it) },
                 markInterrupted = { repository.markInterrupted(id) },
             )
+            if (!stopConfirmed) {
+                Log.w(TAG, "自动任务 $id 已标记中断，但停止生成未在时限内确认；不自动重放")
+            }
             recordResources(task, startedAt, scheduledAt, batteryStart, conversationId, success = false, category = "CANCELLED")
             throw cancelled
         } catch (error: Throwable) {

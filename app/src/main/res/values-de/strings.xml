@@ -2095,6 +2095,8 @@
   <string name="setting_mcp_auth_saved">Gespeichert</string>
   <string name="assistant_page_local_tools_sequential_thinking_title">Sequenzielles Denken</string>
   <string name="assistant_page_local_tools_sequential_thinking_desc">Zerlegt komplexe Probleme in geordnete, revidierbare Denkschritte – vollständig auf dem Gerät.</string>
+  <string name="assistant_page_local_tools_document_export_title">Dokumentexport</string>
+  <string name="assistant_page_local_tools_document_export_desc">DOCX-, XLSX-, PPTX- und PDF-Dateien erstellen</string>
   <string name="chat_message_usage_panel_title">Nutzungsstatistik</string>
   <string name="chat_message_usage_panel_context">Kontext</string>
   <string name="chat_message_usage_panel_cache_hit">Cache-Trefferquote</string>

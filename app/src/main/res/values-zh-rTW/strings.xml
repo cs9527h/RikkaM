@@ -2094,6 +2094,8 @@
   <string name="setting_mcp_auth_saved">已儲存</string>
   <string name="assistant_page_local_tools_sequential_thinking_title">順序思考</string>
   <string name="assistant_page_local_tools_sequential_thinking_desc">把複雜問題拆成有序、可修訂的思考步驟，完全在本機執行。</string>
+  <string name="assistant_page_local_tools_document_export_title">文件匯出</string>
+  <string name="assistant_page_local_tools_document_export_desc">產生 DOCX、XLSX、PPTX、PDF 檔案</string>
   <string name="chat_message_usage_panel_title">用量統計</string>
   <string name="chat_message_usage_panel_context">上下文</string>
   <string name="chat_message_usage_panel_cache_hit">快取命中率</string>

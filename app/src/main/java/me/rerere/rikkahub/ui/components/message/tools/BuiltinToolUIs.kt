@@ -49,7 +49,10 @@ import me.rerere.common.http.jsonObjectOrNull
 import me.rerere.rikkahub.ui.theme.RmSpace
 import me.rerere.rikkahub.ui.theme.RmTheme
 import me.rerere.rikkahub.ui.components.richtext.CodeHighlightText
+import me.rerere.ai.ui.UIMessagePart
 import me.rerere.hugeicons.HugeIcons
+import me.rerere.rikkahub.ui.components.message.ChatMessageDocumentChip
+import me.rerere.rikkahub.ui.components.message.openLocalFile
 import me.rerere.hugeicons.stroke.ArrowRight01
 import me.rerere.hugeicons.stroke.Book02
 import me.rerere.hugeicons.stroke.ChartColumn
@@ -598,6 +601,28 @@ object CalendarCreateToolUI : ToolUIRenderer {
     override fun title(context: ToolUIContext): String {
         val eventTitle = context.arguments.getStringContent("title") ?: ""
         return stringResource(R.string.chat_message_tool_calendar_create, eventTitle)
+    }
+}
+
+object DocumentExportToolUI : ToolUIRenderer {
+    override val toolName: String = "create_document"
+
+    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.File02
+
+    override fun hasSummary(context: ToolUIContext): Boolean =
+        context.tool.output.any { it is UIMessagePart.Document }
+
+    @Composable
+    override fun Summary(context: ToolUIContext) {
+        val localContext = LocalContext.current
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            context.tool.output.filterIsInstance<UIMessagePart.Document>().forEach { document ->
+                ChatMessageDocumentChip(
+                    document = document,
+                    onClick = { localContext.openLocalFile(document.url) },
+                )
+            }
+        }
     }
 }
 

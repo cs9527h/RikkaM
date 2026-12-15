@@ -2095,6 +2095,8 @@
   <string name="setting_mcp_auth_saved">保存しました</string>
   <string name="assistant_page_local_tools_sequential_thinking_title">順次思考</string>
   <string name="assistant_page_local_tools_sequential_thinking_desc">複雑な問題を順序立てて修正可能な思考ステップに分解します。すべて端末内で動作します。</string>
+  <string name="assistant_page_local_tools_document_export_title">ドキュメント出力</string>
+  <string name="assistant_page_local_tools_document_export_desc">DOCX、XLSX、PPTX、PDF ファイルを作成</string>
   <string name="chat_message_usage_panel_title">使用状況</string>
   <string name="chat_message_usage_panel_context">コンテキスト</string>
   <string name="chat_message_usage_panel_cache_hit">キャッシュヒット率</string>

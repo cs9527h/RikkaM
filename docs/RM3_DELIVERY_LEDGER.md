@@ -23,15 +23,15 @@
 | 状态 | 数量 |
 |---|---:|
 
-| 未开发 | 13 |
-| 开发中 | 51 |
-| 代码完成 | 51 |
+| 未开发 | 12 |
+| 开发中 | 50 |
+| 代码完成 | 53 |
 | 自动化验证通过 | 5 |
 | 待真实环境验收 | 0 |
 | 最终验收完成 | 0 |
 | **合计** | **120** |
 
-说明：本轮从 2.5 基线起算，并按 `docs/RM3_KELIVO_MATRIX.md` 的生产链路复核下调 034/035/043/062/097；RM3-036 为“自动化验证通过”，037 为“代码完成”。
+说明：087 与 097 本轮升为代码完成（087 增加停止生成有界等待，097 新增 DOCX/XLSX/PPTX/PDF 生成）。本轮从 2.5 基线起算，并按 `docs/RM3_KELIVO_MATRIX.md` 的生产链路复核下调 034/035/043/062/097；RM3-036 为“自动化验证通过”，037 为“代码完成”。
 其余编号的 3.0 专项验收尚未执行，因此不作任何“完成”宣称。
 
 ## 2. 全量明细
@@ -125,7 +125,7 @@
 | RM3-084 | 自动化与后台助理 | 条件与事件任务：仅支持已授权可观测事件，触发条件可查。 | **代码完成** | `AutomationTriggerSpec/Condition/Evaluator`：电量上下限、充电、网络；`AutomationTriggerStore` 文件持久化（v47 不加列）并记录上次检查原因；`AutomationEventMonitor` 订阅 ACTION_POWER_CONNECTED、ACTION_BATTERY_LOW 与默认网络回调；Worker 执行前门禁，条件每 15 分钟重检、24 小时未满足停用；事件任务不参与启动重排，「立即运行」强制跳过门禁 | 设置 → 自动化中心 → 新建 → 触发方式（按时间/条件/事件） | `3b77ae2` | `49323458702`；`AutomationTriggerTest` 8 例（条件组合、未知电量、归一化、推迟上限、过期运行、存储重开、事件租约、损坏回退） | 事件只在应用进程存活时监听，错过不补跑；无闹钟级精确唤醒 |
 | RM3-085 | 自动化与后台助理 | 定时检索和摘要：真实数据来源与结果通知。 | **代码完成** | 真实 ChatService 轮次 + 助手已启用搜索/工具；`AutomationReportConfig`（摘要模板、来源白名单、必须给出来源）文件持久化；Worker 把模板与规则并入提示词，返回后校验链接与白名单，不合规按失败写历史并通知 | 自动化中心 → 新建 → 报告 | `fc7c632` | `49323458702`；`AutomationReportTest` 5 例（主机名归一化、链接截断、默认不改提示词、模板/白名单注入、缺失与越白名单拒绝） | 白名单只校验回答里的链接，不拦截搜索工具访问的域名；工具审批仍可能阻塞 |
 | RM3-086 | 自动化与后台助理 | 历史及通知：成功、失败、延期与授权关闭说明。 | **开发中** | 任务保留 lastResult/lastError/lastRunAt；`AutomationRunHistory` 每个任务保存最近 20 次 JSONL 运行记录并做失败分类（网络/鉴权/额度/超时/取消），卡片「历史」打开查看；通知在 Android 13+ 先检查 POST_NOTIFICATIONS，未授权不发通知但状态仍落库 | 自动化中心 → 历史 | `e29c18a` + 本轮 | `AutomationRunHistoryTest`（截断、分类、上限、删除）；`49242944827` 全部 7 个 job 通过（含 Build,test,lint 与 guards） | 延期说明与“授权关闭”提示仍是通知层面，未做成任务详情状态 |
-| RM3-087 | 自动化与后台助理 | 暂停恢复取消：执行中止、重试和副作用防重。 | **开发中** | 暂停/启用/取消/删除/立即运行；`AutomationCancellation` 在 NonCancellable 中 `stopGeneration` 并把任务置回可重试；失败不自动重试，「立即运行」手动重试；unique work REPLACE 防重复实例；远程任务取消先 `cancelRemote` 通知节点再删绑定 | 自动化中心卡片按钮 | `3b77ae2` + `7ce5c4d` | `49323458702`；`AutomationCancellationTest` 3 例；`AutomationRuntimeEvidenceTest` 状态落库；`49484523304` `AutomationQueueCancellationTest` 2 例（真实 `cancelUniqueWork`、REPLACE 单实例、取消后可重入队） | 真实模型长轮次（>15 分钟）的 ChatService 取消仍需真机/模拟器长任务验证；重试语义与「立即运行」合并 |
+| RM3-087 | 自动化与后台助理 | 暂停恢复取消：执行中止、重试和副作用防重。 | **代码完成** | 暂停/启用/取消/删除/立即运行；`AutomationCancellation` 在 NonCancellable 中 `stopGeneration` 并把任务置回可重试；停止生成有 15s 有界等待，超时仍标记中断且不自动重放；失败不自动重试，「立即运行」手动重试；unique work REPLACE 防重复实例；远程任务取消先 `cancelRemote` 通知节点再删绑定 | 自动化中心卡片按钮 | `3b77ae2` + `7ce5c4d` + 本分支 | `AutomationCancellationTest` 4 例（协程已取消/停止抛错/15s 超时/无会话）；`AutomationRuntimeEvidenceTest` 状态落库；`49484523304` `AutomationQueueCancellationTest` 2 例（真实 `cancelUniqueWork`、REPLACE 单实例、取消后可重入队） | 真实模型 >15 分钟长轮次的真机取消仍未跑；超时路径已保证收尾不悬挂 |
 | RM3-088 | 自动化与后台助理 | 项目助手记忆联动：固定作用域、删除项目后任务安全停用。 | **代码完成** | 选中项目助手时任务来源写成 `PROJECT:<workspaceId>`；`WorkspaceRepository.delete` 调 `AutomationWorkspaceLink` 停用该项目任务并取消队列；Worker 执行前校验助手仍绑定同一项目，失效则暂停并通知 | 设置 → 自动化中心（选项目助手创建） | `b239eb1` | `AutomationWorkspaceScopeTest`（假 DAO：只停本项目、保留证据、幂等、解析边界）；`49242944827` 全绿 | 任务内的记忆库作用域仍是助手默认作用域，未固化到任务行 |
 | RM3-089 | 自动化与后台助理 | 远程长期任务：用户自建节点、状态同步、断连与凭据撤销。 | **自动化验证通过** | `RemoteTaskProtocol/Client/Store/Runner`：HTTPS（仅 loopback 允许 http）、Bearer、幂等 PUT、30s-15min 退避、24h 断连窗口、deadline、取消、拒绝 3xx 防 token 外泄；token 存 Android Keystore AES/GCM，配置只留 tokenId；Worker/Bootstrap 按 jobId 续查、进程死亡不判本地 stale；节点 `tools/remote-node/rm_node.py`（SQLite、重启恢复、取消检查点、撤销即停、OpenAI 兼容执行器）；自动化中心节点管理/撤销/远程任务状态 | 设置 → 自动化中心 → 远程节点 | `7ce5c4d` | `49484523304`；JVM 19 例（协议 7、存储 4、客户端 5、Runner 3）；节点 unittest 8 例（幂等/取消/撤销/超时/失败）；契约 17 组；`AutomationQueueCancellationTest` 随批次执行 | 未在真实公网 HTTPS 节点做设备端部署验收；节点只实现 OpenAI 兼容 `/chat/completions`；无多节点负载均衡 |
 | RM3-090 | 自动化与后台助理 | 资源与可靠性：耗电、费用、调度误差、系统重启与进程死亡测试。 | **自动化验证通过** | `AutomationReliability` + `recoverStaleRuns` 恢复进程死亡；远程活跃绑定不按本地 30 分钟判死；`AutomationResourceRecorder` 每次运行记录耗时、唤醒延迟、前后电量、prompt/completion token，JSONL 保留 100 条；历史弹窗展示平均耗时/平均与最大延迟/耗电/token；费用采用 usage_record 实际 token 口径，不臆造货币单价 | 自动化中心 → 历史 | `fbca00d` | `49484523304`；`AutomationResourceRecorderTest` 3 例；`AutomationTriggerTest` 过期判定；`AutomationRuntimeEvidenceTest` 真实 Room 恢复 stale；`AutomationQueueCancellationTest` 队列取消 | Doze 强制实验未做，只记录真实唤醒延迟与电量差；未乘模型单价换算货币费用 |
@@ -135,7 +135,7 @@
 | RM3-094 | 交互式UI与创作 | 流程图及结构化图：安全解析、缩放、文本替代。 | **代码完成** | `GenUiRenderer` FlowView 缩放/文本替代；Codec 校验边引用存在节点 | 工作区 →「交互式 UI」；流程图可缩放 | #855 / `f5201f65b` | `48318312908`；`48337286991`；`GenUiDocumentTest` 覆盖流程边引用 | 无导出/大图性能专项 |
 | RM3-095 | 交互式UI与创作 | HTML预览：隔离沙箱，默认禁止任意网络、文件和系统桥接。 | **代码完成** | `WebViewPage` 的 HTML/Data 分支：allowFileAccess=false、allowContentAccess=false、blockNetworkLoads=true、dom/database=false、JS 弹窗禁止；URL 分支保留普通网络 | Markdown/HTML 预览 | #855 / `72ba04022` | `48337286991` 编译与全量单测；无专项仪器化网络抓包 | 无独立 HTML 预览页；未验证真实恶意页面 |
 | RM3-096 | 交互式UI与创作 | UI状态联动：状态恢复、用户触发操作及无隐式副作用。 | **代码完成** | `WorkspaceGenUiVM/Page` 读取 `.rikkahub/ui.json`、`rememberSaveable` 恢复；提交仅触发 `GenUiAction` 回调 | 工作区 →「交互式 UI」 | #855 / `f5201f65b` | `48318312908`；`48337286991`；`GenUiDocumentTest` 快照不可变 | 无跨进程持久化与多页面联动 |
-| RM3-097 | 交互式UI与创作 | 文档成果生成：PDF/DOCX/XLSX/PPTX等按原生能力或已授权远程执行；真实文件可打开和校验。 | **未开发** | `document` 仅解析，无 PDF/DOCX/XLSX/PPTX 写入库 | 无 | — | — | 文档生成/导出全部缺失 |
+| RM3-097 | 交互式UI与创作 | 文档成果生成：PDF/DOCX/XLSX/PPTX等按原生能力或已授权远程执行；真实文件可打开和校验。 | **代码完成** | 新增 `OfficeDocumentWriter`（DOCX/XLSX/PPTX OOXML 最小包）与 `AndroidPdfDocumentWriter`（原生 PdfDocument、自动分页）；`create_document` 工具接入本地工具开关，生成文件写入 managed 目录并返回可打开的文档卡片；格式白名单、文件名清洗、20MB/1 万行上限 | 助手本地工具「文档导出」+ 聊天文档卡片 | 本分支 | JVM `OfficeDocumentWriterTest` 5 例；LibreOffice 实开 DOCX 1 页 / XLSX 1 页 / PPTX 2 页并转 PDF，中文与 `<&>` 转义正确；仪器化 `DocumentExportInstrumentedTest` 待 CI | PPTX 只做标题页+文本页，无图表/主题排版；PDF 仅文本，无图片/表格样式 |
 | RM3-098 | 交互式UI与创作 | 媒体创作区：图片、视频、音频按服务商能力，不能用占位结果。 | **代码完成** | MediaCreationPage/mediagen | 2.5 已有入口，待 3.0 复核 | — | — | 补真实服务商验收 |
 | RM3-099 | 交互式UI与创作 | 生成队列：真实进度、取消、失败分类、重试及历史。 | **代码完成** | 媒体生成队列/取消/重试 | 2.5 已有入口，待 3.0 复核 | — | — | 补失败分类 |
 | RM3-100 | 交互式UI与创作 | 成果编辑导出归档：保留原始文件、用户可撤销修改、分享及项目归档。 | **开发中** | 媒体成果可分享；项目归档不完整 | 未接入 | — | — | 补版本/归档 |

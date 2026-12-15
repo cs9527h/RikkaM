@@ -2111,6 +2111,8 @@
   <string name="setting_mcp_auth_saved">已保存</string>
   <string name="assistant_page_local_tools_sequential_thinking_title">顺序思考</string>
   <string name="assistant_page_local_tools_sequential_thinking_desc">把复杂问题拆成有序、可修订的思考步骤，完全在本机运行。</string>
+  <string name="assistant_page_local_tools_document_export_title">文档导出</string>
+  <string name="assistant_page_local_tools_document_export_desc">生成 DOCX、XLSX、PPTX、PDF 文件</string>
   <string name="feedback_status_replied">已回复</string>
   <string name="feedback_privacy_notice_days">用途：处理你的反馈并改进应用。接收方：Rikkahub-M 开发者。保存期限：%1$d 天。查询凭证加密保存在本机，可随时查看或删除。</string>
   <string name="feedback_token_saved">请保留本机以查询进度；查询凭证加密保存，丢失无法找回，反馈保存 %1$d 天。</string>

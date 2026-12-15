@@ -2095,6 +2095,8 @@
   <string name="setting_mcp_auth_saved">Сохранено</string>
   <string name="assistant_page_local_tools_sequential_thinking_title">Последовательное мышление</string>
   <string name="assistant_page_local_tools_sequential_thinking_desc">Разбивает сложную задачу на упорядоченные и исправимые шаги полностью на устройстве.</string>
+  <string name="assistant_page_local_tools_document_export_title">Экспорт документов</string>
+  <string name="assistant_page_local_tools_document_export_desc">Создание файлов DOCX, XLSX, PPTX и PDF</string>
   <string name="chat_message_usage_panel_title">Статистика использования</string>
   <string name="chat_message_usage_panel_context">Контекст</string>
   <string name="chat_message_usage_panel_cache_hit">Доля попаданий в кэш</string>
