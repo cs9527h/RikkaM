@@ -13,13 +13,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProjectArtifactToolsTest {
+    /** 必须按 workspaceId 分桶；共享一个 map 会把 w2 的成果错误地暴露给 w1。 */
     private class FakeStorage : ProjectArtifactStorage {
         val files = mutableMapOf<String, String>()
+        private fun key(workspaceId: String, path: String) = "$workspaceId:$path"
         override suspend fun readText(workspaceId: String, path: String): String =
-            files[path] ?: error("File does not exist: $path")
+            files[key(workspaceId, path)] ?: error("File does not exist: $path")
         override suspend fun writeText(workspaceId: String, path: String, text: String, overwrite: Boolean) {
-            if (!overwrite) check(path !in files)
-            files[path] = text
+            val key = key(workspaceId, path)
+            if (!overwrite) check(key !in files)
+            files[key] = text
         }
     }
 
