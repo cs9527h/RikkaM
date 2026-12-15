@@ -1,11 +1,23 @@
 # RM 3.1 恢复入口
 
-> 最后更新：2026-12-15，分支 `feat/rm-3.1-full`
+> 最后更新：2026-12-15，3.1.0 已发布；分支 `feat/rm-3.1-full`
+
+## 3.1.0 发布状态（2026-12-15）
+
+- Tag `v3.1.0` 指向 `21d235cc7b1290aef60fb5cf920bac679f0cba37`；GitHub Release 已发布（stable，非 draft/pre-release）。
+- APK：`Rikkahub-M-3.1.0.apk`，19,990,433 B；SHA-256 `87f48ee1d1c5dd4f6ae2811ab60cf8e8918206eb16c2bfca151a6f2164bc3390`；包名 `com.rikkahub.mate`，versionCode 108 / versionName 3.1.0，证书与 3.0.x 一致。
+- Release run `49565067769`：build 成功（全量单测、四组仪器化、Lint、APK 守卫与上传），upgrade 成功（0.2.4 覆盖升级截图），publish 步骤成功创建 Release。
+- 国内镜像已独立验证：manifest 含 3.1.0，尺寸/哈希与 GitHub APK 完全一致（`verify_update_mirror.py` PASS）。
+- **注意**：该 run 最终 conclusion 为 `cancelled`——镜像上传完成后发布 job 卡在最后一步 curl 校验超过 25 分钟，人工取消；取消后镜像清单已更新，独立校验通过。Release 与镜像均有效，**不要重跑该 run 的 publish**（已有 Release 的 SHA 比对会拒绝非同一构建产物）。
+- README 已由 `sync-readme.yml` 同步到 v3.1.0（`84e1a07`）。
 
 ## 当前提交与 CI
 
-- 最新 HEAD：`e21553b`（已推送 GitHub）。
-- CI `49556041546`：7 个 job 全绿（Commit is still the tip、Scope changed paths、Build/test/lint、Instrumented tests、misc、guards、pr-only gates）。
+## 当前提交与 CI
+
+- master：`84e1a07`（README 3.1.0 同步）；`feat/rm-3.1-full` 发布源码 `21d235c`。
+- 代码 CI `49556041546`：7 个 job 全绿（Commit is still the tip、Scope changed paths、Build/test/lint、Instrumented tests、misc、guards、pr-only gates）。
+- 发布 run `49565067769`：build + upgrade + publish 成功；mirror 最后校验被人工取消，镜像已独立验证。
 - 本轮代码提交：
   - `792f0ce` 浏览器停止事件摘要 + `BrowserRunReporterTest`。
   - `1e67129` 长文编辑区版本历史、行级差异与回滚（RM3-007）。
@@ -48,6 +60,11 @@
 4. **RM3-004/008/014**：多模型并行回答、选区局部改写、摘要来源展示与重建。
 5. **RM3-093/100**：看板/控件联动、媒体成果归档与版本。
 6. **RM3-120**：120 项证据矩阵、无回退、签名候选 APK、中文说明与用户书面批准。
+
+## 发布后待办
+
+1. 给 `release.yml` 的镜像步骤加硬超时/分段日志，避免 scp 或 curl 在 runner 上静默挂 25 分钟；下次发布前用 dry-run 验证。
+2. 发布 3.1.0 后继续按下方队列推进 120 项；发布不改变台账状态。
 
 ## 恢复命令
 
