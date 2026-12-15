@@ -18,15 +18,15 @@
 
 硬规则：已有 2.5 入口只记“代码完成”，不因合并、CI 通过或文档写完提前升级状态；真机/真实 API 缺口必须保留。
 
-## 1. 当前分布（2026-12-14 复核）
+## 1. 当前分布（2026-12-15 复核）
 
 | 状态 | 数量 |
 |---|---:|
 
-| 未开发 | 16 |
-| 开发中 | 52 |
+| 未开发 | 13 |
+| 开发中 | 51 |
 | 代码完成 | 51 |
-| 自动化验证通过 | 1 |
+| 自动化验证通过 | 5 |
 | 待真实环境验收 | 0 |
 | 最终验收完成 | 0 |
 | **合计** | **120** |
@@ -114,8 +114,8 @@
 | RM3-073 | 浏览器与Phone Use | 元素识别：语义树和可见元素定位，失败可解释。 | **代码完成** | `BrowserElement`/`BrowserElementTree`、`BrowserAutomationScripts.SCAN_ELEMENTS`；稳定 id、角色、标签、可编辑、边界；BrowserPage「元素」面板 | 扩展 → 浏览器 →「元素」 | #855 / `05bad2f69`、`e8dc0326e` | `48346102807`；`BrowserAutomationTest` 元素解析与 id 校验；`BrowserUrlPolicyTest` 3 例 | 只扫描常见可交互元素，最多 120 个；未做 iframe/shadow DOM |
 | RM3-074 | 浏览器与Phone Use | 网页操作：点击、滚动、输入、导航与元素过期处理。 | **代码完成** | `BrowserAutomationScripts.clickElementScript/typeIntoElementScript/scrollScript`；`BrowserAutomationResults` 解析动作结果；`BrowserAutomationPolicy.actionBlockReason` 按扫描时 pageId 拦截跨页面旧 id；地址栏导航统一走 `BrowserUrlPolicy.normalize`；BrowserPage 元素面板支持逐项「点击」、可编辑元素「输入」弹窗与失败原因提示 | 扩展 → 浏览器 →「元素」 | #855 / `1e209d51c` | `48962941917`（Build, test and lint + Instrumented tests success）、`48962982541`（CI fast success）；`BrowserAutomationTest` 覆盖输入脚本转义、结果解析、跨页过期拦截、滚动方向 | 滚动仅提供脚本与策略，未加页面按钮；未覆盖 iframe/shadow DOM；真实站点未人工验收 |
 | RM3-075 | 浏览器与Phone Use | 标签与会话：隔离Cookie及项目授权，清理和恢复。 | **开发中** | 多标签已落地（每标签独立 WebViewState 与路由栈）；`BrowserSessionPolicy.cookieNames` 解析当前站点 Cookie 名，BrowserPage「清本站数据」按 URL 失效 Cookie 并 `flush()` | 扩展 → 浏览器 →「清本站数据」 | #855 / `d56675b43` | `48964648244`（Build, test and lint + Instrumented tests success）；`BrowserUrlPolicyTest` 覆盖 Cookie 名解析 | 仅按站点清理，未做标签级 Cookie 隔离；无项目授权模型；无清理后的恢复/快照 |
-| RM3-076 | 浏览器与Phone Use | 文件上传下载：显式授权、类型校验与成果保存。 | **未开发** | 无浏览器上传/下载成果链 | 未接入 | — | — | 新增下载管理 |
-| RM3-077 | 浏览器与Phone Use | 执行展示及接管：实时操作轨迹、停止、手动接管。 | **未开发** | 无执行轨迹/接管 | 未接入 | — | — | 新增轨迹 UI |
+| RM3-076 | 浏览器与Phone Use | 文件上传下载：显式授权、类型校验与成果保存。 | **自动化验证通过** | 多文件 `OpenMultipleDocuments` 逐文件授权；文件名清洗（控制符/RLO/零宽/保留名）、类型/32MB 体积校验、未知大小读前 32MB 探测；下载 `.part`→改名、取消/超时必删临时文件、并发占名、512B 嗅探隔离 html/脚本、ELF/MZ/dex 拦截；成果打开/导出/分享（FileProvider）；稳定错误码可解释 | 扩展 → 浏览器 → 上传/下载成果 | `ba26f98` | `49484523304`（7 job 全绿，含 browser 仪器化批次）；JVM 88 例（`BrowserUploadBatchTest` 7、`BrowserSecurityPolicyTest` 11、`BrowserFileStoreTest`）；仪器化 `BrowserFileTransferInstrumentedTest`；契约 30 组 | 真实站点上传/下载未人工验收；POST 表单下载与断点续传经审计不属于 076 原文（`docs/audit/2026-12-15-browser-file-and-takeover.md`） |
+| RM3-077 | 浏览器与Phone Use | 执行展示及接管：实时操作轨迹、停止、手动接管。 | **自动化验证通过** | `BrowserAutomationRuntime` 统一「门禁→run token→派发→结果回填→轨迹」，页面只保留一处 `evaluateJavascript`；协作式中断（令牌失效返回 RUN_CANCELLED）；click/navigate/upload/download 标记不可逆、停止后禁止自动重放；接管 epoch 丢弃在途结果、停止幂等不可自恢复；轨迹 JSONL 落盘 2MB/5 run、脱敏、分享；生命周期写 `AutomationRunHistory` | 扩展 → 浏览器 → 执行轨迹/接管 | `ba26f98` | `49484523304`；JVM 88 例（`BrowserAutomationRuntimeTest` 12、`BrowserTakeoverStateMachineTest` 11、`BrowserTraceStoreTest` 8）；仪器化 `BrowserTakeoverInstrumentedTest`、`BrowserTraceStoreInstrumentedTest`；契约 30 组 | WebView 无法强制终止已派发到渲染进程的 JS，只能协作中断，已在代码/审计写明；真实站点接管未人工验收；轨迹不长期归档 |
 | RM3-078 | 浏览器与Phone Use | Phone Use定位：坐标边界、旋转、屏幕变化和权限撤销测试。 | **代码完成** | PhoneUseTool/PhoneController 坐标守卫 | 2.5 已有入口，待 3.0 复核 | — | — | 补旋转/权限撤销真机 |
 | RM3-079 | 浏览器与Phone Use | 跨应用任务：通过受支持的Android能力，取消及时生效。 | **开发中** | 单应用操作已有；跨应用任务不完整 | 未接入 | — | — | 补跨应用流程 |
 | RM3-080 | 浏览器与Phone Use | 敏感操作：支付、账号、删除、隐私等按现有用户确认策略，防重复执行。 | **代码完成** | 支付/删除敏感操作守卫 | 2.5 已有入口，待 3.0 复核 | — | — | 补重复执行测试 |
@@ -125,10 +125,10 @@
 | RM3-084 | 自动化与后台助理 | 条件与事件任务：仅支持已授权可观测事件，触发条件可查。 | **代码完成** | `AutomationTriggerSpec/Condition/Evaluator`：电量上下限、充电、网络；`AutomationTriggerStore` 文件持久化（v47 不加列）并记录上次检查原因；`AutomationEventMonitor` 订阅 ACTION_POWER_CONNECTED、ACTION_BATTERY_LOW 与默认网络回调；Worker 执行前门禁，条件每 15 分钟重检、24 小时未满足停用；事件任务不参与启动重排，「立即运行」强制跳过门禁 | 设置 → 自动化中心 → 新建 → 触发方式（按时间/条件/事件） | `3b77ae2` | `49323458702`；`AutomationTriggerTest` 8 例（条件组合、未知电量、归一化、推迟上限、过期运行、存储重开、事件租约、损坏回退） | 事件只在应用进程存活时监听，错过不补跑；无闹钟级精确唤醒 |
 | RM3-085 | 自动化与后台助理 | 定时检索和摘要：真实数据来源与结果通知。 | **代码完成** | 真实 ChatService 轮次 + 助手已启用搜索/工具；`AutomationReportConfig`（摘要模板、来源白名单、必须给出来源）文件持久化；Worker 把模板与规则并入提示词，返回后校验链接与白名单，不合规按失败写历史并通知 | 自动化中心 → 新建 → 报告 | `fc7c632` | `49323458702`；`AutomationReportTest` 5 例（主机名归一化、链接截断、默认不改提示词、模板/白名单注入、缺失与越白名单拒绝） | 白名单只校验回答里的链接，不拦截搜索工具访问的域名；工具审批仍可能阻塞 |
 | RM3-086 | 自动化与后台助理 | 历史及通知：成功、失败、延期与授权关闭说明。 | **开发中** | 任务保留 lastResult/lastError/lastRunAt；`AutomationRunHistory` 每个任务保存最近 20 次 JSONL 运行记录并做失败分类（网络/鉴权/额度/超时/取消），卡片「历史」打开查看；通知在 Android 13+ 先检查 POST_NOTIFICATIONS，未授权不发通知但状态仍落库 | 自动化中心 → 历史 | `e29c18a` + 本轮 | `AutomationRunHistoryTest`（截断、分类、上限、删除）；`49242944827` 全部 7 个 job 通过（含 Build,test,lint 与 guards） | 延期说明与“授权关闭”提示仍是通知层面，未做成任务详情状态 |
-| RM3-087 | 自动化与后台助理 | 暂停恢复取消：执行中止、重试和副作用防重。 | **开发中** | 暂停/启用/取消/删除/立即运行；`AutomationCancellation` 在 NonCancellable 中 `stopGeneration` 并把任务置回可重试；失败不自动重试，「立即运行」手动重试；unique work REPLACE 防重复实例 | 自动化中心卡片按钮 | `3b77ae2` | `49323458702`；`AutomationCancellationTest` 3 例（取消仍停生成、停生成抛错仍置中断、无会话仍置中断）；`AutomationRuntimeEvidenceTest` 真实 Room 断言状态落库 | 真实 ChatService 轮次取消与 WorkManager 队列级取消仍未在模拟器验证；重试语义与「立即运行」合并 |
+| RM3-087 | 自动化与后台助理 | 暂停恢复取消：执行中止、重试和副作用防重。 | **开发中** | 暂停/启用/取消/删除/立即运行；`AutomationCancellation` 在 NonCancellable 中 `stopGeneration` 并把任务置回可重试；失败不自动重试，「立即运行」手动重试；unique work REPLACE 防重复实例；远程任务取消先 `cancelRemote` 通知节点再删绑定 | 自动化中心卡片按钮 | `3b77ae2` + `7ce5c4d` | `49323458702`；`AutomationCancellationTest` 3 例；`AutomationRuntimeEvidenceTest` 状态落库；`49484523304` `AutomationQueueCancellationTest` 2 例（真实 `cancelUniqueWork`、REPLACE 单实例、取消后可重入队） | 真实模型长轮次（>15 分钟）的 ChatService 取消仍需真机/模拟器长任务验证；重试语义与「立即运行」合并 |
 | RM3-088 | 自动化与后台助理 | 项目助手记忆联动：固定作用域、删除项目后任务安全停用。 | **代码完成** | 选中项目助手时任务来源写成 `PROJECT:<workspaceId>`；`WorkspaceRepository.delete` 调 `AutomationWorkspaceLink` 停用该项目任务并取消队列；Worker 执行前校验助手仍绑定同一项目，失效则暂停并通知 | 设置 → 自动化中心（选项目助手创建） | `b239eb1` | `AutomationWorkspaceScopeTest`（假 DAO：只停本项目、保留证据、幂等、解析边界）；`49242944827` 全绿 | 任务内的记忆库作用域仍是助手默认作用域，未固化到任务行 |
-| RM3-089 | 自动化与后台助理 | 远程长期任务：用户自建节点、状态同步、断连与凭据撤销。 | **未开发** | 无远程长期任务 | 未接入 | — | — | 新增 |
-| RM3-090 | 自动化与后台助理 | 资源与可靠性：耗电、费用、调度误差、系统重启与进程死亡测试。 | **开发中** | `AutomationReliability.isStaleRunning` + `AutomationBootstrap.recoverStaleRuns`：启动把 RUNNING 超过 30 分钟的任务改回已排程并重排；事件任务启动不补跑；WorkManager 网络约束；`AutomationScheduleTest` 覆盖错过跳过与 15 分钟下限 | — | `3b77ae2` | `49323458702`；`AutomationTriggerTest` 过期运行判定；`AutomationRuntimeEvidenceTest` 真实 Room 恢复 stale 且不碰新运行 | 耗电与费用未测；Doze 批处理误差只有语义说明，无统计 |
+| RM3-089 | 自动化与后台助理 | 远程长期任务：用户自建节点、状态同步、断连与凭据撤销。 | **自动化验证通过** | `RemoteTaskProtocol/Client/Store/Runner`：HTTPS（仅 loopback 允许 http）、Bearer、幂等 PUT、30s-15min 退避、24h 断连窗口、deadline、取消、拒绝 3xx 防 token 外泄；token 存 Android Keystore AES/GCM，配置只留 tokenId；Worker/Bootstrap 按 jobId 续查、进程死亡不判本地 stale；节点 `tools/remote-node/rm_node.py`（SQLite、重启恢复、取消检查点、撤销即停、OpenAI 兼容执行器）；自动化中心节点管理/撤销/远程任务状态 | 设置 → 自动化中心 → 远程节点 | `7ce5c4d` | `49484523304`；JVM 19 例（协议 7、存储 4、客户端 5、Runner 3）；节点 unittest 8 例（幂等/取消/撤销/超时/失败）；契约 17 组；`AutomationQueueCancellationTest` 随批次执行 | 未在真实公网 HTTPS 节点做设备端部署验收；节点只实现 OpenAI 兼容 `/chat/completions`；无多节点负载均衡 |
+| RM3-090 | 自动化与后台助理 | 资源与可靠性：耗电、费用、调度误差、系统重启与进程死亡测试。 | **自动化验证通过** | `AutomationReliability` + `recoverStaleRuns` 恢复进程死亡；远程活跃绑定不按本地 30 分钟判死；`AutomationResourceRecorder` 每次运行记录耗时、唤醒延迟、前后电量、prompt/completion token，JSONL 保留 100 条；历史弹窗展示平均耗时/平均与最大延迟/耗电/token；费用采用 usage_record 实际 token 口径，不臆造货币单价 | 自动化中心 → 历史 | `fbca00d` | `49484523304`；`AutomationResourceRecorderTest` 3 例；`AutomationTriggerTest` 过期判定；`AutomationRuntimeEvidenceTest` 真实 Room 恢复 stale；`AutomationQueueCancellationTest` 队列取消 | Doze 强制实验未做，只记录真实唤醒延迟与电量差；未乘模型单价换算货币费用 |
 | RM3-091 | 交互式UI与创作 | 声明式交互协议：版本化Schema、未知控件回退、数据大小上限。 | **代码完成** | `GenUiDocument.kt`、`GenUiDocumentCodec.kt`、`GenUiDocumentTest.kt`；版本化 JSON、未知控件 UNKNOWN、大小/深度/id 唯一校验 | 工作区 `.rikkahub/ui.json` → 工作区详情 →「交互式 UI」 | #855 / `f5201f65b` | `48318312908`；`48337286991`；`GenUiDocumentTest` 7 项（未知控件、超限、重复 id、深度、图表不一致） | 无 AI 工具协议/独立预览页 |
 | RM3-092 | 交互式UI与创作 | 表单和输入控件：用户输入校验、可访问性与明确提交。 | **代码完成** | `GenUiFormState` 必填校验/快照；`GenUiRenderer` 输入、文本域、下拉、开关、按钮；提交只回调 `GenUiAction` | 工作区 →「交互式 UI」 | #855 / `f5201f65b` | `48318312908`；`48337286991`；`GenUiDocumentTest` 覆盖必填与快照不可变 | 无 TalkBack/大字体专项仪器化 |
 | RM3-093 | 交互式UI与创作 | 交互图表及看板：数据和控件联动，错误与空数据状态。 | **开发中** | `GenUiRenderer` 已有柱状/折线、空数据、内容描述；无看板布局/控件联动 | 工作区 →「交互式 UI」 | #855 / `f5201f65b` | `48318312908`；`48337286991`；`GenUiDocumentTest` 图表一致性 | 仅静态图表，未实现看板与控件联动 |
