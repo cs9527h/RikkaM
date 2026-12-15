@@ -17,6 +17,8 @@ import me.rerere.rikkahub.data.files.FilesManager
 
 private const val MAX_DOCUMENT_BYTES = 20 * 1024 * 1024
 private const val MAX_DOCUMENT_ROWS = 10_000
+private const val MAX_MARKDOWN_CHARS = 8_000_000
+private const val MAX_DOCUMENT_CELLS = 200_000
 
 /**
  * RM3-097：把聊天里的结构化内容落成真实文件（DOCX/XLSX/PPTX/PDF），作为文档卡片返回。
@@ -80,7 +82,9 @@ internal fun buildDocumentExportTool(filesManager: FilesManager): Tool = Tool(
         val rows = params["rows"]?.jsonArray?.map { row ->
             row.jsonArray.map { cell -> cell.jsonPrimitive.contentOrNull.orEmpty() }
         }.orEmpty()
+        require(markdown.length <= MAX_MARKDOWN_CHARS) { "markdown 超过 $MAX_MARKDOWN_CHARS 字符" }
         require(rows.size <= MAX_DOCUMENT_ROWS) { "表格行数超过上限 $MAX_DOCUMENT_ROWS" }
+        require(rows.sumOf { it.size } <= MAX_DOCUMENT_CELLS) { "表格单元格超过上限 $MAX_DOCUMENT_CELLS" }
         require(markdown.isNotBlank() || rows.isNotEmpty()) { "markdown 或 rows 至少提供一个" }
 
         val (bytes, extension, mime) = when (format) {
