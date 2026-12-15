@@ -184,14 +184,20 @@ object BrowserAutomationScripts {
         """.trimIndent()
     }
 
+    /**
+     * 滚动脚本。返回一个 IIFE 表达式：运行令牌包装会把它拼成 `return <expr>`，
+     * 所以脚本体必须是单条表达式，不能是多条语句。
+     */
     fun scrollScript(direction: String): String {
-        val safe = BrowserAutomationPolicy.safeDirection(direction) ?: return "JSON.stringify({ok:false,error:'INVALID_DIRECTION'});"
-        return when (safe) {
-            "top" -> "window.scrollTo({top:0,behavior:'smooth'});"
-            "bottom" -> "window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});"
-            "up" -> "window.scrollBy({top:-window.innerHeight*0.8,behavior:'smooth'});"
-            else -> "window.scrollBy({top:window.innerHeight*0.8,behavior:'smooth'});"
+        val safe = BrowserAutomationPolicy.safeDirection(direction)
+            ?: return "JSON.stringify({ok:false,error:'INVALID_DIRECTION'});"
+        val body = when (safe) {
+            "top" -> "window.scrollTo({top:0,behavior:'smooth'})"
+            "bottom" -> "window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})"
+            "up" -> "window.scrollBy({top:-window.innerHeight*0.8,behavior:'smooth'})"
+            else -> "window.scrollBy({top:window.innerHeight*0.8,behavior:'smooth'})"
         }
+        return "(function(){ $body; return JSON.stringify({ok:true}); })()"
     }
 
     val SCAN_ELEMENTS = """

@@ -29,6 +29,14 @@ PANELS = BROWSER / "BrowserTransferPanels.kt"
 POLICY_TEST = ROOT / "app/src/test/java/me/rerere/rikkahub/ui/pages/browser/BrowserFileTransferTest.kt"
 TRACE_TEST = ROOT / "app/src/test/java/me/rerere/rikkahub/ui/pages/browser/BrowserExecutionTraceTest.kt"
 STORE_TEST = ROOT / "app/src/test/java/me/rerere/rikkahub/ui/pages/browser/BrowserFileStoreTest.kt"
+RUNTIME = BROWSER / "BrowserAutomationRuntime.kt"
+TRACE_STORE = BROWSER / "BrowserTraceStore.kt"
+REPORTER = BROWSER / "BrowserRunReporter.kt"
+SECURITY = BROWSER / "BrowserSecurityPolicy.kt"
+TEST_DIR = ROOT / "app/src/test/java/me/rerere/rikkahub/ui/pages/browser"
+ANDROID_TEST_DIR = ROOT / "app/src/androidTest/java/me/rerere/rikkahub/ui/pages/browser"
+BATCH_SCRIPT = ROOT / "scripts/ci/run_instrumented_test_batch.sh"
+DAILY_BUILD = ROOT / ".github/workflows/daily-build.yml"
 
 
 def read(path: Path) -> str:
@@ -123,15 +131,17 @@ class BrowserExecutionControlTest(unittest.TestCase):
 
     def test_page_gates_element_actions_and_records_every_step(self):
         source = read(PAGE)
-        self.assertIn("automationGuard()", source)
-        self.assertIn("control.isCurrent(guard.epoch)", source)
-        self.assertIn("BrowserActionOutcome.CANCELLED", source)
+        # 门禁/纪元复核已经收进 runtime，页面只负责把动作交给它。
+        self.assertIn("BrowserAutomationRuntime(", source)
         self.assertIn("BrowserExecutionTrace()", source)
         self.assertIn("BrowserTakeoverController()", source)
-        # 停止/接管/交还三个按钮都要真的连到控制器
-        for call in ("control.stop()", "control.takeOver()", "control.release()"):
+        for call in ("runtime.stop()", "runtime.takeOver()", "runtime.release()", "runtime.startRun("):
             self.assertIn(call, source, call)
         self.assertIn("BrowserTracePanel(", source)
+        # 停止后必须由用户显式「重新开始」，不能让自动化自己恢复。
+        self.assertIn("onRestart", source)
+        self.assertIn("runReporter.stop(", source)
+        self.assertIn("runReporter.start(", source)
 
     def test_page_requires_explicit_consent_before_upload_and_download(self):
         source = read(PAGE)
@@ -141,7 +151,7 @@ class BrowserExecutionControlTest(unittest.TestCase):
         self.assertIn("BrowserDownloadConsentDialog(", source)
         # 授权动作必须恰好回调一次 onReceiveValue
         self.assertIn("callback.onReceiveValue(null)", source)
-        self.assertIn("callback.onReceiveValue(arrayOf(uri))", source)
+        self.assertIn("callback.onReceiveValue(accepted.toTypedArray())", source)
         # 浏览器页不许重新打开本机文件访问
         self.assertNotIn("allowFileAccess = true", source)
         self.assertNotIn("allowContentAccess = true", source)
@@ -158,6 +168,152 @@ class BrowserExecutionControlTest(unittest.TestCase):
         self.assertIn("fun BrowserDownloadPanel(", source)
         self.assertIn("fun BrowserUploadConsentDialog(", source)
         self.assertIn("fun BrowserDownloadConsentDialog(", source)
+
+
+class BrowserAutomationEntrypointScanTest(unittest.TestCase):
+    """RM3-077 第 3 条：BrowserPage 的每个自动化入口都必须经 runtime 过门禁。
+
+    这条用静态扫描守，因为它最容易被「顺手加一个 evaluate」绕回去：
+    页面里只允许存在一处 `evaluateJavascript`（在 BrowserScriptRunner 里），
+    派发只允许出现在 runAction / runtime.execute 上，导航也只能在 runtime 的 runner 里 loadUrl。
+    """
+
+    AUTOMATION_KINDS = ("EXTRACT", "SCAN", "SCROLL", "CLICK", "TYPE", "NAVIGATE", "UPLOAD", "DOWNLOAD")
+
+    def test_page_has_exactly_one_evaluatejavascript_and_it_is_the_runner(self):
+        source = read(PAGE)
+        self.assertEqual(
+            1,
+            source.count("evaluateJavascript("),
+            "页面里只允许出现一处 evaluateJavascript 调用（BrowserScriptRunner 内部）",
+        )
+        index = source.index("evaluateJavascript(")
+        window = source[max(0, index - 500): index + 200]
+        self.assertIn("BrowserScriptRunner", window)
+        self.assertIn("callback(raw)", source)
+        self.assertNotIn("fun evaluate(", source, "不允许再写一个 evaluate 包装绕开 runtime")
+
+    def test_every_automation_kind_is_dispatched_through_the_runtime(self):
+        source = read(PAGE)
+        for kind in self.AUTOMATION_KINDS:
+            self.assertIn(f"BrowserActionKind.{kind}", source, kind)
+        self.assertIn("fun runAction(", source)
+        start = source.index("fun runAction(")
+        body = source[start:start + 1_200]
+        self.assertIn("runtime.execute(", body)
+        self.assertIn("origin = BrowserActionOrigin.AUTOMATION", body)
+        self.assertIn("runner = scriptRunner", body)
+        # 带脚本的入口之外，事件/导航也走 runtime.execute
+        self.assertGreaterEqual(source.count("runtime.execute("), 3)
+
+    def test_file_callbacks_go_through_the_gate(self):
+        source = read(PAGE)
+        self.assertIn("state.fileChooserHandler", source)
+        self.assertIn("state.downloadHandler", source)
+        self.assertGreaterEqual(source.count("origin = runtime.pageEventOrigin()"), 2)
+        # 没有脚本的回调必须用 noop runner，不能顺手塞一段 JS 进渲染进程
+        self.assertIn("BrowserScriptRunner { _, callback -> callback(null) }", source)
+        self.assertIn("MODE_OPEN_MULTIPLE", source)
+        self.assertIn("OpenMultipleDocuments", source)
+        self.assertIn("persistUploadPermission(", source)
+        self.assertIn("BrowserUploadSizeGuard.probe(", source)
+        self.assertIn("BrowserFilePolicy.decideUploadBatch(", source)
+        self.assertIn("BrowserRedirectPolicy", read(STORE))
+        self.assertIn("createTraceShareIntent(", source)
+
+    def test_navigation_does_not_bypass_the_runtime(self):
+        source = read(PAGE)
+        self.assertEqual(1, source.count("state.loadUrl("))
+        index = source.index("state.loadUrl(")
+        window = source[max(0, index - 600): index + 120]
+        self.assertIn("runtime.execute(", window)
+        self.assertIn("runner = BrowserScriptRunner", window)
+        # 地址栏导航是用户操作，不能被判定成自动化
+        self.assertIn("origin = BrowserActionOrigin.USER", window)
+
+    def test_runtime_centralizes_gate_token_and_epoch(self):
+        source = read(RUNTIME)
+        self.assertIn("controller.guardAutomationStep()", source)
+        self.assertIn("BrowserRunToken.guardedScript(", source)
+        self.assertIn("controller.isCurrent(guard.epoch)", source)
+        self.assertIn("STALE_EPOCH", source)
+        self.assertIn("BrowserRunToken.CANCELLED_ERROR", source)
+        # 停止后不自动重启：ensureAutomationRun 只认 IDLE
+        start = source.index("private fun ensureAutomationRun")
+        body = source[start:start + 500]
+        self.assertIn("BrowserControlMode.IDLE", body)
+        self.assertNotIn("BrowserControlMode.STOPPED", body)
+        # WebView 无法强制终止已进入渲染进程的 JS：这条边界必须写在代码里
+        self.assertIn("没有办法强制终止", source)
+
+    def test_irreversible_actions_are_marked_and_never_replayed(self):
+        source = read(RUNTIME)
+        for kind in ("CLICK", "NAVIGATE", "UPLOAD", "DOWNLOAD"):
+            self.assertIn(f"BrowserActionKind.{kind},", source, kind)
+        self.assertIn("planReplay", source)
+        self.assertIn("IRREVERSIBLE", source)
+        self.assertIn("replayableAfterStop", source)
+
+    def test_trace_store_redacts_and_rotates(self):
+        source = read(TRACE_STORE)
+        self.assertIn("run-${safeRunId(runId)}.jsonl", source)
+        self.assertIn("DEFAULT_MAX_FILE_BYTES", source)
+        self.assertIn("DEFAULT_MAX_RUNS", source)
+        self.assertIn("fun loadLatest", source)
+        self.assertIn("fun latestRunId", source)
+        self.assertIn("fun export", source)
+        self.assertIn("BrowserTraceRedactor", source)
+        for key in ("token", "cookie", "authorization", "password", "secret"):
+            self.assertIn(key, source, key)
+        self.assertIn("substringBefore('#')", source)
+
+    def test_download_repository_is_cancellable_and_sniffs_content(self):
+        source = read(STORE)
+        self.assertIn("BrowserRedirectPolicy.next(", source)
+        self.assertIn("BrowserContentSniffer.review(", source)
+        self.assertIn(".part", source)
+        self.assertIn("fun cleanupOrphans", source)
+        self.assertIn("ensureActive()", source)
+        self.assertIn("CONNECT_TIMEOUT_MS", source)
+        self.assertIn("READ_TIMEOUT_MS", source)
+        self.assertIn("fun reserveTarget", source)
+
+    def test_run_lifecycle_is_reported_into_automation_history(self):
+        source = read(REPORTER)
+        self.assertIn("AutomationRunRecord", source)
+        self.assertIn("AutomationRunHistory", source)
+        self.assertIn("AutomationFailureCategory.CANCELLED", source)
+        self.assertIn("fun toHistoryRecord", source)
+        # 不许为了这个功能动已发布的数据库 schema
+        self.assertNotIn("RoomDatabase", source)
+        self.assertNotIn("import androidx.room", source)
+
+    def test_security_policy_covers_redirect_mime_and_bombs(self):
+        source = read(SECURITY)
+        for needle in ("INSECURE_DOWNGRADE", "dropCredentials", "EXECUTABLE_CONTENT", "ARCHIVE_NOTE", "MAX_HOPS"):
+            self.assertIn(needle, source, needle)
+        policy = read(POLICY)
+        self.assertIn("formatChars", policy, "双向/零宽字符必须被剥掉")
+        self.assertIn("MAX_UPLOAD_FILES", policy)
+        self.assertIn("fun probe", policy)
+
+    def test_instrumented_classes_are_wired_into_the_ci_batch(self):
+        classes = (
+            "BrowserTakeoverInstrumentedTest",
+            "BrowserFileTransferInstrumentedTest",
+            "BrowserTraceStoreInstrumentedTest",
+        )
+        script = read(BATCH_SCRIPT)
+        self.assertIn("|browser)", script)
+        workflow = read(DAILY_BUILD)
+        for name in classes:
+            path = ANDROID_TEST_DIR / f"{name}.kt"
+            self.assertTrue(path.is_file(), f"缺少仪器化类 {name}")
+            self.assertIn("@Test", read(path), name)
+            self.assertIn(f"me.rerere.rikkahub.ui.pages.browser.{name}", workflow, name)
+            # 类名列表在 workflow 的批次调用里；脚本只负责按类逐个跑。
+            self.assertIn(name, workflow, name)
+
 
 
 class BrowserJvmTestCoverageTest(unittest.TestCase):
@@ -188,6 +344,75 @@ class BrowserJvmTestCoverageTest(unittest.TestCase):
             "userHoldingControlCannotBeOverriddenByNewRun",
         ):
             self.assertIn("fun " + case, source, case)
+
+    def test_runtime_test_covers_the_real_call_chain(self):
+        source = read(TEST_DIR / "BrowserAutomationRuntimeTest.kt")
+        self.assertGreaterEqual(len(re.findall(r"@Test", source)), 11)
+        for case in (
+            "automationStepPassesGateAndRunsTokenGuardedScript",
+            "takeOverBlocksAutomationBeforeScriptReachesRenderProcess",
+            "staleEpochResultIsDroppedAfterTakeOver",
+            "stoppedRunDoesNotRestartItself",
+            "explicitRestartAfterStopUsesFreshRunAndToken",
+            "fileCallbackEventsGoThroughTheSameGate",
+            "inputTextNeverEntersTheTrace",
+            "concurrentStopOnlySucceedsOnce",
+            "replayPlanKeepsIrreversibleActionsOutOfReplay",
+        ):
+            self.assertIn("fun " + case, source, case)
+        # 边界必须写在测试注释里，避免以后有人以为这里证明了「JS 被杀死」
+        self.assertIn("无法强制终止", source)
+
+    def test_state_machine_test_covers_stop_takeover_release_and_epoch(self):
+        source = read(TEST_DIR / "BrowserTakeoverStateMachineTest.kt")
+        self.assertGreaterEqual(len(re.findall(r"@Test", source)), 10)
+        for case in (
+            "takeOverPausesAutomationUntilUserReleases",
+            "stopIsTerminalForTheCurrentRun",
+            "restartAfterStopOnlyHappensOnExplicitCall",
+            "everyTransitionAdvancesEpochSoAsyncResultsCanBeDiscarded",
+            "concurrentStopIsIdempotent",
+        ):
+            self.assertIn("fun " + case, source, case)
+
+    def test_trace_security_and_upload_tests_cover_the_second_stage(self):
+        expectations = {
+            "BrowserTraceStoreTest.kt": (
+                7,
+                (
+                    "appendWritesRedactedJsonLinesAndLoadRestoresThem",
+                    "prunesToTheMostRecentRuns",
+                    "trimsSingleFileWhenItExceedsTheByteBudget",
+                    "exportCopiesTheRedactedFileForSharing",
+                    "memoryTraceKeepsOnlyTheNewestTwoHundredEntries",
+                    "redactorMasksSensitiveQueryKeysAndDropsFragments",
+                ),
+            ),
+            "BrowserSecurityPolicyTest.kt": (
+                11,
+                (
+                    "crossOriginRedirectDropsCookieAndAuthorization",
+                    "httpsToHttpDowngradeIsRejected",
+                    "executablesAreBlockedWhateverTheDeclaredType",
+                    "htmlPretendingToBeAnImageIsQuarantinedAsPlainText",
+                    "archivePretendingToBeAnImageIsStoredAsOctetStream",
+                    "fileNamesWithCrLfQuotesAndBidiOverridesAreNeutralized",
+                ),
+            ),
+            "BrowserUploadBatchTest.kt": (
+                7,
+                (
+                    "everyFileInTheBatchIsCheckedOnItsOwn",
+                    "extraFilesBeyondTheCapAreExplicitlyDenied",
+                    "unknownSizeIsMeasuredUpToTheLimitAndAbortsEarly",
+                ),
+            ),
+        }
+        for filename, (minimum, cases) in expectations.items():
+            source = read(TEST_DIR / filename)
+            self.assertGreaterEqual(len(re.findall(r"@Test", source)), minimum, filename)
+            for case in cases:
+                self.assertIn("fun " + case, source, f"{filename}: {case}")
 
     def test_store_test_covers_real_file_io(self):
         source = read(STORE_TEST)

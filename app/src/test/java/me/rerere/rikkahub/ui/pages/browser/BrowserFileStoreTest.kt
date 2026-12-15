@@ -45,4 +45,49 @@ class BrowserFileStoreTest {
         assertEquals(setOf("a.txt"), store.takenNames())
         assertNull(store.resolveExisting("sub"))
     }
+
+    @Test
+    fun reserveTargetIsAtomicSoConcurrentDownloadsNeverCollide() {
+        val store = store()
+        val threads = 8
+        val names = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+        val workers = (1..threads).map {
+            Thread { names += store.reserveTarget("report.pdf").name }
+        }
+        workers.forEach { it.start() }
+        workers.forEach { it.join() }
+        // 每个线程都拿到一个独占的名字，且占位文件真的存在（createNewFile 抢到的那个）。
+        assertEquals(threads, names.size)
+        names.forEach { name -> assertTrue(store.directory().resolve(name).isFile) }
+        assertEquals(threads, store.directory().listFiles()?.count { it.isFile })
+    }
+
+    @Test
+    fun cleanupOrphansOnlyRemovesStalePartialFiles() {
+        val store = store()
+        val dir = store.directory()
+        val stale = File(dir, "old.pdf.part").apply {
+            writeText("x")
+            setLastModified(1_000L)
+        }
+        val fresh = File(dir, "running.pdf.part").apply { writeText("y") }
+        val saved = File(dir, "keep.pdf").apply {
+            writeText("z")
+            setLastModified(1_000L)
+        }
+        val removed = store.cleanupOrphans(now = System.currentTimeMillis(), maxAgeMillis = 60_000L)
+        assertEquals(1, removed)
+        assertFalse(stale.exists())
+        assertTrue(fresh.exists())
+        assertTrue(saved.exists())
+    }
+
+    @Test
+    fun downloadGuardsKeepBoundedTimeoutsAndSizes() {
+        assertTrue(BrowserFileRepository.CONNECT_TIMEOUT_MS in 1..60_000)
+        assertTrue(BrowserFileRepository.READ_TIMEOUT_MS in 1..120_000)
+        assertEquals("browser_downloads", BrowserFileRepository.DOWNLOAD_DIR)
+        assertTrue(BrowserFilePolicy.MAX_DOWNLOAD_BYTES > 0)
+        assertTrue(BrowserFileStore.DEFAULT_ORPHAN_AGE_MS > 0)
+    }
 }

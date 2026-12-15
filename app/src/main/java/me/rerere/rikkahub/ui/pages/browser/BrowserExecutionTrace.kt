@@ -13,6 +13,8 @@ enum class BrowserActionKind(val code: String, val label: String) {
     SCROLL("SCROLL", "滚动"),
     UPLOAD("UPLOAD", "上传"),
     DOWNLOAD("DOWNLOAD", "下载"),
+    RUN_START("RUN_START", "开始执行"),
+    RUN_FINISH("RUN_FINISH", "结束执行"),
     STOP("STOP", "停止"),
     TAKE_OVER("TAKE_OVER", "接管"),
     RELEASE("RELEASE", "交还"),

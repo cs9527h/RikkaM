@@ -3,6 +3,7 @@ package me.rerere.rikkahub.ui.pages.browser
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -30,6 +31,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -50,6 +52,7 @@ import me.rerere.hugeicons.stroke.ArrowRight01
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.Earth
 import me.rerere.hugeicons.stroke.Refresh01
+import me.rerere.rikkahub.data.automation.AutomationRunHistory
 import me.rerere.rikkahub.data.files.createManagedFileOpenIntent
 import me.rerere.rikkahub.data.files.exportManagedFile
 import me.rerere.rikkahub.ui.components.nav.BackButton
@@ -61,9 +64,13 @@ import me.rerere.rikkahub.utils.formatByteSize
 import me.rerere.ui.webview.WebContent
 import me.rerere.ui.webview.WebView
 import me.rerere.ui.webview.WebViewState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import kotlin.uuid.Uuid
 
 private data class BrowserTab(
@@ -77,6 +84,7 @@ private data class PendingUpload(
     val pageUrl: String,
     val host: String,
     val accept: String,
+    val multiple: Boolean = false,
 )
 
 /** 已通过类型校验、等待用户确认落盘的一次下载。 */
@@ -94,7 +102,8 @@ private data class PendingDownload(
  *
  * RM3-076：上传要逐次显式授权（[BrowserUploadConsentDialog]），下载要确认文件名/来源/体积，
  * 成果落进应用内下载目录并记账（[BrowserFileRepository]）。
- * RM3-077：每个动作都写进 [BrowserExecutionTrace]，用户可随时停止或接管，接管后旧结果作废。
+ * RM3-077：**所有**自动化入口都走 [BrowserAutomationRuntime]（门禁 → 运行令牌 → 派发 → 结果回填），
+ * 轨迹同时落盘到 `filesDir/browser_traces/`，run 生命周期写进自动化中心的历史结构。
  */
 @Composable
 fun BrowserPage() {
@@ -118,20 +127,50 @@ fun BrowserPage() {
     var downloads by remember { mutableStateOf<List<BrowserDownloadRecord>>(emptyList()) }
     var runningName by remember { mutableStateOf("") }
     var runningBytes by remember { mutableStateOf(0L) }
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
     var exportTarget by remember { mutableStateOf<BrowserDownloadRecord?>(null) }
     var uploadDialog by remember { mutableStateOf<PendingUpload?>(null) }
     var uploadPending by remember { mutableStateOf<PendingUpload?>(null) }
     var uploadCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     var downloadPrompt by remember { mutableStateOf<PendingDownload?>(null) }
 
-    // RM3-077 轨迹与接管
+    // RM3-077 轨迹、持久化与接管
+    val traceStore = remember { BrowserTraceStore(File(context.filesDir, BROWSER_TRACE_DIR)) }
+    val runReporter = remember { BrowserRunReporter(AutomationRunHistory(File(context.filesDir, AUTOMATION_HISTORY_DIR))) }
     val trace = remember { BrowserExecutionTrace() }
     val control = remember { BrowserTakeoverController() }
     var traceEntries by remember { mutableStateOf<List<BrowserTraceEntry>>(emptyList()) }
     var traceCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var controlMode by remember { mutableStateOf(BrowserControlMode.IDLE) }
+    var restoredEntries by remember { mutableStateOf<List<BrowserTraceEntry>>(emptyList()) }
+    var restoredRun by remember { mutableStateOf("") }
+    var lastPersistedSeq by remember { mutableStateOf(0) }
+    var reportedRun by remember { mutableStateOf("") }
     var showTrace by remember { mutableStateOf(false) }
     var showDownloads by remember { mutableStateOf(false) }
+
+    val runtime = remember {
+        BrowserAutomationRuntime(
+            controller = control,
+            trace = trace,
+            onTraceChanged = {
+                controlMode = control.mode
+                traceEntries = trace.snapshot()
+                traceCounts = trace.outcomeCounts()
+                val runId = control.runId
+                if (runId.isNotBlank()) {
+                    traceEntries.filter { it.seq > lastPersistedSeq }.forEach { entry ->
+                        traceStore.append(runId, entry)
+                        lastPersistedSeq = entry.seq
+                    }
+                    if (runId != reportedRun && control.mode == BrowserControlMode.AUTOMATION) {
+                        reportedRun = runId
+                        runReporter.start(runId, "浏览器页面")
+                    }
+                }
+            },
+        )
+    }
 
     val active = tabs.firstOrNull { it.id == activeId } ?: tabs.first()
     val state = states.getOrPut(active.id) {
@@ -153,13 +192,14 @@ fun BrowserPage() {
         )
     }
 
-    fun logAction(
+    /** 没有脚本的入口（上传/下载回调）也要把结果记进轨迹。 */
+    fun logEvent(
         kind: BrowserActionKind,
         target: String,
         outcome: BrowserActionOutcome = BrowserActionOutcome.OK,
         detail: String = "",
     ) {
-        trace.record(
+        runtime.record(
             kind = kind,
             target = target,
             outcome = outcome,
@@ -167,108 +207,230 @@ fun BrowserPage() {
             pageId = elementTree?.pageId.orEmpty(),
             host = BrowserUrlPolicy.hostOf(state.currentUrl.orEmpty()),
         )
-        traceEntries = trace.snapshot()
-        traceCounts = trace.outcomeCounts()
     }
+
+    fun describe(outcome: BrowserExecutionOutcome, label: String): String = when (outcome.outcome) {
+        BrowserActionOutcome.OK -> if (outcome.executed) "已执行：$label" else "已派发：$label"
+        BrowserActionOutcome.BLOCKED -> outcome.detail
+        BrowserActionOutcome.CANCELLED -> outcome.detail.ifBlank { "结果已丢弃" }
+        BrowserActionOutcome.FAILED -> when (outcome.detail) {
+            "STALE_ELEMENT" -> "元素已过期，请重新扫描元素"
+            "NOT_EDITABLE" -> "该元素不可输入"
+            "EMPTY_TEXT" -> "输入内容为空"
+            "TEXT_TOO_LONG" -> "输入内容超过 4096 字"
+            else -> "执行失败：${outcome.detail}"
+        }
+    }
+
+    // `evaluateJavascript` 只在这里出现一次：所有自动化脚本都必须先过 runtime 的门禁与令牌。
+    val scriptRunner = BrowserScriptRunner { prepared, callback ->
+        val webView = state.webView
+        if (webView == null) callback(null) else webView.evaluateJavascript(prepared) { raw -> callback(raw) }
+    }
+    val noopRunner = BrowserScriptRunner { _, callback -> callback(null) }
 
     /**
-     * 自动化步骤的统一入口：空闲/已停止时开一轮新的执行，接管中则直接拒绝，
-     * 并把控制权纪元一起返回，供异步结果回来时复核。
+     * 自动化动作的唯一出口：门禁、运行令牌、轨迹、纪元复核都在 [BrowserAutomationRuntime] 里，
+     * 页面只负责把脚本交出去和把结果翻译成文案。
      */
-    fun automationGuard(): BrowserActionGuard {
-        if (control.mode == BrowserControlMode.IDLE || control.mode == BrowserControlMode.STOPPED) {
-            control.startRun()
-        }
-        controlMode = control.mode
-        return control.guardAutomationStep()
+    fun runAction(
+        kind: BrowserActionKind,
+        target: String,
+        script: String? = null,
+        sensitiveText: String = "",
+        detail: String = "",
+        onResult: (BrowserExecutionOutcome) -> Unit = {},
+    ) {
+        runtime.execute(
+            kind = kind,
+            target = target,
+            origin = BrowserActionOrigin.AUTOMATION,
+            runner = scriptRunner,
+            script = script,
+            detail = detail,
+            pageId = elementTree?.pageId.orEmpty(),
+            host = BrowserUrlPolicy.hostOf(state.currentUrl.orEmpty()),
+            sensitiveText = sensitiveText,
+            onFinished = { result ->
+                actionStatus = describe(result, target)
+                if (result.outcome == BrowserActionOutcome.BLOCKED || result.outcome == BrowserActionOutcome.CANCELLED) {
+                    scope.launch { snackbar.showSnackbar(result.detail.ifBlank { "自动执行已被拦截" }) }
+                }
+                onResult(result)
+            },
+        )
     }
 
-    // 网页上传：先要授权再开选择器；授权与否都要恰好回调一次 onReceiveValue
+    // 网页上传：先要授权再开多选选择器；授权与否都要恰好回调一次 onReceiveValue
     state.fileChooserHandler = { params, callback ->
-        if (uploadCallback != null) {
-            // 同一时刻只处理一个上传请求：并发请求直接失败，避免前一个回调永久悬着
-            callback.onReceiveValue(null)
-            logAction(BrowserActionKind.UPLOAD, "并发上传请求", BrowserActionOutcome.BLOCKED, "UPLOAD_BUSY")
-            true
-        } else {
-            val pageUrl = state.currentUrl.orEmpty()
-            val accept = params.acceptTypes?.joinToString(",").orEmpty()
-            uploadCallback = callback
-            uploadDialog = PendingUpload(pageUrl = pageUrl, host = BrowserUrlPolicy.hostOf(pageUrl), accept = accept)
-            logAction(
-                BrowserActionKind.UPLOAD,
-                "请求选择文件",
-                BrowserActionOutcome.OK,
-                if (accept.isBlank()) "accept=任意" else accept,
-            )
-            true
+        when {
+            uploadCallback != null -> {
+                // 同一时刻只处理一个上传请求：并发请求直接失败，避免前一个回调永久悬着
+                callback.onReceiveValue(null)
+                logEvent(BrowserActionKind.UPLOAD, "并发上传请求", BrowserActionOutcome.BLOCKED, "UPLOAD_BUSY")
+                true
+            }
+
+            else -> {
+                val pageUrl = state.currentUrl.orEmpty()
+                val accept = params.acceptTypes?.joinToString(",").orEmpty()
+                val multiple = params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE
+                val gate = runtime.execute(
+                    kind = BrowserActionKind.UPLOAD,
+                    target = "请求选择文件",
+                    origin = runtime.pageEventOrigin(),
+                    runner = noopRunner,
+                    detail = if (multiple) "多选 · accept=${accept.ifBlank { "任意" }}" else "单选 · accept=${accept.ifBlank { "任意" }}",
+                    pageId = elementTree?.pageId.orEmpty(),
+                    host = BrowserUrlPolicy.hostOf(pageUrl),
+                )
+                if (gate.outcome == BrowserActionOutcome.BLOCKED) {
+                    callback.onReceiveValue(null)
+                    scope.launch { snackbar.showSnackbar(gate.detail) }
+                } else {
+                    uploadCallback = callback
+                    uploadDialog = PendingUpload(
+                        pageUrl = pageUrl,
+                        host = BrowserUrlPolicy.hostOf(pageUrl),
+                        accept = accept,
+                        multiple = multiple,
+                    )
+                }
+                true
+            }
         }
     }
 
-    // 网页下载：先做协议/类型/体积校验，通过后再让用户确认落盘
+    // 网页下载：先过门禁与协议/类型/体积校验，通过后再让用户确认落盘
     state.downloadHandler = { request ->
         val host = BrowserUrlPolicy.hostOf(request.url)
         val hint = BrowserFilePolicy.fileNameFromDisposition(request.contentDisposition)
-        when (val decision = BrowserFilePolicy.decideDownload(request.url, hint, request.mimeType, request.contentLength)) {
-            is BrowserFileDecision.Deny -> {
-                logAction(BrowserActionKind.DOWNLOAD, hint ?: request.url, BrowserActionOutcome.BLOCKED, decision.reason.code)
-                scope.launch { snackbar.showSnackbar("已拦截下载：${decision.reason.message}") }
+        val gate = runtime.execute(
+            kind = BrowserActionKind.DOWNLOAD,
+            target = hint ?: request.url,
+            origin = runtime.pageEventOrigin(),
+            runner = noopRunner,
+            detail = "网页请求下载",
+            host = host,
+            pageId = elementTree?.pageId.orEmpty(),
+        )
+        when {
+            gate.outcome == BrowserActionOutcome.BLOCKED -> {
+                scope.launch { snackbar.showSnackbar("已拦截下载：${gate.detail}") }
             }
 
-            is BrowserFileDecision.Allow -> {
-                downloadPrompt = PendingDownload(
-                    url = request.url,
-                    host = host,
-                    displayName = hint ?: decision.fileName,
-                    contentLength = request.contentLength,
-                    decision = decision,
-                )
-                logAction(BrowserActionKind.DOWNLOAD, decision.fileName, BrowserActionOutcome.OK, "等待用户确认")
+            else -> when (val decision = BrowserFilePolicy.decideDownload(request.url, hint, request.mimeType, request.contentLength)) {
+                is BrowserFileDecision.Deny -> {
+                    logEvent(BrowserActionKind.DOWNLOAD, hint ?: request.url, BrowserActionOutcome.BLOCKED, decision.reason.code)
+                    scope.launch { snackbar.showSnackbar("已拦截下载：${decision.reason.message}") }
+                }
+
+                is BrowserFileDecision.Allow -> {
+                    downloadPrompt = PendingDownload(
+                        url = request.url,
+                        host = host,
+                        displayName = hint ?: decision.fileName,
+                        contentLength = request.contentLength,
+                        decision = decision,
+                    )
+                    logEvent(BrowserActionKind.DOWNLOAD, decision.fileName, BrowserActionOutcome.OK, "等待用户确认")
+                }
             }
         }
     }
 
+    // 启动恢复：读最近一次 trace、清孤儿 .part、恢复下载台账
     LaunchedEffect(Unit) {
+        val (savedEntries, savedRun, orphans) = withContext(Dispatchers.IO) {
+            Triple(traceStore.loadLatest(), traceStore.latestRunId().orEmpty(), repository.cleanupOrphanPartials())
+        }
+        restoredEntries = savedEntries
+        restoredRun = savedRun
+        if (orphans > 0) {
+            snackbar.showSnackbar("清理了 $orphans 个未完成的临时下载文件")
+        }
         downloads = withContext(Dispatchers.IO) { repository.loadLedger().entries() }
     }
 
-    val uploadPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    // 页面销毁即视为本轮 run 结束：写一条 FINISH 并把控制权收成 STOPPED，避免回来时旧 run 还在「跑」
+    DisposableEffect(Unit) {
+        onDispose {
+            val runId = control.runId
+            if (runId.isNotBlank() && control.mode == BrowserControlMode.AUTOMATION) {
+                runReporter.finish(runId, runtime.stepCount, runtime.failureCount)
+            }
+            downloadJob?.cancel()
+            control.stop()
+        }
+    }
+
+    val uploadPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         val callback = uploadCallback
         uploadCallback = null
         val pending = uploadPending
         uploadPending = null
         if (callback == null) return@rememberLauncherForActivityResult
-        if (uri == null || pending == null) {
+        if (uris.isEmpty() || pending == null) {
             callback.onReceiveValue(null)
-            logAction(BrowserActionKind.UPLOAD, "用户取消选择", BrowserActionOutcome.CANCELLED)
+            logEvent(BrowserActionKind.UPLOAD, "用户取消选择", BrowserActionOutcome.CANCELLED)
             return@rememberLauncherForActivityResult
         }
-        val picked = queryPickedFile(context, uri)
-        when (
-            val decision = BrowserFilePolicy.decideUpload(
-                pageUrl = pending.pageUrl,
-                fileName = picked.name,
-                mimeType = picked.mimeType,
-                sizeBytes = picked.sizeBytes,
-                accept = pending.accept,
-            )
-        ) {
-            is BrowserFileDecision.Deny -> {
-                callback.onReceiveValue(null)
-                logAction(BrowserActionKind.UPLOAD, picked.name, BrowserActionOutcome.BLOCKED, decision.reason.code)
-                scope.launch { snackbar.showSnackbar("未上传：${decision.reason.message}") }
+        scope.launch {
+            // 拿不到大小（ContentResolver 返回 -1）时先按「读前 N MB 计数」量一遍：超限立刻中止读取，
+            // 量出来的真实大小再进策略，避免「未知大小」被当成免费通行证。
+            val measured = withContext(Dispatchers.IO) {
+                uris.map { uri ->
+                    val info = queryPickedFile(context, uri)
+                    if (info.sizeBytes >= 0) {
+                        Triple(uri, info, false)
+                    } else {
+                        val probed = BrowserUploadSizeGuard.probe({ context.contentResolver.openInputStream(uri) })
+                        Triple(uri, if (probed != null) info.copy(sizeBytes = probed) else info, probed == null)
+                    }
+                }
             }
-
-            is BrowserFileDecision.Allow -> {
-                callback.onReceiveValue(arrayOf(uri))
-                logAction(
-                    BrowserActionKind.UPLOAD,
-                    decision.fileName,
-                    BrowserActionOutcome.OK,
-                    "${formatByteSize(picked.sizeBytes)} → ${pending.host}",
+            val candidates = measured.mapIndexed { index, (_, info, _) ->
+                BrowserUploadCandidate(
+                    name = info.name,
+                    mimeType = info.mimeType,
+                    // 量不出大小（超限中止）时按「上限 + 1」送进策略，让它走同一条体积拒绝路径。
+                    sizeBytes = if (info.sizeBytes >= 0) info.sizeBytes else BrowserFilePolicy.MAX_UPLOAD_BYTES + 1,
+                    index = index,
                 )
-                scope.launch { snackbar.showSnackbar("已把 ${decision.fileName} 交给 ${pending.host}") }
             }
+            val batch = BrowserFilePolicy.decideUploadBatch(pending.pageUrl, candidates, pending.accept)
+            val denied = batch.denied.map { denial ->
+                val info = measured[denial.candidate.index].second
+                val unverified = measured[denial.candidate.index].third
+                if (unverified) {
+                    "${info.name}：无法确认大小，读取前 ${BrowserFilePolicy.MAX_UPLOAD_BYTES / (1024 * 1024)} MB 已超限"
+                } else {
+                    "${info.name}：${denial.reason.message}"
+                }
+            }.toMutableList()
+            val accepted = batch.allowed.map { candidate -> measured[candidate.index].first }.toMutableList()
+            if (accepted.isEmpty()) {
+                callback.onReceiveValue(null)
+                logEvent(BrowserActionKind.UPLOAD, measured.first().second.name, BrowserActionOutcome.BLOCKED, denied.firstOrNull().orEmpty())
+                snackbar.showSnackbar("未上传：${denied.firstOrNull() ?: "文件不符合要求"}")
+                return@launch
+            }
+            // 逐文件授权：ACTION_OPEN_DOCUMENT 给的授权可以持久化，拿不到就降级成本次有效。
+            val persisted = withContext(Dispatchers.IO) { persistUploadPermission(context, accepted) }
+            callback.onReceiveValue(accepted.toTypedArray())
+            logEvent(
+                BrowserActionKind.UPLOAD,
+                "${accepted.size} 个文件",
+                BrowserActionOutcome.OK,
+                "→ ${pending.host.ifBlank { "当前页面" }} · 持久授权 $persisted/${accepted.size}" +
+                    if (denied.isEmpty()) "" else " · 拒绝 ${denied.size} 个",
+            )
+            snackbar.showSnackbar(
+                buildString {
+                    append("已把 ${accepted.size} 个文件交给 ${pending.host.ifBlank { "当前页面" }}")
+                    if (denied.isNotEmpty()) append("，${denied.size} 个被拒：${denied.first()}")
+                },
+            )
         }
     }
 
@@ -304,40 +466,56 @@ fun BrowserPage() {
         )
         runningName = record.fileName
         runningBytes = 0L
-        scope.launch {
+        downloadJob = scope.launch {
             repository.ledger.record(record)
             withContext(Dispatchers.IO) { repository.persistLedger() }
             downloads = repository.ledger.entries()
-            val outcome = repository.download(pending.url, pending.decision.fileName) { copied ->
-                runningBytes = copied
-            }
-            when (outcome) {
-                is BrowserDownloadOutcome.Saved -> {
-                    repository.ledger.update(record.id, BrowserDownloadStatus.SAVED, outcome.bytes, record.note)
-                    logAction(
-                        BrowserActionKind.DOWNLOAD,
-                        record.fileName,
-                        BrowserActionOutcome.OK,
-                        "${formatByteSize(outcome.bytes)} → ${record.host}",
-                    )
-                    snackbar.showSnackbar("已保存 ${record.fileName}（${formatByteSize(outcome.bytes)}）")
-                }
+            try {
+                val outcome = repository.download(
+                    url = pending.url,
+                    desiredName = pending.decision.fileName,
+                    declaredMime = pending.decision.mimeType,
+                    onProgress = { copied -> runningBytes = copied },
+                )
+                when (outcome) {
+                    is BrowserDownloadOutcome.Saved -> {
+                        val note = listOf(record.note, outcome.note).filter { it.isNotBlank() }.joinToString(" · ")
+                        repository.ledger.update(record.id, BrowserDownloadStatus.SAVED, outcome.bytes, note)
+                        logEvent(
+                            BrowserActionKind.DOWNLOAD,
+                            record.fileName,
+                            BrowserActionOutcome.OK,
+                            "${formatByteSize(outcome.bytes)} → ${record.host}" +
+                                if (outcome.quarantined) " · 已隔离为 ${outcome.mimeType}" else "",
+                        )
+                        snackbar.showSnackbar("已保存 ${record.fileName}（${formatByteSize(outcome.bytes)}）")
+                    }
 
-                is BrowserDownloadOutcome.Failed -> {
-                    repository.ledger.update(record.id, BrowserDownloadStatus.FAILED, null, outcome.message)
-                    logAction(BrowserActionKind.DOWNLOAD, record.fileName, BrowserActionOutcome.FAILED, outcome.message)
-                    snackbar.showSnackbar("下载失败：${outcome.message}")
-                }
+                    is BrowserDownloadOutcome.Failed -> {
+                        repository.ledger.update(record.id, BrowserDownloadStatus.FAILED, null, outcome.message)
+                        logEvent(BrowserActionKind.DOWNLOAD, record.fileName, BrowserActionOutcome.FAILED, outcome.message)
+                        snackbar.showSnackbar("下载失败：${outcome.message}")
+                    }
 
-                BrowserDownloadOutcome.Cancelled -> {
-                    repository.ledger.update(record.id, BrowserDownloadStatus.CANCELLED, null, "已取消")
-                    logAction(BrowserActionKind.DOWNLOAD, record.fileName, BrowserActionOutcome.CANCELLED, "已取消")
+                    BrowserDownloadOutcome.Cancelled -> {
+                        repository.ledger.update(record.id, BrowserDownloadStatus.CANCELLED, null, "已取消")
+                        logEvent(BrowserActionKind.DOWNLOAD, record.fileName, BrowserActionOutcome.CANCELLED, "已取消")
+                    }
+                }
+                withContext(Dispatchers.IO) { repository.persistLedger() }
+            } catch (cancelled: CancellationException) {
+                // 用户取消：`.part` 已在 repository 里删掉，这里只补台账，然后让协程正常结束。
+                repository.ledger.update(record.id, BrowserDownloadStatus.CANCELLED, null, "已取消")
+                logEvent(BrowserActionKind.DOWNLOAD, record.fileName, BrowserActionOutcome.CANCELLED, "用户取消")
+                withContext(NonCancellable + Dispatchers.IO) { repository.persistLedger() }
+            } finally {
+                withContext(NonCancellable) {
+                    runningName = ""
+                    runningBytes = 0L
+                    downloadJob = null
+                    downloads = repository.ledger.entries()
                 }
             }
-            withContext(Dispatchers.IO) { repository.persistLedger() }
-            downloads = repository.ledger.entries()
-            runningName = ""
-            runningBytes = 0L
         }
     }
 
@@ -365,6 +543,27 @@ fun BrowserPage() {
             withContext(Dispatchers.IO) { repository.persistLedger() }
             downloads = repository.ledger.entries()
             snackbar.showSnackbar(if (deleted) "已删除 ${record.fileName}" else "文件已不存在")
+        }
+    }
+
+    /** 导出当前（或上次）run 的轨迹：已经是脱敏后的 JSONL，直接走分享面板。 */
+    fun shareTrace() {
+        val runId = control.runId.ifBlank { restoredRun }
+        if (runId.isBlank()) {
+            scope.launch { snackbar.showSnackbar("还没有可导出的执行轨迹") }
+            return
+        }
+        scope.launch {
+            val target = withContext(Dispatchers.IO) {
+                val file = File(context.cacheDir, "browser-trace-$runId.jsonl")
+                if (traceStore.export(runId, file) > 0) file else null
+            }
+            if (target == null) {
+                snackbar.showSnackbar("轨迹文件不存在或为空")
+                return@launch
+            }
+            runCatching { context.startActivity(createTraceShareIntent(context, target, runId)) }
+                .onFailure { snackbar.showSnackbar("没有可用的分享方式") }
         }
     }
 
@@ -406,72 +605,51 @@ fun BrowserPage() {
         }
     }
 
+    /**
+     * 地址栏导航算用户操作（origin=USER），但依然走 runtime：轨迹、令牌、纪元复核一条路。
+     * 自动化触发的导航（origin=AUTOMATION）会被门禁挡住，不会再出现「绕过 runtime 直接 loadUrl」的路径。
+     */
     fun go() {
         val normalized = BrowserUrlPolicy.normalize(urlText)
         if (normalized == null) {
             // 地址栏输入不是 http/https 时明确拒绝，不静默跳到本机文件或脚本。
             scope.launch { snackbar.showSnackbar("只支持 http/https 网页地址") }
-            logAction(BrowserActionKind.NAVIGATE, urlText, BrowserActionOutcome.BLOCKED, "NOT_WEB_PAGE")
+            runtime.record(
+                BrowserActionKind.NAVIGATE,
+                urlText,
+                BrowserActionOutcome.BLOCKED,
+                "NOT_WEB_PAGE",
+                host = BrowserUrlPolicy.hostOf(state.currentUrl.orEmpty()),
+            )
             return
         }
         urlText = normalized
         editing = false
-        state.loadUrl(normalized)
-        logAction(BrowserActionKind.NAVIGATE, normalized)
-    }
-
-    fun evaluate(script: String, onResult: (String?) -> Unit) {
-        val webView = state.webView
-        if (webView == null) {
-            scope.launch { snackbar.showSnackbar("网页还在加载") }
-            return
-        }
-        webView.evaluateJavascript(script) { raw -> onResult(raw) }
+        runtime.execute(
+            kind = BrowserActionKind.NAVIGATE,
+            target = normalized,
+            origin = BrowserActionOrigin.USER,
+            runner = BrowserScriptRunner { _, callback ->
+                state.loadUrl(normalized)
+                callback(null)
+            },
+            host = BrowserUrlPolicy.hostOf(normalized),
+        )
     }
 
     /**
-     * 页面导航后元素 id 会失效：先用 pageId 挡一层，再让脚本自己返回 STALE_ELEMENT。
-     * 这里同时是自动执行的门禁点：被接管/停止后不再往页面里发动作，
-     * 已经发出的动作在结果回来时按纪元丢弃。
+     * 元素动作：先用 pageId 挡一层过期元素，再交给 runtime。
+     * 这里不再是「裸 evaluateJavascript」——被接管/停止后脚本根本不会进渲染进程。
      */
     fun runElementAction(element: BrowserElement, kind: BrowserActionKind, script: String) {
         val tree = elementTree
         val blocked = tree?.let { BrowserAutomationPolicy.actionBlockReason(element.id, it.pageId) }
         if (blocked != null) {
             actionStatus = if (blocked == "STALE_ELEMENT") "页面已变化，元素已过期，请重新扫描" else "元素 id 不合法，已拒绝执行"
-            logAction(kind, element.label, BrowserActionOutcome.BLOCKED, blocked)
+            logEvent(kind, element.label, BrowserActionOutcome.BLOCKED, blocked)
             return
         }
-        val guard = automationGuard()
-        if (!guard.allowed) {
-            val message = control.blockMessage(guard.reason)
-            actionStatus = message
-            logAction(kind, element.label, BrowserActionOutcome.BLOCKED, guard.reason)
-            scope.launch { snackbar.showSnackbar(message) }
-            return
-        }
-        evaluate(script) { raw ->
-            if (!control.isCurrent(guard.epoch)) {
-                actionStatus = "已被接管，这次执行结果已丢弃"
-                logAction(kind, element.label, BrowserActionOutcome.CANCELLED, "STALE_EPOCH")
-                return@evaluate
-            }
-            val result = BrowserAutomationResults.parse(raw.orEmpty())
-            actionStatus = when {
-                result.ok -> "已执行：${element.role} ${element.label}".trim()
-                result.error == "STALE_ELEMENT" -> "元素已过期，请重新扫描元素"
-                result.error == "NOT_EDITABLE" -> "该元素不可输入"
-                result.error == "EMPTY_TEXT" -> "输入内容为空"
-                result.error == "TEXT_TOO_LONG" -> "输入内容超过 4096 字"
-                else -> "执行失败：${result.error}"
-            }
-            logAction(
-                kind,
-                element.label.ifBlank { element.role },
-                if (result.ok) BrowserActionOutcome.OK else BrowserActionOutcome.FAILED,
-                result.error,
-            )
-        }
+        runAction(kind = kind, target = element.label.ifBlank { element.role }, script = script)
     }
 
     BackHandler(state.canGoBack) { state.goBack() }
@@ -508,7 +686,7 @@ fun BrowserPage() {
         },
         containerColor = CustomColors.topBarColors.containerColor,
     ) { padding ->
-        androidx.compose.foundation.layout.Column(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -545,20 +723,31 @@ fun BrowserPage() {
                 horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
             ) {
                 TextButton(onClick = {
-                    evaluate(BrowserAutomationScripts.EXTRACT_DOCUMENT) { raw ->
-                        extracted = BrowserExtraction.parseDocument(raw ?: "")
-                        elementTree = null
-                        logAction(BrowserActionKind.EXTRACT, "提取正文")
+                    runAction(BrowserActionKind.EXTRACT, "提取正文", BrowserAutomationScripts.EXTRACT_DOCUMENT) { outcome ->
+                        if (outcome.outcome == BrowserActionOutcome.OK) {
+                            val page = BrowserExtraction.parseDocument(outcome.raw)
+                            if (page == null) {
+                                actionStatus = "未能解析页面正文"
+                            } else {
+                                extracted = page
+                                elementTree = null
+                            }
+                        }
                     }
                 }) { Text("提取正文") }
                 TextButton(onClick = {
-                    evaluate(BrowserAutomationScripts.SCAN_ELEMENTS) { raw ->
-                        elementTree = BrowserExtraction.parseElements(raw ?: "")
-                        extracted = null
-                        actionStatus = null
-                        logAction(BrowserActionKind.SCAN, "扫描元素", detail = "${elementTree?.elements?.size ?: 0} 个")
+                    runAction(BrowserActionKind.SCAN, "扫描元素", BrowserAutomationScripts.SCAN_ELEMENTS) { outcome ->
+                        if (outcome.outcome == BrowserActionOutcome.OK) {
+                            val tree = BrowserExtraction.parseElements(outcome.raw)
+                            elementTree = tree
+                            extracted = null
+                            actionStatus = if (tree == null) "未能解析页面元素" else "扫描到 ${tree.elements.size} 个元素"
+                        }
                     }
                 }) { Text("元素") }
+                TextButton(onClick = {
+                    runAction(BrowserActionKind.SCROLL, "向下滚动", BrowserAutomationScripts.scrollScript("down"))
+                }) { Text("滚动") }
                 TextButton(onClick = {
                     extracted = null
                     elementTree = null
@@ -586,7 +775,7 @@ fun BrowserPage() {
                 TextButton(onClick = {
                     showTrace = !showTrace
                     showDownloads = false
-                }) { Text("轨迹 ${traceEntries.size}") }
+                }) { Text("轨迹 ${if (traceEntries.isEmpty()) restoredEntries.size else traceEntries.size}") }
                 TextButton(onClick = {
                     showDownloads = !showDownloads
                     showTrace = false
@@ -606,31 +795,39 @@ fun BrowserPage() {
                 BrowserTracePanel(
                     mode = controlMode,
                     statusLine = control.statusLine(),
-                    entries = traceEntries,
+                    entries = if (traceEntries.isEmpty()) restoredEntries else traceEntries,
                     counts = traceCounts,
+                    restoredRun = restoredRun,
+                    isRestored = traceEntries.isEmpty(),
                     onStop = {
-                        if (control.stop()) {
-                            logAction(BrowserActionKind.STOP, "用户停止", detail = control.mode.code)
+                        if (runtime.stop()) {
+                            if (control.runId.isNotBlank()) {
+                                runReporter.stop(control.runId, runtime.stepCount)
+                            }
                         }
                         controlMode = control.mode
                         scope.launch { snackbar.showSnackbar(control.statusLine()) }
                     },
                     onTakeOver = {
-                        if (control.takeOver()) {
-                            logAction(BrowserActionKind.TAKE_OVER, "用户接管", detail = control.mode.code)
-                        }
+                        runtime.takeOver()
                         controlMode = control.mode
                         scope.launch { snackbar.showSnackbar(control.statusLine()) }
                     },
                     onRelease = {
-                        if (control.release()) {
-                            logAction(BrowserActionKind.RELEASE, "交还自动化", detail = control.mode.code)
-                        }
+                        runtime.release()
                         controlMode = control.mode
                         scope.launch { snackbar.showSnackbar(control.statusLine()) }
                     },
+                    onRestart = {
+                        // 停止之后只能由用户显式重新开始，自动化自己不会恢复。
+                        runtime.startRun(source = "用户重新开始")
+                        controlMode = control.mode
+                        scope.launch { snackbar.showSnackbar(control.statusLine()) }
+                    },
+                    onShare = { shareTrace() },
                     onClear = {
                         trace.clear()
+                        restoredEntries = emptyList()
                         traceEntries = trace.snapshot()
                         traceCounts = trace.outcomeCounts()
                     },
@@ -649,6 +846,7 @@ fun BrowserPage() {
                         exportLauncher.launch(record.fileName)
                     },
                     onDelete = { record -> deleteSaved(record) },
+                    onCancel = { downloadJob?.cancel() },
                     onClose = { showDownloads = false },
                 )
             }
@@ -788,11 +986,14 @@ fun BrowserPage() {
             confirmButton = {
                 TextButton(onClick = {
                     val target = element
+                    val text = typingText
                     typingElement = null
-                    runElementAction(
-                        target,
-                        BrowserActionKind.TYPE,
-                        BrowserAutomationScripts.typeIntoElementScript(target.id, typingText),
+                    // 输入内容不进轨迹：runtime 只记长度。
+                    runAction(
+                        kind = BrowserActionKind.TYPE,
+                        target = target.label.ifBlank { target.role },
+                        script = BrowserAutomationScripts.typeIntoElementScript(target.id, text),
+                        sensitiveText = text,
                     )
                 }) { Text("写入") }
             },
@@ -806,6 +1007,7 @@ fun BrowserPage() {
         BrowserUploadConsentDialog(
             host = pending.host,
             accept = pending.accept,
+            multiple = pending.multiple,
             onGrant = {
                 uploadDialog = null
                 uploadPending = pending
@@ -819,7 +1021,7 @@ fun BrowserPage() {
                 uploadPending = null
                 uploadCallback?.onReceiveValue(null)
                 uploadCallback = null
-                logAction(BrowserActionKind.UPLOAD, "用户拒绝授权", BrowserActionOutcome.CANCELLED, pending.host)
+                logEvent(BrowserActionKind.UPLOAD, "用户拒绝授权", BrowserActionOutcome.CANCELLED, pending.host)
             },
         )
     }
@@ -836,8 +1038,12 @@ fun BrowserPage() {
             },
             onDismiss = {
                 downloadPrompt = null
-                logAction(BrowserActionKind.DOWNLOAD, pending.decision.fileName, BrowserActionOutcome.CANCELLED, "用户取消")
+                logEvent(BrowserActionKind.DOWNLOAD, pending.decision.fileName, BrowserActionOutcome.CANCELLED, "用户取消")
             },
         )
     }
 }
+
+/** 与主 Agent 约定的目录：轨迹与自动化中心历史都放 filesDir 下，不进数据库、不动 v47 schema。 */
+private const val BROWSER_TRACE_DIR = "browser_traces"
+private const val AUTOMATION_HISTORY_DIR = "automation-runs"

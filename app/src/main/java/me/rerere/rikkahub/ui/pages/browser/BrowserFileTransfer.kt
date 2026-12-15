@@ -17,6 +17,7 @@ enum class BrowserFileDenyReason(val code: String, val message: String) {
     DOWNLOAD_TOO_LARGE("DOWNLOAD_TOO_LARGE", "超过 1 GB 下载上限"),
     TYPE_NOT_ACCEPTED("TYPE_NOT_ACCEPTED", "文件类型不在当前页面允许的范围内"),
     EXECUTABLE_BLOCKED("EXECUTABLE_BLOCKED", "安装包与可执行文件不允许在浏览器内传输"),
+    TOO_MANY_FILES("TOO_MANY_FILES", "一次最多上传 10 个文件"),
 }
 
 sealed interface BrowserFileDecision {
@@ -42,8 +43,11 @@ object BrowserFilePolicy {
     const val MAX_UPLOAD_BYTES = 32L * 1024 * 1024
     const val MAX_DOWNLOAD_BYTES = 1024L * 1024 * 1024
     const val MAX_FILE_NAME_CHARS = 96
+    const val MAX_UPLOAD_FILES = 10
 
     private val controlChars = Regex("[\\u0000-\\u001F\\u007F]")
+    // 双向控制符（RLO 之类）和零宽字符能把 report.exe 显示成 report.png，必须一起剥掉。
+    private val formatChars = Regex("[\\u00AD\\u061C\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u2069\\uFEFF]")
     private val illegalNameChars = Regex("[\\\\/:*?\"<>|]")
     private val whitespace = Regex("\\s+")
     private val extensionPattern = Regex("[a-z0-9]{1,8}")
@@ -122,7 +126,8 @@ object BrowserFilePolicy {
     fun sanitizeFileName(raw: String?, fallbackBase: String = "download"): String {
         val decoded = raw?.let { percentDecodeUtf8(it) }?.trim().orEmpty()
         val segment = decoded.substringAfterLast('/').substringAfterLast('\\')
-        val cleaned = illegalNameChars.replace(controlChars.replace(segment, ""), "_")
+        val stripped = formatChars.replace(controlChars.replace(segment, ""), "")
+        val cleaned = illegalNameChars.replace(stripped, "_")
             .replace(whitespace, " ")
             .trim()
             .trimStart('.')
@@ -461,6 +466,77 @@ class BrowserDownloadLedger(private val capacity: Int = 100) {
                 ledgerJson.decodeFromString<List<BrowserDownloadRecord>>(text)
             }.getOrNull().orEmpty()
             return parsed.takeLast(capacity)
+        }
+    }
+}
+/** 多文件上传里的一个候选文件。 */
+data class BrowserUploadCandidate(
+    val name: String,
+    val mimeType: String,
+    val sizeBytes: Long,
+    /** 调用方列表里的下标：判定结果要能映射回原始 URI。 */
+    val index: Int = 0,
+)
+
+data class BrowserUploadDenial(
+    val candidate: BrowserUploadCandidate,
+    val reason: BrowserFileDenyReason,
+)
+
+/**
+ * 一次多选上传的判定结果。[allowed] 才是真正交给页面的文件，
+ * 被拒的逐个带原因回给用户，不做「一个不合格就整批失败」。
+ */
+data class BrowserUploadBatch(
+    val allowed: List<BrowserUploadCandidate>,
+    val denied: List<BrowserUploadDenial>,
+) {
+    val total: Int get() = allowed.size + denied.size
+    val allDenied: Boolean get() = allowed.isEmpty() && denied.isNotEmpty()
+}
+
+/** 逐文件判定：每个文件单独授权、单独校验，越界的只拒它自己。 */
+fun BrowserFilePolicy.decideUploadBatch(
+    pageUrl: String,
+    candidates: List<BrowserUploadCandidate>,
+    accept: String? = null,
+    maxFiles: Int = BrowserFilePolicy.MAX_UPLOAD_FILES,
+): BrowserUploadBatch {
+    val allowed = mutableListOf<BrowserUploadCandidate>()
+    val denied = mutableListOf<BrowserUploadDenial>()
+    candidates.take(maxFiles).forEach { candidate ->
+        when (val decision = decideUpload(pageUrl, candidate.name, candidate.mimeType, candidate.sizeBytes, accept)) {
+            is BrowserFileDecision.Allow -> allowed += candidate.copy(name = decision.fileName)
+            is BrowserFileDecision.Deny -> denied += BrowserUploadDenial(candidate, decision.reason)
+        }
+    }
+    // 超出上限的部分也要明确拒绝，不能让用户以为全部上传了。
+    candidates.drop(maxFiles).forEach { candidate ->
+        denied += BrowserUploadDenial(candidate, BrowserFileDenyReason.TOO_MANY_FILES)
+    }
+    return BrowserUploadBatch(allowed = allowed, denied = denied)
+}
+
+/**
+ * 拿不到文件大小时（ContentResolver 返回 -1）的兜底：读前 [PROBE_LIMIT_BYTES] 字节计数，
+ * 超过上限立刻中止并返回 null，不会把整个大文件读完。
+ */
+object BrowserUploadSizeGuard {
+    const val PROBE_LIMIT_BYTES = BrowserFilePolicy.MAX_UPLOAD_BYTES
+
+    fun probe(open: () -> java.io.InputStream?, maxBytes: Long = PROBE_LIMIT_BYTES): Long? {
+        val stream = open() ?: return null
+        return stream.use { input ->
+            val buffer = ByteArray(64 * 1024)
+            var total = 0L
+            var exceeded = false
+            while (!exceeded) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                total += read
+                exceeded = total > maxBytes
+            }
+            if (exceeded) null else total
         }
     }
 }

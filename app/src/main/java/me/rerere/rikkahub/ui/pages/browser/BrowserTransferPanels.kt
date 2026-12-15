@@ -29,6 +29,7 @@ import java.util.Locale
 fun BrowserUploadConsentDialog(
     host: String,
     accept: String,
+    multiple: Boolean = false,
     onGrant: () -> Unit,
     onDeny: () -> Unit,
 ) {
@@ -42,7 +43,11 @@ fun BrowserUploadConsentDialog(
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    "只会把你选中的这一个文件交给该页面，选择器之外的文件不会被读取。",
+                    if (multiple) {
+                        "只会把你选中的文件交给该页面（最多 ${BrowserFilePolicy.MAX_UPLOAD_FILES} 个），每个文件单独检查，越界的会被单独拒绝。"
+                    } else {
+                        "只会把你选中的这一个文件交给该页面，选择器之外的文件不会被读取。"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
@@ -101,9 +106,13 @@ fun BrowserTracePanel(
     statusLine: String,
     entries: List<BrowserTraceEntry>,
     counts: Map<String, Int>,
+    restoredRun: String = "",
+    isRestored: Boolean = false,
     onStop: () -> Unit,
     onTakeOver: () -> Unit,
     onRelease: () -> Unit,
+    onRestart: () -> Unit,
+    onShare: () -> Unit,
     onClear: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -131,10 +140,20 @@ fun BrowserTracePanel(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (isRestored && restoredRun.isNotBlank()) {
+                Text(
+                    "以下是上次运行（$restoredRun）的脱敏轨迹，最多保留 5 次、单文件 2 MB。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
                 TextButton(onClick = onStop) { Text("停止") }
                 TextButton(onClick = onTakeOver) { Text("接管") }
                 TextButton(onClick = onRelease) { Text("交还") }
+                // 停止之后只能由用户显式重新开始，自动化不会自己恢复。
+                TextButton(onClick = onRestart) { Text("重新开始") }
+                TextButton(onClick = onShare) { Text("分享轨迹") }
                 TextButton(onClick = onClear) { Text("清空") }
                 TextButton(onClick = onClose) { Text("关闭") }
             }
@@ -202,6 +221,7 @@ fun BrowserDownloadPanel(
     onOpen: (BrowserDownloadRecord) -> Unit,
     onExport: (BrowserDownloadRecord) -> Unit,
     onDelete: (BrowserDownloadRecord) -> Unit,
+    onCancel: () -> Unit = {},
     onClose: () -> Unit,
 ) {
     Surface(
@@ -227,11 +247,16 @@ fun BrowserDownloadPanel(
                 TextButton(onClick = onClose) { Text("关闭") }
             }
             if (runningName.isNotBlank()) {
-                Text(
-                    "正在下载 $runningName · ${formatByteSize(runningBytes)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "正在下载 $runningName · ${formatByteSize(runningBytes)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    // 取消后 repository 会删掉 .part，不会留下半份文件。
+                    TextButton(onClick = onCancel) { Text("取消") }
+                }
             }
             if (records.isEmpty()) {
                 Text(
