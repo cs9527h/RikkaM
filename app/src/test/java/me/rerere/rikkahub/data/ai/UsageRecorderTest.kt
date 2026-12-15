@@ -123,6 +123,8 @@ private class FakeUsageRecordDAO : UsageRecordDAO {
 
     override suspend fun getTotals(since: Long) = UsageTotals()
 
+    override suspend fun getTotalsForConversation(conversationId: String, since: Long, until: Long) = UsageTotals()
+
     override suspend fun getTotalsByBucket(format: String, since: Long) = emptyList<UsageBucket>()
 
     override suspend fun getTotalsByModel(since: Long) = emptyList<ModelUsage>()
