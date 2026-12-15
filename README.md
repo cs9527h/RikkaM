@@ -9,15 +9,15 @@
 [下载安装](https://github.com/cs9527h/Rikkahub-M/releases) · [更新日志](CHANGELOG_MATE.md) · [使用指南](docs/MATE_USER_GUIDE.md) · [问题反馈](https://github.com/cs9527h/Rikkahub-M/issues)
 
 <!-- RELEASE-BLOCK:BEGIN -->
-> **最新正式版：v3.0.1**（2026-12-12，commit `6ffa92de`）
+> **最新正式版：v3.1.0**（2026-12-15，commit `21d235cc`）
 >
-> 安装包：[Rikkahub-M-3.0.1.apk](https://github.com/cs9527h/Rikkahub-M/releases/download/v3.0.1/Rikkahub-M-3.0.1.apk) · 18.8 MB · universal（arm64-v8a + x86_64）
+> 安装包：[Rikkahub-M-3.1.0.apk](https://github.com/cs9527h/Rikkahub-M/releases/download/v3.1.0/Rikkahub-M-3.1.0.apk) · 19.1 MB · universal（arm64-v8a + x86_64）
 >
-> SHA-256：`d95c4486758137faa2b652dba81fd0db38152009b044e4093e338067c5873165`
+> SHA-256：`87f48ee1d1c5dd4f6ae2811ab60cf8e8918206eb16c2bfca151a6f2164bc3390`
 >
-> 本版摘要：3.0.1 维护版：合并上游已核实的缺陷修复与少量小特性，3.1 的 120 项计划仍在独立分支推进。
+> 本版摘要：3.1 首个正式版：浏览器工作区、自动化中心、项目成果版本链与 GenUI 进入可用状态；120 项计划仍在持续推进，本版只发布已通过门禁的部分。
 >
-> 完整说明见 [v3.0.1 更新日志](docs/releases/3.0.1.md)。
+> 完整说明见 [v3.1.0 更新日志](docs/releases/3.1.0.md)。
 <!-- RELEASE-BLOCK:END -->
 
 ## 快速开始
