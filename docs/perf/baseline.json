@@ -1,8 +1,8 @@
 {
-  "version": "3.0.1",
+  "version": "3.1.0",
   "measured": false,
-  "physicalDeviceStatus": "unmeasured_for_3.0.1",
-  "source": "3.0.1 未取得新的真机样本；本版只含上游修复与小特性，无新增启动/渲染主路径",
+  "physicalDeviceStatus": "unmeasured_for_3.1.0",
+  "source": "3.1.0 未取得新的真机样本；本版新增浏览器、自动化、项目成果等入口，启动/渲染主路径未做同机复测",
   "device": "Xiaomi 24129PN74C · Android API 37 · arm64-v8a · 8 核 · 120Hz · RAM 15113MB",
   "buildType": "release",
   "thresholdPercent": 10,
@@ -12,8 +12,13 @@
     "nativeHeapMb": 28,
     "ramAvailMb": 5453
   },
-  "note": "3.0.1 为维护版：提示词 saved state、翻译语言名、左滑开关、Web LaTeX、默认模型与客户端版本；未做真机复测，不能当作 3.0.1 性能结论。",
+  "note": "3.1.0 为功能版：浏览器、自动化、项目成果、GenUI 与文档生成；未做真机复测，不能当作 3.1.0 性能结论。",
   "versionHistory": [
+    {
+      "version": "3.1.0",
+      "measured": "unmeasured",
+      "source": "功能版：浏览器/自动化/项目成果/GenUI 新入口；真机未复测"
+    },
     {
       "version": "3.0.1",
       "measured": "unmeasured",
