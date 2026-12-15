@@ -104,6 +104,8 @@ class BrowserTakeoverInstrumentedTest {
             instrumentation.runOnMainSync { webView.evaluateJavascript(script) { raw -> callback(raw) } }
         }
         assertTrue(runtime.startRun(source = "instrumented"))
+        // runtime 只生成令牌，真正把令牌写进渲染进程是 BrowserPage 的职责；这里模拟同一接线。
+        eval(BrowserRunToken.assignScript(runtime.runToken))
         val clickScript = "JSON.stringify((window.__hits = (window.__hits || 0) + 1, {ok:true}))"
         val first = runtime.execute(
             kind = BrowserActionKind.CLICK,

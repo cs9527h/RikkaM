@@ -25,8 +25,8 @@
 
 | 未开发 | 12 |
 | 开发中 | 50 |
-| 代码完成 | 53 |
-| 自动化验证通过 | 5 |
+| 代码完成 | 52 |
+| 自动化验证通过 | 6 |
 | 待真实环境验收 | 0 |
 | 最终验收完成 | 0 |
 | **合计** | **120** |
@@ -135,7 +135,7 @@
 | RM3-094 | 交互式UI与创作 | 流程图及结构化图：安全解析、缩放、文本替代。 | **代码完成** | `GenUiRenderer` FlowView 缩放/文本替代；Codec 校验边引用存在节点 | 工作区 →「交互式 UI」；流程图可缩放 | #855 / `f5201f65b` | `48318312908`；`48337286991`；`GenUiDocumentTest` 覆盖流程边引用 | 无导出/大图性能专项 |
 | RM3-095 | 交互式UI与创作 | HTML预览：隔离沙箱，默认禁止任意网络、文件和系统桥接。 | **代码完成** | `WebViewPage` 的 HTML/Data 分支：allowFileAccess=false、allowContentAccess=false、blockNetworkLoads=true、dom/database=false、JS 弹窗禁止；URL 分支保留普通网络 | Markdown/HTML 预览 | #855 / `72ba04022` | `48337286991` 编译与全量单测；无专项仪器化网络抓包 | 无独立 HTML 预览页；未验证真实恶意页面 |
 | RM3-096 | 交互式UI与创作 | UI状态联动：状态恢复、用户触发操作及无隐式副作用。 | **代码完成** | `WorkspaceGenUiVM/Page` 读取 `.rikkahub/ui.json`、`rememberSaveable` 恢复；提交仅触发 `GenUiAction` 回调 | 工作区 →「交互式 UI」 | #855 / `f5201f65b` | `48318312908`；`48337286991`；`GenUiDocumentTest` 快照不可变 | 无跨进程持久化与多页面联动 |
-| RM3-097 | 交互式UI与创作 | 文档成果生成：PDF/DOCX/XLSX/PPTX等按原生能力或已授权远程执行；真实文件可打开和校验。 | **代码完成** | 新增 `OfficeDocumentWriter`（DOCX/XLSX/PPTX OOXML 最小包）与 `AndroidPdfDocumentWriter`（原生 PdfDocument、自动分页）；`create_document` 工具接入本地工具开关，生成文件写入 managed 目录并返回可打开的文档卡片；格式白名单、文件名清洗、20MB/1 万行上限 | 助手本地工具「文档导出」+ 聊天文档卡片 | 本分支 | JVM `OfficeDocumentWriterTest` 5 例；LibreOffice 实开 DOCX 1 页 / XLSX 1 页 / PPTX 2 页并转 PDF，中文与 `<&>` 转义正确；仪器化 `DocumentExportInstrumentedTest` 待 CI | PPTX 只做标题页+文本页，无图表/主题排版；PDF 仅文本，无图片/表格样式 |
+| RM3-097 | 交互式UI与创作 | 文档成果生成：PDF/DOCX/XLSX/PPTX等按原生能力或已授权远程执行；真实文件可打开和校验。 | **自动化验证通过** | `OfficeDocumentWriter`（DOCX/XLSX/PPTX）+ `AndroidPdfDocumentWriter`（原生 PdfDocument）；`create_document` 工具、文档导出开关、文档 chip；格式白名单/文件名清洗/20MB/1万行/20万单元格上限 | 助手本地工具「文档导出」+ 聊天文档卡片 | `1a2bfe4` | `OfficeDocumentWriterTest` 6 例；LibreOffice 实开三格式并转 PDF；CI `49507857947` `DocumentExportInstrumentedTest` 2 例通过（PdfRenderer 分页+非白像素、三格式 ZIP/XML 完整） | PPTX/PDF 仅文本级排版，无图表/图片/复杂版式 |
 | RM3-098 | 交互式UI与创作 | 媒体创作区：图片、视频、音频按服务商能力，不能用占位结果。 | **代码完成** | MediaCreationPage/mediagen | 2.5 已有入口，待 3.0 复核 | — | — | 补真实服务商验收 |
 | RM3-099 | 交互式UI与创作 | 生成队列：真实进度、取消、失败分类、重试及历史。 | **代码完成** | 媒体生成队列/取消/重试 | 2.5 已有入口，待 3.0 复核 | — | — | 补失败分类 |
 | RM3-100 | 交互式UI与创作 | 成果编辑导出归档：保留原始文件、用户可撤销修改、分享及项目归档。 | **开发中** | 媒体成果可分享；项目归档不完整 | 未接入 | — | — | 补版本/归档 |

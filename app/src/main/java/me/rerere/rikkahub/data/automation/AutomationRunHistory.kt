@@ -75,10 +75,16 @@ class AutomationRunHistory(
         return runCatching {
             file.readLines()
                 .filter { it.isNotBlank() }
-                .mapNotNull { line ->
+                .mapIndexedNotNull { index, line ->
                     runCatching { json.decodeFromString(AutomationRunRecord.serializer(), line) }.getOrNull()
+                        ?.let { index to it }
                 }
-                .sortedByDescending { it.finishedAt }
+                // 同一毫秒内开始/停止时 finishedAt 相同；用写入顺序兜底，后写的排前面。
+                .sortedWith(
+                    compareByDescending<Pair<Int, AutomationRunRecord>> { it.second.finishedAt }
+                        .thenByDescending { it.first },
+                )
+                .map { it.second }
         }.getOrDefault(emptyList())
     }
 

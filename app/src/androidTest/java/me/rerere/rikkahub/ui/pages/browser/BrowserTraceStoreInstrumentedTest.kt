@@ -88,9 +88,9 @@ class BrowserTraceStoreInstrumentedTest {
         reporter.stop(runId, steps = 3)
         val records = reporter.records(runId)
         assertTrue("开始/停止都要落到自动化历史里：${records.size}", records.size >= 2)
-        val stopped = records.last()
+        val stopped = records.first()
         assertEquals(
-            "停止事件必须归类为取消",
+            "最新一条必须是停止事件并归类为取消",
             me.rerere.rikkahub.data.automation.AutomationFailureCategory.CANCELLED.name,
             stopped.category,
         )

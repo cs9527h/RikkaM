@@ -45,6 +45,29 @@ class AutomationRunHistoryTest {
         assertEquals(listOf("run 4", "run 3", "run 2"), records.map { it.summary })
     }
 
+
+    @Test
+    fun equalTimestampsKeepAppendOrderNewestFirst() {
+        val history = AutomationRunHistory(folder.root)
+        history.append(
+            AutomationRunRecord(taskId = "same-ms", finishedAt = 1_000L, success = true, summary = "start"),
+        )
+        history.append(
+            AutomationRunRecord(
+                taskId = "same-ms",
+                finishedAt = 1_000L,
+                success = false,
+                error = "已取消：用户停止",
+                category = AutomationFailureCategory.CANCELLED.name,
+            ),
+        )
+
+        val records = history.read("same-ms")
+        assertEquals(2, records.size)
+        assertEquals(AutomationFailureCategory.CANCELLED.name, records.first().category)
+        assertEquals("start", records.last().summary)
+    }
+
     @Test
     fun failureCategoryAndTruncation() {
         var now = 1L
