@@ -616,7 +616,7 @@ object DocumentExportToolUI : ToolUIRenderer {
     @Composable
     override fun Summary(context: ToolUIContext) {
         val localContext = LocalContext.current
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
             context.tool.output.filterIsInstance<UIMessagePart.Document>().forEach { document ->
                 ChatMessageDocumentChip(
                     document = document,
