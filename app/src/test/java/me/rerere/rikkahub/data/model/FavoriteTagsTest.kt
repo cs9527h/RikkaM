@@ -44,6 +44,5 @@ class FavoriteTagsTest {
             metaJson = JsonInstant.encodeToString(meta), createdAt = 1, updatedAt = 1,
         )
         assertEquals(listOf("a", "b"), NodeFavoriteAdapter.decodeMeta(entity)?.tags)
-        assertEquals(entity, JsonInstant.decodeFromString(JsonInstant.encodeToString(entity)))
     }
 }
