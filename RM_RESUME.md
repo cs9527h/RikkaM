@@ -123,4 +123,6 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 
   - CI `49791346870`（`b0b0b03`）Build（单测 2612、汇编、Lint、APK）成功；`Instrumented tests (guards)` 因一个 ComposeTimeoutException 30s 失败（非本轮代码，后续重跑观察），其余仪器化 job 成功。
   - RM3-060（代码完成，提交 `8d3f4ae`）：`ProjectArtifactRepository.verify` + 只读 `workspace_verify_artifact` 工具校验快照完整性和来源文件哈希，返回 VERIFIED/NO_SNAPSHOT/SNAPSHOT_CORRUPT/SOURCE_MISSING/SOURCE_CHANGED；`ProjectArtifactToolsTest` 新增 2 例。CI `49795531565` 因测试残留 `repositoryRuntimeSetBoard` 引用编译失败，已删除残留并推送修复。
-  - RM3-027（代码完成）：`MemoryRetentionPolicy` 可配置保护重要度/置信度/固定路径/带来源事实；`MemoryRepository.purgeDeletedFiles` 批量清理跳过受保护项并返回清理数；纯策略测试 2 例离线通过，补充仓库保护测试。待下一轮 CI 编译。
+  - RM3-027（代码完成）：`MemoryRetentionPolicy` 可配置保护重要度/置信度/固定路径/带来源事实；`MemoryRepository.purgeDeletedFiles` 批量清理跳过受保护项并返回清理数；纯策略测试 2 例离线通过，补充仓库保护测试。CI `49796834166` 单测阶段通过（全部编译/单测通过，后续汇编与 Lint 仍在运行）。
+
+- 末尾恢复状态：最新代码提交 `8b7f1c0`；CI `49796834166` Unit tests 已通过；下一轮继续从 32 项开发中与 3 项未开发（004/020/120）领取任务。
