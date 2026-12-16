@@ -98,4 +98,39 @@ fun createProjectArtifactTools(
             listOf(UIMessagePart.Text(payload.toString()))
         },
     ),
+    Tool(
+        name = "workspace_verify_artifact",
+        description = "Verify that a project artifact has an intact latest snapshot and whether its source " +
+            "file currently matches the snapshot SHA-256. Returns VERIFIED, NO_SNAPSHOT, SNAPSHOT_CORRUPT, " +
+            "SOURCE_MISSING or SOURCE_CHANGED as evidence instead of treating a plan as complete.",
+        parameters = {
+            InputSchema.Obj(
+                properties = buildJsonObject {
+                    put("artifactId", buildJsonObject {
+                        put("type", "string")
+                        put("description", "Artifact id from workspace_list_artifacts")
+                    })
+                },
+                required = listOf("artifactId"),
+            )
+        },
+        needsApproval = { false },
+        execute = {
+            val artifactId = it.jsonObject["artifactId"]?.jsonPrimitive?.content?.trim().orEmpty()
+            require(artifactId.isNotEmpty()) { "artifactId is required" }
+            val verification = repository.verify(workspaceId, artifactId)
+            val payload = buildJsonObject {
+                put("artifactId", verification.artifactId)
+                put("title", verification.title)
+                put("sourcePath", verification.sourcePath)
+                put("latestVersion", verification.latestVersion)
+                put("snapshotIntact", verification.snapshotIntact)
+                put("sourceExists", verification.sourceExists)
+                put("sourceMatchesLatest", verification.sourceMatchesLatest)
+                put("status", verification.status)
+                put("verified", verification.verified)
+            }
+            listOf(UIMessagePart.Text(payload.toString()))
+        },
+    ),
 )

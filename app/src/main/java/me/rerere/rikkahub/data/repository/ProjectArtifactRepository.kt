@@ -108,6 +108,45 @@ class ProjectArtifactRepository(
         return updated
     }
 
+    /**
+     * Verifies that a registered artifact's latest snapshot is intact and whether its source file
+     * currently matches the snapshot hash. Never treats a plan or missing snapshot as delivered.
+     */
+    suspend fun verify(workspaceId: String, artifactId: String): ArtifactVerification {
+        val artifact = load(workspaceId).find(artifactId) ?: error("成果不存在：$artifactId")
+        val latest = artifact.latestVersion
+            ?: return ArtifactVerification(
+                artifactId = artifact.id,
+                title = artifact.title,
+                sourcePath = artifact.sourcePath,
+                latestVersion = null,
+                snapshotIntact = false,
+                sourceExists = false,
+                sourceMatchesLatest = false,
+                status = "NO_SNAPSHOT",
+            )
+        val snapshotIntact = runCatching { readVersion(workspaceId, artifactId, latest.version) }.isSuccess
+        val sourceText = runCatching { storage.readText(workspaceId, artifact.sourcePath) }
+        val sourceExists = sourceText.isSuccess
+        val sourceMatchesLatest = sourceText.getOrNull()?.let { ProjectArtifactSnapshot.sha256(it) == latest.sha256 } == true
+        val status = when {
+            !snapshotIntact -> "SNAPSHOT_CORRUPT"
+            !sourceExists -> "SOURCE_MISSING"
+            !sourceMatchesLatest -> "SOURCE_CHANGED"
+            else -> "VERIFIED"
+        }
+        return ArtifactVerification(
+            artifactId = artifact.id,
+            title = artifact.title,
+            sourcePath = artifact.sourcePath,
+            latestVersion = latest.version,
+            snapshotIntact = snapshotIntact,
+            sourceExists = sourceExists,
+            sourceMatchesLatest = sourceMatchesLatest,
+            status = status,
+        )
+    }
+
     suspend fun readVersion(workspaceId: String, artifactId: String, version: Int): String {
         val artifact = load(workspaceId).find(artifactId) ?: error("成果不存在：$artifactId")
         val entry = artifact.versions.firstOrNull { it.version == version } ?: error("版本不存在：v$version")
@@ -209,4 +248,18 @@ class ProjectArtifactRepository(
             "toml", "ini", "properties", "gradle", "sql", "sh", "bash", "rst", "tex", "log",
         )
     }
+}
+
+/** Machine-readable result of verifying a project artifact against its actual files. */
+data class ArtifactVerification(
+    val artifactId: String,
+    val title: String,
+    val sourcePath: String,
+    val latestVersion: Int?,
+    val snapshotIntact: Boolean,
+    val sourceExists: Boolean,
+    val sourceMatchesLatest: Boolean,
+    val status: String,
+) {
+    val verified: Boolean get() = status == "VERIFIED"
 }

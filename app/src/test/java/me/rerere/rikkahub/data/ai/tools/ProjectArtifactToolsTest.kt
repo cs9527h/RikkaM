@@ -81,4 +81,47 @@ class ProjectArtifactToolsTest {
         assertEquals("v1", json["text"]!!.jsonPrimitive.content)
         assertEquals(1, json["version"]!!.jsonPrimitive.content.toInt())
     }
+
+    @Test
+    fun verifiesArtifactAgainstRealSourceAndDetectsChangesAndCorruption() = runTest {
+        val storage = FakeStorage()
+        storage.writeText("w", "done.md", "finished", overwrite = true)
+        val repository = ProjectArtifactRepository(storage)
+        val artifact = repository.create("w", "Done", "done.md").artifacts.single()
+        val tool = createProjectArtifactTools("w", repository).single { it.name == "workspace_verify_artifact" }
+        suspend fun run(): String = (tool.execute(buildJsonObject {
+            put("artifactId", artifact.id)
+        }).single() as UIMessagePart.Text).text
+
+        val verified = kotlinx.serialization.json.Json.parseToJsonElement(run()).jsonObject
+        assertEquals("VERIFIED", verified["status"]!!.jsonPrimitive.content)
+        assertEquals("true", verified["verified"]!!.jsonPrimitive.content)
+        assertEquals("1", verified["latestVersion"]!!.jsonPrimitive.content)
+
+        storage.writeText("w", "done.md", "changed after snapshot", overwrite = true)
+        val changed = kotlinx.serialization.json.Json.parseToJsonElement(run()).jsonObject
+        assertEquals("SOURCE_CHANGED", changed["status"]!!.jsonPrimitive.content)
+        assertEquals("false", changed["verified"]!!.jsonPrimitive.content)
+
+        storage.files.remove("w:done.md")
+        val missing = kotlinx.serialization.json.Json.parseToJsonElement(run()).jsonObject
+        assertEquals("SOURCE_MISSING", missing["status"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun verificationReportsSnapshotCorruptionAndNoSnapshot() = runTest {
+        val storage = FakeStorage()
+        storage.writeText("w", "a.txt", "content", overwrite = true)
+        val repository = ProjectArtifactRepository(storage)
+        val artifact = repository.create("w", "A", "a.txt").artifacts.single()
+        val snapshotEntry = artifact.latestVersion!!
+        storage.writeText("w", snapshotEntry.snapshotPath, "tampered", overwrite = true)
+        val corrupted = repository.verify("w", artifact.id)
+        assertEquals("SNAPSHOT_CORRUPT", corrupted.status)
+        assertTrue(!corrupted.verified)
+        val board = repository.load("w")
+        val noSnapshot = board.artifacts.first().copy(versions = emptyList())
+        repositoryRuntimeSetBoard(repository, board.upsert(noSnapshot))
+        assertEquals("NO_SNAPSHOT", repository.verify("w", noSnapshot.id).status)
+    }
 }
