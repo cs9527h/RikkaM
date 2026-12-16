@@ -2,6 +2,7 @@ package me.rerere.rikkahub.data.ai.tools
 
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -88,7 +89,8 @@ fun createAgentPlanTools(conversationId: String, store: AgentPlanStore): List<To
             )
         },
         needsApproval = { false },
-        execute = { args: JsonObject ->
+        execute = { element: JsonElement ->
+            val args = element.jsonObject
             val text = runCatching {
                 val steps = parsePlanSteps(args)
                 val triggerText = args["trigger"]?.jsonPrimitive?.contentOrNull?.trim()?.uppercase().orEmpty()
