@@ -166,6 +166,13 @@ private fun RequestDiagnosticCard(entry: RequestDiagnosticEntry) {
                     } else {
                         append(" serverPrompt=-")
                     }
+                    entry.budget?.let { b ->
+                        append("\nbudget total=${b.totalTokens}/${b.contextLength}")
+                        append(" text=${b.textTokens} image=${b.imageTokens} attachment=${b.attachmentTokens}")
+                        append(" toolResult=${b.toolResultTokens} toolCall=${b.toolCallTokens}")
+                        append(" toolDef=${b.toolDefinitionTokens} memory=${b.memoryTokens}")
+                        if (b.warnings.isNotEmpty()) append(" WARN=${b.warnings.joinToString(",")}")
+                    }
                 },
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,

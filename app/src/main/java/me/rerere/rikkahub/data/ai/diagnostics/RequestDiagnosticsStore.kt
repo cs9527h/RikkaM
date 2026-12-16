@@ -36,6 +36,8 @@ data class RequestDiagnosticEntry(
     /** 服务端返回的实际 prompt/completion token；未返回时为空 */
     val serverPromptTokens: Int? = null,
     val serverCompletionTokens: Int? = null,
+    /** 分项上下文预算（图片/附件/工具/记忆），超限时带固定提示码 */
+    val budget: ContextBudgetBreakdown? = null,
 )
 
 object RequestDiagnosticsStore {
@@ -60,6 +62,7 @@ object RequestDiagnosticsStore {
         shape: RequestShape,
         at: Long = System.currentTimeMillis(),
         firstDivergence: Int? = null,
+        budget: ContextBudgetBreakdown? = null,
     ) {
         val entry = RequestDiagnosticEntry(
             at = at,
@@ -74,6 +77,7 @@ object RequestDiagnosticsStore {
             outputModalities = model.outputModalities.map { it.name },
             shape = shape,
             firstDivergence = firstDivergence,
+            budget = budget,
         )
         _entries.update { (it + entry).takeLast(MAX_ENTRIES) }
     }

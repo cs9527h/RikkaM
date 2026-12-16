@@ -343,6 +343,12 @@ class ChatRequestFactory internal constructor(
                     model = turn.model,
                     shape = summarizeRequestShape(step.messages, step.params),
                     firstDivergence = PromptPrefixAudit.lastReport(turn.conversationId)?.firstDivergence,
+                    budget = summarizeContextBudget(
+                        messages = step.messages,
+                        params = step.params,
+                        memoryTokens = continuity?.tokens ?: 0,
+                        contextLength = turn.model.contextLength,
+                    ),
                 )
                 return step
             }
@@ -406,6 +412,11 @@ class ChatRequestFactory internal constructor(
             model = turn.model,
             shape = summarizeRequestShape(requestMessages + UIMessage.user(compressPrompt), params),
             firstDivergence = PromptPrefixAudit.lastReport(turn.conversationId)?.firstDivergence,
+            budget = summarizeContextBudget(
+                messages = requestMessages + UIMessage.user(compressPrompt),
+                params = params,
+                contextLength = turn.model.contextLength,
+            ),
         )
         // 压缩指令不经过输入转换器，模板转换器会把其中的花括号当成模板语法
         val result = withRetry(
