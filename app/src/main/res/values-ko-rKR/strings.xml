@@ -2320,4 +2320,7 @@
   <string name="optional_extensions_capacity">크기: %1$d KB</string>
     <string name="memory_file_page_category">분류</string>
     <string name="memory_file_page_tags">태그</string>
+    <string name="favorite_page_search_placeholder">북마크 검색</string>
+    <string name="favorite_page_edit_tags">태그 편집</string>
+    <string name="favorite_page_tags_placeholder">태그1, 태그2</string>
 </resources>

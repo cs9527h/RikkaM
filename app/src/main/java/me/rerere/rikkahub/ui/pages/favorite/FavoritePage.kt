@@ -11,7 +11,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +25,10 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.model.FavoriteTags
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.SwipeToDelete
 import me.rerere.rikkahub.ui.context.LocalNavController
@@ -57,6 +64,12 @@ fun FavoritePage(vm: FavoriteVM = koinViewModel()) {
     val favorites = vm.nodeFavorites.collectAsStateWithLifecycle().value
     val favoriteRemovedText = stringResource(R.string.favorite_page_removed)
     val undoText = stringResource(R.string.history_page_undo)
+    var query by rememberSaveable { mutableStateOf("") }
+    var editingTagsItem by remember { mutableStateOf<NodeFavoriteListItem?>(null) }
+    var editingTagsText by remember { mutableStateOf("") }
+    val filteredFavorites = remember(favorites, query) {
+        favorites.filter { FavoriteTags.matches(query, it.conversationTitle, it.preview, it.tags) }
+    }
 
     Scaffold(
         topBar = {
@@ -97,9 +110,31 @@ fun FavoritePage(vm: FavoriteVM = koinViewModel()) {
             verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
             modifier = Modifier.fillMaxSize(),
         ) {
-            items(favorites, key = { it.id }) { item ->
+            item(key = "search") {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text(stringResource(R.string.favorite_page_search_placeholder)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                )
+            }
+            if (filteredFavorites.isEmpty()) {
+                item(key = "no-result") {
+                    Text(
+                        text = stringResource(R.string.favorite_page_no_favorites),
+                        color = RmTextEmphasis.secondary(MaterialTheme.colorScheme),
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
+            }
+            items(filteredFavorites, key = { it.id }) { item ->
                 SwipeableFavoriteCard(
                     item = item,
+                    onEditTags = {
+                        editingTagsItem = item
+                        editingTagsText = item.tags.joinToString(", ")
+                    },
                     onClick = { navigateToChatPage(navController, item.conversationId, nodeId = item.nodeId) },
                     onDelete = {
                         scope.launch {
@@ -123,6 +158,31 @@ fun FavoritePage(vm: FavoriteVM = koinViewModel()) {
             }
         }
     }
+    editingTagsItem?.let { item ->
+        AlertDialog(
+            onDismissRequest = { editingTagsItem = null },
+            title = { Text(stringResource(R.string.favorite_page_edit_tags)) },
+            text = {
+                OutlinedTextField(
+                    value = editingTagsText,
+                    onValueChange = { editingTagsText = it },
+                    placeholder = { Text(stringResource(R.string.favorite_page_tags_placeholder)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val refKey = item.refKey
+                    editingTagsItem = null
+                    scope.launch { vm.updateTags(refKey, editingTagsText) }
+                }) { Text(stringResource(R.string.assistant_page_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingTagsItem = null }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
 }
 
 @Composable
@@ -130,6 +190,7 @@ private fun SwipeableFavoriteCard(
     item: NodeFavoriteListItem,
     onClick: () -> Unit,
     onDelete: () -> Unit,
+    onEditTags: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     SwipeToDelete(
@@ -140,6 +201,7 @@ private fun SwipeableFavoriteCard(
         FavoriteCard(
             item = item,
             onClick = onClick,
+            onEditTags = onEditTags,
         )
     }
 }
@@ -148,6 +210,7 @@ private fun SwipeableFavoriteCard(
 private fun FavoriteCard(
     item: NodeFavoriteListItem,
     onClick: () -> Unit,
+    onEditTags: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -168,6 +231,16 @@ private fun FavoriteCard(
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium,
                 )
+                if (item.tags.isNotEmpty()) {
+                    Text(
+                        text = item.tags.joinToString("  #", prefix = "#"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                TextButton(onClick = onEditTags) {
+                    Text(stringResource(R.string.favorite_page_edit_tags))
+                }
                 val dateText = Instant.ofEpochMilli(item.createdAt).toLocalDateTime()
                 Text(
                     text = item.preview,

@@ -2320,4 +2320,7 @@
   <string name="optional_extensions_capacity">Размер: %1$d КБ</string>
     <string name="memory_file_page_category">Категория</string>
     <string name="memory_file_page_tags">Теги</string>
+    <string name="favorite_page_search_placeholder">Поиск закладок</string>
+    <string name="favorite_page_edit_tags">Изменить теги</string>
+    <string name="favorite_page_tags_placeholder">тег1, тег2</string>
 </resources>

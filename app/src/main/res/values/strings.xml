@@ -2318,4 +2318,7 @@
   <string name="optional_extensions_capacity">Size: %1$d KB</string>
     <string name="memory_file_page_category">Category</string>
     <string name="memory_file_page_tags">Tags</string>
+    <string name="favorite_page_search_placeholder">Search bookmarks</string>
+    <string name="favorite_page_edit_tags">Edit tags</string>
+    <string name="favorite_page_tags_placeholder">tag1, tag2</string>
 </resources>

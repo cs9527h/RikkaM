@@ -4,6 +4,8 @@ import kotlinx.coroutines.flow.Flow
 import me.rerere.rikkahub.data.db.dao.FavoriteDAO
 import me.rerere.rikkahub.data.db.entity.FavoriteEntity
 import me.rerere.rikkahub.data.model.FavoriteType
+import me.rerere.rikkahub.data.model.FavoriteTags
+import me.rerere.rikkahub.utils.JsonInstant
 import me.rerere.rikkahub.data.model.NodeFavoriteTarget
 import kotlin.uuid.Uuid
 
@@ -37,6 +39,20 @@ class FavoriteRepository(
 
     suspend fun removeNodeFavorite(conversationId: Uuid, nodeId: Uuid): Int {
         return dao.deleteByRefKey(NodeFavoriteAdapter.buildRefKey(conversationId.toString(), nodeId.toString()))
+    }
+
+    /** 更新收藏标签；只改 meta_json 与 updated_at，不触碰快照与创建时间。 */
+    suspend fun updateNodeTags(refKey: String, rawTags: String): Boolean {
+        val entity = dao.getByRefKey(refKey) ?: return false
+        val meta = NodeFavoriteAdapter.decodeMeta(entity) ?: return false
+        val updated = meta.copy(tags = FavoriteTags.normalize(listOf(rawTags)))
+        dao.upsert(
+            entity.copy(
+                metaJson = JsonInstant.encodeToString(updated),
+                updatedAt = System.currentTimeMillis(),
+            )
+        )
+        return true
     }
 
     suspend fun isNodeFavorited(conversationId: Uuid, nodeId: Uuid): Boolean {

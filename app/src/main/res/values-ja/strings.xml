@@ -2320,4 +2320,7 @@
   <string name="optional_extensions_capacity">サイズ：%1$d KB</string>
     <string name="memory_file_page_category">カテゴリ</string>
     <string name="memory_file_page_tags">タグ</string>
+    <string name="favorite_page_search_placeholder">ブックマークを検索</string>
+    <string name="favorite_page_edit_tags">タグを編集</string>
+    <string name="favorite_page_tags_placeholder">タグ1, タグ2</string>
 </resources>

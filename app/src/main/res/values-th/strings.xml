@@ -2319,4 +2319,7 @@
   <string name="optional_extensions_capacity">ขนาด: %1$d KB</string>
     <string name="memory_file_page_category">หมวดหมู่</string>
     <string name="memory_file_page_tags">แท็ก</string>
+    <string name="favorite_page_search_placeholder">ค้นหาบุ๊กมาร์ก</string>
+    <string name="favorite_page_edit_tags">แก้ไขแท็ก</string>
+    <string name="favorite_page_tags_placeholder">แท็ก1, แท็ก2</string>
 </resources>

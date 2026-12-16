@@ -2,6 +2,7 @@ package me.rerere.rikkahub.data.repository
 
 import me.rerere.rikkahub.data.db.entity.FavoriteEntity
 import me.rerere.rikkahub.data.model.FavoriteMeta
+import me.rerere.rikkahub.data.model.FavoriteTags
 import me.rerere.rikkahub.data.model.FavoriteType
 import me.rerere.rikkahub.data.model.NodeFavoriteRef
 import me.rerere.rikkahub.data.model.NodeFavoriteTarget
@@ -27,10 +28,12 @@ object NodeFavoriteAdapter : FavoriteAdapter<NodeFavoriteTarget> {
             conversationId = target.conversationId,
             nodeId = target.nodeId,
         )
+        val previousMeta = existing?.let(::decodeMeta)
         val meta = FavoriteMeta(
             title = target.conversationTitle.ifBlank { null },
             subtitle = target.nodeId.toString(),
             previewText = target.node.buildFavoritePreview(),
+            tags = previousMeta?.tags.orEmpty(),
         )
 
         return FavoriteEntity(

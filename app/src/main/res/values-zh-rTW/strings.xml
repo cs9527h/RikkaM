@@ -2319,4 +2319,7 @@
   <string name="optional_extensions_capacity">大小：%1$d KB</string>
     <string name="memory_file_page_category">分類</string>
     <string name="memory_file_page_tags">標籤</string>
+    <string name="favorite_page_search_placeholder">搜尋收藏</string>
+    <string name="favorite_page_edit_tags">編輯標籤</string>
+    <string name="favorite_page_tags_placeholder">標籤1, 標籤2</string>
 </resources>

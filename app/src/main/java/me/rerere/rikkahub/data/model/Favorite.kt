@@ -26,7 +26,33 @@ data class FavoriteMeta(
     val title: String? = null,
     val subtitle: String? = null,
     val previewText: String? = null,
+    /** 用户可编辑标签；旧备份没有该字段时默认为空，重启和恢复后保持。 */
+    val tags: List<String> = emptyList(),
 )
+
+/** 收藏标签的规范化与匹配规则，纯函数便于备份恢复与 UI 共用。 */
+object FavoriteTags {
+    const val MAX_TAGS = 12
+
+    fun normalize(raw: Iterable<String>): List<String> = raw
+        .asSequence()
+        .flatMap { it.split(',', '，', ';', '；').asSequence() }
+        .map { it.trim().removePrefix("#").take(24) }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .take(MAX_TAGS)
+        .toList()
+
+    fun parse(raw: String): List<String> = normalize(listOf(raw))
+
+    fun matches(query: String, title: String?, preview: String?, tags: List<String>): Boolean {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return true
+        return title.orEmpty().lowercase().contains(q) ||
+            preview.orEmpty().lowercase().contains(q) ||
+            tags.any { it.lowercase().contains(q) || q.split(' ', '，', ',').any { token -> token.isNotBlank() && it.lowercase().contains(token) } }
+    }
+}
 
 @Serializable
 data class NodeFavoriteRef(

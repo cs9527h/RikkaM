@@ -19,6 +19,7 @@ data class NodeFavoriteListItem(
     val conversationTitle: String,
     val preview: String,
     val createdAt: Long,
+    val tags: List<String> = emptyList(),
 )
 
 class FavoriteVM(
@@ -39,6 +40,7 @@ class FavoriteVM(
                     conversationTitle = meta?.title.orEmpty(),
                     preview = meta?.previewText ?: "",
                     createdAt = entity.createdAt,
+                    tags = meta?.tags.orEmpty(),
                 )
             }
         }
@@ -46,6 +48,10 @@ class FavoriteVM(
 
     suspend fun removeFavorite(refKey: String) {
         favoriteRepository.deleteByRefKey(refKey)
+    }
+
+    suspend fun updateTags(refKey: String, rawTags: String) {
+        favoriteRepository.updateNodeTags(refKey, rawTags)
     }
 
     suspend fun getEntityByRefKey(refKey: String): FavoriteEntity? {
