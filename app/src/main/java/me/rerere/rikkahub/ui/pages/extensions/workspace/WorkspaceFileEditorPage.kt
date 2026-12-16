@@ -5,6 +5,7 @@ import me.rerere.common.util.runCatchingCancellable
 import me.rerere.common.util.formatExceptionForLog
 import me.rerere.rikkahub.ui.components.runUiOperation
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,8 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -38,9 +41,17 @@ import me.rerere.ui.toast.ToastType
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.ai.SelectionRewriteHandler
+import me.rerere.rikkahub.data.document.SelectionAuthorization
+import me.rerere.rikkahub.data.document.SelectionAuthorizationResult
+import me.rerere.rikkahub.data.document.SelectionRewrite
+import me.rerere.rikkahub.data.document.SelectionRewriteRecord
+import me.rerere.rikkahub.data.document.SelectionRewriteResult
+import me.rerere.rikkahub.data.document.SelectionUndoResult
 import me.rerere.rikkahub.data.repository.ProjectArtifactRepository
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.ui.components.nav.BackButton
+import me.rerere.rikkahub.ui.context.LocalSettings
 import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.rikkahub.ui.theme.JetbrainsMono
@@ -64,6 +75,8 @@ fun WorkspaceFileEditorPage(
 ) {
     val repository = koinInject<WorkspaceRepository>()
     val artifactRepository = koinInject<ProjectArtifactRepository>()
+    val rewriteHandler = koinInject<SelectionRewriteHandler>()
+    val settings = LocalSettings.current
     val toaster = LocalToaster.current
     val scope = rememberCoroutineScope()
     val editable = area == WorkspaceStorageArea.FILES
@@ -80,6 +93,21 @@ fun WorkspaceFileEditorPage(
     val loadError = loadState.error
     var saving by remember { mutableStateOf(false) }
     var showHistory by rememberSaveable(id, area, path) { mutableStateOf(false) }
+    // RM3-008 选区局部改写：只拿用户显式选中的文字请求模型，写回时由引擎校验范围并保留撤销凭据。
+    var pendingRewrite by remember(id, area, path) { mutableStateOf<SelectionAuthorization?>(null) }
+    var rewriteInstruction by remember(id, area, path) { mutableStateOf("") }
+    var rewriting by remember(id, area, path) { mutableStateOf(false) }
+    var rewriteError by remember(id, area, path) { mutableStateOf<String?>(null) }
+    var rewriteRecord by remember(id, area, path) { mutableStateOf<SelectionRewriteRecord?>(null) }
+    fun rejectedReason(reason: me.rerere.rikkahub.data.document.SelectionRewriteRejection): String = when (reason) {
+        me.rerere.rikkahub.data.document.SelectionRewriteRejection.EMPTY_SELECTION -> "请先选中要改写的文字"
+        me.rerere.rikkahub.data.document.SelectionRewriteRejection.BLANK_SELECTION -> "选中的文字全是空白，无法改写"
+        me.rerere.rikkahub.data.document.SelectionRewriteRejection.SURROGATE_SPLIT -> "选区切断了表情字符，请重新选择"
+        me.rerere.rikkahub.data.document.SelectionRewriteRejection.STALE_DOCUMENT -> "选中内容已经变化，请重新选择后再改写"
+        me.rerere.rikkahub.data.document.SelectionRewriteRejection.BLANK_REPLACEMENT -> "模型没有返回可用的改写结果"
+        me.rerere.rikkahub.data.document.SelectionRewriteRejection.STALE_REWRITE -> "选区内容已变化，无法撤销改写"
+        else -> "选区无效，请重新选择"
+    }
 
     val loadAttempt = loadState.attempt
     LaunchedEffect(id, area, path, loadAttempt) {
@@ -113,6 +141,48 @@ fun WorkspaceFileEditorPage(
                     if (supportsPreview && !loading && loadError == null) {
                         TextButton(onClick = { showPreview = !showPreview }) {
                             Text(if (showPreview) "源码" else "预览")
+                        }
+                    }
+                    if (editable && !loading && loadError == null && !showPreview) {
+                        TextButton(
+                            onClick = {
+                                val text = textState.text.toString()
+                                val selection = textState.selection
+                                val result = SelectionRewrite.authorize(
+                                    documentId = path,
+                                    revision = (text.hashCode().toLong() and 0xFFFF_FFFFL),
+                                    text = text,
+                                    start = selection.start,
+                                    end = selection.end,
+                                )
+                                when (result) {
+                                    is SelectionAuthorizationResult.Authorized -> {
+                                        rewriteInstruction = ""
+                                        rewriteError = null
+                                        pendingRewrite = result.authorization
+                                    }
+                                    is SelectionAuthorizationResult.Rejected -> {
+                                        toaster.show(rejectedReason(result.reason), type = ToastType.Error)
+                                    }
+                                }
+                            },
+                        ) { Text("改写") }
+                        rewriteRecord?.let { record ->
+                            TextButton(
+                                onClick = {
+                                    when (val undone = SelectionRewrite.undo(textState.text.toString(), record)) {
+                                        is SelectionUndoResult.Restored -> {
+                                            textState.setTextAndPlaceCursorAtEnd(undone.text)
+                                            rewriteRecord = null
+                                            toaster.show("已撤销改写", type = ToastType.Success)
+                                        }
+                                        is SelectionUndoResult.Rejected -> {
+                                            rewriteRecord = null
+                                            toaster.show(rejectedReason(undone.reason), type = ToastType.Error)
+                                        }
+                                    }
+                                },
+                            ) { Text("撤销改写") }
                         }
                     }
                     if (editable && !loading && loadError == null) {
@@ -211,6 +281,70 @@ fun WorkspaceFileEditorPage(
                 toaster.show("已回滚到所选版本", type = ToastType.Success)
             },
             onDismiss = { showHistory = false },
+        )
+    }
+
+    pendingRewrite?.let { request ->
+        AlertDialog(
+            onDismissRequest = { if (!rewriting) pendingRewrite = null },
+            title = { Text("改写选中文字") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+                    Text(
+                        text = "只修改选中的 ${request.selectedText.length} 个字符，选区之外的文字保持不变。",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    OutlinedTextField(
+                        value = rewriteInstruction,
+                        onValueChange = { rewriteInstruction = it },
+                        enabled = !rewriting,
+                        label = { Text("改写要求（可选）") },
+                    )
+                    rewriteError?.let { error ->
+                        Text(error, color = MaterialTheme.colorScheme.error)
+                    }
+                    if (rewriting) {
+                        LoadingIndicator()
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !rewriting,
+                    onClick = {
+                        rewriting = true
+                        rewriteError = null
+                        scope.launch {
+                            try {
+                                val replacement = rewriteHandler.rewriteSelection(
+                                    settings = settings,
+                                    selectedText = request.selectedText,
+                                    instruction = rewriteInstruction,
+                                )
+                                when (val applied = SelectionRewrite.apply(textState.text.toString(), request, replacement)) {
+                                    is SelectionRewriteResult.Applied -> {
+                                        textState.setTextAndPlaceCursorAtEnd(applied.text)
+                                        rewriteRecord = applied.record
+                                        pendingRewrite = null
+                                        toaster.show("已改写选区，可撤销", type = ToastType.Success)
+                                    }
+                                    is SelectionRewriteResult.Rejected -> {
+                                        rewriteError = rejectedReason(applied.reason)
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                Log.e("WorkspaceFileEditor", formatExceptionForLog("Workspace.rewriteSelection", e))
+                                rewriteError = e.message ?: "改写失败"
+                            } finally {
+                                rewriting = false
+                            }
+                        }
+                    },
+                ) { Text(if (rewriting) "改写中…" else "改写") }
+            },
+            dismissButton = {
+                TextButton(enabled = !rewriting, onClick = { pendingRewrite = null }) { Text("取消") }
+            },
         )
     }
 }
