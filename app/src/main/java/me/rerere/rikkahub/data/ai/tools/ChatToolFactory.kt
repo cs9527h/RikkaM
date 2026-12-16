@@ -150,10 +150,11 @@ class ChatToolFactory(
                 toolName = { it.third.name },
             )
             when (McpToolInjectionPolicy.mode(orderedMcpTools.size)) {
-                McpToolInjectionPolicy.Mode.FULL -> orderedMcpTools.forEach { (serverId, serverName, tool) ->
+                McpToolInjectionPolicy.Mode.FULL -> uniqueMcpToolNames(orderedMcpTools).forEach { (fullName, entry) ->
+                    val (serverId, _, tool) = entry
                     add(
                         Tool(
-                            name = "mcp__${serverName}__${tool.name}",
+                            name = fullName,
                             description = tool.description ?: "",
                             parameters = { tool.inputSchema },
                             needsApproval = { tool.needsApproval },

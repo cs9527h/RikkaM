@@ -10,6 +10,7 @@ import me.rerere.ai.core.Tool
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.rikkahub.data.ai.mcp.McpManager
 import me.rerere.rikkahub.data.ai.mcp.McpTool
+import java.util.Locale
 import me.rerere.rikkahub.data.model.Assistant
 import kotlin.uuid.Uuid
 
@@ -36,7 +37,42 @@ object McpToolInjectionPolicy {
         serverName: (T) -> String,
         toolName: (T) -> String,
     ): List<T> = tools.sortedWith(compareBy(serverName, toolName))
+
+    /**
+     * 同名工具隔离：完整模式与按需模式共用同一套命名，重名时追加服务实例短 ID，
+     * 仍冲突再加序号；唯一名称保持不变，避免破坏既有调用习惯。
+     */
+    fun <T> uniqueNames(
+        tools: List<T>,
+        baseName: (T) -> String,
+        discriminator: (T) -> String,
+    ): List<Pair<String, T>> {
+        val used = HashSet<String>()
+        return tools.map { tool ->
+            val base = baseName(tool)
+            var candidate = base
+            if (!used.add(candidate)) {
+                val suffix = discriminator(tool).lowercase(Locale.ROOT).take(8).ifBlank { "dup" }
+                candidate = "${base}__$suffix"
+                var counter = 2
+                while (!used.add(candidate)) {
+                    candidate = "${base}__${suffix}_$counter"
+                    counter++
+                }
+            }
+            candidate to tool
+        }
+    }
 }
+
+internal fun uniqueMcpToolNames(
+    tools: List<Triple<Uuid, String, McpTool>>,
+): List<Pair<String, Triple<Uuid, String, McpTool>>> =
+    McpToolInjectionPolicy.uniqueNames(
+        tools = tools,
+        baseName = { (_, server, tool) -> "mcp__${server}__${tool.name}" },
+        discriminator = { (serverId, server, tool) -> "${serverId.toString().take(8)}_${server}_${tool.name}" },
+    )
 
 internal const val MCP_SEARCH_TOOL = "mcp_search_tools"
 internal const val MCP_CALL_TOOL = "mcp_call_tool"
@@ -62,16 +98,18 @@ internal fun buildMcpOnDemandTools(
             val obj = it.jsonObject
             val query = (obj["query"] as? JsonPrimitive)?.content.orEmpty().lowercase()
             val limit = ((obj["limit"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 15).coerceIn(1, 40)
-            val hits = listTools()
-                .filter { (_, _, tool) ->
+            val hits = uniqueMcpToolNames(listTools())
+                .filter { (_, entry) ->
+                    val tool = entry.third
                     query.isBlank() ||
                         tool.name.lowercase().contains(query) ||
                         (tool.description ?: "").lowercase().contains(query)
                 }
                 .take(limit)
-                .map { (_, server, tool) ->
+                .map { (fullName, entry) ->
+                    val (_, server, tool) = entry
                     buildJsonObject {
-                        put("name", "mcp__${server}__${tool.name}")
+                        put("name", fullName)
                         put("server", server)
                         put("description", (tool.description ?: "").take(200))
                     }
@@ -102,7 +140,7 @@ internal fun buildMcpOnDemandTools(
             val obj = it.jsonObject
             val full = (obj["tool"] as? JsonPrimitive)?.content.orEmpty()
             val args = obj["arguments"]?.jsonObject ?: JsonObject(emptyMap())
-            val match = listTools().firstOrNull { (_, server, tool) -> full == "mcp__${server}__${tool.name}" }
+            val match = uniqueMcpToolNames(listTools()).firstOrNull { (name, _) -> name == full }?.second
             if (match == null) {
                 listOf(UIMessagePart.Text("""{"error":"unknown_tool","message":"没有找到 $full，请先调用 $MCP_SEARCH_TOOL"}"""))
             } else {
