@@ -31,6 +31,11 @@ data class RequestDiagnosticEntry(
     val shape: RequestShape,
     /** 固定分类码，例如 TIMEOUT / NETWORK / UNKNOWN；成功请求为 null */
     val failure: String? = null,
+    /** 与同一会话上一次请求相比，第一条不同的消息下标（只存下标，不存正文） */
+    val firstDivergence: Int? = null,
+    /** 服务端返回的实际 prompt/completion token；未返回时为空 */
+    val serverPromptTokens: Int? = null,
+    val serverCompletionTokens: Int? = null,
 )
 
 object RequestDiagnosticsStore {
@@ -54,6 +59,7 @@ object RequestDiagnosticsStore {
         model: Model,
         shape: RequestShape,
         at: Long = System.currentTimeMillis(),
+        firstDivergence: Int? = null,
     ) {
         val entry = RequestDiagnosticEntry(
             at = at,
@@ -67,6 +73,7 @@ object RequestDiagnosticsStore {
             inputModalities = model.inputModalities.map { it.name },
             outputModalities = model.outputModalities.map { it.name },
             shape = shape,
+            firstDivergence = firstDivergence,
         )
         _entries.update { (it + entry).takeLast(MAX_ENTRIES) }
     }
@@ -123,6 +130,26 @@ object RequestDiagnosticsStore {
                     ),
                     failure = code,
                 )).takeLast(MAX_ENTRIES)
+            }
+        }
+    }
+
+    /**
+     * 把服务端返回的实际 token 挂到同一会话最近一条还没有实测值的请求上。
+     * 只记录数值，不记录任何请求内容。
+     */
+    fun recordActualUsage(conversationId: Uuid?, promptTokens: Int, completionTokens: Int) {
+        val conversation = conversationId?.toString() ?: return
+        _entries.update { current ->
+            val index = current.indexOfLast {
+                it.conversationId == conversation && it.serverPromptTokens == null
+            }
+            if (index < 0) current
+            else current.toMutableList().also { list ->
+                list[index] = list[index].copy(
+                    serverPromptTokens = promptTokens,
+                    serverCompletionTokens = completionTokens,
+                )
             }
         }
     }

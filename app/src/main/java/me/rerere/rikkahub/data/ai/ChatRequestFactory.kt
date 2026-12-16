@@ -342,6 +342,7 @@ class ChatRequestFactory internal constructor(
                     provider = turn.providerSetting,
                     model = turn.model,
                     shape = summarizeRequestShape(step.messages, step.params),
+                    firstDivergence = PromptPrefixAudit.lastReport(turn.conversationId)?.firstDivergence,
                 )
                 return step
             }
@@ -404,6 +405,7 @@ class ChatRequestFactory internal constructor(
             provider = turn.providerSetting,
             model = turn.model,
             shape = summarizeRequestShape(requestMessages + UIMessage.user(compressPrompt), params),
+            firstDivergence = PromptPrefixAudit.lastReport(turn.conversationId)?.firstDivergence,
         )
         // 压缩指令不经过输入转换器，模板转换器会把其中的花括号当成模板语法
         val result = withRetry(
@@ -498,9 +500,10 @@ class ChatRequestFactory internal constructor(
         // 三层连续性内容合并成一条合成消息，紧跟本轮问题之后：问题本身保持逐字不变（下一轮它仍是可复用前缀），
         // 随问题变化的内容全部落在尾巴上；多步工具调用之间位置固定，不会前后漂移。
         val requestMessages = baseMessages.withContinuityInjection(continuity, latestUser?.id)
+        // 只记录条数、角色/长度结构和哈希；不落正文、工具参数或密钥。
+        val prefixReport = PromptPrefixAudit.observe(turn.conversationId, requestMessages)
         if (BuildConfig.DEBUG) {
-            // 只记录条数、角色/长度结构和哈希；不落正文、工具参数或密钥。
-            PromptPrefixAudit.observe(turn.conversationId, requestMessages)?.let { report ->
+            prefixReport?.let { report ->
                 Log.d(
                     TAG,
                     "prefix common=${report.commonPrefix}/${report.previousMessages} " +

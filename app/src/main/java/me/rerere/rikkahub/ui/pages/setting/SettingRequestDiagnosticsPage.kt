@@ -156,6 +156,16 @@ private fun RequestDiagnosticCard(entry: RequestDiagnosticEntry) {
                     append(" reasoning=${shape.reasoningParts} tool=${shape.toolCallParts}")
                     append("\nchars=${shape.textCharacters} ~tokens=${shape.approxTextTokens}")
                     append(" toolDefs=${shape.toolDefinitionCount} maxOut=${shape.maxOutputTokens ?: "-"}")
+                    append("\nprefixFirstDivergence=${entry.firstDivergence ?: "-"}")
+                    if (entry.serverPromptTokens != null) {
+                        append(" serverPrompt=${entry.serverPromptTokens}")
+                        append(" serverCompletion=${entry.serverCompletionTokens ?: 0}")
+                        entry.serverPromptTokens?.let { actual ->
+                            append(" delta=${actual - shape.approxTextTokens}")
+                        }
+                    } else {
+                        append(" serverPrompt=-")
+                    }
                 },
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,

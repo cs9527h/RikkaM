@@ -41,19 +41,32 @@ internal object PromptPrefixAudit {
             size > MAX_TRACKED_CONVERSATIONS
     }
 
+    private val lastReports = object : LinkedHashMap<Uuid, PromptPrefixReport>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Uuid, PromptPrefixReport>?) =
+            size > MAX_TRACKED_CONVERSATIONS
+    }
+
     /** 记录一次请求并和同一会话上一次请求比较；首次调用返回 null。 */
     fun observe(conversationId: Uuid, messages: List<UIMessage>): PromptPrefixReport? {
         val current = fingerprint(messages)
         val previous = synchronized(last) { last.put(conversationId, current) } ?: return null
-        return compare(previous, current)
+        return compare(previous, current).also { report ->
+            synchronized(lastReports) { lastReports[conversationId] = report }
+        }
     }
+
+    /** 最近一次比较结果；只有结构下标与哈希，供请求诊断展示首个差异位置。 */
+    fun lastReport(conversationId: Uuid): PromptPrefixReport? =
+        synchronized(lastReports) { lastReports[conversationId] }
 
     fun clear(conversationId: Uuid) {
         synchronized(last) { last.remove(conversationId) }
+        synchronized(lastReports) { lastReports.remove(conversationId) }
     }
 
     fun clearAll() {
         synchronized(last) { last.clear() }
+        synchronized(lastReports) { lastReports.clear() }
     }
 
     fun fingerprint(messages: List<UIMessage>): List<PromptMessageFingerprint> =

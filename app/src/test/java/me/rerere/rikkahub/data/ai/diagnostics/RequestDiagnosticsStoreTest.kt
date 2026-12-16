@@ -98,4 +98,40 @@ class RequestDiagnosticsStoreTest {
         RequestDiagnosticsStore.clear()
         assertTrue(RequestDiagnosticsStore.entries.value.isEmpty())
     }
+
+    @Test
+    fun `server usage and first divergence attach to latest request without content`() {
+        val first = Uuid.random()
+        val second = Uuid.random()
+        RequestDiagnosticsStore.record(
+            source = "CHAT",
+            conversationId = first,
+            provider = ProviderSetting.OpenAI(),
+            model = Model(modelId = "m", displayName = "Model"),
+            shape = shape,
+            at = 1000,
+            firstDivergence = 3,
+        )
+        RequestDiagnosticsStore.record(
+            source = "CHAT",
+            conversationId = second,
+            provider = ProviderSetting.OpenAI(),
+            model = Model(modelId = "m", displayName = "Model"),
+            shape = shape,
+            at = 2000,
+        )
+
+        RequestDiagnosticsStore.recordActualUsage(first, promptTokens = 42, completionTokens = 7)
+        RequestDiagnosticsStore.recordActualUsage(first, promptTokens = 99, completionTokens = 9)
+        RequestDiagnosticsStore.recordActualUsage(null, promptTokens = 1, completionTokens = 1)
+
+        val entries = RequestDiagnosticsStore.entries.value
+        val firstEntry = entries.first { it.conversationId == first.toString() }
+        assertEquals(3, firstEntry.firstDivergence)
+        assertEquals(42, firstEntry.serverPromptTokens)
+        assertEquals(7, firstEntry.serverCompletionTokens)
+        val secondEntry = entries.first { it.conversationId == second.toString() }
+        assertNull(secondEntry.serverPromptTokens)
+        assertNull(secondEntry.firstDivergence)
+    }
 }
