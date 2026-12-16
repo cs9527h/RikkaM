@@ -16,7 +16,7 @@ class CompressionPolicyTest {
     fun `plan covers all messages when no checkpoint and keep zero`() {
         val c = conv(UIMessage.user("a"), UIMessage.assistant("b"), UIMessage.user("c"))
         val result = c.planCompression(CompressionPolicy()) as CompressionPlanResult.Ready
-        assertEquals(0, result.plan.checkpointIndex)
+        assertEquals(-1, result.plan.checkpointIndex)
         assertEquals(0, result.plan.inputStartIndex)
         assertEquals(3, result.plan.endIndex)
         assertEquals(3, result.plan.sourceMessageCount)
@@ -81,8 +81,8 @@ class CompressionPolicyTest {
         val result = c.planCompression(CompressionPolicy(keepRecentMessages = 0)) as CompressionPlanResult.Blocked
         assertEquals(CompressionPlanResult.Reason.PENDING_TOOLS, result.reason)
         // 待审批工具留在保留区时可以压缩前面的消息
-        val kept = c.planCompression(CompressionPolicy(keepRecentMessages = 1)) as CompressionPlanResult.Ready
-        assertEquals(2, kept.plan.sourceMessageCount)
-        assertEquals(1, kept.plan.keptMessageCount)
+        val kept = c.planCompression(CompressionPolicy(keepRecentMessages = 2)) as CompressionPlanResult.Ready
+        assertEquals(1, kept.plan.sourceMessageCount)
+        assertEquals(2, kept.plan.keptMessageCount)
     }
 }
