@@ -96,7 +96,7 @@ class OptionalExtensionPolicyTest {
     }
 
     @Test
-    fun `manager discovers catalog installs persists and uninstalls`() = runBlocking {
+    fun `manager discovers catalog installs persists and uninstalls`(): Unit = runBlocking {
         val root = Files.createTempDirectory("optional-ext").toFile()
         val catalog = File(root, "catalog/demo.ext").apply { mkdirs() }
         val json = Json { prettyPrint = true }
@@ -121,10 +121,11 @@ class OptionalExtensionPolicyTest {
         assertFalse(File(root, "installed/demo.ext").exists())
         assertFalse(reopened.uninstall("demo.ext"))
         root.deleteRecursively()
+        Unit
     }
 
     @Test
-    fun `manager rejects runtime extension in install`() = runBlocking {
+    fun `manager rejects runtime extension in install`(): Unit = runBlocking {
         val root = Files.createTempDirectory("optional-ext-runtime").toFile()
         val manager = OptionalExtensionManager(root, "3.1.0", abis)
         val outcome = manager.install(manifest.copy(runtime = OptionalExtensionManifest.RUNTIME_NODE))
@@ -134,5 +135,6 @@ class OptionalExtensionPolicyTest {
         )
         assertTrue(manager.state.value.installed.isEmpty())
         root.deleteRecursively()
+        Unit
     }
 }
