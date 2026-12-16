@@ -9,6 +9,10 @@ import me.rerere.ai.core.Tool
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.rikkahub.data.skills.SkillFrontmatterParser
 import me.rerere.rikkahub.data.skills.SkillMetadata
+import me.rerere.rikkahub.data.skills.DEFAULT_SKILL_DISCOVERY_BUDGET_TOKENS
+import me.rerere.rikkahub.data.skills.selectSkillsForTurn
+import me.rerere.ai.core.MessageRole
+import me.rerere.ai.ui.UIMessage
 import me.rerere.rikkahub.data.skills.SkillPaths
 import me.rerere.rikkahub.utils.FeatureUsageRecorder
 import java.io.File
@@ -35,12 +39,25 @@ fun createSkillTools(
                 Load and apply a skill to get specialized instructions or capabilities.
                 Call this tool when the user's request matches one of the available skills.
             """.trimIndent(),
-            systemPrompt = { _, _ ->
+            systemPrompt = { _, messages ->
+                // 按本轮真实用户请求做相关技能发现；系统提示里只放相关且未超预算的清单。
+                val latestUser = messages.lastOrNull {
+                    it.role == MessageRole.USER && !it.isSynthetic
+                }
+                val query = latestUser?.parts
+                    ?.filterIsInstance<UIMessagePart.Text>()
+                    ?.joinToString(" ") { it.text }
+                    .orEmpty()
+                val selection = selectSkillsForTurn(
+                    skills = available,
+                    query = query,
+                    maxTokens = DEFAULT_SKILL_DISCOVERY_BUDGET_TOKENS,
+                )
                 buildString {
                     appendLine("**Skills**")
                     appendLine("You have access to the following skills. Use the `use_skill` tool to load a skill's instructions when the user's request matches.")
                     appendLine("<available_skills>")
-                    available.forEach { skill ->
+                    selection.selected.forEach { skill ->
                         appendLine("  <skill>")
                         // 技能可能来自第三方导入，转义并限长，防止 name/description 闭合标签注入任意系统提示
                         appendLine("    <name>${skill.name.escapeXml()}</name>")
