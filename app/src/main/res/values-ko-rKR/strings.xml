@@ -2318,4 +2318,6 @@
   <string name="optional_extensions_incompatible">호환되지 않음: %1$s</string>
   <string name="optional_extensions_runtime_blocked">런타임을 명시적으로 승인해야 합니다</string>
   <string name="optional_extensions_capacity">크기: %1$d KB</string>
+    <string name="memory_file_page_category">분류</string>
+    <string name="memory_file_page_tags">태그</string>
 </resources>

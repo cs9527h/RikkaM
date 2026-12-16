@@ -2316,4 +2316,6 @@
   <string name="optional_extensions_incompatible">Incompatible: %1$s</string>
   <string name="optional_extensions_runtime_blocked">Runtime requires explicit approval</string>
   <string name="optional_extensions_capacity">Size: %1$d KB</string>
+    <string name="memory_file_page_category">Category</string>
+    <string name="memory_file_page_tags">Tags</string>
 </resources>

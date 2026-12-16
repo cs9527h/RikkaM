@@ -2318,4 +2318,6 @@
   <string name="optional_extensions_incompatible">Несовместимо: %1$s</string>
   <string name="optional_extensions_runtime_blocked">Требуется явное одобрение среды выполнения</string>
   <string name="optional_extensions_capacity">Размер: %1$d КБ</string>
+    <string name="memory_file_page_category">Категория</string>
+    <string name="memory_file_page_tags">Теги</string>
 </resources>

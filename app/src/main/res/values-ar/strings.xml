@@ -2318,4 +2318,6 @@
   <string name="optional_extensions_incompatible">غير متوافق: %1$s</string>
   <string name="optional_extensions_runtime_blocked">تحتاج بيئة التشغيل إلى موافقة صريحة</string>
   <string name="optional_extensions_capacity">الحجم: %1$d كيلوبايت</string>
+    <string name="memory_file_page_category">الفئة</string>
+    <string name="memory_file_page_tags">الوسوم</string>
 </resources>

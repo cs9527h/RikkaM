@@ -58,6 +58,7 @@ import me.rerere.rikkahub.ui.a11y.AccessibilityPolicy
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.data.model.MemoryFile
 import me.rerere.rikkahub.data.model.MemoryHistorySource
+import me.rerere.rikkahub.data.model.MemoryKind
 import me.rerere.rikkahub.data.model.memoryTitleOf
 import me.rerere.rikkahub.data.repository.MemoryWriteResult
 import me.rerere.rikkahub.ui.components.nav.BackButton
@@ -109,6 +110,8 @@ fun MemoryFilePage(memoryId: String, path: String?, projectAssistantId: String? 
     // 别名输入框里还没加进列表的那个
     var draftAliasInput by rememberSaveable { mutableStateOf("") }
     var draftBody by rememberSaveable { mutableStateOf("") }
+    var draftCategory by rememberSaveable { mutableStateOf("") }
+    var draftTags by rememberSaveable { mutableStateOf("") }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     val pathConflictMessage = stringResource(R.string.memory_file_page_path_conflict)
@@ -122,13 +125,20 @@ fun MemoryFilePage(memoryId: String, path: String?, projectAssistantId: String? 
         MemoryFile(path = normalizedDraftPath.orEmpty(), content = "", updatedAt = 0)
     }
     // 输入框里打了字没点添加就保存的，也算一个别名，不然就悄悄丢了
-    val draftContent = remember(base, draftTitle, draftDescription, draftAliases, draftAliasInput, draftBody) {
-        base.contentWith(draftTitle, draftDescription, draftAliases.withAlias(draftAliasInput), draftBody)
+    val draftContent = remember(base, draftTitle, draftDescription, draftAliases, draftAliasInput, draftBody, draftCategory, draftTags) {
+        base.contentWith(
+            title = draftTitle,
+            description = draftDescription,
+            aliases = draftAliases.withAlias(draftAliasInput),
+            body = draftBody,
+            category = MemoryKind.fromKey(draftCategory),
+            tags = MemoryFile.normalizeTags(listOf(draftTags)),
+        )
     }
     // 和没改过的各项拼出来的内容比，而不是和原文比：原文的 YAML 写法可能和这里拼的不一样，
     // 直接比的话什么都没改也会显示成可以保存
     val unchangedContent = remember(file) {
-        file?.run { contentWith(title, description, aliases, editableBody) }
+        file?.run { contentWith(title, description, aliases, editableBody, kind, tags) }
     }
     // 和仓库层一样只拦变大的超限：迁移来的旧记忆可能本来就超限，得允许分几次删小
     val currentSize = remember(file) { file?.content?.toByteArray()?.size ?: 0 }
@@ -214,6 +224,8 @@ fun MemoryFilePage(memoryId: String, path: String?, projectAssistantId: String? 
                                 draftAliases = file.aliases
                                 draftAliasInput = ""
                                 draftBody = file.editableBody
+                                draftCategory = file.kind?.key.orEmpty()
+                                draftTags = file.tags.joinToString(", ")
                                 editing = true
                             },
                         ) {
@@ -262,6 +274,10 @@ fun MemoryFilePage(memoryId: String, path: String?, projectAssistantId: String? 
                 onAliasInputChange = { draftAliasInput = it },
                 body = draftBody,
                 onBodyChange = { draftBody = it },
+                category = draftCategory,
+                onCategoryChange = { draftCategory = it },
+                tags = draftTags,
+                onTagsChange = { draftTags = it },
                 contentValid = draftContentValid,
             )
 
@@ -379,6 +395,18 @@ internal fun MemoryFileDetail(
                     onClick = { selectedSource = source },
                 )
             }
+            file.kind?.let { kind ->
+                item(
+                    overlineContent = { Text(stringResource(R.string.memory_file_page_category)) },
+                    headlineContent = { Text(kind.key) },
+                )
+            }
+            if (file.tags.isNotEmpty()) {
+                item(
+                    overlineContent = { Text(stringResource(R.string.memory_file_page_tags)) },
+                    headlineContent = { Text(file.tags.joinToString(", ")) },
+                )
+            }
             if (file.description.isNotEmpty()) {
                 item(
                     overlineContent = { Text(stringResource(R.string.memory_file_page_summary)) },
@@ -471,6 +499,10 @@ private fun MemoryFileEditor(
     onAliasInputChange: (String) -> Unit,
     body: String,
     onBodyChange: (String) -> Unit,
+    category: String,
+    onCategoryChange: (String) -> Unit,
+    tags: String,
+    onTagsChange: (String) -> Unit,
     contentValid: Boolean,
 ) {
     Column(
@@ -514,6 +546,28 @@ private fun MemoryFileEditor(
                     value = title,
                     onValueChange = onTitleChange,
                     placeholder = { Text(titlePlaceholder) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            formItem(
+                headlineContent = { Text(stringResource(R.string.memory_file_page_category)) },
+            ) {
+                OutlinedTextField(
+                    value = category,
+                    onValueChange = onCategoryChange,
+                    placeholder = { Text("fact / preference / event / task / knowledge") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            formItem(
+                headlineContent = { Text(stringResource(R.string.memory_file_page_tags)) },
+            ) {
+                OutlinedTextField(
+                    value = tags,
+                    onValueChange = onTagsChange,
+                    placeholder = { Text("work, favorite") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )

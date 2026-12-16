@@ -63,6 +63,12 @@ data class MemoryFile(
      * 只做提示，不自动停止召回——记忆是否仍然成立只有用户或模型能判断；
      * 已标记过时（[isOutdated]）和已删除的文件不再提示，它们本来就不参与召回。
      */
+    /** 用户可编辑的分类：事实、偏好、事件、任务、知识；未设置时为 null（旧文件兼容）。 */
+    val kind: MemoryKind? get() = MemoryKind.fromKey(frontmatter["category"]?.toString()?.trim())
+
+    /** 用户可编辑的标签；去重、去空、限长，避免 frontmatter 被恶意塞入超长内容。 */
+    val tags: List<String> get() = normalizeTags(frontmatter.getList("tags"))
+
     fun needsReconfirmation(
         today: LocalDate,
         maxAgeDays: Long = RECONFIRM_AFTER_DAYS,
@@ -143,11 +149,20 @@ data class MemoryFile(
      *
      * name 跟着路径走，不由用户填；留空的项不写；frontmatter 里其他的键原样保留。
      */
-    fun contentWith(title: String, description: String, aliases: List<String>, body: String): String {
+    fun contentWith(
+        title: String,
+        description: String,
+        aliases: List<String>,
+        body: String,
+        category: MemoryKind? = kind,
+        tags: List<String> = this.tags,
+    ): String {
         val values = linkedMapOf<String, Any?>("name" to name)
         title.toSingleLine().takeIf { it.isNotEmpty() }?.let { values["title"] = it }
         description.toSingleLine().takeIf { it.isNotEmpty() }?.let { values["description"] = it }
         aliases.takeIf { it.isNotEmpty() }?.let { values["aliases"] = it }
+        category?.let { values["category"] = it.key }
+        normalizeTags(tags).takeIf { it.isNotEmpty() }?.let { values["tags"] = it }
         frontmatter.toMap().forEach { (key, value) -> if (key !in editableKeys) values[key] = value }
         return SkillFrontmatterParser.compose(values, body)
     }
@@ -162,6 +177,32 @@ data class MemoryFile(
 
         /** 规范化模型或用户给出的路径，不合法时返回 null */
         fun normalizePath(raw: String): String? = MemoryPaths.normalize(raw)
+
+        fun normalizeTags(raw: Iterable<String>): List<String> = raw
+            .asSequence()
+            .flatMap { it.split(',', '，', ';', '；').asSequence() }
+            .map { it.trim().removePrefix("#").take(32) }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .take(MAX_TAGS)
+            .toList()
+
+        const val MAX_TAGS = 20
+    }
+}
+
+enum class MemoryKind(val key: String) {
+    FACT("fact"),
+    PREFERENCE("preference"),
+    EVENT("event"),
+    TASK("task"),
+    KNOWLEDGE("knowledge");
+
+    companion object {
+        fun fromKey(raw: String?): MemoryKind? {
+            val normalized = raw?.trim()?.lowercase() ?: return null
+            return entries.firstOrNull { it.key == normalized }
+        }
     }
 }
 
@@ -173,7 +214,7 @@ data class MemoryHistorySource(
 )
 
 // 编辑页有对应输入框的键，加上跟着路径走的 name
-private val editableKeys = setOf("name", "title", "description", "aliases")
+private val editableKeys = setOf("name", "title", "description", "aliases", "category", "tags")
 
 // 清单里一个文件占一行，标题和描述里不能有换行
 private fun String.toSingleLine(): String = replace(Regex("\\s+"), " ").trim()
