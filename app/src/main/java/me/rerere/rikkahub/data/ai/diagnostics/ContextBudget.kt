@@ -47,6 +47,7 @@ private fun UIMessagePart.tokenEstimate(): Int = when (this) {
     is UIMessagePart.Document, is UIMessagePart.Audio, is UIMessagePart.Video -> MEDIA_PLACEHOLDER_TOKENS
     is UIMessagePart.ToolCall -> estimateTokenCount(toolName) + estimateTokenCount(arguments)
     is UIMessagePart.ToolResult -> estimateTokenCount(content.toString())
+    is UIMessagePart.Tool -> estimateTokenCount(toolName) + estimateTokenCount(input) + output.sumOf { it.tokenEstimate() }
     is UIMessagePart.ServerTool -> estimateTokenCount(input?.toString().orEmpty()) + estimateTokenCount(output?.toString().orEmpty())
     is UIMessagePart.Notice -> estimateTokenCount(text)
     UIMessagePart.Search -> 0
