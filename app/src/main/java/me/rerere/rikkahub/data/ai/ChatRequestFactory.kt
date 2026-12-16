@@ -347,7 +347,7 @@ class ChatRequestFactory internal constructor(
                     budget = summarizeContextBudget(
                         messages = step.messages,
                         params = step.params,
-                        memoryTokens = continuity?.tokens ?: 0,
+                        memoryTokens = turn.recall?.continuity?.tokens ?: 0,
                         contextLength = turn.model.contextLength,
                     ),
                 )
