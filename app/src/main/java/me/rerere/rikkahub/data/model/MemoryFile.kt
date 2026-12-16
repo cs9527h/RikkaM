@@ -69,6 +69,14 @@ data class MemoryFile(
     /** 用户可编辑的标签；去重、去空、限长，避免 frontmatter 被恶意塞入超长内容。 */
     val tags: List<String> get() = normalizeTags(frontmatter.getList("tags"))
 
+    /** 可选置信度 0.0..1.0；非法值按未设置处理，不阻塞旧文件读取。 */
+    val confidence: Double?
+        get() = frontmatter["confidence"]?.toString()?.trim()?.toDoubleOrNull()?.takeIf { it in 0.0..1.0 }
+
+    /** 可选来源说明（用户口述、文档或 URL），限长避免污染清单与导出。 */
+    val source: String?
+        get() = frontmatter["source"]?.toString()?.trim()?.take(200)?.takeIf { it.isNotEmpty() }
+
     fun needsReconfirmation(
         today: LocalDate,
         maxAgeDays: Long = RECONFIRM_AFTER_DAYS,
@@ -156,6 +164,8 @@ data class MemoryFile(
         body: String,
         category: MemoryKind? = kind,
         tags: List<String> = this.tags,
+        confidence: Double? = this.confidence,
+        source: String? = this.source,
     ): String {
         val values = linkedMapOf<String, Any?>("name" to name)
         title.toSingleLine().takeIf { it.isNotEmpty() }?.let { values["title"] = it }
@@ -163,6 +173,8 @@ data class MemoryFile(
         aliases.takeIf { it.isNotEmpty() }?.let { values["aliases"] = it }
         category?.let { values["category"] = it.key }
         normalizeTags(tags).takeIf { it.isNotEmpty() }?.let { values["tags"] = it }
+        confidence?.takeIf { it in 0.0..1.0 }?.let { values["confidence"] = it }
+        source?.trim()?.take(200)?.takeIf { it.isNotEmpty() }?.let { values["source"] = it }
         frontmatter.toMap().forEach { (key, value) -> if (key !in editableKeys) values[key] = value }
         return SkillFrontmatterParser.compose(values, body)
     }
@@ -214,7 +226,7 @@ data class MemoryHistorySource(
 )
 
 // 编辑页有对应输入框的键，加上跟着路径走的 name
-private val editableKeys = setOf("name", "title", "description", "aliases", "category", "tags")
+private val editableKeys = setOf("name", "title", "description", "aliases", "category", "tags", "confidence", "source")
 
 // 清单里一个文件占一行，标题和描述里不能有换行
 private fun String.toSingleLine(): String = replace(Regex("\\s+"), " ").trim()

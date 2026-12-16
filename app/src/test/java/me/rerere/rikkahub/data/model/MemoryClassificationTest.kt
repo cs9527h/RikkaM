@@ -52,4 +52,27 @@ class MemoryClassificationTest {
         assertEquals(MemoryKind.KNOWLEDGE, MemoryKind.fromKey(" Knowledge "))
         assertNull(MemoryKind.fromKey("unknown"))
     }
+
+    @Test
+    fun `confidence and source are bounded and editable`() {
+        val file = MemoryFile(
+            path = "/facts/a.md",
+            content = "---\nname: a\nconfidence: 0.7\nsource: user chat\n---\nbody",
+            updatedAt = 1,
+        )
+        assertEquals(0.7, file.confidence!!, 0.0001)
+        assertEquals("user chat", file.source)
+
+        val edited = file.contentWith("A", "d", emptyList(), "body", confidence = 1.5, source = "  doc  ")
+        val parsed = MemoryFile("/facts/a.md", edited, 2)
+        assertNull(parsed.confidence)
+        assertEquals("doc", parsed.source)
+
+        val invalid = MemoryFile("/facts/b.md", "---\nname: b\nconfidence: 2.0\n---\nbody", 1)
+        assertNull(invalid.confidence)
+        val cleared = file.contentWith("A", "d", emptyList(), "body", confidence = null, source = null)
+        val clearedParsed = MemoryFile("/facts/a.md", cleared, 3)
+        assertNull(clearedParsed.confidence)
+        assertNull(clearedParsed.source)
+    }
 }

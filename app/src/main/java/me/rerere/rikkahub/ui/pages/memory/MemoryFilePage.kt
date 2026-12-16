@@ -112,6 +112,8 @@ fun MemoryFilePage(memoryId: String, path: String?, projectAssistantId: String? 
     var draftBody by rememberSaveable { mutableStateOf("") }
     var draftCategory by rememberSaveable { mutableStateOf("") }
     var draftTags by rememberSaveable { mutableStateOf("") }
+    var draftConfidence by rememberSaveable { mutableStateOf("") }
+    var draftSource by rememberSaveable { mutableStateOf("") }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     val pathConflictMessage = stringResource(R.string.memory_file_page_path_conflict)
@@ -125,7 +127,11 @@ fun MemoryFilePage(memoryId: String, path: String?, projectAssistantId: String? 
         MemoryFile(path = normalizedDraftPath.orEmpty(), content = "", updatedAt = 0)
     }
     // 输入框里打了字没点添加就保存的，也算一个别名，不然就悄悄丢了
-    val draftContent = remember(base, draftTitle, draftDescription, draftAliases, draftAliasInput, draftBody, draftCategory, draftTags) {
+    val parsedConfidence = draftConfidence.trim().let { raw ->
+        if (raw.isEmpty()) null else raw.toDoubleOrNull()?.takeIf { it in 0.0..1.0 }
+    }
+    val draftConfidenceValid = draftConfidence.isBlank() || parsedConfidence != null
+    val draftContent = remember(base, draftTitle, draftDescription, draftAliases, draftAliasInput, draftBody, draftCategory, draftTags, draftConfidence, draftSource) {
         base.contentWith(
             title = draftTitle,
             description = draftDescription,
@@ -133,18 +139,20 @@ fun MemoryFilePage(memoryId: String, path: String?, projectAssistantId: String? 
             body = draftBody,
             category = MemoryKind.fromKey(draftCategory),
             tags = MemoryFile.normalizeTags(listOf(draftTags)),
+            confidence = parsedConfidence,
+            source = draftSource.trim().take(200).ifEmpty { null },
         )
     }
     // 和没改过的各项拼出来的内容比，而不是和原文比：原文的 YAML 写法可能和这里拼的不一样，
     // 直接比的话什么都没改也会显示成可以保存
     val unchangedContent = remember(file) {
-        file?.run { contentWith(title, description, aliases, editableBody, kind, tags) }
+        file?.run { contentWith(title, description, aliases, editableBody, kind, tags, confidence, source) }
     }
     // 和仓库层一样只拦变大的超限：迁移来的旧记忆可能本来就超限，得允许分几次删小
     val currentSize = remember(file) { file?.content?.toByteArray()?.size ?: 0 }
     val draftSize = draftContent.toByteArray().size
     val draftContentValid = draftSize <= MemoryFile.MAX_BYTES || draftSize <= currentSize
-    val canSave = draftContentValid && if (isNew) draftPathValid else draftContent != unchangedContent
+    val canSave = draftContentValid && draftConfidenceValid && if (isNew) draftPathValid else draftContent != unchangedContent
 
     fun onSaved(result: MemoryWriteResult) {
         when (result) {
@@ -226,6 +234,8 @@ fun MemoryFilePage(memoryId: String, path: String?, projectAssistantId: String? 
                                 draftBody = file.editableBody
                                 draftCategory = file.kind?.key.orEmpty()
                                 draftTags = file.tags.joinToString(", ")
+                                draftConfidence = file.confidence?.toString().orEmpty()
+                                draftSource = file.source.orEmpty()
                                 editing = true
                             },
                         ) {
@@ -278,6 +288,11 @@ fun MemoryFilePage(memoryId: String, path: String?, projectAssistantId: String? 
                 onCategoryChange = { draftCategory = it },
                 tags = draftTags,
                 onTagsChange = { draftTags = it },
+                confidence = draftConfidence,
+                onConfidenceChange = { draftConfidence = it },
+                confidenceValid = draftConfidenceValid,
+                source = draftSource,
+                onSourceChange = { draftSource = it },
                 contentValid = draftContentValid,
             )
 
@@ -407,6 +422,18 @@ internal fun MemoryFileDetail(
                     headlineContent = { Text(file.tags.joinToString(", ")) },
                 )
             }
+            file.confidence?.let { confidence ->
+                item(
+                    overlineContent = { Text(stringResource(R.string.memory_file_page_confidence)) },
+                    headlineContent = { Text("%.2f".format(confidence)) },
+                )
+            }
+            file.source?.let { source ->
+                item(
+                    overlineContent = { Text(stringResource(R.string.memory_file_page_source)) },
+                    headlineContent = { Text(source) },
+                )
+            }
             if (file.description.isNotEmpty()) {
                 item(
                     overlineContent = { Text(stringResource(R.string.memory_file_page_summary)) },
@@ -503,6 +530,11 @@ private fun MemoryFileEditor(
     onCategoryChange: (String) -> Unit,
     tags: String,
     onTagsChange: (String) -> Unit,
+    confidence: String,
+    onConfidenceChange: (String) -> Unit,
+    confidenceValid: Boolean,
+    source: String,
+    onSourceChange: (String) -> Unit,
     contentValid: Boolean,
 ) {
     Column(
@@ -568,6 +600,31 @@ private fun MemoryFileEditor(
                     value = tags,
                     onValueChange = onTagsChange,
                     placeholder = { Text("work, favorite") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            formItem(
+                headlineContent = { Text(stringResource(R.string.memory_file_page_confidence)) },
+            ) {
+                OutlinedTextField(
+                    value = confidence,
+                    onValueChange = onConfidenceChange,
+                    placeholder = { Text("0.0 - 1.0") },
+                    isError = !confidenceValid,
+                    supportingText = if (!confidenceValid) {
+                        { Text(stringResource(R.string.memory_file_page_confidence_invalid)) }
+                    } else null,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            formItem(
+                headlineContent = { Text(stringResource(R.string.memory_file_page_source)) },
+            ) {
+                OutlinedTextField(
+                    value = source,
+                    onValueChange = onSourceChange,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )

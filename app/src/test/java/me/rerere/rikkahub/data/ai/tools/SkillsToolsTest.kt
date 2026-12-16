@@ -58,7 +58,9 @@ class SkillsToolsTest {
             }
         )
 
-        assertEquals("Skill instructions", (result.single() as UIMessagePart.Text).text)
+        val text = (result.single() as UIMessagePart.Text).text
+        assertTrue(text.startsWith("<skill_security_warning"))
+        assertTrue(text.endsWith("Skill instructions"))
     }
 
     @Test
@@ -87,7 +89,9 @@ class SkillsToolsTest {
 
         // 模型照抄转义后的名称也能加载
         val result = tool.execute(buildJsonObject { put("name", "a&amp;b") })
-        assertEquals("Escaped body", (result.single() as UIMessagePart.Text).text)
+        val bodyText = (result.single() as UIMessagePart.Text).text
+        assertTrue(bodyText.startsWith("<skill_security_warning"))
+        assertTrue(bodyText.endsWith("Escaped body"))
     }
 
     @Test
