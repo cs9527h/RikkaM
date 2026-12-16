@@ -293,6 +293,19 @@ class ChatVM(
         }
     }
 
+    fun handleSummaryEdit(messageId: Uuid, summary: String) {
+        viewModelScope.launch {
+            val outcome = chatService.editSummary(_conversationId, messageId, summary)
+            if (outcome is me.rerere.rikkahub.data.model.SummaryEditOutcome.Rejected) {
+                chatService.addError(
+                    IllegalStateException(context.getString(R.string.chat_page_compress_conversation_changed)),
+                    conversationId = _conversationId,
+                    title = context.getString(R.string.error_title_compress_conversation),
+                )
+            }
+        }
+    }
+
     fun handleCompressContext(additionalPrompt: String, keepRecentMessages: Int) {
         viewModelScope.launch {
             chatService.compressConversation(_conversationId, additionalPrompt, keepRecentMessages).onFailure {

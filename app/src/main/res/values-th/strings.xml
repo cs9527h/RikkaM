@@ -1540,6 +1540,8 @@
   <string name="chat_page_compress_checkpoint_title">ข้อความก่อนหน้าถูกบีบอัดเป็นบทสรุป</string>
   <string name="chat_page_compress_undo">ยกเลิกการบีบอัด</string>
   <string name="chat_page_compress_checkpoint_hint">ข้อความที่อยู่เหนือเส้นนี้จะไม่ถูกส่งไปยังโมเดลอีกต่อไป บทสรุปนี้จะแทนที่ข้อความเหล่านั้น ลบบทสรุปเพื่อส่งประวัติทั้งหมดอีกครั้ง</string>
+  <string name="chat_page_compress_sources">ข้อความต้นทาง: %1$d</string>
+  <string name="chat_page_compress_context_estimate">ประมาณบริบท: %1$d → %2$d โทเค็น</string>
   <string name="chat_page_compress_blocked_generating">หยุดการสร้างก่อนบีบอัดบริบท</string>
   <string name="chat_page_compress_nothing_to_compress">ไม่มีข้อความใหม่ให้บีบอัดตั้งแต่บทสรุปครั้งล่าสุด</string>
   <string name="chat_page_compress_keep_recent">เก็บข้อความล่าสุดไว้</string>

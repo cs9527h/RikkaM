@@ -517,6 +517,9 @@ private fun ChatPageContent(
                 onEdit = {
                     inputState.beginEdit(it.id, it.parts)
                 },
+                onEditSummary = { message, summary ->
+                    vm.handleSummaryEdit(message.id, summary)
+                },
                 onQuote = { text -> vm.quote(text) },
                 onForkMessage = {
                     scope.launch {

@@ -66,6 +66,8 @@ import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.getAssistantById
 import me.rerere.rikkahub.data.model.Conversation
+import me.rerere.rikkahub.data.model.previewSummaryEdit
+import me.rerere.rikkahub.data.model.summarySources
 import me.rerere.rikkahub.data.model.MessageNode
 import me.rerere.rikkahub.data.model.getChatModelOf
 import me.rerere.rikkahub.data.model.withConversation
@@ -107,6 +109,7 @@ fun ChatList(
     onClearAllErrors: () -> Unit = {},
     onRegenerate: (UIMessage) -> Unit = {},
     onEdit: (UIMessage) -> Unit = {},
+    onEditSummary: (UIMessage, String) -> Unit = { _, _ -> },
     onRetryStep: (UIMessage) -> Unit = {},
     onQuote: (String) -> Unit = {},
     onForkMessage: (UIMessage) -> Unit = {},
@@ -179,6 +182,7 @@ fun ChatList(
                 onClearAllErrors = onClearAllErrors,
                 onRegenerate = onRegenerate,
                 onEdit = onEdit,
+                onEditSummary = onEditSummary,
                 onRetryStep = onRetryStep,
                 onQuote = onQuote,
                 onForkMessage = onForkMessage,
@@ -259,6 +263,7 @@ private fun ChatListNormal(
     onClearAllErrors: () -> Unit,
     onRegenerate: (UIMessage) -> Unit,
     onEdit: (UIMessage) -> Unit,
+    onEditSummary: (UIMessage, String) -> Unit = { _, _ -> },
     onRetryStep: (UIMessage) -> Unit = {},
     onQuote: (String) -> Unit = {},
     onForkMessage: (UIMessage) -> Unit,
@@ -602,6 +607,15 @@ private fun ChatListNormal(
                                     onEdit = {
                                         onEdit(node.currentMessage)
                                     },
+                                    summarySources = if (node.currentMessage.isContextCheckpoint) {
+                                        conversation.summarySources(node.currentMessage.id)
+                                    } else null,
+                                    onPreviewSummaryEdit = if (node.currentMessage.isContextCheckpoint) {
+                                        { summary -> conversation.previewSummaryEdit(node.currentMessage.id, summary) }
+                                    } else null,
+                                    onApplySummaryEdit = if (node.currentMessage.isContextCheckpoint) {
+                                        { summary -> onEditSummary(node.currentMessage, summary) }
+                                    } else null,
                                     onRetryStep = if (!loading && !compressing && windowAtLatest && index == lastMessageIndex) {
                                         { onRetryStep(node.currentMessage) }
                                     } else null,

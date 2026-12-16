@@ -1559,6 +1559,8 @@
   <string name="chat_page_compress_checkpoint_title">以前のメッセージが要約に圧縮されました</string>
   <string name="chat_page_compress_undo">圧縮を元に戻す</string>
   <string name="chat_page_compress_checkpoint_hint">この行より上のメッセージはモデルに送信されなくなり、代わりにこの要約が使用されます。要約を削除すると、履歴全体が再び送信されます。</string>
+  <string name="chat_page_compress_sources">元のメッセージ：%1$d 件</string>
+  <string name="chat_page_compress_context_estimate">コンテキスト推定：%1$d → %2$d tokens</string>
   <string name="chat_page_delete_message_confirm">このメッセージを削除しますか？この操作は元に戻せません。</string>
   <string name="chat_page_delete_checkpoint_message">この圧縮を元に戻しますか？以前のメッセージが再びモデルに送信され、要約は削除されます。</string>
   <string name="chat_page_compress_blocked_generating">コンテキストを圧縮する前に生成を停止してください</string>

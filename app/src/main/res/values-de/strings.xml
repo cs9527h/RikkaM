@@ -1515,6 +1515,8 @@
   <string name="chat_page_compress_checkpoint_title">Frühere Nachrichten zu einer Zusammenfassung komprimiert</string>
   <string name="chat_page_compress_undo">Komprimierung rückgängig machen</string>
   <string name="chat_page_compress_checkpoint_hint">Nachrichten oberhalb dieser Linie werden nicht mehr an das Modell gesendet; diese Zusammenfassung ersetzt sie. Lösche die Zusammenfassung, um den vollständigen Verlauf erneut zu senden.</string>
+  <string name="chat_page_compress_sources">Quellnachrichten: %1$d</string>
+  <string name="chat_page_compress_context_estimate">Kontextschätzung: %1$d → %2$d Tokens</string>
   <string name="chat_page_delete_message_confirm">Diese Nachricht löschen? Das kann nicht rückgängig gemacht werden.</string>
   <string name="chat_page_delete_checkpoint_message">Diese Komprimierung rückgängig machen? Frühere Nachrichten werden wieder an das Modell gesendet und die Zusammenfassung wird entfernt.</string>
   <string name="chat_page_compress_blocked_generating">Stoppe die Generierung, bevor du den Kontext komprimierst</string>

@@ -1572,6 +1572,8 @@
   <string name="chat_page_compress_checkpoint_title">先前的訊息已壓縮為摘要</string>
   <string name="chat_page_compress_undo">復原壓縮</string>
   <string name="chat_page_compress_checkpoint_hint">此線以上的訊息將不再傳送給模型；此摘要會取代它們。刪除摘要即可再次傳送完整歷史記錄。</string>
+  <string name="chat_page_compress_sources">來源訊息：%1$d 則</string>
+  <string name="chat_page_compress_context_estimate">上下文估算：%1$d → %2$d tokens</string>
   <string name="chat_page_delete_message_confirm">刪除這則訊息？此操作無法復原。</string>
   <string name="chat_page_delete_checkpoint_message">復原這次壓縮？先前的訊息會重新傳送給模型，此摘要將被移除。</string>
   <string name="chat_page_compress_blocked_generating">請先停止生成，再壓縮上下文</string>

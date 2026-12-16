@@ -75,6 +75,7 @@ import me.rerere.rikkahub.data.event.AppEventBus
 import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.Conversation
+import me.rerere.rikkahub.data.model.SummaryEditOutcome
 import me.rerere.rikkahub.data.model.bindConfig
 import me.rerere.rikkahub.data.model.cancelInterruptedTools
 import me.rerere.rikkahub.data.model.deleteMessage
@@ -86,7 +87,9 @@ import me.rerere.rikkahub.data.model.getChatModelOf
 import me.rerere.rikkahub.data.model.getStoredAssistantOf
 import me.rerere.rikkahub.data.model.insertContextCheckpoint
 import me.rerere.rikkahub.data.model.isAwaitingToolApproval
+import me.rerere.rikkahub.data.model.applySummaryEdit
 import me.rerere.rikkahub.data.model.lastContextTokens
+import me.rerere.rikkahub.data.model.previewSummaryEdit
 import me.rerere.rikkahub.data.model.localFileUrls
 import me.rerere.rikkahub.data.model.replaceUserRegexes
 import me.rerere.rikkahub.data.model.selectBranch
@@ -1897,6 +1900,39 @@ class ChatService(
         mutate(conversationId) { conversation ->
             conversation.editMessage(messageId, parts.replaceUserRegexes(settings.getStoredAssistantOf(conversation)))
         }
+    }
+
+    /**
+     * 修改压缩摘要（RM3-014）：在最新会话状态上重新校验摘要与来源，再只替换检查点的摘要正文。
+     * 校验失败时不落库并返回拒绝原因。
+     */
+    suspend fun editSummary(
+        conversationId: Uuid,
+        messageId: Uuid,
+        newSummary: String,
+    ): SummaryEditOutcome = withLoadedSession(conversationId) { session ->
+        ensureFullHistory(session)
+        var outcome: SummaryEditOutcome = SummaryEditOutcome.Rejected(SummaryEditOutcome.Reason.NOT_FOUND)
+        val updated = session.tryUpdate { conversation ->
+            val preview = conversation.previewSummaryEdit(messageId, newSummary)
+            if (preview == null) {
+                outcome = SummaryEditOutcome.Rejected(SummaryEditOutcome.Reason.BLANK_SUMMARY)
+                null
+            } else {
+                when (val result = conversation.applySummaryEdit(messageId, preview, newSummary)) {
+                    is SummaryEditOutcome.Applied -> {
+                        outcome = result
+                        result.conversation
+                    }
+                    is SummaryEditOutcome.Rejected -> {
+                        outcome = result
+                        null
+                    }
+                }
+            }
+        }
+        if (updated != null) session.flush()
+        outcome
     }
 
     suspend fun forkConversationAtMessage(

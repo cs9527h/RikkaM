@@ -1559,6 +1559,8 @@
   <string name="chat_page_compress_checkpoint_title">이전 메시지가 요약으로 압축됨</string>
   <string name="chat_page_compress_undo">압축 취소</string>
   <string name="chat_page_compress_checkpoint_hint">이 줄 위의 메시지는 더 이상 모델로 전송되지 않으며, 이 요약이 해당 메시지를 대체합니다. 전체 기록을 다시 보내려면 요약을 삭제하세요.</string>
+  <string name="chat_page_compress_sources">원본 메시지: %1$d개</string>
+  <string name="chat_page_compress_context_estimate">컨텍스트 추정: %1$d → %2$d tokens</string>
   <string name="chat_page_delete_message_confirm">이 메시지를 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.</string>
   <string name="chat_page_delete_checkpoint_message">이 압축을 취소할까요? 이전 메시지가 다시 모델로 전송되고 요약은 제거됩니다.</string>
   <string name="chat_page_compress_blocked_generating">컨텍스트를 압축하기 전에 생성을 중지하세요</string>

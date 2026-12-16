@@ -1559,6 +1559,8 @@
   <string name="chat_page_compress_checkpoint_title">Ранние сообщения сжаты в сводку</string>
   <string name="chat_page_compress_undo">Отменить сжатие</string>
   <string name="chat_page_compress_checkpoint_hint">Сообщения над этой линией больше не отправляются модели; эта сводка заменяет их. Удалите сводку, чтобы снова отправлять всю историю.</string>
+  <string name="chat_page_compress_sources">Исходные сообщения: %1$d</string>
+  <string name="chat_page_compress_context_estimate">Оценка контекста: %1$d → %2$d токенов</string>
   <string name="chat_page_delete_message_confirm">Удалить это сообщение? Действие нельзя отменить.</string>
   <string name="chat_page_delete_checkpoint_message">Отменить это сжатие? Ранние сообщения снова будут отправлены модели, а сводка будет удалена.</string>
   <string name="chat_page_compress_blocked_generating">Остановите генерацию перед сжатием контекста</string>

@@ -94,6 +94,8 @@ import me.rerere.rikkahub.ui.components.richtext.buildMarkdownPreviewHtml
 import me.rerere.rikkahub.ui.components.ui.ChainOfThought
 import me.rerere.rikkahub.ui.components.ui.Favicon
 import me.rerere.rikkahub.ui.components.ui.FaviconRow
+import me.rerere.rikkahub.data.model.SummaryEditPreview
+import me.rerere.rikkahub.data.model.SummarySources
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.modifier.shimmer
 import me.rerere.rikkahub.ui.context.LocalSettings
@@ -126,6 +128,10 @@ fun ChatMessage(
     onFork: () -> Unit,
     onRegenerate: () -> Unit,
     onEdit: () -> Unit,
+    /** 压缩摘要的来源与编辑回调；仅检查点消息使用 */
+    summarySources: SummarySources? = null,
+    onPreviewSummaryEdit: ((String) -> SummaryEditPreview?)? = null,
+    onApplySummaryEdit: ((String) -> Unit)? = null,
     /** 失败后从断点继续，复用已执行完的工具结果；为 null 时不显示入口 */
     onRetryStep: (() -> Unit)? = null,
     onQuote: (String) -> Unit = {},
@@ -206,6 +212,9 @@ fun ChatMessage(
             onEdit = onEdit,
             onDelete = requestDelete,
             modifier = modifier,
+            summarySources = summarySources,
+            onPreviewSummaryEdit = onPreviewSummaryEdit,
+            onApplySummaryEdit = onApplySummaryEdit,
         )
         return
     }

@@ -12,23 +12,30 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.rerere.ai.ui.UIMessage
+import me.rerere.rikkahub.data.model.SummaryEditPreview
+import me.rerere.rikkahub.data.model.SummarySources
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.ArrowDown01
 import me.rerere.hugeicons.stroke.ArrowUp01
@@ -47,8 +54,69 @@ fun ChatMessageContextCheckpoint(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    summarySources: SummarySources? = null,
+    onPreviewSummaryEdit: ((String) -> SummaryEditPreview?)? = null,
+    onApplySummaryEdit: ((String) -> Unit)? = null,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    var draft by remember(message.id) { mutableStateOf(message.toText()) }
+    if (editing) {
+        val preview = onPreviewSummaryEdit?.invoke(draft)
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text(stringResource(R.string.edit)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+                    if (summarySources != null) {
+                        Text(
+                            text = stringResource(R.string.chat_page_compress_sources, summarySources.messageCount),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        summarySources.messages.take(3).forEach { source ->
+                            Text(
+                                text = "${source.role.name.lowercase()} · ${source.preview}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
+                        label = { Text(stringResource(R.string.chat_page_compress_checkpoint_title)) },
+                    )
+                    if (preview != null) {
+                        Text(
+                            text = stringResource(
+                                R.string.chat_page_compress_context_estimate,
+                                preview.oldActiveContextTokens,
+                                preview.newActiveContextTokens,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onApplySummaryEdit?.invoke(draft)
+                        editing = false
+                    },
+                    enabled = preview != null && preview.isChanged,
+                ) { Text(stringResource(R.string.confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { editing = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -104,11 +172,36 @@ fun ChatMessageContextCheckpoint(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     MarkdownBlock(content = message.toText())
+                    if (summarySources != null) {
+                        Text(
+                            text = stringResource(R.string.chat_page_compress_sources, summarySources.messageCount),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        summarySources.messages.take(3).forEach { source ->
+                            Text(
+                                text = "${source.role.name.lowercase()} · ${source.preview}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End,
                     ) {
-                        TextButton(onClick = onEdit) {
+                        TextButton(
+                            onClick = {
+                                if (onPreviewSummaryEdit != null && onApplySummaryEdit != null) {
+                                    draft = message.toText()
+                                    editing = true
+                                } else {
+                                    onEdit()
+                                }
+                            }
+                        ) {
                             Text(stringResource(R.string.edit))
                         }
                         TextButton(onClick = onDelete) {
