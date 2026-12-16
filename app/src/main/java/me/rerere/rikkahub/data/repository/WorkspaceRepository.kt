@@ -298,6 +298,18 @@ class WorkspaceRepository(
         return runInterruptible(Dispatchers.IO) { backendOf(workspace).listFiles(area, path) }
     }
 
+    /**
+     * 统计项目 FILES 区文件数，最多遍历 [limit] 个条目/深度 8，避免远程工作区总览卡死。
+     * 只返回数量，不缓存列表，项目复制/归档后数字仍来自真实目录。
+     */
+    suspend fun countFiles(id: String, area: WorkspaceStorageArea = WorkspaceStorageArea.FILES, limit: Int = 500): Int {
+        val workspace = dao.getById(id) ?: return 0
+        val backend = backendOf(workspace)
+        return runInterruptible(Dispatchers.IO) {
+            countWorkspaceEntries(limit) { path -> backend.listFiles(area, path) }
+        }
+    }
+
     suspend fun readText(
         id: String,
         path: String,
@@ -667,4 +679,30 @@ class WorkspaceRepository(
         private const val TAG = "WorkspaceRepository"
         private const val MAX_PREVIEW_BYTES = 512L * 1024
     }
+}
+
+/** 递归计数的纯逻辑入口，便于用假 lister 做 JVM 单测。 */
+internal suspend fun countWorkspaceEntries(
+    limit: Int,
+    list: suspend (String) -> List<WorkspaceFileEntry>,
+): Int {
+    if (limit <= 0) return 0
+    var seen = 0
+    var files = 0
+    val queue = ArrayDeque<Pair<String, Int>>()
+    queue.add("/" to 0)
+    while (queue.isNotEmpty() && seen < limit) {
+        val (path, depth) = queue.removeFirst()
+        val entries = runCatching { list(path) }.getOrNull().orEmpty()
+        entries.forEach { entry ->
+            if (seen >= limit) return@forEach
+            seen++
+            if (entry.isDirectory) {
+                if (depth < 8) queue.add(entry.path to depth + 1)
+            } else {
+                files++
+            }
+        }
+    }
+    return files
 }

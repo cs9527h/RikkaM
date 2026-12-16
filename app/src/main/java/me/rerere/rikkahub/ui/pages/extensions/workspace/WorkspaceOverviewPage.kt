@@ -21,8 +21,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.rerere.rikkahub.data.db.entity.WorkspaceEntity
 import me.rerere.rikkahub.data.model.ProjectTaskStatus
+import me.rerere.rikkahub.data.repository.ConversationRepository
 import me.rerere.rikkahub.data.repository.ProjectArtifactRepository
 import me.rerere.rikkahub.data.repository.ProjectTaskRepository
+import me.rerere.rikkahub.data.repository.WorkspaceRepository
+import me.rerere.workspace.WorkspaceStorageArea
 import me.rerere.rikkahub.ui.context.LocalSettings
 import me.rerere.rikkahub.ui.theme.RmSpace
 import me.rerere.rikkahub.ui.theme.RmTheme
@@ -33,6 +36,8 @@ private data class OverviewCounts(
     val totalTasks: Int = 0,
     val openTasks: Int = 0,
     val artifacts: Int = 0,
+    val files: Int = 0,
+    val conversations: Int = 0,
     val error: String? = null,
 )
 
@@ -52,6 +57,8 @@ fun WorkspaceOverviewPage(
 ) {
     val taskRepository = koinInject<ProjectTaskRepository>()
     val artifactRepository = koinInject<ProjectArtifactRepository>()
+    val workspaceRepository = koinInject<WorkspaceRepository>()
+    val conversationRepository = koinInject<ConversationRepository>()
     val settings = LocalSettings.current
     val assistants = settings.assistants.filter { it.workspaceId?.toString() == id }
     val counts by produceState(OverviewCounts(), id) {
@@ -62,6 +69,8 @@ fun WorkspaceOverviewPage(
                 totalTasks = tasks.tasks.size,
                 openTasks = tasks.tasks.count { it.status == ProjectTaskStatus.OPEN },
                 artifacts = artifacts.artifacts.size,
+                files = workspaceRepository.countFiles(id, WorkspaceStorageArea.FILES),
+                conversations = conversationRepository.countConversationsByWorkspace(id),
             )
         } catch (error: Exception) {
             OverviewCounts(error = error.message ?: "读取项目数据失败")
@@ -95,6 +104,19 @@ fun WorkspaceOverviewPage(
                 Metric("全部任务", counts.totalTasks.toString())
                 Metric("项目成果", counts.artifacts.toString())
                 Metric("关联助手", assistants.size.toString())
+            }
+        }
+        Surface(
+            shape = RmTheme.shapes.rounded(RmTheme.shapes.card),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier.padding(RmSpace.Lg.value),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Metric("项目文件", if (counts.files >= 500) "500+" else counts.files.toString())
+                Metric("项目会话", counts.conversations.toString())
             }
         }
 

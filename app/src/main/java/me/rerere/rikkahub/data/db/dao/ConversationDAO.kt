@@ -240,6 +240,9 @@ interface ConversationDAO {
     @Query("SELECT COUNT(*) FROM conversationentity")
     suspend fun countAll(): Int
 
+    @Query("SELECT COUNT(*) FROM conversationentity WHERE workspace_id = :workspaceId")
+    suspend fun countByWorkspace(workspaceId: String): Int
+
     @Query("SELECT assistant_id AS assistantId, COUNT(*) AS count FROM conversationentity GROUP BY assistant_id")
     suspend fun countByAssistant(): List<AssistantConversationCount>
 
