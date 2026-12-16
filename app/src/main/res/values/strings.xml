@@ -1570,6 +1570,9 @@
   <string name="chat_page_compress_undo">Undo compression</string>
   <string name="chat_page_compress_checkpoint_hint">Messages above this line are no longer sent to the model; this summary replaces them. Delete the summary to send the full history again.</string>
   <string name="chat_page_compress_sources">Source messages: %1$d</string>
+  <string name="chat_page_compress_model">Summary model</string>
+  <string name="chat_page_compress_model_follow">Follow conversation model</string>
+  <string name="chat_page_compress_range_preview">Will compress %1$d messages, keep %2$d (source about %3$d tokens)</string>
   <string name="chat_page_compress_context_estimate">Context estimate: %1$d → %2$d tokens</string>
   <string name="chat_page_delete_message_confirm">Delete this message? This cannot be undone.</string>
   <string name="chat_page_delete_checkpoint_message">Undo this compression? Earlier messages will be sent to the model again, and the summary will be removed.</string>

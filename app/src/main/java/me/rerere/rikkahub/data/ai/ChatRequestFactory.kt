@@ -228,14 +228,20 @@ class ChatRequestFactory internal constructor(
     }
 
     /** 解析本轮的助手、模型、记忆和工具；MCP 服务名不合法时抛出 InvalidMcpServerNamesException */
-    suspend fun createContext(settings: Settings, conversation: Conversation): ChatTurnContext {
+    suspend fun createContext(
+        settings: Settings,
+        conversation: Conversation,
+        modelIdOverride: Uuid? = null,
+    ): ChatTurnContext {
         // 模型、思考级别、搜索、工具等以会话上固定的配置为准
         val assistant = settings.getAssistantOf(conversation)
         val configuredModel = settings.getChatModelOf(conversation)
             ?: throw IllegalStateException("No chat model selected")
+        // 手动压缩可以指定摘要模型；指定后不再走自动路由，避免用户选择被覆盖
+        val overrideModel = modelIdOverride?.let { settings.findModelById(it) }
         // RM3-106：开启路由后，用本轮真实消息模态/工具需求/上下文估算先挑模型；
         // 没有合格候选时回退到会话原本的模型，避免路由配置让对话直接不可用。
-        val routeDecision = if (assistant.modelRouting.enabled) {
+        val routeDecision = if (overrideModel == null && assistant.modelRouting.enabled) {
             ModelRouter.route(
                 settings = settings,
                 assistant = assistant,
@@ -245,8 +251,11 @@ class ChatRequestFactory internal constructor(
             null
         }
         val routed = routeDecision?.selected
-        val model = routed?.model ?: configuredModel
-        val provider = routed?.provider ?: model.findProvider(settings.providers) ?: error("Provider not found")
+        val model = overrideModel ?: routed?.model ?: configuredModel
+        val provider = overrideModel?.findProvider(settings.providers)
+            ?: routed?.provider
+            ?: model.findProvider(settings.providers)
+            ?: error("Provider not found")
         return ChatTurnContext(
             settings = settings,
             assistant = assistant,

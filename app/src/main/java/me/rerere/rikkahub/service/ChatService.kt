@@ -1422,6 +1422,7 @@ class ChatService(
         conversationId: Uuid,
         additionalPrompt: String,
         keepRecentMessages: Int = 0,
+        modelId: Uuid? = null,
     ): Result<Unit> = runCatchingCancellable {
         withLoadedSession<Unit>(conversationId) { session ->
             ensureFullHistory(session)
@@ -1434,6 +1435,7 @@ class ChatService(
                     additionalPrompt = additionalPrompt,
                     keepRecentMessages = keepRecentMessages,
                     clearSuggestions = true,
+                    modelId = modelId,
                 ) { result ->
                     // 任务已交给 AppScope/会话任务槽，弹窗关闭不再持有或取消这个 Job。
                     // 停止生成导致的 CancellationException 由 addError 忽略。
@@ -1495,6 +1497,7 @@ class ChatService(
         additionalPrompt: String,
         keepRecentMessages: Int,
         clearSuggestions: Boolean,
+        modelId: Uuid? = null,
         onResult: (Result<Unit>) -> Unit,
     ): Job {
         // 成功回调之后、任务结束之前被取消的话完成回调还会再报一次取消，只认第一次
@@ -1503,7 +1506,7 @@ class ChatService(
         val job = launchGenerationJob(conversationId = session.id, activity = SessionActivity.Compressing) {
             session.processingStatus.value = context.getString(R.string.chat_page_compressing)
             try {
-                insertCompressionCheckpoint(session, additionalPrompt, keepRecentMessages, clearSuggestions)
+                insertCompressionCheckpoint(session, additionalPrompt, keepRecentMessages, clearSuggestions, modelId = modelId)
                 deliver(Result.success(Unit))
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -1568,6 +1571,7 @@ class ChatService(
         keepRecentMessages: Int,
         clearSuggestions: Boolean,
         midTurn: Boolean = false,
+        modelId: Uuid? = null,
     ) {
         val (incarnation, conversation) = synchronized(session) {
             session.incarnation to session.state.value
@@ -1595,7 +1599,7 @@ class ChatService(
         }) { context.getString(R.string.chat_page_compress_handle_pending_tools) }
 
         // 必须和对话用同一个模型、同一套请求组装，才能命中提示词缓存
-        val turn = requestFactory.createContext(settingsStore.awaitLoaded(), conversation)
+        val turn = requestFactory.createContext(settingsStore.awaitLoaded(), conversation, modelIdOverride = modelId)
         val summary = requestFactory.generateCompressionSummary(
             turn = turn,
             messages = conversation.currentMessages.take(endIndex),

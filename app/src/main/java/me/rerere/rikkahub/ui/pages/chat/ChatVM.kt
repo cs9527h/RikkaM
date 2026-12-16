@@ -306,9 +306,9 @@ class ChatVM(
         }
     }
 
-    fun handleCompressContext(additionalPrompt: String, keepRecentMessages: Int) {
+    fun handleCompressContext(additionalPrompt: String, keepRecentMessages: Int, modelId: Uuid? = null) {
         viewModelScope.launch {
-            chatService.compressConversation(_conversationId, additionalPrompt, keepRecentMessages).onFailure {
+            chatService.compressConversation(_conversationId, additionalPrompt, keepRecentMessages, modelId).onFailure {
                 chatService.addError(
                     it,
                     conversationId = _conversationId,

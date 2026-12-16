@@ -110,7 +110,7 @@ internal fun FilesPicker(
     chatModel: Model?,
     state: ChatInputState,
     mcpManager: McpManager,
-    onCompressContext: (additionalPrompt: String, keepRecentMessages: Int) -> Unit,
+    onCompressContext: (additionalPrompt: String, keepRecentMessages: Int, modelId: Uuid?) -> Unit,
     onUpdateAssistant: (Assistant) -> Unit,
     onUpdateWorkspaceCwd: (String?) -> Unit,
     onUpdateSearchMode: (SearchMode) -> Unit,
@@ -127,6 +127,7 @@ internal fun FilesPicker(
     onStartVoiceMode: (() -> Unit)? = null,
 ) {
     val settings = LocalSettings.current
+    val availableModels = remember(settings.providers) { settings.providers.flatMap { it.models } }
     val provider = chatModel?.findProvider(providers = settings.providers)
     // 输入框的附件入口读解析后的能力（用户手动覆盖 > 已有元数据 > id 推断），不再按 provider 类型硬编码
     val capabilities = chatModel?.resolvedCapabilities(ModelProviderKind.of(provider))
@@ -389,10 +390,15 @@ internal fun FilesPicker(
 
     // Compress Context Dialog
     if (showCompressDialog) {
-        CompressContextDialog(onDismiss = {
-            onShowCompressDialogChange(false)
-            onDismiss()
-        }, onConfirm = onCompressContext)
+        CompressContextDialog(
+            onDismiss = {
+                onShowCompressDialogChange(false)
+                onDismiss()
+            },
+            onConfirm = onCompressContext,
+            conversation = conversation,
+            models = availableModels,
+        )
     }
 }
 

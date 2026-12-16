@@ -1560,6 +1560,9 @@
   <string name="chat_page_compress_undo">التراجع عن الضغط</string>
   <string name="chat_page_compress_checkpoint_hint">الرسائل فوق هذا الخط لم تعد تُرسل إلى النموذج؛ هذا الملخص يحل محلها. احذف الملخص لإرسال السجل الكامل مرة أخرى.</string>
   <string name="chat_page_compress_sources">رسائل المصدر: %1$d</string>
+  <string name="chat_page_compress_model">نموذج الملخص</string>
+  <string name="chat_page_compress_model_follow">اتباع نموذج المحادثة</string>
+  <string name="chat_page_compress_range_preview">سيتم ضغط %1$d رسالة والاحتفاظ بـ %2$d (المصدر حوالي %3$d رمز)</string>
   <string name="chat_page_compress_context_estimate">تقدير السياق: %1$d → %2$d رمز</string>
   <string name="chat_page_delete_message_confirm">هل تريد حذف هذه الرسالة؟ لا يمكن التراجع عن هذا الإجراء.</string>
   <string name="chat_page_delete_checkpoint_message">هل تريد التراجع عن هذا الضغط؟ ستُرسل الرسائل السابقة إلى النموذج مرة أخرى وستتم إزالة الملخص.</string>

@@ -2,6 +2,7 @@ package me.rerere.rikkahub.ui.components.ai
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +12,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,22 +32,40 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlin.uuid.Uuid
+import me.rerere.ai.provider.Model
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Add01
 import me.rerere.hugeicons.stroke.Remove01
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.model.CompressionPlanResult
+import me.rerere.rikkahub.data.model.CompressionPolicy
+import me.rerere.rikkahub.data.model.Conversation
+import me.rerere.rikkahub.data.model.planCompression
 import me.rerere.rikkahub.ui.theme.RmSpace
 import me.rerere.rikkahub.ui.theme.RmTheme
 
 @Composable
 fun CompressContextDialog(
     onDismiss: () -> Unit,
-    onConfirm: (additionalPrompt: String, keepRecentMessages: Int) -> Unit
+    onConfirm: (additionalPrompt: String, keepRecentMessages: Int, modelId: Uuid?) -> Unit,
+    conversation: Conversation? = null,
+    models: List<Model> = emptyList(),
 ) {
     var additionalPrompt by remember { mutableStateOf("") }
     // 默认全部压缩，请求前缀与对话一致，缓存命中最好
     var keepRecentText by remember { mutableStateOf("0") }
     val keepRecentMessages = keepRecentText.toIntOrNull() ?: 0
+    var selectedModelId by remember { mutableStateOf<Uuid?>(null) }
+    var modelMenuExpanded by remember { mutableStateOf(false) }
+    val selectedModel = models.firstOrNull { it.id == selectedModelId }
+    val plan = conversation?.planCompression(
+        CompressionPolicy(
+            additionalPrompt = additionalPrompt,
+            keepRecentMessages = keepRecentMessages,
+            modelId = selectedModelId,
+        )
+    )
 
     // 确认后压缩在会话任务槽里后台进行，关闭弹窗不取消；聊天页显示进度并可停止。
     AlertDialog(
@@ -111,13 +132,77 @@ fun CompressContextDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+                    Text(
+                        text = stringResource(R.string.chat_page_compress_model),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Box {
+                        TextButton(onClick = { modelMenuExpanded = true }) {
+                            Text(selectedModel?.displayName ?: stringResource(R.string.chat_page_compress_model_follow))
+                        }
+                        DropdownMenu(
+                            expanded = modelMenuExpanded,
+                            onDismissRequest = { modelMenuExpanded = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.chat_page_compress_model_follow)) },
+                                onClick = {
+                                    selectedModelId = null
+                                    modelMenuExpanded = false
+                                },
+                            )
+                            models.forEach { model ->
+                                DropdownMenuItem(
+                                    text = { Text(model.displayName) },
+                                    onClick = {
+                                        selectedModelId = model.id
+                                        modelMenuExpanded = false
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+                if (conversation != null) {
+                    when (plan) {
+                        is CompressionPlanResult.Ready -> Text(
+                            text = stringResource(
+                                R.string.chat_page_compress_range_preview,
+                                plan.plan.compressedNewNodeCount,
+                                plan.plan.keptMessageCount,
+                                plan.plan.sourceTokenEstimate,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        is CompressionPlanResult.Blocked -> Text(
+                            text = stringResource(
+                                when (plan.reason) {
+                                    CompressionPlanResult.Reason.NOTHING_TO_COMPRESS ->
+                                        R.string.chat_page_compress_nothing_to_compress
+                                    CompressionPlanResult.Reason.NOT_ENOUGH_MESSAGES ->
+                                        R.string.chat_page_compress_not_enough_messages
+                                    CompressionPlanResult.Reason.PENDING_TOOLS ->
+                                        R.string.chat_page_compress_handle_pending_tools
+                                }
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        null -> Unit
+                    }
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                onConfirm(additionalPrompt, keepRecentMessages)
-                onDismiss()
-            }) {
+            TextButton(
+                onClick = {
+                    onConfirm(additionalPrompt, keepRecentMessages, selectedModelId)
+                    onDismiss()
+                },
+                enabled = plan !is CompressionPlanResult.Blocked,
+            ) {
                 Text(stringResource(R.string.confirm))
             }
         },
