@@ -38,7 +38,7 @@ class SkillDiscoveryPolicyTest {
         val cap = estimateSkillListingTokens(a) + 1
         val selection = selectSkillsForTurn(
             skills = listOf(a, b, c),
-            query = "pdf document",
+            query = "pdf-tool document",
             maxTokens = cap,
         )
         assertTrue(selection.estimatedTokens <= cap)

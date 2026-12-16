@@ -32,6 +32,7 @@ class McpToolNamingPolicyTest {
         // 同样输入的另一种顺序仍给出确定且可区分的名称
         val reversed = uniqueMcpToolNames(tools.reversed()).map { it.first }
         assertEquals(reversed.distinct().size, 2)
-        assertEquals("mcp__same__search", reversed[1])
+        assertEquals("mcp__same__search", reversed[0])
+        assertEquals("mcp__same__search__00000000", reversed[1])
     }
 }

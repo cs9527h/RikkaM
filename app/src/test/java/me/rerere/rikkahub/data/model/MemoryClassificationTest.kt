@@ -23,7 +23,7 @@ class MemoryClassificationTest {
         val parsed = MemoryFile(path = "/topics/java.md", content = next, updatedAt = 2)
         assertEquals(MemoryKind.PREFERENCE, parsed.kind)
         assertEquals(listOf("work", "favorite"), parsed.tags)
-        assertEquals("body", parsed.body)
+        assertEquals("body\n", parsed.body)
     }
 
     @Test

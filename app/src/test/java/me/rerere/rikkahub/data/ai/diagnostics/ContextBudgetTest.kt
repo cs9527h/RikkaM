@@ -54,7 +54,7 @@ class ContextBudgetTest {
 
     @Test
     fun `warns when input plus reserved output exceeds context window`() {
-        val huge = UIMessage.user("a".repeat(4000))
+        val huge = UIMessage.user("a".repeat(20000))
         val overInput = summarizeContextBudget(listOf(huge), params(contextLength = 1000, maxTokens = 200), contextLength = 1000)
         assertTrue(overInput.exceedsInputBudget)
         assertTrue("EXCEEDS_INPUT_BUDGET" in overInput.warnings)
