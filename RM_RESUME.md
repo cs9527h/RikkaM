@@ -26,12 +26,15 @@
   - `e21553b` 成果工具测试存储按 workspaceId 分桶。
 - 台账：`docs/RM3_DELIVERY_LEDGER.md` 更新为 **10 未开发 / 48 开发中 / 54 代码完成 / 8 自动化验证通过**。
 
+- **RM3-015（代码完成）**：`Conversation.undoCompression` 只移除检查点并保留原历史/分支/文件引用；消息区检查点按钮与确认弹窗文案改为「撤销压缩」，删除路径委托撤销；`ConversationCheckpointTest` 新增分支/原节点恢复用例；`ChatMessageDeletionTest` 改用新入口。提交 `64962dd`、`5a95712`；CI `49690630934` 七项全绿。缺 UI 仪器化。
+- **发布脚本**：`scripts/publish_update_mirror.sh` 所有 ssh/scp 加 timeout。
+
 ## 本轮已落地
 ## 2026-12-16 本轮改动
 
 - **RM3-008（代码完成）**：新增 `data/document/SelectionRewrite.kt` 核心引擎（显式选区授权、只替换授权范围、模型输出围栏清理、仅选区撤销）与 9 例测试；`SelectionRewriteHandler` 只把授权选区和指令发给模型；`WorkspaceFileEditorPage` 顶栏新增「改写」「撤销改写」，替换受限选区后由引擎校验，保存仍走原工作区写入。提交 `3bf0879`、`9cff7f7`；CI `49683481497` 通过（guards 首次 `ManagedFilePreviewDialogTest` 模拟器超时，重跑通过）。缺聊天消息区/输入框选区入口、真实模型改写与 UI 仪器化。
 - **发布脚本**：`scripts/publish_update_mirror.sh` 所有 ssh/scp 加 `timeout` 硬超时，避免再次出现 3.1.0 发布时镜像步骤在 runner 挂 25 分钟。
-- 台账分布：**9 未开发 / 48 开发中 / 55 代码完成 / 8 自动化验证通过**。
+- 台账分布：**9 未开发 / 47 开发中 / 56 代码完成 / 8 自动化验证通过**。
 
 
 - **浏览器接管/轨迹收尾（RM3-076/077 维持自动化验证通过）**
