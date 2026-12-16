@@ -2310,4 +2310,12 @@
   <string name="automation_center_empty">No automation tasks yet. Create one to run a prompt on a schedule.</string>
   <string name="setting_page_automation">Automation</string>
   <string name="setting_page_automation_desc">Run prompts on a schedule and review results</string>
+  <string name="optional_extensions_title">オプション拡張</string>
+  <string name="optional_extensions_desc">オプション拡張を必要に応じて検出・インストール・アンインストールします。Python/Node/Linux ランタイムは承認されるまで無効です。</string>
+  <string name="optional_extensions_empty">拡張が見つかりません</string>
+  <string name="optional_extensions_install">インストール</string>
+  <string name="optional_extensions_uninstall">アンインストール</string>
+  <string name="optional_extensions_incompatible">非対応：%1$s</string>
+  <string name="optional_extensions_runtime_blocked">ランタイムの明示的な承認が必要です</string>
+  <string name="optional_extensions_capacity">サイズ：%1$d KB</string>
 </resources>

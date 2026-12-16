@@ -2310,4 +2310,12 @@
   <string name="automation_center_empty">No automation tasks yet. Create one to run a prompt on a schedule.</string>
   <string name="setting_page_automation">Automation</string>
   <string name="setting_page_automation_desc">Run prompts on a schedule and review results</string>
+  <string name="optional_extensions_title">Optionale Erweiterungen</string>
+  <string name="optional_extensions_desc">Optionale Erweiterungen bei Bedarf finden, installieren und deinstallieren. Python/Node/Linux-Laufzeiten bleiben bis zur Freigabe deaktiviert.</string>
+  <string name="optional_extensions_empty">Keine Erweiterungen gefunden</string>
+  <string name="optional_extensions_install">Installieren</string>
+  <string name="optional_extensions_uninstall">Deinstallieren</string>
+  <string name="optional_extensions_incompatible">Inkompatibel: %1$s</string>
+  <string name="optional_extensions_runtime_blocked">Laufzeit erfordert ausdrückliche Freigabe</string>
+  <string name="optional_extensions_capacity">Größe: %1$d KB</string>
 </resources>

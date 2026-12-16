@@ -2309,4 +2309,12 @@
   <string name="automation_center_empty">还没有自动化任务。新建一个，让助手按计划执行提示词。</string>
   <string name="setting_page_automation">自动化</string>
   <string name="setting_page_automation_desc">按计划执行提示词并查看结果</string>
+  <string name="optional_extensions_title">可選擴充</string>
+  <string name="optional_extensions_desc">按需發現、安裝與解除安裝可選擴充。Python/Node/Linux 執行環境在明確核准前保持停用。</string>
+  <string name="optional_extensions_empty">未發現擴充</string>
+  <string name="optional_extensions_install">安裝</string>
+  <string name="optional_extensions_uninstall">解除安裝</string>
+  <string name="optional_extensions_incompatible">不相容：%1$s</string>
+  <string name="optional_extensions_runtime_blocked">需要明確核准執行環境</string>
+  <string name="optional_extensions_capacity">大小：%1$d KB</string>
 </resources>

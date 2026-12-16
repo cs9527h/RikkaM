@@ -1,6 +1,7 @@
 package me.rerere.rikkahub.di
 
 import android.content.Context
+import android.os.Build
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import io.ktor.client.HttpClient
@@ -30,6 +31,7 @@ import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.db.AppDatabase
 import me.rerere.rikkahub.data.db.AppDatabaseFactory
 import me.rerere.rikkahub.data.db.fts.MessageFtsManager
+import me.rerere.rikkahub.data.extension.OptionalExtensionManager
 import me.rerere.rikkahub.data.remote.ModelsDevUpdater
 import me.rerere.rikkahub.data.remote.RemoteFileStore
 import me.rerere.rikkahub.data.remote.SettingsProxyAuthenticator
@@ -137,6 +139,15 @@ val dataSourceModule = module {
     single {
         MessageFtsManager(get())
     }
+    single {
+        val context: Context = get()
+        OptionalExtensionManager(
+            rootDir = java.io.File(context.filesDir, "optional-extensions"),
+            appVersion = BuildConfig.VERSION_NAME,
+            deviceAbis = Build.SUPPORTED_ABIS.toList(),
+        )
+    }
+
 
     single { McpManager(settingsStore = get(), appScope = get(), filesManager = get()) }
 

@@ -2310,4 +2310,12 @@
   <string name="automation_center_empty">No automation tasks yet. Create one to run a prompt on a schedule.</string>
   <string name="setting_page_automation">Automation</string>
   <string name="setting_page_automation_desc">Run prompts on a schedule and review results</string>
+  <string name="optional_extensions_title">إضافات اختيارية</string>
+  <string name="optional_extensions_desc">اكتشاف الإضافات الاختيارية وتثبيتها وإزالتها عند الحاجة. تبقى بيئات Python/Node/Linux معطلة حتى الموافقة.</string>
+  <string name="optional_extensions_empty">لم يتم العثور على إضافات</string>
+  <string name="optional_extensions_install">تثبيت</string>
+  <string name="optional_extensions_uninstall">إزالة</string>
+  <string name="optional_extensions_incompatible">غير متوافق: %1$s</string>
+  <string name="optional_extensions_runtime_blocked">تحتاج بيئة التشغيل إلى موافقة صريحة</string>
+  <string name="optional_extensions_capacity">الحجم: %1$d كيلوبايت</string>
 </resources>

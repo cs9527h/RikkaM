@@ -2308,4 +2308,12 @@
   <string name="automation_center_empty">No automation tasks yet. Create one to run a prompt on a schedule.</string>
   <string name="setting_page_automation">Automation</string>
   <string name="setting_page_automation_desc">Run prompts on a schedule and review results</string>
+  <string name="optional_extensions_title">Optional Extensions</string>
+  <string name="optional_extensions_desc">Discover, install and uninstall optional extensions. Python/Node/Linux runtimes stay disabled until approved.</string>
+  <string name="optional_extensions_empty">No extensions discovered</string>
+  <string name="optional_extensions_install">Install</string>
+  <string name="optional_extensions_uninstall">Uninstall</string>
+  <string name="optional_extensions_incompatible">Incompatible: %1$s</string>
+  <string name="optional_extensions_runtime_blocked">Runtime requires explicit approval</string>
+  <string name="optional_extensions_capacity">Size: %1$d KB</string>
 </resources>

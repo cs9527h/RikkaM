@@ -2310,4 +2310,12 @@
   <string name="automation_center_empty">No automation tasks yet. Create one to run a prompt on a schedule.</string>
   <string name="setting_page_automation">Automation</string>
   <string name="setting_page_automation_desc">Run prompts on a schedule and review results</string>
+  <string name="optional_extensions_title">Дополнительные расширения</string>
+  <string name="optional_extensions_desc">Поиск, установка и удаление дополнительных расширений по мере необходимости. Среды Python/Node/Linux отключены до явного одобрения.</string>
+  <string name="optional_extensions_empty">Расширения не найдены</string>
+  <string name="optional_extensions_install">Установить</string>
+  <string name="optional_extensions_uninstall">Удалить</string>
+  <string name="optional_extensions_incompatible">Несовместимо: %1$s</string>
+  <string name="optional_extensions_runtime_blocked">Требуется явное одобрение среды выполнения</string>
+  <string name="optional_extensions_capacity">Размер: %1$d КБ</string>
 </resources>

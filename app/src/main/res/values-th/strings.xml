@@ -2309,4 +2309,12 @@
   <string name="automation_center_empty">No automation tasks yet. Create one to run a prompt on a schedule.</string>
   <string name="setting_page_automation">Automation</string>
   <string name="setting_page_automation_desc">Run prompts on a schedule and review results</string>
+  <string name="optional_extensions_title">ส่วนขยายเสริม</string>
+  <string name="optional_extensions_desc">ค้นหา ติดตั้ง และถอนส่วนขยายเสริมตามต้องการ รันไทม์ Python/Node/Linux จะยังปิดอยู่จนกว่าจะอนุมัติ</string>
+  <string name="optional_extensions_empty">ไม่พบส่วนขยาย</string>
+  <string name="optional_extensions_install">ติดตั้ง</string>
+  <string name="optional_extensions_uninstall">ถอนการติดตั้ง</string>
+  <string name="optional_extensions_incompatible">ไม่เข้ากัน: %1$s</string>
+  <string name="optional_extensions_runtime_blocked">ต้องอนุมัติรันไทม์อย่างชัดเจน</string>
+  <string name="optional_extensions_capacity">ขนาด: %1$d KB</string>
 </resources>
