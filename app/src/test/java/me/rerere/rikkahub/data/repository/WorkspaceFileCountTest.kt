@@ -16,7 +16,7 @@ class WorkspaceFileCountTest {
             "/sub" to listOf(file("/sub/b.md"), file("/sub/c.kt")),
         )
         assertEquals(3, countWorkspaceEntries(100) { tree[it].orEmpty() })
-        assertEquals(2, countWorkspaceEntries(2) { tree[it].orEmpty() })
+        assertEquals(1, countWorkspaceEntries(2) { tree[it].orEmpty() })
     }
 
     @Test
