@@ -40,6 +40,9 @@ data class AutomationRunRecord(
     /** 失败时的错误原文（已截断） */
     val error: String? = null,
     val category: String = AutomationFailureCategory.UNKNOWN.name,
+    /** 给用户的补充说明：延期原因、通知未授权等 */
+    val note: String? = null,
+    val deferred: Boolean = false,
 )
 
 /**
@@ -62,6 +65,7 @@ class AutomationRunHistory(
             val line = json.encodeToString(AutomationRunRecord.serializer(), record.copy(
                 summary = record.summary?.take(MAX_SUMMARY_CHARS),
                 error = record.error?.take(MAX_ERROR_CHARS),
+                note = record.note?.take(MAX_ERROR_CHARS),
             ))
             file.appendText(line + "\n")
             trim(file)
@@ -97,6 +101,8 @@ class AutomationRunHistory(
         success: Boolean,
         summary: String?,
         error: String?,
+        note: String? = null,
+        deferred: Boolean = false,
     ): AutomationRunRecord = AutomationRunRecord(
         taskId = task.id,
         finishedAt = clock(),
@@ -105,6 +111,8 @@ class AutomationRunHistory(
         error = error,
         category = if (success) AutomationFailureCategory.UNKNOWN.name
         else classifyAutomationFailure(error).name,
+        note = note,
+        deferred = deferred,
     )
 
     private fun fileFor(taskId: String): File =

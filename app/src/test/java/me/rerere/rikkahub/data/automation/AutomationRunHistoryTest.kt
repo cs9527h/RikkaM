@@ -97,4 +97,23 @@ class AutomationRunHistoryTest {
         history.forget("abc")
         assertTrue(history.read("abc").isEmpty())
     }
+
+    @Test
+    fun deferredAndNotificationNotesSurviveRoundTrip() {
+        val history = AutomationRunHistory(folder.root, clock = { 500L })
+        history.append(
+            history.record(
+                task(),
+                success = false,
+                summary = null,
+                error = "条件未满足：电量 85% > 80%",
+                note = "通知未授权或不可用，已跳过通知",
+                deferred = true,
+            )
+        )
+        val record = history.read("task-1").single()
+        assertTrue(record.deferred)
+        assertEquals("通知未授权或不可用，已跳过通知", record.note)
+        assertEquals("条件未满足：电量 85% > 80%", record.error)
+    }
 }

@@ -16,7 +16,8 @@ import me.rerere.rikkahub.RouteActivity
 internal object AutomationNotification {
     private const val TAG = "rm-automation"
 
-    fun notify(context: Context, task: AutomationTask, success: Boolean, text: String) {
+    /** @return 是否真的发出了通知；未授权或发送失败时返回 false，调用方据此在历史里留下说明 */
+    fun notify(context: Context, task: AutomationTask, success: Boolean, text: String): Boolean {
         val contentIntent = PendingIntent.getActivity(
             context,
             task.id.hashCode(),
@@ -35,9 +36,10 @@ internal object AutomationNotification {
         val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
-        if (!allowed) return
-        runCatching {
+        if (!allowed) return false
+        return runCatching {
             NotificationManagerCompat.from(context).notify("$TAG-${task.id}".hashCode(), notification)
-        }
+            true
+        }.getOrDefault(false)
     }
 }

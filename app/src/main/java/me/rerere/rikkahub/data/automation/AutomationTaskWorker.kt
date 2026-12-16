@@ -46,11 +46,15 @@ class AutomationTaskWorker(
         if (!projectStillAvailable(task)) {
             // 项目没了就别再拿旧助手跑：固定作用域失效时安全停用，保留记录给用户看。
             repository.pauseForMissingProject(id)
-            AutomationNotification.notify(
-                applicationContext,
-                task,
-                success = false,
-                text = "所属项目已删除或助手已解绑，任务已停用。",
+            val note = notifyAndNote(task, success = false, text = "所属项目已删除或助手已解绑，任务已停用。")
+            runHistory.append(
+                runHistory.record(
+                    task,
+                    success = false,
+                    summary = null,
+                    error = "所属项目已删除或助手已解绑，任务已停用",
+                    note = note,
+                )
             )
             return Result.success()
         }
@@ -77,11 +81,20 @@ class AutomationTaskWorker(
                     val firstDeferred = triggerStore.deferStart(id, startedAt)
                     if (AutomationTriggerEvaluator.deferExpired(firstDeferred, startedAt)) {
                         repository.pauseForConditionTimeout(id, "条件 24 小时未满足（${gate.reason}），任务已暂停")
-                        AutomationNotification.notify(
-                            applicationContext,
+                        val note = notifyAndNote(
                             task,
                             success = false,
                             text = "条件 24 小时未满足，任务已暂停：${gate.reason}",
+                        )
+                        runHistory.append(
+                            runHistory.record(
+                                task,
+                                success = false,
+                                summary = null,
+                                error = "条件 24 小时未满足：${gate.reason}",
+                                note = listOfNotNull("任务已暂停", note).joinToString("；"),
+                                deferred = true,
+                            )
                         )
                     } else {
                         repository.deferForCondition(
@@ -89,6 +102,16 @@ class AutomationTaskWorker(
                             startedAt + AutomationTriggerEvaluator.RECHECK_INTERVAL_MS,
                         )
                         repository.get(id)?.let { AutomationScheduler.schedule(applicationContext, it, startedAt) }
+                        runHistory.append(
+                            runHistory.record(
+                                task,
+                                success = false,
+                                summary = null,
+                                error = "条件未满足：${gate.reason}",
+                                note = "已延期，稍后重新检查条件",
+                                deferred = true,
+                            )
+                        )
                     }
                     return Result.success()
                 }
@@ -113,14 +136,11 @@ class AutomationTaskWorker(
             val reportProblem = AutomationReportPolicy.verify(reply, report)
             if (reportProblem != null) {
                 repository.markFailure(id, reportProblem)
-                runHistory.append(runHistory.record(task, success = false, summary = null, error = reportProblem))
-                recordResources(task, startedAt, scheduledAt, batteryStart, conversationId, success = false, category = "UNKNOWN")
-                AutomationNotification.notify(
-                    applicationContext,
-                    task,
-                    success = false,
-                    text = "报告未通过来源校验：$reportProblem",
+                val note = notifyAndNote(task, success = false, text = "报告未通过来源校验：$reportProblem")
+                runHistory.append(
+                    runHistory.record(task, success = false, summary = null, error = reportProblem, note = note)
                 )
+                recordResources(task, startedAt, scheduledAt, batteryStart, conversationId, success = false, category = "UNKNOWN")
                 return Result.success()
             }
             // 事件任务的节奏由下一次事件决定，不能沿用周期任务的间隔。
@@ -131,9 +151,9 @@ class AutomationTaskWorker(
             }
             val text = reply?.takeIf { it.isNotBlank() } ?: "任务已完成，但没有返回文本。"
             triggerStore.touchRun(id)
-            runHistory.append(runHistory.record(task, success = true, summary = text, error = null))
+            val note = notifyAndNote(task, success = true, text = text)
+            runHistory.append(runHistory.record(task, success = true, summary = text, error = null, note = note))
             recordResources(task, startedAt, scheduledAt, batteryStart, conversationId, success = true, category = "UNKNOWN")
-            AutomationNotification.notify(applicationContext, task, success = true, text = text)
         } catch (cancelled: CancellationException) {
             // WorkManager 取消只停 Worker 协程；聊天轮次还在 ChatService 自己的 job 里跑。
             // 用 NonCancellable 显式停掉这一轮，避免界面显示「已取消」但模型继续产生副作用。
@@ -151,9 +171,9 @@ class AutomationTaskWorker(
             val message = formatExceptionForLog("automation.task", error)
             Log.w(TAG, message)
             repository.markFailure(id, message)
-            runHistory.append(runHistory.record(task, success = false, summary = null, error = message))
+            val note = notifyAndNote(task, success = false, text = "任务执行失败：$message")
+            runHistory.append(runHistory.record(task, success = false, summary = null, error = message, note = note))
             recordResources(task, startedAt, scheduledAt, batteryStart, conversationId, success = false, category = "UNKNOWN")
-            AutomationNotification.notify(applicationContext, task, success = false, text = "任务执行失败：$message")
         }
         return Result.success()
     }
@@ -229,6 +249,12 @@ class AutomationTaskWorker(
                 )
             )
         }
+    }
+
+    /** 通知发不出去时在运行历史里留下可读说明，历史记录本身不受通知权限影响。 */
+    private fun notifyAndNote(task: AutomationTask, success: Boolean, text: String): String? {
+        val sent = AutomationNotification.notify(applicationContext, task, success, text)
+        return if (sent) null else "通知未授权或不可用，已跳过通知"
     }
 
     /** 项目来源的任务要求助手仍然绑在同一个工作区；用户手工任务不受影响。 */

@@ -99,11 +99,20 @@ fun AutomationCenterPage() {
                             records.forEach { record ->
                                 Text(
                                     buildString {
-                                        append(if (record.success) "成功" else "失败(${record.category})")
+                                        append(
+                                            when {
+                                                record.deferred -> "延期"
+                                                record.success -> "成功"
+                                                else -> "失败(${record.category})"
+                                            }
+                                        )
                                         append(" · ")
                                         append(java.time.Instant.ofEpochMilli(record.finishedAt).atZone(target.zone()).format(HISTORY_FORMAT))
                                         append("\n")
                                         append(record.summary ?: record.error ?: "")
+                                        record.note?.takeIf { it.isNotBlank() }?.let {
+                                            append("\n").append(it)
+                                        }
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                 )
