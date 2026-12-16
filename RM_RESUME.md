@@ -41,7 +41,7 @@
 
 - **RM3-008（代码完成）**：新增 `data/document/SelectionRewrite.kt` 核心引擎（显式选区授权、只替换授权范围、模型输出围栏清理、仅选区撤销）与 9 例测试；`SelectionRewriteHandler` 只把授权选区和指令发给模型；`WorkspaceFileEditorPage` 顶栏新增「改写」「撤销改写」，替换受限选区后由引擎校验，保存仍走原工作区写入。提交 `3bf0879`、`9cff7f7`；CI `49683481497` 通过（guards 首次 `ManagedFilePreviewDialogTest` 模拟器超时，重跑通过）。缺聊天消息区/输入框选区入口、真实模型改写与 UI 仪器化。
 - **发布脚本**：`scripts/publish_update_mirror.sh` 所有 ssh/scp 加 `timeout` 硬超时，避免再次出现 3.1.0 发布时镜像步骤在 runner 挂 25 分钟。
-- 台账分布：**7 未开发 / 46 开发中 / 59 代码完成 / 8 自动化验证通过**。
+- 台账分布：**7 未开发 / 39 开发中 / 66 代码完成 / 8 自动化验证通过**。
 
 
 - **浏览器接管/轨迹收尾（RM3-076/077 维持自动化验证通过）**
@@ -59,6 +59,18 @@
   - 测试：`ProjectArtifactSharePolicyTest` 5 例、`ProjectArtifactToolsTest` 3 例（含跨项目拒绝、指定历史版本）。
 - **RM3-107/108（升自动化验证通过）**
   - CI `49556041546` 实际执行并通过 `AgentFailoverTest` 5 例、`UsageCostTest` 13 例、`UsageRecorderTest` 4 例。
+
+
+- **本轮增量（2026-12-16，均含离线测试与 CI 验证）**
+  - RM3-019（代码完成）：请求诊断新增 `firstDivergence`、服务端实测 prompt/completion token、分项预算；`PromptPrefixAudit.lastReport` 与 `UsageRecorder` 接线，诊断页展示，不存正文（`a99067f`）。
+  - RM3-017（代码完成）：`ContextBudget.kt` 分项统计图片/附件/工具结果/工具调用/工具定义/记忆，超上下文窗口或输入预算输出固定 WARN 码；`ContextBudgetTest` 3 例（`200ba9f`/`404e14e`/`84cacd1`/`f3cf73c`）。
+  - RM3-069（代码完成）：`SkillDiscoveryPolicy` 按最近真实用户消息筛选技能并套 1200 token 清单预算；`SkillDiscoveryPolicyTest` 4 例（`603e66a`）。
+  - RM3-022（代码完成）：`MemoryKind` 五类分类 + 标签规范化/上限，记忆编辑页与详情展示，9 语言（`9cafd27`）。
+  - RM3-064（代码完成）：MCP 重名工具按服务实例短 ID 隔离，完整与按需模式共用命名（`5f48330`）。
+  - RM3-003（代码完成）：收藏书签标签字段向后兼容、标签编辑/搜索与备份字段兼容，`FavoriteTagsTest` 4 例（`608e039`/`d473ef2`）。
+  - RM3-086（代码完成）：自动化历史增加延期与通知授权说明，`AutomationRunHistoryTest` 新增往返用例（`6ae71bb`）。
+  - 失败修复记录：补齐 `ChatRequestFactory` 预算导入与 `turn.recall` 作用域、`ContextBudget` 工具部件分支、`FavoritePage` 状态委托导入；修正 4 个新增测试断言（`f84453e`/`f3cf73c`）。
+  - 最新 CI：`49735052764`（`f3cf73c`）Build 单测 2591 项全部通过；最终汇编/lint/仪器化状态以该 Run 结论为准。
 
 ## 未完成项（事实）
 
