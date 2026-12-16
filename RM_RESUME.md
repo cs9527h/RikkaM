@@ -41,7 +41,7 @@
 
 - **RM3-008（代码完成）**：新增 `data/document/SelectionRewrite.kt` 核心引擎（显式选区授权、只替换授权范围、模型输出围栏清理、仅选区撤销）与 9 例测试；`SelectionRewriteHandler` 只把授权选区和指令发给模型；`WorkspaceFileEditorPage` 顶栏新增「改写」「撤销改写」，替换受限选区后由引擎校验，保存仍走原工作区写入。提交 `3bf0879`、`9cff7f7`；CI `49683481497` 通过（guards 首次 `ManagedFilePreviewDialogTest` 模拟器超时，重跑通过）。缺聊天消息区/输入框选区入口、真实模型改写与 UI 仪器化。
 - **发布脚本**：`scripts/publish_update_mirror.sh` 所有 ssh/scp 加 `timeout` 硬超时，避免再次出现 3.1.0 发布时镜像步骤在 runner 挂 25 分钟。
-- 台账分布：**8 未开发 / 45 开发中 / 59 代码完成 / 8 自动化验证通过**。
+- 台账分布：**7 未开发 / 46 开发中 / 59 代码完成 / 8 自动化验证通过**。
 
 
 - **浏览器接管/轨迹收尾（RM3-076/077 维持自动化验证通过）**
