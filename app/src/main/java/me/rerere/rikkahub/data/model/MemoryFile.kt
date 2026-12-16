@@ -71,11 +71,11 @@ data class MemoryFile(
 
     /** 可选置信度 0.0..1.0；非法值按未设置处理，不阻塞旧文件读取。 */
     val confidence: Double?
-        get() = frontmatter["confidence"]?.toString()?.trim()?.toDoubleOrNull()?.takeIf { it in 0.0..1.0 }
+        get() = frontmatter.toMap()["confidence"]?.toString()?.trim()?.toDoubleOrNull()?.takeIf { it in 0.0..1.0 }
 
     /** 可选来源说明（用户口述、文档或 URL），限长避免污染清单与导出。 */
     val source: String?
-        get() = frontmatter["source"]?.toString()?.trim()?.take(200)?.takeIf { it.isNotEmpty() }
+        get() = frontmatter.toMap()["source"]?.toString()?.trim()?.take(200)?.takeIf { it.isNotEmpty() }
 
     fun needsReconfirmation(
         today: LocalDate,
