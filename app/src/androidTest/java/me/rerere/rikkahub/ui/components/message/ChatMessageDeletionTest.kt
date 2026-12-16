@@ -86,7 +86,7 @@ class ChatMessageDeletionTest {
         val checkpoint = UIMessage.user("Synthetic summary").copy(isContextCheckpoint = true)
         show(checkpoint)
         compose.onNodeWithText(label(R.string.chat_page_compress_checkpoint_title)).performClick()
-        compose.onNodeWithText(label(R.string.delete)).performClick()
+        compose.onNodeWithText(label(R.string.chat_page_compress_undo)).performClick()
         compose.onNodeWithText(label(R.string.chat_page_delete_checkpoint_message)).assertIsDisplayed()
         compose.runOnIdle { assertTrue(deleted.isEmpty()) }
 
