@@ -165,7 +165,7 @@ fun Conversation.applySummaryEdit(
         return SummaryEditOutcome.Rejected(SummaryEditOutcome.Reason.SOURCES_CHANGED)
     }
     val updatedConversation = applySummaryParts(this, checkpointId, trimmed)
-    val updatedPreview = previewSummaryEdit(updatedConversation, checkpointId, trimmed)
+    val updatedPreview = updatedConversation.previewSummaryEdit(checkpointId, trimmed)
         ?: return SummaryEditOutcome.Rejected(SummaryEditOutcome.Reason.NOT_FOUND)
     return SummaryEditOutcome.Applied(updatedConversation, updatedPreview)
 }
