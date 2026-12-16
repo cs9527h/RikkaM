@@ -12,6 +12,10 @@ import kotlin.uuid.Uuid
  * 消息不存在时返回 null。
  */
 internal fun Conversation.deleteMessage(messageId: Uuid): Conversation? {
+    // 压缩检查点的删除就是撤销压缩：只移除摘要节点，原始历史、分支与附件引用完整保留。
+    getMessageNodeByMessageId(messageId)?.takeIf { it.currentMessage.isContextCheckpoint }?.let {
+        return undoCompression(messageId)
+    }
     val targetNodeIndex = messageNodes.indexOfFirst { node -> node.messages.any { it.id == messageId } }
     if (targetNodeIndex == -1) return null
 

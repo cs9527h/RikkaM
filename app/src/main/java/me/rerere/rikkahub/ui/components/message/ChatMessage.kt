@@ -161,7 +161,9 @@ fun ChatMessage(
     if (showDeleteConfirm) {
         RikkaConfirmDialog(
             show = true,
-            title = stringResource(R.string.delete),
+            title = stringResource(
+                if (message.isContextCheckpoint) R.string.chat_page_compress_undo else R.string.delete
+            ),
             confirmText = stringResource(R.string.confirm),
             dismissText = stringResource(R.string.cancel),
             onConfirm = {

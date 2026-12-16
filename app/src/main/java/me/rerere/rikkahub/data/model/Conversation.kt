@@ -186,6 +186,17 @@ internal fun Conversation.insertContextCheckpoint(afterNodeId: Uuid, summary: St
     )
 }
 
+/**
+ * 撤销压缩：只移除指向压缩检查点的那个节点，检查点之前的原始消息、分支选择、
+ * 附件/文件引用与之后的节点都原样保留，上下文重新按完整历史计算。
+ * checkpointId 不是压缩检查点时返回 null。
+ */
+internal fun Conversation.undoCompression(checkpointId: Uuid): Conversation? {
+    val node = getMessageNodeByMessageId(checkpointId) ?: return null
+    if (!node.currentMessage.isContextCheckpoint) return null
+    return copy(messageNodes = messageNodes.filterNot { it.id == node.id })
+}
+
 /** 有工具调用在等待用户审批：这一轮还没结束，排队的消息要等审批完成后再发 */
 internal val Conversation.isAwaitingToolApproval: Boolean
     get() = currentMessages.any { message -> message.getTools().any { it.isPending } }

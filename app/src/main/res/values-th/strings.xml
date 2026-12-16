@@ -1538,6 +1538,7 @@
   <string name="search_picker_status_off">ปิดอยู่</string>
   <string name="search_picker_off_description">โมเดลจะตอบจากสิ่งที่รู้อยู่แล้วเท่านั้น และจะไม่เข้าถึงเว็บ</string>
   <string name="chat_page_compress_checkpoint_title">ข้อความก่อนหน้าถูกบีบอัดเป็นบทสรุป</string>
+  <string name="chat_page_compress_undo">ยกเลิกการบีบอัด</string>
   <string name="chat_page_compress_checkpoint_hint">ข้อความที่อยู่เหนือเส้นนี้จะไม่ถูกส่งไปยังโมเดลอีกต่อไป บทสรุปนี้จะแทนที่ข้อความเหล่านั้น ลบบทสรุปเพื่อส่งประวัติทั้งหมดอีกครั้ง</string>
   <string name="chat_page_compress_blocked_generating">หยุดการสร้างก่อนบีบอัดบริบท</string>
   <string name="chat_page_compress_nothing_to_compress">ไม่มีข้อความใหม่ให้บีบอัดตั้งแต่บทสรุปครั้งล่าสุด</string>
@@ -1957,7 +1958,7 @@
   <string name="chat_message_usage_recorded_only">แสดงเฉพาะจำนวนที่เซิร์ฟเวอร์รายงาน ฟิลด์ที่ขาดในแผงเหล่านี้จะไม่ถูกประมาณ</string>
   <string name="chat_message_usage_uncached">ไม่ได้แคช</string>
   <string name="chat_page_cancel_message_selection">ยกเลิกการเลือกข้อความ</string>
-  <string name="chat_page_delete_checkpoint_message">ลบสรุปนี้หรือไม่ ข้อความก่อนหน้าอาจถูกส่งไปยังโมเดลอีกครั้ง และไม่สามารถย้อนกลับได้</string>
+  <string name="chat_page_delete_checkpoint_message">ยกเลิกการบีบอัดนี้หรือไม่ ข้อความก่อนหน้าจะถูกส่งไปยังโมเดลอีกครั้งและบทสรุปจะถูกลบออก</string>
   <string name="chat_page_delete_message_confirm">ลบข้อความนี้หรือไม่ ไม่สามารถย้อนกลับได้</string>
   <string name="chat_page_open_message_export_options">เปิดตัวเลือกส่งออกสำหรับข้อความที่เลือก</string>
   <string name="code_block_copied">คัดลอกโค้ดแล้ว</string>

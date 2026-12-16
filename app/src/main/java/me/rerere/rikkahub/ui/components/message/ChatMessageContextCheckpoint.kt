@@ -112,10 +112,7 @@ fun ChatMessageContextCheckpoint(
                             Text(stringResource(R.string.edit))
                         }
                         TextButton(onClick = onDelete) {
-                            Text(
-                                text = stringResource(R.string.delete),
-                                color = MaterialTheme.colorScheme.error,
-                            )
+                            Text(stringResource(R.string.chat_page_compress_undo))
                         }
                     }
                 }
