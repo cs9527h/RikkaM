@@ -60,10 +60,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Add01
 import me.rerere.hugeicons.stroke.Delete01
@@ -72,9 +68,9 @@ import me.rerere.hugeicons.stroke.FileImport
 import me.rerere.hugeicons.stroke.MoreVertical
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
-import me.rerere.rikkahub.data.ai.mcp.McpCommonOptions
 import me.rerere.rikkahub.data.ai.mcp.McpManager
 import me.rerere.rikkahub.data.ai.mcp.McpServerConfig
+import me.rerere.rikkahub.data.ai.mcp.McpConfigTransfer
 import me.rerere.rikkahub.data.ai.mcp.McpStatus
 import me.rerere.rikkahub.data.ai.mcp.missingCredential
 import me.rerere.rikkahub.ui.components.nav.BackButton
@@ -93,6 +89,7 @@ import org.koin.compose.koinInject
 fun SettingMcpPage(vm: SettingVM = koinViewModel()) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val mcpConfigs = settings.mcpServers
+    val context = LocalContext.current
     val navController = LocalNavController.current
     var showImportDialog by remember { mutableStateOf(false) }
     var showBatchMenu by remember { mutableStateOf(false) }
@@ -118,6 +115,20 @@ fun SettingMcpPage(vm: SettingVM = koinViewModel()) {
                             expanded = showBatchMenu,
                             onDismissRequest = { showBatchMenu = false },
                         ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.setting_mcp_action_export_sanitized)) },
+                                onClick = {
+                                    showBatchMenu = false
+                                    context.writeClipboardText(McpConfigTransfer.exportSanitized(mcpConfigs))
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.setting_mcp_action_copy_diagnostics)) },
+                                onClick = {
+                                    showBatchMenu = false
+                                    context.writeClipboardText(McpConfigTransfer.diagnostics(mcpConfigs))
+                                },
+                            )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.setting_mcp_action_enable_all)) },
                                 onClick = {
@@ -439,23 +450,8 @@ internal fun McpErrorDetailDialog(
 private fun McpServerConfig.withEnabled(enabled: Boolean): McpServerConfig =
     clone(commonOptions = commonOptions.copy(enable = enabled))
 
-private fun parseMcpServersFromJson(json: String): List<McpServerConfig> {
-    val root = Json.parseToJsonElement(json).jsonObject
-    val mcpServers = root["mcpServers"]?.jsonObject ?: return emptyList()
-    return mcpServers.entries.mapNotNull { (name, element) ->
-        val obj = element.jsonObject
-        val type = obj["type"]?.jsonPrimitive?.contentOrNull ?: "streamable_http"
-        val url = obj["url"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-        val headers = obj["headers"]?.jsonObject?.entries?.map { (k, v) ->
-            k to (v.jsonPrimitive.contentOrNull ?: "")
-        } ?: emptyList()
-        val commonOptions = McpCommonOptions(name = name, headers = headers)
-        when (type) {
-            "sse" -> McpServerConfig.SseTransportServer(commonOptions = commonOptions, url = url)
-            else -> McpServerConfig.StreamableHTTPServer(commonOptions = commonOptions, url = url)
-        }
-    }
-}
+private fun parseMcpServersFromJson(json: String): List<McpServerConfig> =
+    McpConfigTransfer.parse(json)
 
 @Composable
 private fun McpImportModal(

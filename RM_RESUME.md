@@ -73,14 +73,17 @@
   - CI 修复：`ada1cba` 修复 RM3-040 协程调用后，`bae6fb0` 修正 `WorkspaceFileCountTest` 上限期望；CI `49780508999` 7 个 job 全绿（Build 单测 2593 项通过、Assemble/Lint/APK 守卫 + 4 组仪器化全部成功）。RM3-040 升代码完成；RM3-062 复核预制迁移与 `UNSUPPORTED_RUNTIME` 后升代码完成。
   - RM3-052（代码完成）：新增 `data/ai/agents/AgentPlan.kt`（DAG 计划器、revision 事件/diff、ready/blocked、失败和用户变更触发、`AgentPlanStore` 256KB 原子持久化与损坏清理）和 `AgentPlanTools.kt`（`agent_plan_read`/`agent_plan_update`，已注入 `ChatToolFactory`）；`AgentPlanTest` 4 例离线 kotlinc+JUnit 通过。首轮 CI `49784801758` 编译失败：工具 execute lambda 必须是 `(JsonElement)->...`，已改为解包 `jsonObject`。
   - RM3-054/055/057（代码完成）：新增 `AgentOrchestration.kt`：全局/角色并发门禁、资源锁排序防死锁、角色显式工具白名单与模型回退、主子委派结构化契约/超时/输出上限/结果一次性回收；`AgentOrchestrationTest` 5 例离线通过。
+  - CI `49786022270`（`385dc76`）7 个 job 全绿，2593+9 单测通过（含计划器 4、编排 5）、汇编/Lint/APK 与 4 组仪器化全部成功。
+  - RM3-070（代码完成）：`SkillSafetyPolicy` 用户技能不可信标记 + URL/命令/凭据模式扫描 + 风险警示包裹，`use_skill` 风险/用户技能需审批；系统提示声明技能为低信任数据。`SkillSafetyPolicyTest` 4 例。
+  - RM3-065（代码完成）：`McpConfigTransfer` 脱敏导出/安全导入解析/无密钥连接诊断，MCP 页新增复制脱敏配置与复制连接诊断菜单；`McpConfigTransferTest` 4 例。待下一轮 CI 编译。
 
 ## 未完成项（事实）
 
-- 120 项当前 **3 未开发 / 37 开发中 / 72 代码完成 / 8 自动化验证通过**，发布门禁未完成。
+- 120 项当前 **3 未开发 / 35 开发中 / 74 代码完成 / 8 自动化验证通过**，发布门禁未完成。
 - RM3-087 仍为代码完成：缺真实模型 >15 分钟长轮次的 ChatService 取消验证；`AutomationCancellation` 已有 15s 有界等待。
 - RM3-089 仍缺公网 HTTPS 节点 + 真机部署验收；本机只有回环 HTTP 节点测试。
 - RM3-007 的差异/回滚 UI、RM3-056 的跨应用分享面板均未做仪器化。
-- RM3-004、093/100、120 等仍未闭合；052/054/055/057 已代码完成但缺 UI/模型执行器接入，且 052 首轮 CI 编译因工具 lambda 参数类型失败，已修复待下一轮 CI。
+- RM3-004、093/100、120 等仍未闭合；052/054/055/057 已代码完成，CI `49786022270` 已确认编译与单测通过（缺 UI/模型执行器接入）。
 
 ## 下一步队列
 

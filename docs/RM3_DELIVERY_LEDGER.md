@@ -24,8 +24,8 @@
 |---|---:|
 
 | 未开发 | 3 |
-| 开发中 | 37 |
-| 代码完成 | 72 |
+| 开发中 | 35 |
+| 代码完成 | 74 |
 | 自动化验证通过 | 8 |
 | 待真实环境验收 | 0 |
 | 最终验收完成 | 0 |
@@ -90,12 +90,12 @@
 | RM3-049 | 轻量工具与可选执行扩展 | 工具隔离和审批：路径穿越、符号链接、越权、网络和危险操作测试。 | **代码完成** | Workspace 路径/审批/危险操作守卫 | 2.5 已有入口，待 3.0 复核 | — | — | 补符号链接/网络测试 |
 | RM3-050 | 轻量工具与可选执行扩展 | 可选扩展框架：按需发现、安装、卸载、版本/ABI校验及容量提示；Python/Node/Linux具体运行时仅在后续技术验证及用户批准后立项，未安装时核心功能完整。 | **代码完成** | `OptionalExtensions.kt`：清单校验/版本比较/ABI/运行时审批拦截/1 MiB 空间余量；`OptionalExtensionManager` 本地 catalog 发现、安装目录与 state.json 原子持久化、卸载清理、重启恢复；Koin 注册；扩展页「可选扩展」对话框展示兼容性/大小并可安装卸载，未安装运行时不影响核心功能 | 扩展页 → 可选扩展 | `6d9f985` + `131955d` | `OptionalExtensionPolicyTest` 8 例；CI `49726739568` 单测通过 | 只管理清单与元数据，不下载/执行扩展载荷；运行时安装仅预留审批开关未实现 |
 | RM3-051 | 自主智能体与协作 | 目标驱动执行引擎：真实工具执行、状态持久化与终止条件。 | **开发中** | AgentLoop 有工具循环；目标/终止条件不完整 | 未接入 | — | — | 补目标状态机 |
-| RM3-052 | 自主智能体与协作 | 规划与动态重规划：依赖、失败及用户变更可追踪。 | **代码完成** | 新增 `AgentPlanner`/`AgentPlanStore`（DAG 校验、ready/blocked 推导、修订事件追加与 diff、失败/用户变更/手动触发、每会话原子 JSON 持久化 256KB 上限与损坏恢复）及 `agent_plan_read`/`agent_plan_update` 工具接入 `ChatToolFactory`；`AgentPlanTest` 4 例离线通过 | 对话工具（模型按需调用） | `AgentPlan.kt` / `AgentPlanTools.kt` | 离线 kotlinc+JUnit 4 例通过；待下一轮 CI 编译 | 无专门计划 UI，通过工具与持久化追踪 |
+| RM3-052 | 自主智能体与协作 | 规划与动态重规划：依赖、失败及用户变更可追踪。 | **代码完成** | 新增 `AgentPlanner`/`AgentPlanStore`（DAG 校验、ready/blocked 推导、修订事件追加与 diff、失败/用户变更/手动触发、每会话原子 JSON 持久化 256KB 上限与损坏恢复）及 `agent_plan_read`/`agent_plan_update` 工具接入 `ChatToolFactory`；`AgentPlanTest` 4 例离线通过 | 对话工具（模型按需调用） | `AgentPlan.kt` / `AgentPlanTools.kt` | 离线 kotlinc+JUnit 4 例通过；CI `49786022270` 全绿（2602 单测/汇编/Lint/4 组仪器化） | 无专门计划 UI，通过工具与持久化追踪 |
 | RM3-053 | 自主智能体与协作 | 执行过程展示：工具输入输出摘要、进度与错误分类，凭据脱敏。 | **开发中** | 工具有进度/错误展示；统一执行面板不完整 | 未接入 | — | — | 补脱敏与错误分类 |
-| RM3-054 | 自主智能体与协作 | 并行Agent：独立上下文、并发上限、共享资源锁。 | **代码完成** | 新增 `AgentConcurrencyGate`（全局/任务并发上限、失败与取消释放许可）、`AgentResourceLocks`（多资源排序加锁防死锁）、独立 `DelegatedTask` 上下文；`AgentOrchestrationTest` 覆盖并发上限与共享锁 | 代码基础设施（待 UI/模型调用接入） | `AgentOrchestration.kt` | 离线 kotlinc+JUnit 通过（5 例）；待 CI 编译 | 无独立 Agent UI，并发门禁已供委派链使用 |
-| RM3-055 | 自主智能体与协作 | 主子Agent委派：结构化输入输出、超时及结果回收。 | **代码完成** | 新增 `DelegatedTask`/`DelegationResult` JSON 契约、`SubAgentDelegator`（权限校验、≤64KB JSON 对象输出、有界超时、取消传播、全局+角色信号量）、`DelegationRegistry` 一次性结果回收；5 例离线测试 | 代码基础设施（待模型执行器接入） | `AgentOrchestration.kt` | 离线 kotlinc+JUnit 5 例通过；待 CI 编译 | 未接真实子模型调用，仅委派运行时与契约 |
+| RM3-054 | 自主智能体与协作 | 并行Agent：独立上下文、并发上限、共享资源锁。 | **代码完成** | 新增 `AgentConcurrencyGate`（全局/任务并发上限、失败与取消释放许可）、`AgentResourceLocks`（多资源排序加锁防死锁）、独立 `DelegatedTask` 上下文；`AgentOrchestrationTest` 覆盖并发上限与共享锁 | 代码基础设施（待 UI/模型调用接入） | `AgentOrchestration.kt` | 离线 kotlinc+JUnit 5 例通过；CI `49786022270` 全绿 | 无独立 Agent UI，并发门禁已供委派链使用 |
+| RM3-055 | 自主智能体与协作 | 主子Agent委派：结构化输入输出、超时及结果回收。 | **代码完成** | 新增 `DelegatedTask`/`DelegationResult` JSON 契约、`SubAgentDelegator`（权限校验、≤64KB JSON 对象输出、有界超时、取消传播、全局+角色信号量）、`DelegationRegistry` 一次性结果回收；5 例离线测试 | 代码基础设施（待模型执行器接入） | `AgentOrchestration.kt` | 离线 kotlinc+JUnit 5 例通过；CI `49786022270` 全绿 | 未接真实子模型调用，仅委派运行时与契约 |
 | RM3-056 | 自主智能体与协作 | 授权成果共享：项目范围内共享文件，不传递未授权秘密。 | **代码完成** | 项目成果页「分享」只把用户点选的单个最新快照写入缓存并经 FileProvider 分享；文件名清洗、扩展名白名单（非文本降级 .txt）、10MB 上限、缓存最多 3 份；`workspace_list_artifacts`/`workspace_read_artifact` 只读工具按 workspaceId 隔离，不能跨项目读，工具不提供写/删/外发 | 工作区 → 项目成果 → 分享；助手工作区工具 | `9d97972` + `169f2c3` | CI `49556041546` 编译+单测；`ProjectArtifactSharePolicyTest` 5 例、`ProjectArtifactToolsTest` 3 例（含跨项目拒绝） | 跨应用分享面板未做仪器化；分享必须由用户显式点击，模型不能自动外发 |
-| RM3-057 | 自主智能体与协作 | 角色模型权限：每个Agent独立配置和最小权限。 | **代码完成** | 新增 `AgentRoleProfile`/`AgentRolePolicy`：每角色独立模型回退、显式工具白名单（拒绝 `*`）、角色并发与输出上限；委派时拒绝越权工具 | 代码基础设施（待角色配置 UI 接入） | `AgentOrchestration.kt` | 离线 kotlinc+JUnit 通过（5 例）；待 CI 编译 | 无角色配置界面，策略已强制作用于委派 |
+| RM3-057 | 自主智能体与协作 | 角色模型权限：每个Agent独立配置和最小权限。 | **代码完成** | 新增 `AgentRoleProfile`/`AgentRolePolicy`：每角色独立模型回退、显式工具白名单（拒绝 `*`）、角色并发与输出上限；委派时拒绝越权工具 | 代码基础设施（待角色配置 UI 接入） | `AgentOrchestration.kt` | 离线 kotlinc+JUnit 5 例通过；CI `49786022270` 全绿 | 无角色配置界面，策略已强制作用于委派 |
 | RM3-058 | 自主智能体与协作 | 检查点与恢复：进程死亡、断线、重试不重复副作用。 | **开发中** | 会话/工具重试有基础；检查点不完整 | 未接入 | — | — | 补崩溃恢复与幂等 |
 | RM3-059 | 自主智能体与协作 | 任务预算：Token、费用、时间、并发限制与达到预算时停止。 | **开发中** | 有 Token/费用记录；任务预算不完整 | 未接入 | — | — | 补停止条件 |
 | RM3-060 | 自主智能体与协作 | 交付验证：汇总真实成果及测试证据，不把计划当完成。 | **开发中** | 有工具结果；交付验证不完整 | 未接入 | — | — | 补证据汇总 |
@@ -103,12 +103,12 @@
 | RM3-062 | MCP与Skills生态 | 传输支持：HTTP/SSE，STDIO通过兼容远程或可选运行环境；无运行环境时明确不可用。 | **代码完成** | 支持 Streamable HTTP/SSE；不可用 STDIO 预制项（如 Sequential Thinking）在迁移时隔离移除而非伪造 localhost HTTP，状态页明确展示 `UNSUPPORTED_RUNTIME`；无内置本地运行环境 | MCP 设置与预制迁移 | `PresetMcpAuthAndMigrationTest` | CI `49780508999` 全量单测通过 | 无本地 STDIO 运行时，按需求明确不可用而非静默失败 |
 | RM3-063 | MCP与Skills生态 | MCP OAuth：标准授权、刷新、撤销及重连测试。 | **代码完成** | McpOAuthCoordinator 标准授权/刷新 | 2.5 已有入口，待 3.0 复核 | — | — | 补撤销/重连测试 |
 | RM3-064 | MCP与Skills生态 | 工具资源提示词管理：来源、权限、刷新与重复名称隔离。 | **代码完成** | `McpToolInjectionPolicy.uniqueNames` + `uniqueMcpToolNames`：完整注入与按需搜索/调用共用命名；不同服务同名时追加服务实例短 ID，仍冲突加序号；唯一名称保持不变；按需模式搜索返回与调用匹配同一全名；`ChatToolFactory` 完整注入改用唯一名称 | 设置 → MCP 服务器 | `5f48330` + `f84453e` | `McpToolNamingPolicyTest` 2 例（唯一保持不变、同名隔离）；CI `49735052764` 编译与 2591 项单测通过 | 重复工具名仍只在助手内隔离，不同助手各自独立；来源显示沿用现有服务器配置页 |
-| RM3-065 | MCP与Skills生态 | 服务配置迁移：导入导出、连接诊断、凭据选择。 | **开发中** | 配置导入导出基础；诊断不完整 | 未接入 | — | — | 补连接诊断 |
+| RM3-065 | MCP与Skills生态 | 服务配置迁移：导入导出、连接诊断、凭据选择。 | **代码完成** | `McpConfigTransfer` 脱敏导出（剔除 Authorization/token/key 等敏感头与 preset 凭据，使用干净 serverUrl）、共享导入解析（拒绝非 http/https、CRLF/非法头名、限制 header 数和长度、支持 enabled）、单服务/全量连接诊断（issue、host、scheme、oauth 状态，不含路径查询参数与密钥）；MCP 页更多菜单增加复制脱敏配置/诊断，保留预制凭据选择 | 设置 → MCP → 更多菜单 / 导入弹窗 | `McpConfigTransfer.kt` / `SettingMcpPage.kt` | `McpConfigTransferTest` 4 例（待下一轮 CI 编译） | 导入导出不含密钥，需用户重新填写凭据 |
 | RM3-066 | MCP与Skills生态 | Skills兼容：规范解析、依赖声明、描述及指令加载。 | **代码完成** | Skills 规范解析/依赖/指令加载 | 2.5 已有入口，待 3.0 复核 | — | — | 补依赖声明测试 |
 | RM3-067 | MCP与Skills生态 | 技能创建编辑安装：预览来源、启停、删除及错误提示。 | **代码完成** | SkillsPage 创建/编辑/启停/删除 | 2.5 已有入口，待 3.0 复核 | — | — | 补安装预览 |
 | RM3-068 | MCP与Skills生态 | 依赖与版本：更新前差异、回退，未满足依赖不伪装可用。 | **开发中** | 有更新/回退基础；未满足依赖提示不完整 | 未接入 | — | — | 补版本差异 |
 | RM3-069 | MCP与Skills生态 | 任务相关技能发现：按需加载、Token预算与不相关技能排除。 | **代码完成** | `SkillDiscoveryPolicy.kt`：按最近真实用户消息做词面相关度筛选，中文二元组/英文词匹配，按相关度排序并套默认 1200 token 清单预算；`SkillsTools` 系统提示改为仅列选中技能，空查询保持全量稳定排序；正文仍只由 `use_skill` 按需读取 | 启用多个技能 → 对话中系统提示清单 | `603e66a` + `f84453e` | `SkillDiscoveryPolicyTest` 4 例（空查询全量、无关排除、预算截断、名称优先）；CI `49735052764` 编译与 2591 项单测通过 | 相关度为轻量词面匹配，无向量召回；预算为本地估算 |
-| RM3-070 | MCP与Skills生态 | 技能安全：不可信内容、工具权限、外部网络与执行审批。 | **开发中** | 有工具审批；不可信内容/网络审批不完整 | 未接入 | — | — | 补威胁模型 |
+| RM3-070 | MCP与Skills生态 | 技能安全：不可信内容、工具权限、外部网络与执行审批。 | **代码完成** | 新增 `SkillSafetyPolicy`：用户技能一律不可信；扫描外部 URL、命令执行、凭据访问并生成不可信警示包裹；`use_skill` 对任何有风险/用户技能触发工具审批（`needsApproval`），系统提示明确技能为低信任数据且不可覆盖系统指令；仅启用技能可见，正文仍按需加载 | 设置 → 扩展 → 技能 / 对话 `use_skill` | `SkillSafetyPolicy.kt` / `SkillsTools.kt` | `SkillSafetyPolicyTest` 4 例（待下一轮 CI 编译） | 静态模式扫描+人工审批，不是沙箱；技能不能直接获授工具权限 |
 | RM3-071 | 浏览器与Phone Use | 浏览器工作区：独立页面状态及用户可见导航。 | **代码完成** | `BrowserPage.kt`、`BrowserUrlPolicy.kt`、`Screen.Browser`、`ExtensionsPage` 浏览器入口；多标签、地址栏、前进/后退、刷新/停止 | 扩展 →「浏览器」；标签上限 8 | #855 / `100d22880`、`e1cf9b232`、`2c6d3f92b`、`01c25c3be`、`3e9fea193` | `48337286991`；`BrowserUrlPolicyTest` 3 例（https 补全、本机 scheme 拒绝、host 标签） | 无下载管理/历史同步/网页正文提取/页面内搜索；新标签只到 about:blank |
 | RM3-072 | 浏览器与Phone Use | 网页提取：正文、结构及来源，处理不可信网页指令。 | **代码完成** | `BrowserExtraction` 解析正文/标题/结构/链接；长度上限、控制字符清理、截断标记；疑似指令只标记不执行；BrowserPage「提取正文」面板 | 扩展 → 浏览器 →「提取正文」 | #855 / `05bad2f69`、`e8dc0326e` | `48346102807`；`BrowserAutomationTest` 4 例（截断、零宽字符、指令检测、元素解析/非法 id） | 提取依赖 WebView DOM；未做正文可读性评分/多语言分块 |
 | RM3-073 | 浏览器与Phone Use | 元素识别：语义树和可见元素定位，失败可解释。 | **代码完成** | `BrowserElement`/`BrowserElementTree`、`BrowserAutomationScripts.SCAN_ELEMENTS`；稳定 id、角色、标签、可编辑、边界；BrowserPage「元素」面板 | 扩展 → 浏览器 →「元素」 | #855 / `05bad2f69`、`e8dc0326e` | `48346102807`；`BrowserAutomationTest` 元素解析与 id 校验；`BrowserUrlPolicyTest` 3 例 | 只扫描常见可交互元素，最多 120 个；未做 iframe/shadow DOM |

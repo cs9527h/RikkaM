@@ -2322,4 +2322,6 @@
     <string name="favorite_page_search_placeholder">搜尋收藏</string>
     <string name="favorite_page_edit_tags">編輯標籤</string>
     <string name="favorite_page_tags_placeholder">標籤1, 標籤2</string>
+    <string name="setting_mcp_action_export_sanitized">複製去識別化設定</string>
+    <string name="setting_mcp_action_copy_diagnostics">複製連線診斷</string>
 </resources>
