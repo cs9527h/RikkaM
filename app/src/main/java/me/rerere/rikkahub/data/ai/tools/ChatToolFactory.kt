@@ -10,6 +10,7 @@ import me.rerere.ai.provider.BuiltInTools
 import me.rerere.ai.provider.Model
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.rikkahub.data.ai.mcp.McpManager
+import me.rerere.rikkahub.data.ai.agents.AgentPlanStore
 import me.rerere.rikkahub.data.ai.tools.local.LocalTools
 import me.rerere.rikkahub.data.ai.tools.local.buildWereadTools
 import me.rerere.rikkahub.data.datastore.Settings
@@ -114,6 +115,7 @@ class ChatToolFactory(
             createWorkspaceToolsIfReady(assistant.workspaceId?.toString(), workspaceCwd, conversationId)
         val tools = buildList {
             addAll(createChatMemoryTools(assistant, memoryRepository, workspaceRepository.memoryAccess))
+            addAll(createAgentPlanTools(conversationId.toString(), AgentPlanStore(File(context.filesDir, "agent-plans"))))
             if (shouldUseExternalWebSearch(assistant, model)) {
                 addAll(createSearchTools(settings))
             }

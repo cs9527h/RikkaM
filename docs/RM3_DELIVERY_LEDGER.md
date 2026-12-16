@@ -23,9 +23,9 @@
 | 状态 | 数量 |
 |---|---:|
 
-| 未开发 | 7 |
-| 开发中 | 39 |
-| 代码完成 | 66 |
+| 未开发 | 6 |
+| 开发中 | 37 |
+| 代码完成 | 69 |
 | 自动化验证通过 | 8 |
 | 待真实环境验收 | 0 |
 | 最终验收完成 | 0 |
@@ -78,7 +78,7 @@
 | RM3-037 | 项目工作空间 | 成果管理：报告、代码、生成物有来源及版本。 | **代码完成** | `ProjectArtifact.kt`（sourceTaskId）、`ProjectArtifactRepository.kt`、`ProjectArtifactsPage/VM`；`.rikkahub/project-artifacts.json` + 文本快照 | 工作区详情 →「项目成果」→ 登记时选「来源任务」；卡片显示来源任务或手工登记 | #855 / `1efb01428`、`823fd0718`、`0cc7d9057` | `48306428177`；`ProjectArtifactBoardTest` 4 例、`ProjectArtifactSnapshotTest` 3 例、`ProjectArtifactRepositoryTest` 3 例（含来源任务落盘） | 来源消息关联、二进制成果版本与回滚尚未完成 |
 | RM3-038 | 项目工作空间 | 文件版本回滚：保留变更历史，冲突不覆盖用户编辑。 | **代码完成** | `ProjectArtifactRepository.restoreVersion`、`ProjectArtifactStorage`、`ProjectArtifactsPage/VM`；回滚前自动保存未登记编辑 | 工作区详情 →「项目成果」→ 预览版本 →「回滚到此版本」→ 确认 | #855 / `da8624856`、`63c2fc0ef` | `48275172874`；`ProjectArtifactRepositoryTest` 2 例（未登记编辑保留为 v3、回滚内容登记为 v4；正常回滚历史不丢） | 二进制快照、外部文件编辑自动建版本仍未做；当前只支持文本成果 |
 | RM3-039 | 项目工作空间 | 模板复制迁移：项目身份重建、路径重映射、凭据选择与校验。 | **代码完成** | `WorkspaceTemplateCopier.kt`、`WorkspaceManager.copyWorkspaceFiles`、`WorkspaceRepository.duplicate`、`WorkspacePage` 复制项目；只复制 FILES 区，新 id/新根目录 | 工作区列表 →「复制项目」 | #855 / `606f94f42` | `48317500819`；`48337286991`；`WorkspaceTemplateCopierTest` 2 例（复制文件树、拒绝已存在目标/符号链接） | SSH 复制明确要求重新创建凭据，凭据选择与校验未在复制流程内；不复制 Rootfs/临时目录 |
-| RM3-040 | 项目工作空间 | 项目全链路：记忆、文件、会话、任务和成果端到端联动。 | **开发中** | `WorkspaceOverviewPage` 读取 project-tasks/project-artifacts，统计任务、成果、关联助手并提供任务/成果/GenUI/记忆跳转；文件/会话计数未做 | 工作区详情 →「总览」 | #855 / `e97795969` | `48337286991`（编译与全量单测）；无专项仪器化 | 仅总览与跳转，不是文件/会话/记忆的端到端联动 |
+| RM3-040 | 项目工作空间 | 项目全链路：记忆、文件、会话、任务和成果端到端联动。 | **代码完成** | 总览已统计任务/成果/关联助手/项目文件（BFS 限 500 条、失败目录容错）/项目会话，保留任务/成果/GenUI/记忆跳转；DAO 增加工作区会话计数 | 工作区详情 →「总览」 | #855 / `e97795969` / `72a54e8` / `ada1cba` / `bae6fb0` | CI `49780508999` 全绿（2593 单测、4 组仪器化、Lint、APK） | 仅总览与跳转；文件/会话计数为展示统计，不是全链路自动化测试 |
 | RM3-041 | 轻量工具与可选执行扩展 | 统一执行接口：原生、远程、可选本地适配器的能力声明、取消及错误契约。 | **开发中** | WorkspaceTools/AgentLoop 工具契约已有；统一适配器不完整 | 未接入 | — | — | 补能力声明/取消/错误契约 |
 | RM3-042 | 轻量工具与可选执行扩展 | Android原生工具集：文件读写、搜索、计算、文本转换和结构化处理，可在无额外运行时执行。 | **代码完成** | 原生文件/搜索/计算等工具 | 2.5 已有入口，待 3.0 复核 | — | — | 补结构化处理测试 |
 | RM3-043 | 轻量工具与可选执行扩展 | 原生文档及数据工具：常见CSV/JSON/Markdown及文件生成链路，复杂工作可转授权远程节点。 | **代码完成** | `StructuredDocumentWriter`（CSV/JSON/Markdown）+ `OfficeDocumentWriter`（DOCX/XLSX/PPTX）+ `AndroidPdfDocumentWriter`；`workspace_write_data` 与 `create_document` 两个入口 | 工作区文件工具 / 助手本地工具「文档导出」 | #855 / 本分支 | `StructuredDocumentWriterTest` 4 例；`OfficeDocumentWriterTest` 6 例；LibreOffice 实开三格式；`DocumentExportInstrumentedTest` 待 CI | PPTX/PDF 只做文本级排版，复杂图表需远程节点 |
@@ -90,7 +90,7 @@
 | RM3-049 | 轻量工具与可选执行扩展 | 工具隔离和审批：路径穿越、符号链接、越权、网络和危险操作测试。 | **代码完成** | Workspace 路径/审批/危险操作守卫 | 2.5 已有入口，待 3.0 复核 | — | — | 补符号链接/网络测试 |
 | RM3-050 | 轻量工具与可选执行扩展 | 可选扩展框架：按需发现、安装、卸载、版本/ABI校验及容量提示；Python/Node/Linux具体运行时仅在后续技术验证及用户批准后立项，未安装时核心功能完整。 | **代码完成** | `OptionalExtensions.kt`：清单校验/版本比较/ABI/运行时审批拦截/1 MiB 空间余量；`OptionalExtensionManager` 本地 catalog 发现、安装目录与 state.json 原子持久化、卸载清理、重启恢复；Koin 注册；扩展页「可选扩展」对话框展示兼容性/大小并可安装卸载，未安装运行时不影响核心功能 | 扩展页 → 可选扩展 | `6d9f985` + `131955d` | `OptionalExtensionPolicyTest` 8 例；CI `49726739568` 单测通过 | 只管理清单与元数据，不下载/执行扩展载荷；运行时安装仅预留审批开关未实现 |
 | RM3-051 | 自主智能体与协作 | 目标驱动执行引擎：真实工具执行、状态持久化与终止条件。 | **开发中** | AgentLoop 有工具循环；目标/终止条件不完整 | 未接入 | — | — | 补目标状态机 |
-| RM3-052 | 自主智能体与协作 | 规划与动态重规划：依赖、失败及用户变更可追踪。 | **未开发** | 无规划/动态重规划 | 未接入 | — | — | 新增计划器 |
+| RM3-052 | 自主智能体与协作 | 规划与动态重规划：依赖、失败及用户变更可追踪。 | **代码完成** | 新增 `AgentPlanner`/`AgentPlanStore`（DAG 校验、ready/blocked 推导、修订事件追加与 diff、失败/用户变更/手动触发、每会话原子 JSON 持久化 256KB 上限与损坏恢复）及 `agent_plan_read`/`agent_plan_update` 工具接入 `ChatToolFactory`；`AgentPlanTest` 4 例离线通过 | 对话工具（模型按需调用） | `AgentPlan.kt` / `AgentPlanTools.kt` | 离线 kotlinc+JUnit 4 例通过；待下一轮 CI 编译 | 无专门计划 UI，通过工具与持久化追踪 |
 | RM3-053 | 自主智能体与协作 | 执行过程展示：工具输入输出摘要、进度与错误分类，凭据脱敏。 | **开发中** | 工具有进度/错误展示；统一执行面板不完整 | 未接入 | — | — | 补脱敏与错误分类 |
 | RM3-054 | 自主智能体与协作 | 并行Agent：独立上下文、并发上限、共享资源锁。 | **未开发** | 无并行 Agent | 未接入 | — | — | 新增并发与资源锁 |
 | RM3-055 | 自主智能体与协作 | 主子Agent委派：结构化输入输出、超时及结果回收。 | **未开发** | 无主子 Agent 委派 | 未接入 | — | — | 新增结构化委派 |
@@ -100,7 +100,7 @@
 | RM3-059 | 自主智能体与协作 | 任务预算：Token、费用、时间、并发限制与达到预算时停止。 | **开发中** | 有 Token/费用记录；任务预算不完整 | 未接入 | — | — | 补停止条件 |
 | RM3-060 | 自主智能体与协作 | 交付验证：汇总真实成果及测试证据，不把计划当完成。 | **开发中** | 有工具结果；交付验证不完整 | 未接入 | — | — | 补证据汇总 |
 | RM3-061 | MCP与Skills生态 | MCP能力协商：协议版本及工具发现、断线恢复。 | **代码完成** | McpSessionRegistry/工具发现/重连 | 2.5 已有入口，待 3.0 复核 | — | — | 补协议版本协商测试 |
-| RM3-062 | MCP与Skills生态 | 传输支持：HTTP/SSE，STDIO通过兼容远程或可选运行环境；无运行环境时明确不可用。 | **开发中** | HTTP/SSE/STDIO 路径 | 2.5 已有入口，待 3.0 复核 | — | — | 补无运行时明确不可用 |
+| RM3-062 | MCP与Skills生态 | 传输支持：HTTP/SSE，STDIO通过兼容远程或可选运行环境；无运行环境时明确不可用。 | **代码完成** | 支持 Streamable HTTP/SSE；不可用 STDIO 预制项（如 Sequential Thinking）在迁移时隔离移除而非伪造 localhost HTTP，状态页明确展示 `UNSUPPORTED_RUNTIME`；无内置本地运行环境 | MCP 设置与预制迁移 | `PresetMcpAuthAndMigrationTest` | CI `49780508999` 全量单测通过 | 无本地 STDIO 运行时，按需求明确不可用而非静默失败 |
 | RM3-063 | MCP与Skills生态 | MCP OAuth：标准授权、刷新、撤销及重连测试。 | **代码完成** | McpOAuthCoordinator 标准授权/刷新 | 2.5 已有入口，待 3.0 复核 | — | — | 补撤销/重连测试 |
 | RM3-064 | MCP与Skills生态 | 工具资源提示词管理：来源、权限、刷新与重复名称隔离。 | **代码完成** | `McpToolInjectionPolicy.uniqueNames` + `uniqueMcpToolNames`：完整注入与按需搜索/调用共用命名；不同服务同名时追加服务实例短 ID，仍冲突加序号；唯一名称保持不变；按需模式搜索返回与调用匹配同一全名；`ChatToolFactory` 完整注入改用唯一名称 | 设置 → MCP 服务器 | `5f48330` + `f84453e` | `McpToolNamingPolicyTest` 2 例（唯一保持不变、同名隔离）；CI `49735052764` 编译与 2591 项单测通过 | 重复工具名仍只在助手内隔离，不同助手各自独立；来源显示沿用现有服务器配置页 |
 | RM3-065 | MCP与Skills生态 | 服务配置迁移：导入导出、连接诊断、凭据选择。 | **开发中** | 配置导入导出基础；诊断不完整 | 未接入 | — | — | 补连接诊断 |

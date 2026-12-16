@@ -70,15 +70,16 @@
   - RM3-003（代码完成）：收藏书签标签字段向后兼容、标签编辑/搜索与备份字段兼容，`FavoriteTagsTest` 4 例（`608e039`/`d473ef2`）。
   - RM3-086（代码完成）：自动化历史增加延期与通知授权说明，`AutomationRunHistoryTest` 新增往返用例（`6ae71bb`）。
   - 失败修复记录：补齐 `ChatRequestFactory` 预算导入与 `turn.recall` 作用域、`ContextBudget` 工具部件分支、`FavoritePage` 状态委托导入；修正 4 个新增测试断言（`f84453e`/`f3cf73c`）。
-  - 最新 CI：`49735052764`（`f3cf73c`）Build 单测 2591 项全部通过；最终汇编/lint/仪器化状态以该 Run 结论为准。
+  - CI 修复：`ada1cba` 修复 RM3-040 协程调用后，`bae6fb0` 修正 `WorkspaceFileCountTest` 上限期望；CI `49780508999` 7 个 job 全绿（Build 单测 2593 项通过、Assemble/Lint/APK 守卫 + 4 组仪器化全部成功）。RM3-040 升代码完成；RM3-062 复核预制迁移与 `UNSUPPORTED_RUNTIME` 后升代码完成。
+  - RM3-052（代码完成）：新增 `data/ai/agents/AgentPlan.kt`（DAG 计划器、revision 事件/diff、ready/blocked、失败和用户变更触发、`AgentPlanStore` 256KB 原子持久化与损坏清理）和 `AgentPlanTools.kt`（`agent_plan_read`/`agent_plan_update`，已注入 `ChatToolFactory`）；`AgentPlanTest` 4 例离线 kotlinc+JUnit 通过（不依赖 Android）。待本轮推送后的 CI 验证编译。
 
 ## 未完成项（事实）
 
-- 120 项仍有 **10 未开发 / 48 开发中**，发布门禁未完成。
+- 120 项当前 **6 未开发 / 37 开发中 / 69 代码完成 / 8 自动化验证通过**，发布门禁未完成。
 - RM3-087 仍为代码完成：缺真实模型 >15 分钟长轮次的 ChatService 取消验证；`AutomationCancellation` 已有 15s 有界等待。
 - RM3-089 仍缺公网 HTTPS 节点 + 真机部署验收；本机只有回环 HTTP 节点测试。
 - RM3-007 的差异/回滚 UI、RM3-056 的跨应用分享面板均未做仪器化。
-- RM3-004/008/014、050/052/054/055/057、093/100、120 等仍未闭合。
+- RM3-004/054/055/057、093/100、120 等仍未闭合；052 已代码完成但缺 UI/下一轮 CI 编译。
 
 ## 下一步队列
 
