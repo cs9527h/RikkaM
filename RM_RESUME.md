@@ -30,11 +30,18 @@
 - **发布脚本**：`scripts/publish_update_mirror.sh` 所有 ssh/scp 加 timeout。
 
 ## 本轮已落地
+## 2026-12-16 本轮续改（013/014/050）
+
+- **RM3-014（代码完成）**：`SummaryRebuild.kt` 来源追溯/估算/拒绝陈旧或来源变更；检查点展开显示来源、编辑对话框实时预览上下文 token 估算；`ChatService.editSummary` 原子校验并只替换摘要正文。提交 `9d8d6b1`、`f1ab6c9`、`a09bb09`。
+- **RM3-013（代码完成）**：`CompressionPolicy` 与压缩任务共用范围规则；压缩弹窗显示范围与 token 估算、可选摘要模型（`createContext(modelIdOverride)`）；任务槽取消沿用原有停止生成。提交 `f7ee823`、`2847190`。
+- **RM3-050（代码完成）**：`OptionalExtensionManager` 本地发现/安装/卸载/持久化、版本/ABI/运行时审批/容量校验；扩展页新增可选扩展对话框；运行时扩展需显式审批且未执行载荷。提交 `6d9f985`、`131955d`。
+- CI `49726739568`（`131955d`）：四个仪器化 job 全绿，Build,test,lint 单测已通过、lint 收尾中；`SummaryRebuildTest` 7 例、`CompressionPolicyTest` 5 例、`OptionalExtensionPolicyTest` 8 例。
+
 ## 2026-12-16 本轮改动
 
 - **RM3-008（代码完成）**：新增 `data/document/SelectionRewrite.kt` 核心引擎（显式选区授权、只替换授权范围、模型输出围栏清理、仅选区撤销）与 9 例测试；`SelectionRewriteHandler` 只把授权选区和指令发给模型；`WorkspaceFileEditorPage` 顶栏新增「改写」「撤销改写」，替换受限选区后由引擎校验，保存仍走原工作区写入。提交 `3bf0879`、`9cff7f7`；CI `49683481497` 通过（guards 首次 `ManagedFilePreviewDialogTest` 模拟器超时，重跑通过）。缺聊天消息区/输入框选区入口、真实模型改写与 UI 仪器化。
 - **发布脚本**：`scripts/publish_update_mirror.sh` 所有 ssh/scp 加 `timeout` 硬超时，避免再次出现 3.1.0 发布时镜像步骤在 runner 挂 25 分钟。
-- 台账分布：**9 未开发 / 47 开发中 / 56 代码完成 / 8 自动化验证通过**。
+- 台账分布：**8 未开发 / 45 开发中 / 59 代码完成 / 8 自动化验证通过**。
 
 
 - **浏览器接管/轨迹收尾（RM3-076/077 维持自动化验证通过）**
