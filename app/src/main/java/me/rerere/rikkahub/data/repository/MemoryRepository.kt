@@ -28,6 +28,7 @@ import me.rerere.rikkahub.data.db.dao.MemoryDAO
 import me.rerere.rikkahub.data.db.entity.MemoryFileEntity
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.MemoryFile
+import me.rerere.rikkahub.data.model.MemoryRetentionPolicy
 import java.util.Locale
 
 sealed interface MemoryWriteResult {
@@ -577,8 +578,24 @@ class MemoryRepository(private val memoryDAO: MemoryDAO) {
         true
     }
 
-    suspend fun purgeDeletedFiles(assistantId: String) {
-        memoryDAO.purgeDeletedFilesOfAssistant(assistantId)
+    /**
+     * Bulk purge of trash while preserving important/pinned memories according to [MemoryRetentionPolicy].
+     * Returns the number of permanently removed rows so callers can report how many were kept.
+     */
+    suspend fun purgeDeletedFiles(
+        assistantId: String,
+        policy: MemoryRetentionPolicy = MemoryRetentionPolicy(),
+    ): Int = writeLock.withLock {
+        val trashed = memoryDAO.getAllFiles()
+            .filter { it.assistantId == assistantId && it.deletedAt != 0L }
+            .map { it.toMemoryFile() }
+        var removed = 0
+        for (file in trashed) {
+            if (policy.isProtected(file)) continue
+            memoryDAO.deleteFile(assistantId, file.path)
+            removed++
+        }
+        removed
     }
 
     suspend fun deleteFilesOfAssistant(assistantId: String) {

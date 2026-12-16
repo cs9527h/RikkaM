@@ -108,6 +108,21 @@ class MemoryRepositoryTest {
         assertNull(repository.getFile(assistant, "/people/mom.md"))
     }
 
+
+    @Test
+    fun `bulk purge keeps important memories in trash while removing ordinary ones`() = runBlocking {
+        val normal = create("/topics/normal.md", "---\nimportance: 1\n---\nplain")
+        val important = create("/topics/important.md", "---\nimportance: 5\n---\nimportant fact")
+        repository.deleteFile(assistant, normal.path, normal.version)
+        repository.deleteFile(assistant, important.path, important.version)
+
+        val removed = repository.purgeDeletedFiles(assistant)
+
+        assertEquals(1, removed)
+        assertNull(dao.getFileIncludingDeleted(assistant, normal.path))
+        assertTrue(dao.getFileIncludingDeleted(assistant, important.path)?.deletedAt != 0L)
+    }
+
     @Test
     fun `deleted files leave recall immediately and can be restored or purged`() = runBlocking {
         val file = create("/topics/hiking.md", "- [stated] Likes long trails\n")

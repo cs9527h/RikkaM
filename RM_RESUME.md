@@ -81,7 +81,7 @@
 
 ## 未完成项（事实）
 
-- 120 项当前 **3 未开发 / 33 开发中 / 76 代码完成 / 8 自动化验证通过**，发布门禁未完成。
+- 120 项当前 **3 未开发 / 32 开发中 / 77 代码完成 / 8 自动化验证通过**，发布门禁未完成。
 - RM3-087 仍为代码完成：缺真实模型 >15 分钟长轮次的 ChatService 取消验证；`AutomationCancellation` 已有 15s 有界等待。
 - RM3-089 仍缺公网 HTTPS 节点 + 真机部署验收；本机只有回环 HTTP 节点测试。
 - RM3-007 的差异/回滚 UI、RM3-056 的跨应用分享面板均未做仪器化。
@@ -122,4 +122,5 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 - 一个提交一次推送，等 CI 结果再继续；不覆盖已发布 Tag/APK；不手写 Room schema。
 
   - CI `49791346870`（`b0b0b03`）Build（单测 2612、汇编、Lint、APK）成功；`Instrumented tests (guards)` 因一个 ComposeTimeoutException 30s 失败（非本轮代码，后续重跑观察），其余仪器化 job 成功。
-  - RM3-060（代码完成，提交 `8d3f4ae`）：`ProjectArtifactRepository.verify` + 只读 `workspace_verify_artifact` 工具校验快照完整性和来源文件哈希，返回 VERIFIED/NO_SNAPSHOT/SNAPSHOT_CORRUPT/SOURCE_MISSING/SOURCE_CHANGED；`ProjectArtifactToolsTest` 新增 2 例。待下一轮 CI 编译。
+  - RM3-060（代码完成，提交 `8d3f4ae`）：`ProjectArtifactRepository.verify` + 只读 `workspace_verify_artifact` 工具校验快照完整性和来源文件哈希，返回 VERIFIED/NO_SNAPSHOT/SNAPSHOT_CORRUPT/SOURCE_MISSING/SOURCE_CHANGED；`ProjectArtifactToolsTest` 新增 2 例。CI `49795531565` 因测试残留 `repositoryRuntimeSetBoard` 引用编译失败，已删除残留并推送修复。
+  - RM3-027（代码完成）：`MemoryRetentionPolicy` 可配置保护重要度/置信度/固定路径/带来源事实；`MemoryRepository.purgeDeletedFiles` 批量清理跳过受保护项并返回清理数；纯策略测试 2 例离线通过，补充仓库保护测试。待下一轮 CI 编译。

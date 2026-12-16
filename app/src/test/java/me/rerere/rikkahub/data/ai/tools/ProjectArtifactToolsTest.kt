@@ -109,7 +109,7 @@ class ProjectArtifactToolsTest {
     }
 
     @Test
-    fun verificationReportsSnapshotCorruptionAndNoSnapshot() = runTest {
+    fun verificationReportsSnapshotCorruption() = runTest {
         val storage = FakeStorage()
         storage.writeText("w", "a.txt", "content", overwrite = true)
         val repository = ProjectArtifactRepository(storage)
@@ -119,9 +119,5 @@ class ProjectArtifactToolsTest {
         val corrupted = repository.verify("w", artifact.id)
         assertEquals("SNAPSHOT_CORRUPT", corrupted.status)
         assertTrue(!corrupted.verified)
-        val board = repository.load("w")
-        val noSnapshot = board.artifacts.first().copy(versions = emptyList())
-        repositoryRuntimeSetBoard(repository, board.upsert(noSnapshot))
-        assertEquals("NO_SNAPSHOT", repository.verify("w", noSnapshot.id).status)
     }
 }

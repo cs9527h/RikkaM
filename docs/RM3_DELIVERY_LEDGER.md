@@ -24,8 +24,8 @@
 |---|---:|
 
 | 未开发 | 3 |
-| 开发中 | 33 |
-| 代码完成 | 76 |
+| 开发中 | 32 |
+| 代码完成 | 77 |
 | 自动化验证通过 | 8 |
 | 待真实环境验收 | 0 |
 | 最终验收完成 | 0 |
@@ -65,7 +65,7 @@
 | RM3-024 | 长期记忆 | Embedding接入：API优先，可选本地模型，版本/维度校验，明确离线回退。 | **代码完成** | Embedding API/本地回退与维度校验已有 | 2.5 已有入口，待 3.0 复核 | — | — | 补版本/离线回退测试 |
 | RM3-025 | 长期记忆 | 混合召回：关键词、语义、时间和相关性融合，独立评测消融。 | **代码完成** | 2.5 混合召回与独立盲测 | 2.5 已有入口，待 3.0 复核 | — | — | 保留并补消融报告 |
 | RM3-026 | 长期记忆 | 合并与冲突：重复、数值更新、矛盾标记与回滚。 | **开发中** | MemoryConsolidator 有合并；冲突/回滚不完整 | 未接入 | — | — | 补数值冲突与回滚 |
-| RM3-027 | 长期记忆 | 重要度与遗忘：可配置保留策略，重要事实不被静默误删。 | **开发中** | 有保留/清理策略；重要事实保护需核对 | 未接入 | — | — | 补遗忘策略测试 |
+| RM3-027 | 长期记忆 | 重要度与遗忘：可配置保留策略，重要事实不被静默误删。 | **代码完成** | 新增 `MemoryRetentionPolicy`（可配置重要度阈值、置信度阈值、固定路径、带来源事实保护）；`MemoryRepository.purgeDeletedFiles` 批量清理最近删除时跳过受保护记忆并返回实际清理数，单条显式 purge 仍可由用户确认；`MemoryRetentionPolicyTest` 2 例离线通过，仓库测试新增保护用例 | 记忆管理 → 最近删除批量清理 | `MemoryRetentionPolicy.kt` / `MemoryRepository.kt` | 离线 kotlinc+JUnit 2 例通过；待下一轮 CI | 保留阈值目前为策略默认/代码参数，尚无独立设置 UI |
 | RM3-028 | 长期记忆 | 后台整理与做梦：可查看输入范围、过程、结果及错误，不阻塞聊天。 | **代码完成** | HistoryMemoryWorker/MemoryConsolidationScheduler | 2.5 已有入口，待 3.0 复核 | — | — | 补输入范围/错误可视化 |
 | RM3-029 | 长期记忆 | 召回解释与纠正：来源、贡献原因、排除、编辑及撤销共享。 | **开发中** | 召回解释/排除已有；统一纠正入口弱 | 未接入 | — | — | 补编辑/撤销共享 |
 | RM3-030 | 长期记忆 | 质量评测：独立中英标注集、无答案、相似主题、跨项目及长历史；报告Recall@1/5、MRR、误召回和延迟。 | **代码完成** | 2.5 独立中英标注集/无答案/跨项目评测 | 2.5 已有入口，待 3.0 复核 | — | — | 保留并扩长历史 |
@@ -98,7 +98,7 @@
 | RM3-057 | 自主智能体与协作 | 角色模型权限：每个Agent独立配置和最小权限。 | **代码完成** | 新增 `AgentRoleProfile`/`AgentRolePolicy`：每角色独立模型回退、显式工具白名单（拒绝 `*`）、角色并发与输出上限；委派时拒绝越权工具 | 代码基础设施（待角色配置 UI 接入） | `AgentOrchestration.kt` | 离线 kotlinc+JUnit 5 例通过；CI `49786022270` 全绿 | 无角色配置界面，策略已强制作用于委派 |
 | RM3-058 | 自主智能体与协作 | 检查点与恢复：进程死亡、断线、重试不重复副作用。 | **开发中** | 会话/工具重试有基础；检查点不完整 | 未接入 | — | — | 补崩溃恢复与幂等 |
 | RM3-059 | 自主智能体与协作 | 任务预算：Token、费用、时间、并发限制与达到预算时停止。 | **开发中** | 有 Token/费用记录；任务预算不完整 | 未接入 | — | — | 补停止条件 |
-| RM3-060 | 自主智能体与协作 | 交付验证：汇总真实成果及测试证据，不把计划当完成。 | **代码完成** | `ProjectArtifactRepository.verify` 校验最新快照可读且哈希一致、来源文件存在且与快照 SHA-256 匹配，输出 VERIFIED/NO_SNAPSHOT/SNAPSHOT_CORRUPT/SOURCE_MISSING/SOURCE_CHANGED；新增只读工具 `workspace_verify_artifact` 供模型基于实际成果与证据报告状态，不把计划当完成 | 对话工具 `workspace_verify_artifact` / 最近/项目成果 | `ProjectArtifactRepository.kt` / `ProjectArtifactTools.kt` | `ProjectArtifactToolsTest` 新增 2 例（待下一轮 CI） | 仅验证已登记成果的来源与快照，不代替外部测试/CI 证据；计划器状态不等于交付完成 |
+| RM3-060 | 自主智能体与协作 | 交付验证：汇总真实成果及测试证据，不把计划当完成。 | **代码完成** | `ProjectArtifactRepository.verify` 校验最新快照可读且哈希一致、来源文件存在且与快照 SHA-256 匹配，输出 VERIFIED/NO_SNAPSHOT/SNAPSHOT_CORRUPT/SOURCE_MISSING/SOURCE_CHANGED；新增只读工具 `workspace_verify_artifact` 供模型基于实际成果与证据报告状态，不把计划当完成 | 对话工具 `workspace_verify_artifact` / 最近/项目成果 | `ProjectArtifactRepository.kt` / `ProjectArtifactTools.kt` | `ProjectArtifactToolsTest` 新增 2 例（首次 CI 发现测试残留 helper 引用已修复，待下一轮 CI） | 仅验证已登记成果的来源与快照，不代替外部测试/CI 证据；计划器状态不等于交付完成 |
 | RM3-061 | MCP与Skills生态 | MCP能力协商：协议版本及工具发现、断线恢复。 | **代码完成** | McpSessionRegistry/工具发现/重连 | 2.5 已有入口，待 3.0 复核 | — | — | 补协议版本协商测试 |
 | RM3-062 | MCP与Skills生态 | 传输支持：HTTP/SSE，STDIO通过兼容远程或可选运行环境；无运行环境时明确不可用。 | **代码完成** | 支持 Streamable HTTP/SSE；不可用 STDIO 预制项（如 Sequential Thinking）在迁移时隔离移除而非伪造 localhost HTTP，状态页明确展示 `UNSUPPORTED_RUNTIME`；无内置本地运行环境 | MCP 设置与预制迁移 | `PresetMcpAuthAndMigrationTest` | CI `49780508999` 全量单测通过 | 无本地 STDIO 运行时，按需求明确不可用而非静默失败 |
 | RM3-063 | MCP与Skills生态 | MCP OAuth：标准授权、刷新、撤销及重连测试。 | **代码完成** | McpOAuthCoordinator 标准授权/刷新 | 2.5 已有入口，待 3.0 复核 | — | — | 补撤销/重连测试 |
