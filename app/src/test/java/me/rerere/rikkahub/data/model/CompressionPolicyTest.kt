@@ -1,6 +1,8 @@
 package me.rerere.rikkahub.data.model
 
+import me.rerere.ai.core.MessageRole
 import me.rerere.ai.ui.UIMessage
+import me.rerere.ai.ui.UIMessagePart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -73,7 +75,7 @@ class CompressionPolicyTest {
         )
         val c = conv(
             UIMessage.user("go"),
-            UIMessage.assistant(parts = listOf(pendingTool)),
+            UIMessage(role = MessageRole.ASSISTANT, parts = listOf(pendingTool)),
             UIMessage.user("later"),
         )
         val result = c.planCompression(CompressionPolicy(keepRecentMessages = 0)) as CompressionPlanResult.Blocked

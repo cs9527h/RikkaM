@@ -1,6 +1,8 @@
 package me.rerere.rikkahub.data.model
 
+import me.rerere.ai.core.MessageRole
 import me.rerere.ai.ui.UIMessage
+import me.rerere.ai.ui.UIMessagePart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -85,8 +87,8 @@ class SummaryRebuildTest {
         val image = UIMessagePart.Image("file:///tmp/photo.png")
         val branch = MessageNode(
             messages = listOf(
-                UIMessage.user(parts = listOf(UIMessagePart.Text("branch zero"))),
-                UIMessage.user(parts = listOf(UIMessagePart.Text("branch one"), image)),
+                UIMessage(role = MessageRole.USER, parts = listOf(UIMessagePart.Text("branch zero"))),
+                UIMessage(role = MessageRole.USER, parts = listOf(UIMessagePart.Text("branch one"), image)),
             ),
             selectIndex = 1,
         )
