@@ -305,7 +305,7 @@ class WorkspaceRepository(
     suspend fun countFiles(id: String, area: WorkspaceStorageArea = WorkspaceStorageArea.FILES, limit: Int = 500): Int {
         val workspace = dao.getById(id) ?: return 0
         val backend = backendOf(workspace)
-        return runInterruptible(Dispatchers.IO) {
+        return withContext(Dispatchers.IO) {
             countWorkspaceEntries(limit) { path -> backend.listFiles(area, path) }
         }
     }
