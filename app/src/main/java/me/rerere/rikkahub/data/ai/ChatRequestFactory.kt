@@ -36,6 +36,7 @@ import me.rerere.rikkahub.BuildConfig
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.ai.diagnostics.RequestDiagnosticsStore
 import me.rerere.rikkahub.data.ai.diagnostics.PromptPrefixAudit
+import me.rerere.rikkahub.data.ai.diagnostics.summarizeContextBudget
 import me.rerere.rikkahub.data.ai.routing.ModelRoutePlanner
 import me.rerere.rikkahub.data.ai.routing.ModelRouter
 import me.rerere.rikkahub.data.ai.memory.MemoryRecallStore
