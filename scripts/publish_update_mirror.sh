@@ -95,7 +95,9 @@ if [[ "${3:-}" == "--deploy" || "${2:-}" == "--deploy" ]]; then
   LOCAL_SIZE=$(stat -c%s "$OUT_DIR/$APK_NAME")
   echo "本地产物：$APK_NAME  ${LOCAL_SIZE} B  sha256=${LOCAL_SHA}"
 
-  ssh "$HOST" 'mkdir -p /var/www/updates/notes'
+  # 2026-12-15 发布 3.1.0 时远程调用曾在 runner 上静默挂起 25 分钟；所有 ssh/scp 都加硬超时，
+  # 超时按失败处理，已上传的临时文件不动，由下一次重试覆盖。
+  timeout 60 ssh "$HOST" 'mkdir -p /var/www/updates/notes'
   # 用户版说明（新增/优化/修复/其他）放进 notes/，服务端重建清单时按版本取用
   python3 - "$VERSION" > "$OUT_DIR/notes-$VERSION.md" <<'PYNOTES'
 import json, sys, pathlib
@@ -108,9 +110,9 @@ PYNOTES
   # 1) 先传到临时名（同一文件系统的隐藏文件），校验通过后才原子 mv 到正式名。
   #    直接 scp 覆盖正式路径会有"下载到半个包"的窗口，也会在失败时留下坏包。
   INCOMING=".incoming-${APK_NAME}"
-  scp "$OUT_DIR/$APK_NAME" "$HOST:/var/www/updates/$INCOMING"
+  timeout 300 scp "$OUT_DIR/$APK_NAME" "$HOST:/var/www/updates/$INCOMING"
 
-  ssh "$HOST" "bash -s -- '$INCOMING' '$APK_NAME' '$LOCAL_SHA' '$LOCAL_SIZE' '$VERSION'" <<'PYREMOTE'
+  timeout 120 ssh "$HOST" "bash -s -- '$INCOMING' '$APK_NAME' '$LOCAL_SHA' '$LOCAL_SIZE' '$VERSION'" <<'PYREMOTE'
 set -euo pipefail
 INCOMING="$1"; FINAL="$2"; EXPECT="$3"; EXPECT_SIZE="$4"; VERSION="$5"
 cd /var/www/updates
@@ -143,8 +145,8 @@ PYREMOTE
   # 2) 说明文件同样"同版本同内容才接受"，避免镜像更新日志和 GitHub 悄悄分叉。
   #    放在 APK 通过之后上传，APK 被拒时不会在服务器留下任何临时文件。
   NOTES_IN=".incoming-notes-$VERSION.md"
-  scp "$OUT_DIR/notes-$VERSION.md" "$HOST:/var/www/updates/$NOTES_IN"
-  ssh "$HOST" "bash -s -- '$NOTES_IN' 'notes/$VERSION.md'" <<'PYREMOTE'
+  timeout 120 scp "$OUT_DIR/notes-$VERSION.md" "$HOST:/var/www/updates/$NOTES_IN"
+  timeout 120 ssh "$HOST" "bash -s -- '$NOTES_IN' 'notes/$VERSION.md'" <<'PYREMOTE'
 set -euo pipefail
 cd /var/www/updates
 IN="$1"; OUT="$2"
@@ -222,14 +224,14 @@ os.replace(tmp, manifest_path)
 latest = releases[-1] if releases else {}
 print('deployed latest:', latest.get('version'), latest.get('apkSize'), str(latest.get('sha256'))[:16])
 PYREMOTE
-  scp "$OUT_DIR/rebuild-manifest.py" "$HOST:/tmp/rebuild-manifest.py"
-  ssh "$HOST" "python3 /tmp/rebuild-manifest.py && chown www-data:www-data /var/www/updates/manifest.json && chmod 644 /var/www/updates/manifest.json"
+  timeout 120 scp "$OUT_DIR/rebuild-manifest.py" "$HOST:/tmp/rebuild-manifest.py"
+  timeout 180 ssh "$HOST" "python3 /tmp/rebuild-manifest.py && chown www-data:www-data /var/www/updates/manifest.json && chmod 644 /var/www/updates/manifest.json"
 
   # 4) 把这次发布登记到统计服务，否则新版本客户端的 ping 会被"未登记版本"闸门丢弃
   #    （#817）。令牌只从服务器自己的 .env 读，不进日志、不进仓库。
   if [[ "$VERSION" != *-* ]]; then
     PUBLISHED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    ssh "$HOST" "set -e; TOKEN=\$(sed -n 's/^TELEMETRY_ADMIN_TOKEN=//p' /opt/rm-telemetry/.env); \
+    timeout 120 ssh "$HOST" "set -e; TOKEN=\$(sed -n 's/^TELEMETRY_ADMIN_TOKEN=//p' /opt/rm-telemetry/.env); \
       test -n \"\$TOKEN\" || { echo 'ERROR: 服务器 .env 缺 TELEMETRY_ADMIN_TOKEN'; exit 1; }; \
       curl --fail --silent --show-error --retry 3 -o /dev/null -w 'release-registered %{http_code}\n' \
         -X POST http://127.0.0.1:18080/admin/api/releases \

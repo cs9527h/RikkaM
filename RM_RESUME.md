@@ -1,6 +1,6 @@
 # RM 3.1 恢复入口
 
-> 最后更新：2026-12-15，3.1.0 已发布；分支 `feat/rm-3.1-full`
+> 最后更新：2026-12-16，3.1.0 已发布；分支 `feat/rm-3.1-full`
 
 ## 3.1.0 发布状态（2026-12-15）
 
@@ -27,6 +27,12 @@
 - 台账：`docs/RM3_DELIVERY_LEDGER.md` 更新为 **10 未开发 / 48 开发中 / 54 代码完成 / 8 自动化验证通过**。
 
 ## 本轮已落地
+## 2026-12-16 本轮改动
+
+- **RM3-008（开发中）**：新增 `data/document/SelectionRewrite.kt` —— 显式选区授权（文档 ID/修订号/文档长度/选中原文快照，拒绝越界、空白与 UTF-16 代理对切断）、只替换授权范围（结构上保持前后缀不变）、清理模型输出整体代码围栏、只还原选区的撤销（外部新增内容不受影响，选区被再次修改则拒绝）。新增 `SelectionRewriteTest` 9 例，离线 kotlinc + JUnit 通过。**尚未接入模型调用与聊天/编辑区 UI**。
+- **发布脚本**：`scripts/publish_update_mirror.sh` 所有 ssh/scp 加 `timeout` 硬超时，避免再次出现 3.1.0 发布时镜像步骤在 runner 挂 25 分钟。
+- 台账分布：**9 未开发 / 49 开发中 / 54 代码完成 / 8 自动化验证通过**。
+
 
 - **浏览器接管/轨迹收尾（RM3-076/077 维持自动化验证通过）**
   - `BrowserRunReporter` 的 STOP 事件现在同时写可展示摘要「停止 · 已执行 N 步」与 CANCELLED 错误，修复 `BrowserTraceStoreInstrumentedTest#runLifecycleIsReportedIntoAutomationRunHistory` 的 `summary == null`。
