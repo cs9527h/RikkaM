@@ -77,11 +77,11 @@
   - CI `49789535385`（`ad0cb3a`）编译通过、2610 单测中 2 个旧 `SkillsToolsTest` 失败：原因是新安全警示前缀改变了 `use_skill` 正文精确断言，已同步更新测试期望。
   - RM3-070（代码完成）：`SkillSafetyPolicy` 用户技能不可信标记 + URL/命令/凭据模式扫描 + 风险警示包裹，`use_skill` 风险/用户技能需审批；系统提示声明技能为低信任数据。`SkillSafetyPolicyTest` 4 例。
   - RM3-065（代码完成）：`McpConfigTransfer` 脱敏导出/安全导入解析/无密钥连接诊断，MCP 页新增复制脱敏配置与复制连接诊断菜单；`McpConfigTransferTest` 4 例。
-  - RM3-023（代码完成）：`MemoryFile` 新增可选 confidence/source 并随编辑保留；记忆详情显示置信度/来源/确认时间/来源跳转，编辑页可改并拦截非法置信度；`MemoryClassificationTest` 新增用例。待下一轮 CI 编译。
+  - RM3-023（代码完成）：`MemoryFile` 新增可选 confidence/source 并随编辑保留；记忆详情显示置信度/来源/确认时间/来源跳转，编辑页可改并拦截非法置信度；`MemoryClassificationTest` 4 例离线通过。
 
 ## 未完成项（事实）
 
-- 120 项当前 **3 未开发 / 34 开发中 / 75 代码完成 / 8 自动化验证通过**，发布门禁未完成。
+- 120 项当前 **3 未开发 / 33 开发中 / 76 代码完成 / 8 自动化验证通过**，发布门禁未完成。
 - RM3-087 仍为代码完成：缺真实模型 >15 分钟长轮次的 ChatService 取消验证；`AutomationCancellation` 已有 15s 有界等待。
 - RM3-089 仍缺公网 HTTPS 节点 + 真机部署验收；本机只有回环 HTTP 节点测试。
 - RM3-007 的差异/回滚 UI、RM3-056 的跨应用分享面板均未做仪器化。
@@ -120,3 +120,6 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 - 不关闭/削弱 CI 门禁；不擅自发布；发布需用户书面批准。
 - 保留 Android 8.0、双 ABI、包名、签名、包体积、迁移约束。
 - 一个提交一次推送，等 CI 结果再继续；不覆盖已发布 Tag/APK；不手写 Room schema。
+
+  - CI `49791346870`（`b0b0b03`）Build（单测 2612、汇编、Lint、APK）成功；`Instrumented tests (guards)` 因一个 ComposeTimeoutException 30s 失败（非本轮代码，后续重跑观察），其余仪器化 job 成功。
+  - RM3-060（代码完成，提交 `8d3f4ae`）：`ProjectArtifactRepository.verify` + 只读 `workspace_verify_artifact` 工具校验快照完整性和来源文件哈希，返回 VERIFIED/NO_SNAPSHOT/SNAPSHOT_CORRUPT/SOURCE_MISSING/SOURCE_CHANGED；`ProjectArtifactToolsTest` 新增 2 例。待下一轮 CI 编译。

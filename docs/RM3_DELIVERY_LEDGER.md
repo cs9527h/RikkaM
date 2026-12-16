@@ -24,8 +24,8 @@
 |---|---:|
 
 | 未开发 | 3 |
-| 开发中 | 34 |
-| 代码完成 | 75 |
+| 开发中 | 33 |
+| 代码完成 | 76 |
 | 自动化验证通过 | 8 |
 | 待真实环境验收 | 0 |
 | 最终验收完成 | 0 |
@@ -61,7 +61,7 @@
 | RM3-020 | 上下文与缓存 | 真实API基准：20K/50K/100K/200K及模型允许范围，记录冷/热请求、5/11分钟间隔、实际cached tokens与费用。 | **未开发** | 无 20K/50K/100K/200K 真实 API 基准 | 未接入 | — | — | 需真实凭据与费用记录 |
 | RM3-021 | 长期记忆 | 分层记忆：全局、助手、项目、会话作用域及明确授权矩阵。 | **代码完成** | MemoryScopes 四层作用域与授权矩阵 | 2.5 已有入口，待 3.0 复核 | — | — | 补跨项目隔离测试 |
 | RM3-022 | 长期记忆 | 记忆分类：事实、偏好、事件、任务、知识支持可编辑标签。 | **代码完成** | `MemoryKind` 五类枚举（fact/preference/event/task/knowledge）+ `MemoryFile.kind/tags/normalizeTags`（去重、限 20 个、32 字符）；`contentWith` 写入 category/tags 并保留其他 frontmatter；记忆文件编辑页新增分类与标签输入，详情页展示；9 语言文案 | 记忆 → 打开记忆文件 → 编辑分类/标签 | `9cafd27` | `MemoryClassificationTest` 3 例（往返、旧四参保留/清空、规范化上限）；CI `49735052764` 编译与 2591 项单测通过 | 分类输入为文本键，未做下拉选择器；UI 无专项仪器化 |
-| RM3-023 | 长期记忆 | 来源和时间追踪：来源跳转、时间、置信度与变更记录。 | **代码完成** | 记忆 frontmatter 增加可选 `confidence`（0..1 校验、非法值忽略）与 `source`（≤200 字符）并随 `contentWith` 保留/清理；详情页显示置信度/来源/上次确认/更新时间/来源跳转（对话消息摘录）；编辑页可改置信度与来源并拦截非法值；历史来源继续保留 | 记忆管理 → 记忆详情/编辑 | `MemoryFile.kt` / `MemoryFilePage.kt` | `MemoryClassificationTest` 新增置信度来源用例；待下一轮 CI | 无独立变更审计日志文件，变更时间由 updatedAt + frontmatter 历史来源追踪 |
+| RM3-023 | 长期记忆 | 来源和时间追踪：来源跳转、时间、置信度与变更记录。 | **代码完成** | 记忆 frontmatter 增加可选 `confidence`（0..1 校验、非法值忽略）与 `source`（≤200 字符）并随 `contentWith` 保留/清理；详情页显示置信度/来源/上次确认/更新时间/来源跳转（对话消息摘录）；编辑页可改置信度与来源并拦截非法值；历史来源继续保留 | 记忆管理 → 记忆详情/编辑 | `MemoryFile.kt` / `MemoryFilePage.kt` | `MemoryClassificationTest` 4 例离线通过；CI `49791346870` Build 通过 | 无独立变更审计日志文件，变更时间由 updatedAt + frontmatter 历史来源追踪 |
 | RM3-024 | 长期记忆 | Embedding接入：API优先，可选本地模型，版本/维度校验，明确离线回退。 | **代码完成** | Embedding API/本地回退与维度校验已有 | 2.5 已有入口，待 3.0 复核 | — | — | 补版本/离线回退测试 |
 | RM3-025 | 长期记忆 | 混合召回：关键词、语义、时间和相关性融合，独立评测消融。 | **代码完成** | 2.5 混合召回与独立盲测 | 2.5 已有入口，待 3.0 复核 | — | — | 保留并补消融报告 |
 | RM3-026 | 长期记忆 | 合并与冲突：重复、数值更新、矛盾标记与回滚。 | **开发中** | MemoryConsolidator 有合并；冲突/回滚不完整 | 未接入 | — | — | 补数值冲突与回滚 |
@@ -98,17 +98,17 @@
 | RM3-057 | 自主智能体与协作 | 角色模型权限：每个Agent独立配置和最小权限。 | **代码完成** | 新增 `AgentRoleProfile`/`AgentRolePolicy`：每角色独立模型回退、显式工具白名单（拒绝 `*`）、角色并发与输出上限；委派时拒绝越权工具 | 代码基础设施（待角色配置 UI 接入） | `AgentOrchestration.kt` | 离线 kotlinc+JUnit 5 例通过；CI `49786022270` 全绿 | 无角色配置界面，策略已强制作用于委派 |
 | RM3-058 | 自主智能体与协作 | 检查点与恢复：进程死亡、断线、重试不重复副作用。 | **开发中** | 会话/工具重试有基础；检查点不完整 | 未接入 | — | — | 补崩溃恢复与幂等 |
 | RM3-059 | 自主智能体与协作 | 任务预算：Token、费用、时间、并发限制与达到预算时停止。 | **开发中** | 有 Token/费用记录；任务预算不完整 | 未接入 | — | — | 补停止条件 |
-| RM3-060 | 自主智能体与协作 | 交付验证：汇总真实成果及测试证据，不把计划当完成。 | **开发中** | 有工具结果；交付验证不完整 | 未接入 | — | — | 补证据汇总 |
+| RM3-060 | 自主智能体与协作 | 交付验证：汇总真实成果及测试证据，不把计划当完成。 | **代码完成** | `ProjectArtifactRepository.verify` 校验最新快照可读且哈希一致、来源文件存在且与快照 SHA-256 匹配，输出 VERIFIED/NO_SNAPSHOT/SNAPSHOT_CORRUPT/SOURCE_MISSING/SOURCE_CHANGED；新增只读工具 `workspace_verify_artifact` 供模型基于实际成果与证据报告状态，不把计划当完成 | 对话工具 `workspace_verify_artifact` / 最近/项目成果 | `ProjectArtifactRepository.kt` / `ProjectArtifactTools.kt` | `ProjectArtifactToolsTest` 新增 2 例（待下一轮 CI） | 仅验证已登记成果的来源与快照，不代替外部测试/CI 证据；计划器状态不等于交付完成 |
 | RM3-061 | MCP与Skills生态 | MCP能力协商：协议版本及工具发现、断线恢复。 | **代码完成** | McpSessionRegistry/工具发现/重连 | 2.5 已有入口，待 3.0 复核 | — | — | 补协议版本协商测试 |
 | RM3-062 | MCP与Skills生态 | 传输支持：HTTP/SSE，STDIO通过兼容远程或可选运行环境；无运行环境时明确不可用。 | **代码完成** | 支持 Streamable HTTP/SSE；不可用 STDIO 预制项（如 Sequential Thinking）在迁移时隔离移除而非伪造 localhost HTTP，状态页明确展示 `UNSUPPORTED_RUNTIME`；无内置本地运行环境 | MCP 设置与预制迁移 | `PresetMcpAuthAndMigrationTest` | CI `49780508999` 全量单测通过 | 无本地 STDIO 运行时，按需求明确不可用而非静默失败 |
 | RM3-063 | MCP与Skills生态 | MCP OAuth：标准授权、刷新、撤销及重连测试。 | **代码完成** | McpOAuthCoordinator 标准授权/刷新 | 2.5 已有入口，待 3.0 复核 | — | — | 补撤销/重连测试 |
 | RM3-064 | MCP与Skills生态 | 工具资源提示词管理：来源、权限、刷新与重复名称隔离。 | **代码完成** | `McpToolInjectionPolicy.uniqueNames` + `uniqueMcpToolNames`：完整注入与按需搜索/调用共用命名；不同服务同名时追加服务实例短 ID，仍冲突加序号；唯一名称保持不变；按需模式搜索返回与调用匹配同一全名；`ChatToolFactory` 完整注入改用唯一名称 | 设置 → MCP 服务器 | `5f48330` + `f84453e` | `McpToolNamingPolicyTest` 2 例（唯一保持不变、同名隔离）；CI `49735052764` 编译与 2591 项单测通过 | 重复工具名仍只在助手内隔离，不同助手各自独立；来源显示沿用现有服务器配置页 |
-| RM3-065 | MCP与Skills生态 | 服务配置迁移：导入导出、连接诊断、凭据选择。 | **代码完成** | `McpConfigTransfer` 脱敏导出（剔除 Authorization/token/key 等敏感头与 preset 凭据，使用干净 serverUrl）、共享导入解析（拒绝非 http/https、CRLF/非法头名、限制 header 数和长度、支持 enabled）、单服务/全量连接诊断（issue、host、scheme、oauth 状态，不含路径查询参数与密钥）；MCP 页更多菜单增加复制脱敏配置/诊断，保留预制凭据选择 | 设置 → MCP → 更多菜单 / 导入弹窗 | `McpConfigTransfer.kt` / `SettingMcpPage.kt` | `McpConfigTransferTest` 4 例（待下一轮 CI 编译） | 导入导出不含密钥，需用户重新填写凭据 |
+| RM3-065 | MCP与Skills生态 | 服务配置迁移：导入导出、连接诊断、凭据选择。 | **代码完成** | `McpConfigTransfer` 脱敏导出（剔除 Authorization/token/key 等敏感头与 preset 凭据，使用干净 serverUrl）、共享导入解析（拒绝非 http/https、CRLF/非法头名、限制 header 数和长度、支持 enabled）、单服务/全量连接诊断（issue、host、scheme、oauth 状态，不含路径查询参数与密钥）；MCP 页更多菜单增加复制脱敏配置/诊断，保留预制凭据选择 | 设置 → MCP → 更多菜单 / 导入弹窗 | `McpConfigTransfer.kt` / `SettingMcpPage.kt` | `McpConfigTransferTest` 4 例；CI `49791346870` Build（单测/汇编/Lint/APK）通过 | 导入导出不含密钥，需用户重新填写凭据 |
 | RM3-066 | MCP与Skills生态 | Skills兼容：规范解析、依赖声明、描述及指令加载。 | **代码完成** | Skills 规范解析/依赖/指令加载 | 2.5 已有入口，待 3.0 复核 | — | — | 补依赖声明测试 |
 | RM3-067 | MCP与Skills生态 | 技能创建编辑安装：预览来源、启停、删除及错误提示。 | **代码完成** | SkillsPage 创建/编辑/启停/删除 | 2.5 已有入口，待 3.0 复核 | — | — | 补安装预览 |
 | RM3-068 | MCP与Skills生态 | 依赖与版本：更新前差异、回退，未满足依赖不伪装可用。 | **开发中** | 有更新/回退基础；未满足依赖提示不完整 | 未接入 | — | — | 补版本差异 |
 | RM3-069 | MCP与Skills生态 | 任务相关技能发现：按需加载、Token预算与不相关技能排除。 | **代码完成** | `SkillDiscoveryPolicy.kt`：按最近真实用户消息做词面相关度筛选，中文二元组/英文词匹配，按相关度排序并套默认 1200 token 清单预算；`SkillsTools` 系统提示改为仅列选中技能，空查询保持全量稳定排序；正文仍只由 `use_skill` 按需读取 | 启用多个技能 → 对话中系统提示清单 | `603e66a` + `f84453e` | `SkillDiscoveryPolicyTest` 4 例（空查询全量、无关排除、预算截断、名称优先）；CI `49735052764` 编译与 2591 项单测通过 | 相关度为轻量词面匹配，无向量召回；预算为本地估算 |
-| RM3-070 | MCP与Skills生态 | 技能安全：不可信内容、工具权限、外部网络与执行审批。 | **代码完成** | 新增 `SkillSafetyPolicy`：用户技能一律不可信；扫描外部 URL、命令执行、凭据访问并生成不可信警示包裹；`use_skill` 对任何有风险/用户技能触发工具审批（`needsApproval`），系统提示明确技能为低信任数据且不可覆盖系统指令；仅启用技能可见，正文仍按需加载 | 设置 → 扩展 → 技能 / 对话 `use_skill` | `SkillSafetyPolicy.kt` / `SkillsTools.kt` | `SkillSafetyPolicyTest` 4 例（待下一轮 CI 编译） | 静态模式扫描+人工审批，不是沙箱；技能不能直接获授工具权限 |
+| RM3-070 | MCP与Skills生态 | 技能安全：不可信内容、工具权限、外部网络与执行审批。 | **代码完成** | 新增 `SkillSafetyPolicy`：用户技能一律不可信；扫描外部 URL、命令执行、凭据访问并生成不可信警示包裹；`use_skill` 对任何有风险/用户技能触发工具审批（`needsApproval`），系统提示明确技能为低信任数据且不可覆盖系统指令；仅启用技能可见，正文仍按需加载 | 设置 → 扩展 → 技能 / 对话 `use_skill` | `SkillSafetyPolicy.kt` / `SkillsTools.kt` | `SkillSafetyPolicyTest` 4 例；CI `49791346870` Build 通过（旧测试已适配警示前缀） | 静态模式扫描+人工审批，不是沙箱；技能不能直接获授工具权限 |
 | RM3-071 | 浏览器与Phone Use | 浏览器工作区：独立页面状态及用户可见导航。 | **代码完成** | `BrowserPage.kt`、`BrowserUrlPolicy.kt`、`Screen.Browser`、`ExtensionsPage` 浏览器入口；多标签、地址栏、前进/后退、刷新/停止 | 扩展 →「浏览器」；标签上限 8 | #855 / `100d22880`、`e1cf9b232`、`2c6d3f92b`、`01c25c3be`、`3e9fea193` | `48337286991`；`BrowserUrlPolicyTest` 3 例（https 补全、本机 scheme 拒绝、host 标签） | 无下载管理/历史同步/网页正文提取/页面内搜索；新标签只到 about:blank |
 | RM3-072 | 浏览器与Phone Use | 网页提取：正文、结构及来源，处理不可信网页指令。 | **代码完成** | `BrowserExtraction` 解析正文/标题/结构/链接；长度上限、控制字符清理、截断标记；疑似指令只标记不执行；BrowserPage「提取正文」面板 | 扩展 → 浏览器 →「提取正文」 | #855 / `05bad2f69`、`e8dc0326e` | `48346102807`；`BrowserAutomationTest` 4 例（截断、零宽字符、指令检测、元素解析/非法 id） | 提取依赖 WebView DOM；未做正文可读性评分/多语言分块 |
 | RM3-073 | 浏览器与Phone Use | 元素识别：语义树和可见元素定位，失败可解释。 | **代码完成** | `BrowserElement`/`BrowserElementTree`、`BrowserAutomationScripts.SCAN_ELEMENTS`；稳定 id、角色、标签、可编辑、边界；BrowserPage「元素」面板 | 扩展 → 浏览器 →「元素」 | #855 / `05bad2f69`、`e8dc0326e` | `48346102807`；`BrowserAutomationTest` 元素解析与 id 校验；`BrowserUrlPolicyTest` 3 例 | 只扫描常见可交互元素，最多 120 个；未做 iframe/shadow DOM |
