@@ -154,3 +154,9 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 - RM3-068 推进：新增 `PresetUpdatePlanner`（更新前只读差异、缺依赖/不可用/用户修改跳过、删除不自动恢复），`PresetUpdateDiffTest` 1 例离线通过；版本回滚与 UI 未接。
 - RM3-102 复核升代码完成：仅 ChatGPT/Grok 官方账号 OAuth，实验性免责声明与账号转出清凭据已有测试。
 - 台账分布 3/26/83/8。
+
+## 2026-12-17 第四批
+
+- `AgentGoal`/`AgentGoalEngine`：步骤/失败预算、计划完成、依赖阻塞、终态不可复活；`AgentGoalTest` 2 例离线通过（RM3-051 仍待接入执行循环强制停止）。
+- `PresetUpdatePlanner.diff`：预设更新前差异动作与原因（依赖缺失、不可用、用户修改、删除、版本差异），不改设置；`PresetUpdateDiffTest` 1 例离线通过（RM3-068 回退仍仅删除恢复）。
+- RM3-102 代码完成复核：ChatGPT/Grok 账号 OAuth + 用量 + 免责声明 + 转换清凭据，测试已存在；台账 3/26/83/8。
