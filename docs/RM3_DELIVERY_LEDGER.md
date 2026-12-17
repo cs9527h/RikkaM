@@ -24,9 +24,9 @@
 |---|---:|
 
 | 未开发 | 3 |
-| 开发中 | 24 |
+| 开发中 | 23 |
 | 代码完成 | 85 |
-| 自动化验证通过 | 8 |
+| 自动化验证通过 | 9 |
 | 待真实环境验收 | 0 |
 | 最终验收完成 | 0 |
 | **合计** | **120** |
@@ -49,7 +49,7 @@
 | RM3-008 | 聊天与交互 | 选区局部改写：仅修改授权选区，支持撤销。 | **代码完成** | `SelectionRewrite` 授权/范围受限应用/模型输出围栏清理/仅选区撤销；`SelectionRewriteHandler` 仅发送授权选区与指令；工作区文本编辑器「改写」→ 只替换选区 →「撤销改写」，保存仍走原有工作区写入 | 扩展 → 工作区 → 文本文件编辑 → 改写 | `3bf0879` + `9cff7f7` | `SelectionRewriteTest` 9 例；CI `49683481497` Build/test/lint 等 6 项通过（guards 首次 ManagedFilePreviewDialogTest 超时，重跑通过） | 未做聊天消息区/输入框选区入口；缺真实模型改写与 UI 仪器化 |
 | RM3-009 | 聊天与交互 | 连续语音交互：录音权限、中断、错误恢复和可用模型说明。 | **代码完成** | VoiceMode.kt/VoiceSessionController 已有 | 2.5 已有入口，待 3.0 复核 | — | — | 补真机中断/权限/错误恢复 |
 | RM3-010 | 聊天与交互 | 全局搜索与快捷命令：跨授权范围检索、跳转、键盘及无障碍支持。 | **开发中** | HistoryPage/会话搜索已有；快捷命令需核对 | 未接入 | — | — | 补跨范围检索与无障碍 |
-| RM3-011 | 上下文与缓存 | 统一上下文装配引擎：四协议真实序列化契约和请求差异测试。 | **开发中** | ChatRequestFactory 等已有装配；四协议契约未统一 | 未接入 | — | — | 补协议序列化契约测试 |
+| RM3-011 | 上下文与缓存 | 统一上下文装配引擎：四协议真实序列化契约和请求差异测试。 | **自动化验证通过** | `ChatRequestFactory` 统一装配；`FinalHttpRequestSerializationTest` 覆盖 OpenAI Chat Completions、Claude、OpenAI Responses、Google generateContent 的真实请求体形状、前缀稳定/内存追加/工具顺序/大历史；`ProviderStreamDecodeTest` 覆盖四协议流式解码与错误事件 | 对话请求装配 / AI 协议层 | 已有 | CI `49796834166` 全量 7 job 通过（含 ai 单测） | 仅契约序列化/解码测试，不代替真实各家 API 在线回归 |
 | RM3-012 | 上下文与缓存 | 自动压缩：按模型上下文容量与预算触发，不破坏原始记录。 | **代码完成** | CompressPrompt/ChatRequestFactory 自动压缩 | 2.5 已有入口，待 3.0 复核 | — | — | 补容量触发与原文保留测试 |
 | RM3-013 | 上下文与缓存 | 手动压缩与策略：可选择范围、模型、阈值与取消。 | **代码完成** | `CompressionPolicy/planCompression` 与 `insertCompressionCheckpoint` 共用范围规则（范围/保留条数/待审批工具阻塞）；压缩弹窗实时显示压缩条数、保留条数与来源 token 估算，可选摘要模型（`createContext(modelIdOverride)` 显式覆盖路由）；确认后仍占会话任务槽，可由停止生成取消；自动压缩阈值沿用设置 `autoCompressThreshold` | 输入框加号 → 压缩上下文 | `f7ee823` + `2847190` | `CompressionPolicyTest` 5 例；CI `49726739568` 单测通过 | 未做压缩阈值弹窗内直接调节；未做真实模型换模型压缩端到端 |
 | RM3-014 | 上下文与缓存 | 摘要编辑与重建：展示来源，修改后可预测地重算上下文。 | **代码完成** | `SummaryRebuild.kt`：来源追溯（上一检查点至当前检查点、当前分支）、来源指纹、修改前后上下文 token 估算、陈旧摘要/来源变化/空白拒绝；`ChatMessageContextCheckpoint` 展开显示来源、编辑对话框实时预览估算；`ChatService.editSummary` 在最新会话状态原子校验并只替换检查点正文，原历史/分支/附件不变 | 消息 → 压缩检查点 → 展开 → 编辑 | `9d8d6b1` + `f1ab6c9` + `a09bb09` | `SummaryRebuildTest` 7 例；CI `49726739568` 单测通过 | 缺摘要编辑 UI 仪器化；估算为本地 token 模型非服务端实测 |

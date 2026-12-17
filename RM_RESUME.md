@@ -173,3 +173,5 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 - 新增 `scripts/ci/check_module_boundaries.py` + `scripts/test_check_module_boundaries.py`（5 例通过），已接入 `daily-build.yml`；RM3-111 升代码完成。当前模块实际依赖检查通过（app→ai/common，ai/search/speech/mediagen→common，无核心模块依赖 terminal/mediagen/app）。
 - 台账分布 3 未开发 / 24 开发中 / 85 代码完成 / 8 自动化验证通过。
 - 下一提交待包含 111 与 CI 接线；注意先确认当前 CI `49999643853`（7791438）结果再推送。
+
+- 复核 RM3-011 升自动化验证通过：`FinalHttpRequestSerializationTest`+`ProviderStreamDecodeTest` 已覆盖四协议真实请求体/流式解码；引用已全绿 CI `49796834166`。台账分布 3 未开发 / 23 开发中 / 85 代码完成 / 9 自动化验证通过。
