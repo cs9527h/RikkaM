@@ -155,7 +155,7 @@
 | RM3-114 | 性能、安全与交付 | 资源优化：冷启动、帧率、内存/PSS、耗电，记录同机基线和分布。 | **开发中** | 有启动基准；3.0 未测 | 未接入 | — | — | 补同机基线 |
 | RM3-115 | 性能、安全与交付 | Android兼容：API26至最新稳定版，真机与模拟器证据分开。 | **开发中** | API26 兼容 CI 已有；真机矩阵不全 | 未接入 | — | — | 补真机 |
 | RM3-116 | 性能、安全与交付 | 适配与无障碍：平板折叠屏、横屏、200%字号、48dp与TalkBack。 | **自动化验证通过** | `AccessibilityPolicy` 48dp 触控目标扩展与字号堆叠；`LargeFontAccessibilityTest` 200% 字号/语义标签/触控可达；`LargeFontPageCoverageTest`、`MessageUsagePanelLayoutTest`；`ChatAdaptiveFoldStateTest`/`TranslatorViewportTest` 折叠屏与视口 | 全局 UI 组件 + 设置/会话/聊天/记忆页 | 已有 | CI `49796834166` Instrumented tests (pr-only gates) success（a11y-guards / adaptive-guards）；`AccessibilityPolicyTest` 单测 | TalkBack 以语义标签 instrumentation 断言验证，未做真人语音朗读验收；平板/横屏为模拟器形态配置 |
-| RM3-117 | 性能、安全与交付 | 安全测试：提示词注入、越权、路径、凭据、工具及依赖供应链。 | **开发中** | 有安全测试基础 | 未接入 | — | — | 补注入/供应链 |
+| RM3-117 | 性能、安全与交付 | 安全测试：提示词注入、越权、路径、凭据、工具及依赖供应链。 | **开发中** | `SkillSafetyPolicy` 对第三方技能风险扫描/审批与安全警告标签；新增技能名校验 XML 标签转义防提示词标签逃逸；已有 `PromptInjectionTransformerTest`、`WorkspacePathGuardTest`、`SkillSafetyPolicyTest`、`BrowserSecurityPolicyTest`、`ExecutionPresentationTest` 凭据脱敏与 `dependency-audit.yml` 供应链审计 | 安全门禁与测试 | 本分支 | 新增加载标签逃逸测试待 CI；依赖审计 run `49560856336` success | 持续对抗用例仍需扩充 |
 | RM3-118 | 性能、安全与交付 | 数据升级与恢复：从2.1.0迁移、失败回滚、备份和跨设备一致性。 | **开发中** | Room 迁移/备份已有；2.5->3.0 未测 | 未接入 | — | — | 补升级回滚 |
 | RM3-119 | 性能、安全与交付 | CI与外部验收：分层PR测试、完整master门禁、云端真机与真实API。 | **代码完成** | 分层 CI/master 门禁/真机脚本 | 2.5 已有入口，待 3.0 复核 | — | — | 补 3.0 证据矩阵 |
 | RM3-120 | 性能、安全与交付 | 最终集成交付：120项证据矩阵、2.1.0无回退、签名候选APK、中文说明与用户批准。 | **未开发** | 3.0 候选 APK/证据矩阵/批准未发生 | 未接入 | — | — | 最终门禁 |

@@ -200,3 +200,5 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 
 - CI `50005178265`（`be5f0f2`）全绿（Build,test&lint、4 组 Instrumented tests、静态门禁）；含 10k 队列、200 任务、5k 附件、200 并发多 Agent 压力用例。RM3-113 升自动化验证通过。
 - 台账最终分布：3 未开发 / 20 开发中 / 84 代码完成 / 13 自动化验证通过（合计 120）。最新代码提交 `be5f0f2`；下一轮继续 20 项开发中与 3 项未开发（004/020/120 中 004 可继续并行多模型）。
+
+- RM3-117 推进：`SkillSafetyPolicy.warningHeader` 对技能名做 `& < > "` 完整 XML 转义，防止恶意技能名闭合安全警告标签注入系统指令；`SkillSafetyPolicyTest` 新增逃逸断言；已有路径/凭据/浏览器/供应链审计证据汇总。
