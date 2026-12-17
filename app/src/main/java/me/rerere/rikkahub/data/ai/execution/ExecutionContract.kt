@@ -39,6 +39,7 @@ data class ExecutionRequest(
     val argumentsJson: String = "{}",
     val timeoutMs: Long = 30_000,
     val maxOutputChars: Int = 32 * 1024,
+    val userApproved: Boolean = false,
 ) {
     init {
         require(requestId.isNotBlank() && requestId.length <= 128) { "invalid requestId" }
@@ -88,6 +89,9 @@ class UnifiedExecutionGateway(
         val adapter = adaptersByName[toolName] ?: return ExecutionOutcome.Failure(
             ExecutionError(ExecutionErrorCode.NOT_AVAILABLE, "执行适配器不可用：$toolName")
         )
+        if (adapter.capabilities.requiresUserApproval && !request.userApproved) {
+            return ExecutionOutcome.Failure(ExecutionError(ExecutionErrorCode.PERMISSION_DENIED, "该工具需要用户明确批准"))
+        }
         if (inFlight.putIfAbsent(request.requestId, adapter) != null) {
             return ExecutionOutcome.Failure(ExecutionError(ExecutionErrorCode.INVALID_ARGUMENT, "重复的 requestId"))
         }
@@ -129,5 +133,69 @@ class UnifiedExecutionGateway(
         val adapter = inFlight[requestId] ?: return false
         if (!adapter.capabilities.supportsCancel) return false
         return runCatching { adapter.cancel(requestId) }.getOrDefault(false)
+    }
+}
+
+
+enum class RemoteConnectionState { DISCONNECTED, CONNECTING, READY, AUTH_REQUIRED, DEGRADED }
+
+data class RemoteExecutionPolicy(
+    val timeoutMs: Long = 30_000,
+    val maxOutputChars: Int = 32 * 1024,
+    val permissionLabel: String = "调用远程工具",
+    val estimatedCostMicros: Long? = null,
+) {
+    init {
+        require(timeoutMs in 1..600_000) { "timeoutMs out of range" }
+        require(maxOutputChars > 0) { "maxOutputChars must be positive" }
+        require(estimatedCostMicros == null || estimatedCostMicros >= 0) { "cost must not be negative" }
+    }
+}
+
+/**
+ * 远程 MCP / 用户自建沙箱适配器：把连接状态、权限、超时与费用显式暴露给统一网关。
+ * 只有 READY 才真正发起调用；其余状态返回可解释错误，不伪装可用。
+ */
+class RemoteMcpExecutionAdapter(
+    override val adapterId: String,
+    override val capabilities: ExecutionCapabilities,
+    private val policy: RemoteExecutionPolicy,
+    private val connectionState: () -> RemoteConnectionState,
+    private val call: suspend (toolName: String, argumentsJson: String) -> String,
+) : ExecutionAdapter {
+    init {
+        require(adapterId.isNotBlank()) { "adapterId is blank" }
+        require(capabilities.requiresNetwork) { "remote adapter must declare requiresNetwork" }
+    }
+
+    override suspend fun execute(request: ExecutionRequest): ExecutionOutcome {
+        val state = connectionState()
+        if (state != RemoteConnectionState.READY) {
+            val code = when (state) {
+                RemoteConnectionState.AUTH_REQUIRED -> ExecutionErrorCode.PERMISSION_DENIED
+                RemoteConnectionState.DISCONNECTED, RemoteConnectionState.CONNECTING,
+                RemoteConnectionState.DEGRADED -> ExecutionErrorCode.NOT_AVAILABLE
+                RemoteConnectionState.READY -> ExecutionErrorCode.UNKNOWN
+            }
+            return ExecutionOutcome.Failure(ExecutionError(code, "远程连接状态：${state.name}，未执行调用", retryable = state != RemoteConnectionState.AUTH_REQUIRED))
+        }
+        val boundedTimeout = minOf(request.timeoutMs, policy.timeoutMs)
+        val boundedOutput = minOf(request.maxOutputChars, policy.maxOutputChars, capabilities.maxOutputChars)
+        return try {
+            val output = withTimeout(boundedTimeout) { call(request.toolName, request.argumentsJson) }
+            ExecutionOutcome.Success(
+                output = output.take(boundedOutput),
+                truncated = output.length > boundedOutput,
+                metadata = buildMap {
+                    put("permission", policy.permissionLabel)
+                    put("connection", state.name)
+                    policy.estimatedCostMicros?.let { put("estimatedCostMicros", it.toString()) }
+                },
+            )
+        } catch (_: TimeoutCancellationException) {
+            ExecutionOutcome.Failure(ExecutionError(ExecutionErrorCode.TIMEOUT, "远程调用超过 ${boundedTimeout}ms", retryable = true))
+        } catch (error: Throwable) {
+            ExecutionOutcome.Failure(ExecutionError(ExecutionErrorCode.NETWORK, (error.message ?: "远程调用失败").take(300), retryable = true))
+        }
     }
 }

@@ -25,8 +25,8 @@ class ExecutionContractTest {
         }
     }
 
-    private fun req(tool: String = "a", id: String = "r1", timeout: Long = 1000, max: Int = 100) =
-        ExecutionRequest(id, tool, timeoutMs = timeout, maxOutputChars = max)
+    private fun req(tool: String = "a", id: String = "r1", timeout: Long = 1000, max: Int = 100, approved: Boolean = false) =
+        ExecutionRequest(id, tool, timeoutMs = timeout, maxOutputChars = max, userApproved = approved)
 
     @Test
     fun `routes each backend and exposes declared capabilities`() = runBlocking {
@@ -40,13 +40,15 @@ class ExecutionContractTest {
         assertTrue(gateway.capabilities("mcp")!!.requiresNetwork)
         assertNotNull(gateway.capabilities("local"))
         for (name in listOf("native", "mcp", "local")) {
-            val result = gateway.execute(name, req(name, id = "id-$name")) as ExecutionOutcome.Success
+            val result = gateway.execute(name, req(name, id = "id-$name", approved = true)) as ExecutionOutcome.Success
             assertEquals("ok", result.output)
         }
         val missing = gateway.execute("missing", req("missing")) as ExecutionOutcome.Failure
         assertEquals(ExecutionErrorCode.NOT_AVAILABLE, missing.error.code)
-        val mismatch = gateway.execute("native", req("mcp")) as ExecutionOutcome.Failure
+        val mismatch = gateway.execute("native", req("mcp", approved = true)) as ExecutionOutcome.Failure
         assertEquals(ExecutionErrorCode.INVALID_ARGUMENT, mismatch.error.code)
+        val unapproved = gateway.execute("mcp", req("mcp", approved = false)) as ExecutionOutcome.Failure
+        assertEquals(ExecutionErrorCode.PERMISSION_DENIED, unapproved.error.code)
     }
 
     @Test
@@ -100,5 +102,47 @@ class ExecutionContractTest {
         assertTrue(gateway.cancel("live"))
         job.join()
         assertFalse(gateway.cancel("live"))
+    }
+
+    @Test
+    fun `remote adapter exposes connection permission timeout and cost state`() = runBlocking {
+        var state = RemoteConnectionState.AUTH_REQUIRED
+        val remote = RemoteMcpExecutionAdapter(
+            adapterId = "remote_search",
+            capabilities = ExecutionCapabilities(ExecutionBackend.REMOTE_MCP, supportsCancel = true, requiresNetwork = true, requiresUserApproval = true, maxOutputChars = 50),
+            policy = RemoteExecutionPolicy(timeoutMs = 30, maxOutputChars = 20, permissionLabel = "网络搜索", estimatedCostMicros = 1200),
+            connectionState = { state },
+            call = { _, _ -> "remote-result" },
+        )
+        val gateway = UnifiedExecutionGateway(listOf(remote))
+        val auth = gateway.execute("remote_search", req("remote_search", approved = true)) as ExecutionOutcome.Failure
+        assertEquals(ExecutionErrorCode.PERMISSION_DENIED, auth.error.code)
+        assertFalse(auth.error.retryable)
+
+        state = RemoteConnectionState.DISCONNECTED
+        val missing = gateway.execute("remote_search", req("remote_search", approved = true)) as ExecutionOutcome.Failure
+        assertEquals(ExecutionErrorCode.NOT_AVAILABLE, missing.error.code)
+
+        state = RemoteConnectionState.READY
+        val ok = gateway.execute("remote_search", req("remote_search", approved = true, max = 100, timeout = 1000)) as ExecutionOutcome.Success
+        assertEquals("remote-result", ok.output)
+        assertEquals("网络搜索", ok.metadata["permission"])
+        assertEquals("1200", ok.metadata["estimatedCostMicros"])
+        assertEquals("READY", ok.metadata["connection"])
+
+        val clipped = gateway.execute("remote_search", req("remote_search", id = "clip", approved = true, timeout = 1000, max = 100)) as ExecutionOutcome.Success
+        assertTrue(clipped.output.length <= 20)
+
+        val slowRemote = RemoteMcpExecutionAdapter(
+            adapterId = "slow_remote",
+            capabilities = ExecutionCapabilities(ExecutionBackend.REMOTE_MCP, supportsCancel = true, requiresNetwork = true),
+            policy = RemoteExecutionPolicy(timeoutMs = 20),
+            connectionState = { RemoteConnectionState.READY },
+            call = { _, _ -> delay(200); "late" },
+        )
+        val timed = UnifiedExecutionGateway(listOf(slowRemote)).execute(
+            "slow_remote", req("slow_remote", timeout = 1000, max = 100)
+        ) as ExecutionOutcome.Failure
+        assertEquals(ExecutionErrorCode.TIMEOUT, timed.error.code)
     }
 }
