@@ -175,3 +175,5 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 - 下一提交待包含 111 与 CI 接线；注意先确认当前 CI `49999643853`（7791438）结果再推送。
 
 - 复核 RM3-011 升自动化验证通过：`FinalHttpRequestSerializationTest`+`ProviderStreamDecodeTest` 已覆盖四协议真实请求体/流式解码；引用已全绿 CI `49796834166`。台账分布 3 未开发 / 23 开发中 / 85 代码完成 / 9 自动化验证通过。
+
+- RM3-112 升代码完成：`OptionalExtensionManager.storageUsage()` 独立统计 installed/catalog/state 字节，扩展页显示占用，9 语言新增 `optional_extensions_storage` 且 parity PASS；`OptionalExtensionPolicyTest` 9 例离线通过。台账分布 3 未开发 / 22 开发中 / 86 代码完成 / 9 自动化验证通过。

@@ -83,6 +83,30 @@ class OptionalExtensionManager(
         }
     }
 
+    /** RM3-112：可选组件占用独立统计，按扩展 id 汇总 installed 目录字节。 */
+    suspend fun storageUsage(): OptionalExtensionStorageUsage = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val installed = installedDir.listFiles()
+                ?.filter { it.isDirectory }
+                ?.associate { it.name to it.recursiveBytes() }
+                .orEmpty()
+            val catalogBytes = catalogDir.recursiveBytes()
+            val stateBytes = if (stateFile.isFile) stateFile.length() else 0L
+            OptionalExtensionStorageUsage(
+                totalBytes = installed.values.sum() + catalogBytes + stateBytes,
+                installedBytes = installed,
+                catalogBytes = catalogBytes,
+                stateBytes = stateBytes,
+            )
+        }
+    }
+
+    private fun File.recursiveBytes(): Long {
+        if (!exists()) return 0L
+        if (isFile) return length()
+        return listFiles()?.sumOf { it.recursiveBytes() } ?: 0L
+    }
+
     suspend fun uninstall(id: String): Boolean = withContext(Dispatchers.IO) {
         mutex.withLock {
             val current = _state.value

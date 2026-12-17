@@ -217,3 +217,11 @@ internal fun compareVersions(a: String, b: String): Int {
     }
     return 0
 }
+
+/** 可选扩展独立存储统计：只计算扩展目录自己的字节，不混入应用 APK 体积。 */
+data class OptionalExtensionStorageUsage(
+    val totalBytes: Long = 0L,
+    val installedBytes: Map<String, Long> = emptyMap(),
+    val catalogBytes: Long = 0L,
+    val stateBytes: Long = 0L,
+)

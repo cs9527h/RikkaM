@@ -2318,6 +2318,7 @@
   <string name="optional_extensions_incompatible">非対応：%1$s</string>
   <string name="optional_extensions_runtime_blocked">ランタイムの明示的な承認が必要です</string>
   <string name="optional_extensions_capacity">サイズ：%1$d KB</string>
+  <string name="optional_extensions_storage">オプションストレージ：%1$d KB</string>
     <string name="memory_file_page_category">カテゴリ</string>
     <string name="memory_file_page_tags">タグ</string>
     <string name="favorite_page_search_placeholder">ブックマークを検索</string>

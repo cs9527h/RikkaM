@@ -2317,6 +2317,7 @@
   <string name="optional_extensions_incompatible">不兼容：%1$s</string>
   <string name="optional_extensions_runtime_blocked">需要明确批准运行时</string>
   <string name="optional_extensions_capacity">大小：%1$d KB</string>
+  <string name="optional_extensions_storage">可选组件占用：%1$d KB</string>
     <string name="memory_file_page_category">分类</string>
     <string name="memory_file_page_tags">标签</string>
     <string name="favorite_page_search_placeholder">搜索收藏</string>

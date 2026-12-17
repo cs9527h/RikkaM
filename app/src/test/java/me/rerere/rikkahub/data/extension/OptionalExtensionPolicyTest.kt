@@ -137,4 +137,31 @@ class OptionalExtensionPolicyTest {
         root.deleteRecursively()
         Unit
     }
+
+    @Test
+    fun `storage usage separates optional extension bytes from app payload`(): Unit = runBlocking {
+        val root = Files.createTempDirectory("optional-ext-usage").toFile()
+        val catalog = File(root, "catalog/demo.ext").apply { mkdirs() }
+        val json = Json { prettyPrint = true }
+        val manifestFile = File(catalog, OptionalExtensionManager.MANIFEST_FILE)
+        manifestFile.writeText(json.encodeToString(manifest))
+        val manager = OptionalExtensionManager(root, "3.1.0", abis)
+        assertTrue(manager.install(manifest) is ExtensionInstallOutcome.Installed)
+        val payload = File(root, "installed/demo.ext/payload.bin").apply {
+            parentFile?.mkdirs()
+            writeBytes(ByteArray(4096))
+        }
+        val installedManifest = File(root, "installed/demo.ext/manifest.json")
+        val expectedBytes = payload.length() + installedManifest.length()
+        val usage = manager.storageUsage()
+        assertEquals(expectedBytes, usage.installedBytes["demo.ext"])
+        assertEquals(expectedBytes, usage.totalBytes - usage.catalogBytes - usage.stateBytes)
+        val second = manager.install(manifest.copy(id = "demo.two", version = "1.0.0", sizeBytes = 100))
+        assertTrue(second is ExtensionInstallOutcome.Installed)
+        val after = manager.storageUsage()
+        assertEquals(setOf("demo.ext", "demo.two"), after.installedBytes.keys)
+        assertEquals(after.installedBytes.values.sum() + after.catalogBytes + after.stateBytes, after.totalBytes)
+        root.deleteRecursively()
+        Unit
+    }
 }

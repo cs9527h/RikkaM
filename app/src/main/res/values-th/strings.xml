@@ -2317,6 +2317,7 @@
   <string name="optional_extensions_incompatible">ไม่เข้ากัน: %1$s</string>
   <string name="optional_extensions_runtime_blocked">ต้องอนุมัติรันไทม์อย่างชัดเจน</string>
   <string name="optional_extensions_capacity">ขนาด: %1$d KB</string>
+  <string name="optional_extensions_storage">พื้นที่เก็บข้อมูลเสริม: %1$d KB</string>
     <string name="memory_file_page_category">หมวดหมู่</string>
     <string name="memory_file_page_tags">แท็ก</string>
     <string name="favorite_page_search_placeholder">ค้นหาบุ๊กมาร์ก</string>

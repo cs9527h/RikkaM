@@ -35,6 +35,7 @@ import me.rerere.rikkahub.data.extension.ExtensionCompatibility
 import me.rerere.rikkahub.data.extension.ExtensionInstallOutcome
 import me.rerere.rikkahub.data.extension.InstalledExtension
 import me.rerere.rikkahub.data.extension.OptionalExtensionManager
+import me.rerere.rikkahub.data.extension.OptionalExtensionStorageUsage
 import org.koin.compose.koinInject
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.rikkahub.R
@@ -146,8 +147,10 @@ private fun OptionalExtensionsDialog(
     val state by manager.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var discovered by remember { mutableStateOf<List<DiscoveredExtension>>(emptyList()) }
+    var storageUsage by remember { mutableStateOf(OptionalExtensionStorageUsage()) }
     LaunchedEffect(state) {
         discovered = manager.discover()
+        storageUsage = manager.storageUsage()
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -162,6 +165,11 @@ private fun OptionalExtensionsDialog(
             ) {
                 Text(
                     text = stringResource(R.string.optional_extensions_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.optional_extensions_storage, (storageUsage.totalBytes / 1024).toInt()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
