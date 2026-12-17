@@ -31,7 +31,7 @@ class ProjectArtifactToolsTest {
         val storage = FakeStorage()
         storage.writeText("w1", "docs/spec.md", "hello artifact", overwrite = true)
         val repository = ProjectArtifactRepository(storage)
-        val artifact = repository.create("w1", "规格", "docs/spec.md").artifacts.single()
+        val artifact = repository.create("w1", "规格", "docs/spec.md", sourceTaskId = "task-42").artifacts.single()
         val tools = createProjectArtifactTools("w1", repository).associateBy { it.name }
 
         val listed = tools.getValue("workspace_list_artifacts").execute(buildJsonObject {})
@@ -39,6 +39,16 @@ class ProjectArtifactToolsTest {
         assertTrue(listJson.contains(artifact.id))
         assertTrue(listJson.contains("docs/spec.md"))
         assertTrue(listJson.contains("\"latestVersion\":1"))
+        assertTrue(listJson.contains("\"sourceTaskId\":\"task-42\""))
+
+        val filtered = tools.getValue("workspace_list_artifacts").execute(buildJsonObject {
+            put("sourceTaskId", "task-42")
+        })
+        assertTrue((filtered.single() as UIMessagePart.Text).text.contains(artifact.id))
+        val otherTask = tools.getValue("workspace_list_artifacts").execute(buildJsonObject {
+            put("sourceTaskId", "task-other")
+        })
+        assertTrue(!(otherTask.single() as UIMessagePart.Text).text.contains(artifact.id))
 
         val read = tools.getValue("workspace_read_artifact").execute(buildJsonObject {
             put("artifactId", artifact.id)

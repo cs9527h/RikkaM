@@ -27,20 +27,30 @@ fun createProjectArtifactTools(
     Tool(
         name = "workspace_list_artifacts",
         description = "List project artifacts registered in the current workspace. " +
-            "Returns id, title, source path and latest version metadata. Read-only.",
+            "Returns id, title, source path, source task and latest version metadata. " +
+            "Optionally filter by sourceTaskId to inspect deliverables of one task. Read-only.",
         parameters = {
-            InputSchema.Obj(properties = buildJsonObject {})
+            InputSchema.Obj(properties = buildJsonObject {
+                put("sourceTaskId", buildJsonObject {
+                    put("type", "string")
+                    put("description", "Optional source task id filter")
+                })
+            })
         },
         needsApproval = { false },
         execute = {
+            val filterTaskId = it.jsonObject["sourceTaskId"]?.jsonPrimitive?.content?.trim().orEmpty()
             val board = repository.load(workspaceId)
+            val visible = if (filterTaskId.isEmpty()) board.artifacts
+                else board.artifacts.filter { it.sourceTaskId == filterTaskId }
             val payload = buildJsonObject {
                 put("artifacts", buildJsonArray {
-                    board.artifacts.forEach { artifact ->
+                    visible.forEach { artifact ->
                         add(buildJsonObject {
                             put("id", artifact.id)
                             put("title", artifact.title)
                             put("sourcePath", artifact.sourcePath)
+                            put("sourceTaskId", artifact.sourceTaskId)
                             put("versionCount", artifact.versions.size)
                             artifact.latestVersion?.let { latest ->
                                 put("latestVersion", latest.version)
@@ -91,6 +101,7 @@ fun createProjectArtifactTools(
                 put("id", artifact.id)
                 put("title", artifact.title)
                 put("sourcePath", artifact.sourcePath)
+                put("sourceTaskId", artifact.sourceTaskId)
                 put("version", version)
                 put("truncated", truncated)
                 put("text", if (truncated) text.take(MAX_ARTIFACT_TOOL_CHARS) else text)

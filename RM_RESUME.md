@@ -160,3 +160,10 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 - `AgentGoal`/`AgentGoalEngine`：步骤/失败预算、计划完成、依赖阻塞、终态不可复活；`AgentGoalTest` 2 例离线通过（RM3-051 仍待接入执行循环强制停止）。
 - `PresetUpdatePlanner.diff`：预设更新前差异动作与原因（依赖缺失、不可用、用户修改、删除、版本差异），不改设置；`PresetUpdateDiffTest` 1 例离线通过（RM3-068 回退仍仅删除恢复）。
 - RM3-102 代码完成复核：ChatGPT/Grok 账号 OAuth + 用量 + 免责声明 + 转换清凭据，测试已存在；台账 3/26/83/8。
+
+## 2026-12-17 第五批
+
+- 提交 `520c81f` 修复 `PresetUpdateDiff` 重复 `isNative` 扩展冲突，并加入 `ConversationInbox` 10,000 条队列压力用例；CI `49999106353` 编译通过进入 Unit tests。
+- RM3-047 升代码完成：`ProjectArtifactTools` 的 list/read 输出 `sourceTaskId`，`workspace_list_artifacts` 支持按来源任务筛选；`ProjectArtifactToolsTest` 增补字段与筛选断言；成果仓库版本/校验/回滚、页面分享导出与来源任务标题已有入口。台账分布 3 未开发 / 25 开发中 / 84 代码完成 / 8 自动化验证通过。
+- RM3-113 证据补充：万条队列顺序/取消/出队压力用例已提交；多 Agent、多任务、附件并发压力仍未完成，保持开发中。
+- 末尾恢复状态：工作区含 047 与台账修改待提交；先确认 CI `49999106353` 结果再推送下一提交。

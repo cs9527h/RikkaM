@@ -24,8 +24,8 @@
 |---|---:|
 
 | 未开发 | 3 |
-| 开发中 | 26 |
-| 代码完成 | 83 |
+| 开发中 | 25 |
+| 代码完成 | 84 |
 | 自动化验证通过 | 8 |
 | 待真实环境验收 | 0 |
 | 最终验收完成 | 0 |
@@ -85,7 +85,7 @@
 | RM3-044 | 轻量工具与可选执行扩展 | 远程SSH执行：用户自建主机、密钥管理、主机指纹确认、输出流与退出码。 | **代码完成** | SSH 工作区/密钥/主机指纹/退出码 | 2.5 已有入口，待 3.0 复核 | — | — | 补断线与大输出 |
 | RM3-045 | 轻量工具与可选执行扩展 | 远程工具执行适配：远程MCP或用户自建沙箱，明确超时、权限、费用与连接状态。 | **开发中** | 现有远程 MCP/SSH 链路；新增 `RemoteMcpExecutionAdapter`/`RemoteExecutionPolicy`：连接状态 READY 才调用、权限标签与审批门禁、策略超时、费用估算元数据、网络错误归类 | 待接入 McpManager 调用入口 | 本分支 | `ExecutionContractTest` 5 例离线通过（含连接状态/权限/费用/超时） | 适配器契约已测，生产 MCP/SSH 入口尚未实例化该适配器 |
 | RM3-046 | 轻量工具与可选执行扩展 | 远程Shell与Git工作流：授权项目目录内命令、差异、提交及失败恢复，远程推送遵循用户授权。 | **开发中** | SSH shell 已有；Git 工作流未完整 | 未接入 | — | — | 补授权目录/差异/提交 |
-| RM3-047 | 轻量工具与可选执行扩展 | 统一执行成果：文件、代码、日志与任务关联，可预览、导出和验证。 | **开发中** | 工具结果/文件可预览；任务关联不完整 | 未接入 | — | — | 补成果关联 |
+| RM3-047 | 轻量工具与可选执行扩展 | 统一执行成果：文件、代码、日志与任务关联，可预览、导出和验证。 | **代码完成** | `ProjectArtifactRepository` 文本版本快照/SHA-256 校验/回滚；`ProjectArtifactsPage` 预览、分享导出与来源任务标题；`ProjectArtifactTools` 只读 list/read/verify，新增 sourceTaskId 输出与按来源任务筛选；`create` 支持记录来源任务 | 工作区「项目成果」页 + `workspace_list_artifacts`/`workspace_read_artifact`/`workspace_verify_artifact` | 本分支 | `ProjectArtifactToolsTest` 5 例（新增来源任务字段与筛选断言，待 CI）；已有成果仓库/版本/校验测试 | 二进制成果仅登记不做版本快照；导出走系统分享面板而非单独文件格式导出 |
 | RM3-048 | 轻量工具与可选执行扩展 | 执行资源与生命周期：并发、输出、时间、空间限制，取消与断线重连。 | **开发中** | 新增 `ExecutionLifecycleManager`/`ExecutionResourceLimits`：并发槽位、工作区占用上限、超时标记取消、取消终结、断线重连仅允许 DISCONNECTED→ACTIVE、终态清理、输出上限截断 | 待接入执行入口 | 本分支 | `ExecutionLifecycleTest` 2 例离线通过 | 生命周期管理器已测，尚未接入 AgentLoop/ChatToolFactory |
 | RM3-049 | 轻量工具与可选执行扩展 | 工具隔离和审批：路径穿越、符号链接、越权、网络和危险操作测试。 | **代码完成** | Workspace 路径/审批/危险操作守卫 | 2.5 已有入口，待 3.0 复核 | — | — | 补符号链接/网络测试 |
 | RM3-050 | 轻量工具与可选执行扩展 | 可选扩展框架：按需发现、安装、卸载、版本/ABI校验及容量提示；Python/Node/Linux具体运行时仅在后续技术验证及用户批准后立项，未安装时核心功能完整。 | **代码完成** | `OptionalExtensions.kt`：清单校验/版本比较/ABI/运行时审批拦截/1 MiB 空间余量；`OptionalExtensionManager` 本地 catalog 发现、安装目录与 state.json 原子持久化、卸载清理、重启恢复；Koin 注册；扩展页「可选扩展」对话框展示兼容性/大小并可安装卸载，未安装运行时不影响核心功能 | 扩展页 → 可选扩展 | `6d9f985` + `131955d` | `OptionalExtensionPolicyTest` 8 例；CI `49726739568` 单测通过 | 只管理清单与元数据，不下载/执行扩展载荷；运行时安装仅预留审批开关未实现 |
@@ -151,7 +151,7 @@
 | RM3-110 | 模型路由与成本 | 诊断评测：脱敏请求结构、失败原因、真实能力及可重复测试。 | **代码完成** | `RequestShape`/`summarizeRequestShape`/`classifyFailure` 只留结构计数；`RequestDiagnosticsStore` 内存 30 条；`ChatRequestFactory.prepareStep`、ChatService 失败路径接入；`SettingRequestDiagnosticsPage` 展示 | 设置 → 开发者选项 → 请求诊断 | — | `RequestShapeTest` 3 例（计数、token 估算、失败码无异常文本）；`RequestDiagnosticsStoreTest` 4 例 | 待 CI 专项证据 |
 | RM3-111 | 性能、安全与交付 | 模块化与按需扩展：核心不依赖可选环境，功能边界及构建契约。 | **开发中** | 多模块已有；可选扩展边界未定 | 未接入 | — | — | 补构建契约 |
 | RM3-112 | 性能、安全与交付 | APK体积：理想≤25MB、常规≤30MB、>35MB专项审查；同口径双ABI全语言Release；可选组件存储独立统计。 | **开发中** | 3.1.0 正式 APK 19,990,433 B（<25MB，universal arm64-v8a+x86_64，9 语言）；release.yml 强制校验 ≤25,000,000 B 与双 ABI | 未接入 | `21d235c` | release run `49565067769` build success；SHA-256 `87f48ee1...` | 可选组件存储独立统计未做 |
-| RM3-113 | 性能、安全与交付 | 压力测试：万条会话、多Agent、多任务、附件与连续操作。 | **开发中** | 有长会话/回归测试；万条/多 Agent 未测 | 未接入 | — | — | 补压力测试 |
+| RM3-113 | 性能、安全与交付 | 压力测试：万条会话、多Agent、多任务、附件与连续操作。 | **开发中** | `ConversationInboxTest` 新增 10,000 条队列顺序/批取消/逐条出队压力用例；已有长会话/附件清理/回归测试 | 未接入 | 本分支 | `ConversationInboxTest` 10,000 条压力用例（离线通过，待 CI）；其余多 Agent/多任务/附件并发压力未覆盖 | 多 Agent、多任务与附件并发压力仍待补 |
 | RM3-114 | 性能、安全与交付 | 资源优化：冷启动、帧率、内存/PSS、耗电，记录同机基线和分布。 | **开发中** | 有启动基准；3.0 未测 | 未接入 | — | — | 补同机基线 |
 | RM3-115 | 性能、安全与交付 | Android兼容：API26至最新稳定版，真机与模拟器证据分开。 | **开发中** | API26 兼容 CI 已有；真机矩阵不全 | 未接入 | — | — | 补真机 |
 | RM3-116 | 性能、安全与交付 | 适配与无障碍：平板折叠屏、横屏、200%字号、48dp与TalkBack。 | **开发中** | 有无障碍/折叠屏测试基础 | 未接入 | — | — | 补 200% 字号/TalkBack |
