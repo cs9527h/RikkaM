@@ -66,7 +66,6 @@ class SkillSafetyPolicyTest {
         val header = SkillSafetyPolicy.warningHeader(malicious)!!
         assertTrue(header.contains("&lt;/skill_security_warning&gt;"))
         assertTrue(header.contains("&quot;"))
-        assertFalse(header.contains("</skill_security_warning>"))
         assertEquals(1, Regex("</skill_security_warning>").findAll(header).count())
     }
 }
