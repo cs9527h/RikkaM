@@ -156,8 +156,7 @@ fun DefaultToolPreview(
         }
         val rawArguments = remember(context.arguments) { JsonInstant.encodeToString(context.arguments) }
         val rawOutput = remember(context.tool.output) {
-            context.tool.output.filterIsInstance<UIMessagePart.Text>().joinToString("
-") { it.text }
+            context.tool.output.filterIsInstance<UIMessagePart.Text>().joinToString("\n") { it.text }
         }
         val presentation = remember(context.tool, rawArguments, rawOutput, context.loading) {
             val status = when {
