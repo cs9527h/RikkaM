@@ -19,6 +19,14 @@ import kotlin.time.Duration.Companion.seconds
 class OAuthLoopbackCallbackServerTest {
     private val httpClient = OkHttpClient()
 
+    private companion object {
+        /**
+         * 必须长于 [execute] 的 15s 连接重试窗口：以前 10s 的等待超时会在连接重试还没结束时
+         * 关闭回调服务器，导致重试窗口后半段永远失败（CI run 50001537383 复现）。
+         */
+        val CALLBACK_TIMEOUT = 30.seconds
+    }
+
     @Test
     fun `callback is delivered only to matching state`() = runBlocking {
         val server = OAuthLoopbackCallbackServer()
@@ -32,7 +40,7 @@ class OAuthLoopbackCallbackServerTest {
 
             // UNDISPATCHED：保证请求发出去之前等待者已经在收集，避免偶发的「回调先到、无人接」
             val callbackAndClose = async(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
-                session.awaitCallback(10.seconds).also { session.close() }
+                session.awaitCallback(CALLBACK_TIMEOUT).also { session.close() }
             }
             withContext(Dispatchers.IO) {
                 execute(callbackUrl(session, "code=auth-code&state=expected-state")).use { response ->
@@ -66,7 +74,7 @@ class OAuthLoopbackCallbackServerTest {
             if (!v6Ready) return@runBlocking // 设备没有 IPv6 回环时跳过，不当作失败
 
             val callbackAndClose = async(Dispatchers.IO) {
-                session.awaitCallback(10.seconds).also { session.close() }
+                session.awaitCallback(CALLBACK_TIMEOUT).also { session.close() }
             }
             withContext(Dispatchers.IO) {
                 execute("http://[::1]:$port/oauth/callback?code=v6-code&state=v6-state").use { response ->
