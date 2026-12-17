@@ -185,3 +185,11 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 - 提交 `3ded148` CI `50000258916` 编译失败：`SettingPresetsPage` 调用了不存在的 `PresetCatalogLoader.loadCatalog`，已改为 `PresetInstaller.loadCatalog(context)`，提交 `4314746` 并推送；新 CI `50001467439` 启动。
 - 当前远端 tip `4314746`，包含：047 成果任务关联、111 模块边界门禁、113 压力测试补充、112 可选组件存储统计、011/116 证据复核与台账更新。
 - 下一步：等待 CI `50001467439`，重点确认 SettingPresetsPage、OptionalExtension UI/测试、AutomationRunHistory 压力测试、模块边界脚本。
+
+## 2026-12-17 第八批（CI 稳定性修复）
+
+- CI `50001537383`（`90d5986`）编译通过但 `oauth:testDebugUnitTest` 的 `OAuthLoopbackCallbackServerTest.callback is delivered only to matching state` 失败：测试 `awaitCallback(10s)` 早于 `execute()` 的 15s 连接重试窗口，超时后先关闭服务器导致后半段 ConnectException。已将回调等待超时提升到 30s（`CALLBACK_TIMEOUT`），提交 `c5edc1c` 并推送；CI `50002568787` 编译已通过，正在跑 Unit tests。
+
+- CI `50002568787`（`c5edc1c`）全量 success（Build,test&lint、4 组 Instrumented tests、pr-only gates、静态门禁全部通过）；OAuth 回环测试稳定性修复经 CI 验证。
+- 依据全绿 CI，RM3-111（模块边界静态门禁）与 RM3-112（可选组件独立存储统计 + APK 体积 release 证据）升自动化验证通过。台账最终分布：3 未开发 / 21 开发中 / 84 代码完成 / 12 自动化验证通过（合计 120）。
+- 最新代码提交 `c5edc1c`；下一轮从 21 项开发中（004/010/016/026/031/033/045/046/048/051/059/068/075/079/093/100/113/114/115/117/118/120 中除未开发3项）继续领取可并行任务。

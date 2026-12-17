@@ -25,8 +25,8 @@
 
 | 未开发 | 3 |
 | 开发中 | 21 |
-| 代码完成 | 86 |
-| 自动化验证通过 | 10 |
+| 代码完成 | 84 |
+| 自动化验证通过 | 12 |
 | 待真实环境验收 | 0 |
 | 最终验收完成 | 0 |
 | **合计** | **120** |
@@ -149,8 +149,8 @@
 | RM3-108 | 模型路由与成本 | 请求级账本：输入/输出/缓存读写及币种，未知价格不当零。 | **自动化验证通过** | `UsageRecorder`/`UsageCost` 覆盖输入、输出、缓存读写、推理与币种；未配置价格返回 null 而非 0 | 统计页 | — | CI `49556041546`：`UsageCostTest` 13 例、`UsageRecorderTest` 4 例 | 未配置价格仍无法换算货币金额，界面显示“未知”而不是 0 |
 | RM3-109 | 模型路由与成本 | 使用趋势：按项目/模型/时间统计，活动热力图及数据导出。 | **代码完成** | 新增 `UsageRecordDAO.getTotalsByWorkspace`（会话 workspace_id 汇总）与 `UsageCsv`（项目/模型/时间/来源；未知价格留空、公式注入防护）；统计页新增按项目排行与 CSV 保存/分享 | 统计页 → 按项目排行；顶栏 CSV 导出 | — | `UsageCsvTest` 8 例 | 待 CI 专项证据；热力图沿用既有实现 |
 | RM3-110 | 模型路由与成本 | 诊断评测：脱敏请求结构、失败原因、真实能力及可重复测试。 | **代码完成** | `RequestShape`/`summarizeRequestShape`/`classifyFailure` 只留结构计数；`RequestDiagnosticsStore` 内存 30 条；`ChatRequestFactory.prepareStep`、ChatService 失败路径接入；`SettingRequestDiagnosticsPage` 展示 | 设置 → 开发者选项 → 请求诊断 | — | `RequestShapeTest` 3 例（计数、token 估算、失败码无异常文本）；`RequestDiagnosticsStoreTest` 4 例 | 待 CI 专项证据 |
-| RM3-111 | 性能、安全与交付 | 模块化与按需扩展：核心不依赖可选环境，功能边界及构建契约。 | **代码完成** | 多模块结构 + 新增 `scripts/ci/check_module_boundaries.py`：核心模块不得依赖 `:app` 或可选运行时 `:terminal`/`:mediagen`，`:common` 无本地模块依赖，所有本地 `project(":x")` 必须在 `settings.gradle.kts` 声明；已接入 daily-build 静态检查段 | CI 模块边界门禁 | 本分支 | `test_check_module_boundaries.py` 5 例本地通过；CI 待新提交验证 | 仅是构建依赖边界门禁，运行时可选扩展安装/卸载由 RM3-050 已有实现覆盖 |
-| RM3-112 | 性能、安全与交付 | APK体积：理想≤25MB、常规≤30MB、>35MB专项审查；同口径双ABI全语言Release；可选组件存储独立统计。 | **代码完成** | 3.1.0 正式 APK 19,990,433 B（<25MB，双 ABI、9 语言）；release.yml 强制校验 ≤25,000,000 B 与双 ABI；新增 `OptionalExtensionManager.storageUsage()` 按 installed id/catalog/state 独立统计字节，并在扩展页显示可选组件占用，9 语言文案同步 | 设置 → 扩展 → 可选扩展 | `21d235c` + 本分支 | release run `49565067769` build success；`OptionalExtensionPolicyTest` 9 例离线 kotlinc+JUnit 通过（含独立存储统计）；`check_strings_parity` PASS | 占用统计只覆盖应用内私有扩展目录，不把 APK/运行时下载计入 |
+| RM3-111 | 性能、安全与交付 | 模块化与按需扩展：核心不依赖可选环境，功能边界及构建契约。 | **自动化验证通过** | 多模块结构 + `scripts/ci/check_module_boundaries.py`：核心模块不得依赖 `:app` 或可选运行时 `:terminal`/`:mediagen`，`:common` 无本地模块依赖，所有本地 `project(":x")` 必须在 `settings.gradle.kts` 声明；已接入 daily-build 静态检查段 | CI 模块边界门禁 | 本分支 | `test_check_module_boundaries.py` 5 例；CI `50002568787` success（全量构建/单测/Lint/仪器化/daily-build 静态门禁） | 仅是构建依赖边界门禁，运行时可选扩展安装/卸载由 RM3-050 已有实现覆盖 |
+| RM3-112 | 性能、安全与交付 | APK体积：理想≤25MB、常规≤30MB、>35MB专项审查；同口径双ABI全语言Release；可选组件存储独立统计。 | **自动化验证通过** | 3.1.0 正式 APK 19,990,433 B（<25MB，双 ABI、9 语言）；release.yml 强制校验 ≤25,000,000 B 与双 ABI；`OptionalExtensionManager.storageUsage()` 按 installed id/catalog/state 独立统计字节，并在扩展页显示可选组件占用，9 语言文案同步 | 设置 → 扩展 → 可选扩展 | `21d235c` + 本分支 | release run `49565067769` build success；CI `50002568787` success（含 `OptionalExtensionPolicyTest` 9 例与 strings parity） | 占用统计只覆盖应用内私有扩展目录，不把 APK/运行时下载计入；APK 实测基于 3.1.0 提交 |
 | RM3-113 | 性能、安全与交付 | 压力测试：万条会话、多Agent、多任务、附件与连续操作。 | **开发中** | `ConversationInboxTest` 新增 10,000 条队列顺序/批取消/逐条出队压力用例；已有长会话/附件清理/回归测试 | 未接入 | 本分支 | `ConversationInboxTest` 10,000 条压力用例（离线通过，待 CI）；其余多 Agent/多任务/附件并发压力未覆盖 | 多 Agent、多任务与附件并发压力仍待补 |
 | RM3-114 | 性能、安全与交付 | 资源优化：冷启动、帧率、内存/PSS、耗电，记录同机基线和分布。 | **开发中** | 有启动基准；3.0 未测 | 未接入 | — | — | 补同机基线 |
 | RM3-115 | 性能、安全与交付 | Android兼容：API26至最新稳定版，真机与模拟器证据分开。 | **开发中** | API26 兼容 CI 已有；真机矩阵不全 | 未接入 | — | — | 补真机 |
