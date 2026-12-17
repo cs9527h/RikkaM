@@ -81,7 +81,7 @@
 
 ## 未完成项（事实）
 
-- 120 项当前 **3 未开发 / 30 开发中 / 79 代码完成 / 8 自动化验证通过**，发布门禁未完成。
+- 120 项当前 **3 未开发 / 28 开发中 / 81 代码完成 / 8 自动化验证通过**，发布门禁未完成。
 - RM3-087 仍为代码完成：缺真实模型 >15 分钟长轮次的 ChatService 取消验证；`AutomationCancellation` 已有 15s 有界等待。
 - RM3-089 仍缺公网 HTTPS 节点 + 真机部署验收；本机只有回环 HTTP 节点测试。
 - RM3-007 的差异/回滚 UI、RM3-056 的跨应用分享面板均未做仪器化。
@@ -133,3 +133,13 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 - RM3-029（代码完成）：`MemoryUsageScreen` 详情里匹配项与注入条目可直达记忆编辑页，增加共享库影响范围提示；`MemoryCenterPage` 传入 `openMemory` 回调；配合记忆页编辑/删除/恢复能力形成统一纠正入口。共享库无可按助手单独撤销共享的模型，通过删除/移出共享库实现并在 UI 明示。
 - 台账分布更新为 3 未开发 / 30 开发中 / 79 代码完成 / 8 自动化验证通过（120 总计）。
 - 末尾恢复状态：最新提交见 `git log -1`；本地禁止 app Gradle 约束继续遵守；待推送并查 CI。
+
+## 2026-12-17 第二批
+
+- 新增执行域契约扩展：
+  - `RemoteMcpExecutionAdapter` / `RemoteExecutionPolicy`（连接状态、审批、策略超时、费用/权限元数据）；`ExecutionContractTest` 5 例离线通过。
+  - `ExecutionLifecycleManager`（并发/空间/超时/取消/断线重连/终态清理/输出截断）；`ExecutionLifecycleTest` 2 例离线通过。
+  - `ExecutionPresentation`（摘要、截断、凭据脱敏、错误分类）；`ExecutionPresentationTest` 3 例离线通过。
+  - `TaskBudgetTracker`（Token/费用/时间/工具/步骤/并发预算停止）；`TaskBudgetTest` 2 例离线通过。
+- 复核既有实现并将 RM3-006（会话队列/草稿/失败续写，19 例队列测试+附件/草稿测试）与 RM3-058（sideEffects startedAt 落盘、未完成不自动重跑、只读可重跑、FailedStepResume）升为代码完成。
+- 台账分布：3 未开发 / 28 开发中 / 81 代码完成 / 8 自动化验证通过。

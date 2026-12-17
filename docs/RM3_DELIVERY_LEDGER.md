@@ -24,8 +24,8 @@
 |---|---:|
 
 | 未开发 | 3 |
-| 开发中 | 30 |
-| 代码完成 | 79 |
+| 开发中 | 28 |
+| 代码完成 | 81 |
 | 自动化验证通过 | 8 |
 | 待真实环境验收 | 0 |
 | 最终验收完成 | 0 |
@@ -44,7 +44,7 @@
 | RM3-003 | 聊天与交互 | 消息书签和标签：创建、检索、删除及备份恢复通过。 | **代码完成** | `FavoriteMeta.tags` 兼容旧备份；`FavoriteTags` 规范化/匹配与上限；`FavoriteRepository.updateNodeTags` 只改 meta/updatedAt 保留快照与创建时间；`FavoritePage` 搜索框、标签展示与编辑对话框；重新收藏保留旧标签 | 消息 → 收藏 → 搜索/编辑标签 | `608e039` + `d473ef2` + `bcaa496` + `f84453e` | `FavoriteTagsTest` 4 例；CI `49735052764` 编译与 2591 项单测通过（含新增 4 例） | 标签编辑 UI 无专项仪器化；搜索为本地过滤未做索引 |
 | RM3-004 | 聊天与交互 | 多模型并行回答：独立流式状态、取消、用量和结果对比。 | **未开发** | 未找到并行多流生产入口 | 未接入 | — | — | 新增并行请求与独立取消 |
 | RM3-005 | 聊天与交互 | 对话内切换模型：协议适配、历史保留、能力不兼容提示。 | **代码完成** | ChatInput 模型选择与会话配置快照 | 2.5 已有入口，待 3.0 复核 | — | — | 补协议不兼容提示测试 |
-| RM3-006 | 聊天与交互 | 生成中编辑及发送队列：草稿恢复、顺序、取消和重试无重复发送。 | **开发中** | MessageQueuePanel/ChatDraftStore 已有；生成中编辑与重试需核对 | 未接入 | — | — | 补顺序/取消/防重复发送测试 |
+| RM3-006 | 聊天与交互 | 生成中编辑及发送队列：草稿恢复、顺序、取消和重试无重复发送。 | **代码完成** | `ConversationInbox` 队列（顺序、暂停、记录/附件快照、编辑占位挡住后续输入但不挡通知、撤回/替换通知、回复观察者）；`ChatDraftSession` 草稿恢复/边写边存/停止前落盘/发送后清理；`ChatService` 生成中入队、单实例提交、失败重试走 `FailedStepResume` 只续写候选不清历史 | 聊天输入框与 `MessageQueuePanel` | 本分支复核 | `ConversationInboxTest` 19 例、`QueuedAttachmentCleanupTest`、`ChatInputStateTest`、`FailedStepResumeTest` 已在既有 CI 通过；待本轮 CI | 队列级重试防重复发送以单实例提交+失败续写测试覆盖，无专项仪器化 |
 | RM3-007 | 聊天与交互 | 代码与长文独立编辑区：编辑、差异预览、版本保存及回退。 | **代码完成** | `WorkspaceFileEditorPage` 提供 FILES 区全屏编辑与保存；本轮接入 `ProjectArtifactRepository`：首次保存登记成果、后续保存自动追加版本；新增 `TextDiff` 行级差异（公共前后缀+LCS，超大退化并标记）；「历史」对话框支持版本列表、当前编辑与快照差异、回滚，回滚前保留未登记编辑 | 工作区文件 → 打开文本/代码 →「历史」 | `1e67129` | CI `49556041546` 编译+单测；`TextDiffTest` 6 例、`ProjectArtifactRepositoryTest` 4 例 | 差异/回滚 UI 尚无仪器化；超大文件不是逐行精确 diff |
 | RM3-008 | 聊天与交互 | 选区局部改写：仅修改授权选区，支持撤销。 | **代码完成** | `SelectionRewrite` 授权/范围受限应用/模型输出围栏清理/仅选区撤销；`SelectionRewriteHandler` 仅发送授权选区与指令；工作区文本编辑器「改写」→ 只替换选区 →「撤销改写」，保存仍走原有工作区写入 | 扩展 → 工作区 → 文本文件编辑 → 改写 | `3bf0879` + `9cff7f7` | `SelectionRewriteTest` 9 例；CI `49683481497` Build/test/lint 等 6 项通过（guards 首次 ManagedFilePreviewDialogTest 超时，重跑通过） | 未做聊天消息区/输入框选区入口；缺真实模型改写与 UI 仪器化 |
 | RM3-009 | 聊天与交互 | 连续语音交互：录音权限、中断、错误恢复和可用模型说明。 | **代码完成** | VoiceMode.kt/VoiceSessionController 已有 | 2.5 已有入口，待 3.0 复核 | — | — | 补真机中断/权限/错误恢复 |
@@ -83,21 +83,21 @@
 | RM3-042 | 轻量工具与可选执行扩展 | Android原生工具集：文件读写、搜索、计算、文本转换和结构化处理，可在无额外运行时执行。 | **代码完成** | 原生文件/搜索/计算等工具 | 2.5 已有入口，待 3.0 复核 | — | — | 补结构化处理测试 |
 | RM3-043 | 轻量工具与可选执行扩展 | 原生文档及数据工具：常见CSV/JSON/Markdown及文件生成链路，复杂工作可转授权远程节点。 | **代码完成** | `StructuredDocumentWriter`（CSV/JSON/Markdown）+ `OfficeDocumentWriter`（DOCX/XLSX/PPTX）+ `AndroidPdfDocumentWriter`；`workspace_write_data` 与 `create_document` 两个入口 | 工作区文件工具 / 助手本地工具「文档导出」 | #855 / 本分支 | `StructuredDocumentWriterTest` 4 例；`OfficeDocumentWriterTest` 6 例；LibreOffice 实开三格式；`DocumentExportInstrumentedTest` 待 CI | PPTX/PDF 只做文本级排版，复杂图表需远程节点 |
 | RM3-044 | 轻量工具与可选执行扩展 | 远程SSH执行：用户自建主机、密钥管理、主机指纹确认、输出流与退出码。 | **代码完成** | SSH 工作区/密钥/主机指纹/退出码 | 2.5 已有入口，待 3.0 复核 | — | — | 补断线与大输出 |
-| RM3-045 | 轻量工具与可选执行扩展 | 远程工具执行适配：远程MCP或用户自建沙箱，明确超时、权限、费用与连接状态。 | **开发中** | 远程 MCP/SSH 路径已有；统一远程适配不完整 | 未接入 | — | — | 补超时/费用/权限状态 |
+| RM3-045 | 轻量工具与可选执行扩展 | 远程工具执行适配：远程MCP或用户自建沙箱，明确超时、权限、费用与连接状态。 | **开发中** | 现有远程 MCP/SSH 链路；新增 `RemoteMcpExecutionAdapter`/`RemoteExecutionPolicy`：连接状态 READY 才调用、权限标签与审批门禁、策略超时、费用估算元数据、网络错误归类 | 待接入 McpManager 调用入口 | 本分支 | `ExecutionContractTest` 5 例离线通过（含连接状态/权限/费用/超时） | 适配器契约已测，生产 MCP/SSH 入口尚未实例化该适配器 |
 | RM3-046 | 轻量工具与可选执行扩展 | 远程Shell与Git工作流：授权项目目录内命令、差异、提交及失败恢复，远程推送遵循用户授权。 | **开发中** | SSH shell 已有；Git 工作流未完整 | 未接入 | — | — | 补授权目录/差异/提交 |
 | RM3-047 | 轻量工具与可选执行扩展 | 统一执行成果：文件、代码、日志与任务关联，可预览、导出和验证。 | **开发中** | 工具结果/文件可预览；任务关联不完整 | 未接入 | — | — | 补成果关联 |
-| RM3-048 | 轻量工具与可选执行扩展 | 执行资源与生命周期：并发、输出、时间、空间限制，取消与断线重连。 | **开发中** | 有并发/超时基础；统一生命周期不完整 | 未接入 | — | — | 补资源上限与重连 |
+| RM3-048 | 轻量工具与可选执行扩展 | 执行资源与生命周期：并发、输出、时间、空间限制，取消与断线重连。 | **开发中** | 新增 `ExecutionLifecycleManager`/`ExecutionResourceLimits`：并发槽位、工作区占用上限、超时标记取消、取消终结、断线重连仅允许 DISCONNECTED→ACTIVE、终态清理、输出上限截断 | 待接入执行入口 | 本分支 | `ExecutionLifecycleTest` 2 例离线通过 | 生命周期管理器已测，尚未接入 AgentLoop/ChatToolFactory |
 | RM3-049 | 轻量工具与可选执行扩展 | 工具隔离和审批：路径穿越、符号链接、越权、网络和危险操作测试。 | **代码完成** | Workspace 路径/审批/危险操作守卫 | 2.5 已有入口，待 3.0 复核 | — | — | 补符号链接/网络测试 |
 | RM3-050 | 轻量工具与可选执行扩展 | 可选扩展框架：按需发现、安装、卸载、版本/ABI校验及容量提示；Python/Node/Linux具体运行时仅在后续技术验证及用户批准后立项，未安装时核心功能完整。 | **代码完成** | `OptionalExtensions.kt`：清单校验/版本比较/ABI/运行时审批拦截/1 MiB 空间余量；`OptionalExtensionManager` 本地 catalog 发现、安装目录与 state.json 原子持久化、卸载清理、重启恢复；Koin 注册；扩展页「可选扩展」对话框展示兼容性/大小并可安装卸载，未安装运行时不影响核心功能 | 扩展页 → 可选扩展 | `6d9f985` + `131955d` | `OptionalExtensionPolicyTest` 8 例；CI `49726739568` 单测通过 | 只管理清单与元数据，不下载/执行扩展载荷；运行时安装仅预留审批开关未实现 |
 | RM3-051 | 自主智能体与协作 | 目标驱动执行引擎：真实工具执行、状态持久化与终止条件。 | **开发中** | AgentLoop 有工具循环；目标/终止条件不完整 | 未接入 | — | — | 补目标状态机 |
 | RM3-052 | 自主智能体与协作 | 规划与动态重规划：依赖、失败及用户变更可追踪。 | **代码完成** | 新增 `AgentPlanner`/`AgentPlanStore`（DAG 校验、ready/blocked 推导、修订事件追加与 diff、失败/用户变更/手动触发、每会话原子 JSON 持久化 256KB 上限与损坏恢复）及 `agent_plan_read`/`agent_plan_update` 工具接入 `ChatToolFactory`；`AgentPlanTest` 4 例离线通过 | 对话工具（模型按需调用） | `AgentPlan.kt` / `AgentPlanTools.kt` | 离线 kotlinc+JUnit 4 例通过；CI `49786022270` 全绿（2602 单测/汇编/Lint/4 组仪器化） | 无专门计划 UI，通过工具与持久化追踪 |
-| RM3-053 | 自主智能体与协作 | 执行过程展示：工具输入输出摘要、进度与错误分类，凭据脱敏。 | **开发中** | 工具有进度/错误展示；统一执行面板不完整 | 未接入 | — | — | 补脱敏与错误分类 |
+| RM3-053 | 自主智能体与协作 | 执行过程展示：工具输入输出摘要、进度与错误分类，凭据脱敏。 | **开发中** | 新增 `ExecutionPresentation`/`ExecutionDisplayItem`：输入输出压缩与上限截断、Authorization/Bearer/api_key/token/secret/password/sk-/查询签名脱敏、状态与错误分类（超时/权限/404/429/网络/参数） | 待接入工具 UI 面板 | 本分支 | `ExecutionPresentationTest` 3 例离线通过（含 JSON 头和查询参数不吞后续正文） | 展示模型已测，尚未接入工具结果 UI |
 | RM3-054 | 自主智能体与协作 | 并行Agent：独立上下文、并发上限、共享资源锁。 | **代码完成** | 新增 `AgentConcurrencyGate`（全局/任务并发上限、失败与取消释放许可）、`AgentResourceLocks`（多资源排序加锁防死锁）、独立 `DelegatedTask` 上下文；`AgentOrchestrationTest` 覆盖并发上限与共享锁 | 代码基础设施（待 UI/模型调用接入） | `AgentOrchestration.kt` | 离线 kotlinc+JUnit 5 例通过；CI `49786022270` 全绿 | 无独立 Agent UI，并发门禁已供委派链使用 |
 | RM3-055 | 自主智能体与协作 | 主子Agent委派：结构化输入输出、超时及结果回收。 | **代码完成** | 新增 `DelegatedTask`/`DelegationResult` JSON 契约、`SubAgentDelegator`（权限校验、≤64KB JSON 对象输出、有界超时、取消传播、全局+角色信号量）、`DelegationRegistry` 一次性结果回收；5 例离线测试 | 代码基础设施（待模型执行器接入） | `AgentOrchestration.kt` | 离线 kotlinc+JUnit 5 例通过；CI `49786022270` 全绿 | 未接真实子模型调用，仅委派运行时与契约 |
 | RM3-056 | 自主智能体与协作 | 授权成果共享：项目范围内共享文件，不传递未授权秘密。 | **代码完成** | 项目成果页「分享」只把用户点选的单个最新快照写入缓存并经 FileProvider 分享；文件名清洗、扩展名白名单（非文本降级 .txt）、10MB 上限、缓存最多 3 份；`workspace_list_artifacts`/`workspace_read_artifact` 只读工具按 workspaceId 隔离，不能跨项目读，工具不提供写/删/外发 | 工作区 → 项目成果 → 分享；助手工作区工具 | `9d97972` + `169f2c3` | CI `49556041546` 编译+单测；`ProjectArtifactSharePolicyTest` 5 例、`ProjectArtifactToolsTest` 3 例（含跨项目拒绝） | 跨应用分享面板未做仪器化；分享必须由用户显式点击，模型不能自动外发 |
 | RM3-057 | 自主智能体与协作 | 角色模型权限：每个Agent独立配置和最小权限。 | **代码完成** | 新增 `AgentRoleProfile`/`AgentRolePolicy`：每角色独立模型回退、显式工具白名单（拒绝 `*`）、角色并发与输出上限；委派时拒绝越权工具 | 代码基础设施（待角色配置 UI 接入） | `AgentOrchestration.kt` | 离线 kotlinc+JUnit 5 例通过；CI `49786022270` 全绿 | 无角色配置界面，策略已强制作用于委派 |
-| RM3-058 | 自主智能体与协作 | 检查点与恢复：进程死亡、断线、重试不重复副作用。 | **开发中** | 会话/工具重试有基础；检查点不完整 | 未接入 | — | — | 补崩溃恢复与幂等 |
-| RM3-059 | 自主智能体与协作 | 任务预算：Token、费用、时间、并发限制与达到预算时停止。 | **开发中** | 有 Token/费用记录；任务预算不完整 | 未接入 | — | — | 补停止条件 |
+| RM3-058 | 自主智能体与协作 | 检查点与恢复：进程死亡、断线、重试不重复副作用。 | **代码完成** | `AgentLoop` 对 `sideEffects=true` 工具执行前写 `startedAt` 并由 `ChatService.onToolExecutionStarted` 保存轮次检查点；重启/恢复时未完成副作用工具写入可解释失败且不自动重跑，只读工具允许重跑；`FailedStepResume` 仅续写失败步骤不清历史 | 聊天失败步骤恢复；进程中断自动收尾 | 既有 + 本分支复核 | `AgentLoopTest` 已含「中断的副作用工具不执行两次」「只读中断工具可重跑」「开始执行即落 startedAt」；`FailedStepResumeTest`、`ConversationMessagesTest` 已在既有 CI 通过；待本轮 CI | 断线重连靠执行租约恢复（RM3-048 契约），真实进程 kill 仪器化未做 |
+| RM3-059 | 自主智能体与协作 | 任务预算：Token、费用、时间、并发限制与达到预算时停止。 | **开发中** | 新增 `TaskBudgetLimits`/`TaskBudgetTracker`：Token、费用（微单位）、墙钟时间、工具调用、步骤、并发槽位上限；达到预算返回 `Exceeded` 维度/说明/快照，支持 reset/饱和累加/并发释放 | 待接入 AgentLoop/自动化 Worker | 本分支 | `TaskBudgetTest` 2 例离线通过 | 预算策略已测，尚未在循环中触发停止 |
 | RM3-060 | 自主智能体与协作 | 交付验证：汇总真实成果及测试证据，不把计划当完成。 | **代码完成** | `ProjectArtifactRepository.verify` 校验最新快照可读且哈希一致、来源文件存在且与快照 SHA-256 匹配，输出 VERIFIED/NO_SNAPSHOT/SNAPSHOT_CORRUPT/SOURCE_MISSING/SOURCE_CHANGED；新增只读工具 `workspace_verify_artifact` 供模型基于实际成果与证据报告状态，不把计划当完成 | 对话工具 `workspace_verify_artifact` / 最近/项目成果 | `ProjectArtifactRepository.kt` / `ProjectArtifactTools.kt` | `ProjectArtifactToolsTest` 新增 2 例；CI `49796834166` 全部 7 个 job 通过（全量单测/汇编/Lint/APK/4 组仪器化） | 仅验证已登记成果的来源与快照，不代替外部测试/CI 证据；计划器状态不等于交付完成 |
 | RM3-061 | MCP与Skills生态 | MCP能力协商：协议版本及工具发现、断线恢复。 | **代码完成** | McpSessionRegistry/工具发现/重连 | 2.5 已有入口，待 3.0 复核 | — | — | 补协议版本协商测试 |
 | RM3-062 | MCP与Skills生态 | 传输支持：HTTP/SSE，STDIO通过兼容远程或可选运行环境；无运行环境时明确不可用。 | **代码完成** | 支持 Streamable HTTP/SSE；不可用 STDIO 预制项（如 Sequential Thinking）在迁移时隔离移除而非伪造 localhost HTTP，状态页明确展示 `UNSUPPORTED_RUNTIME`；无内置本地运行环境 | MCP 设置与预制迁移 | `PresetMcpAuthAndMigrationTest` | CI `49780508999` 全量单测通过 | 无本地 STDIO 运行时，按需求明确不可用而非静默失败 |
