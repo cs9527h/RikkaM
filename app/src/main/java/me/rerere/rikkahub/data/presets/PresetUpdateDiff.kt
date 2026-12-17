@@ -48,7 +48,7 @@ object PresetUpdatePlanner {
             val state = states[item.id] ?: PresetExtensionState(id = item.id)
             val installed = when {
                 item.kind == PresetKind.SKILL -> item.skillName != null && item.skillName in existingSkills
-                item.isNative -> state.nativeApplied
+                item.kind == PresetKind.MCP && item.transport == "native" -> state.nativeApplied
                 else -> state.serverId?.let { it in serversById } == true
             }
             val depMet = item.dependency.isNullOrBlank() || dependencyAvailable(item.dependency)
@@ -107,6 +107,3 @@ object PresetUpdatePlanner {
         }
     }
 }
-
-private val PresetDefinition.isNative: Boolean
-    get() = kind == PresetKind.MCP && transport == "native"

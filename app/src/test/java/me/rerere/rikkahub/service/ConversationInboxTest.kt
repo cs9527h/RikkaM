@@ -252,4 +252,29 @@ class ConversationInboxTest {
         assertTrue(removed is QueuedNotice)
         assertTrue(inbox.takeNotices().isEmpty())
     }
+    @Test
+    fun `stress ten thousand queued messages keep order and skip cancelled entries`() {
+        val queue = ConversationInbox()
+        val count = 10_000
+        repeat(count) { index ->
+            queue.enqueue(text("m$index"))
+        }
+        assertEquals(count, queue.state.value.messages.size)
+        val snapshot = queue.state.value.messages
+        val cancelled = snapshot.filterIndexed { index, _ -> index % 97 == 0 }.mapTo(HashSet()) { it.id }
+        cancelled.forEach { queue.remove(it) }
+        assertEquals(count - cancelled.size, queue.state.value.messages.size)
+
+        val expected = snapshot.filterIndexed { index, _ -> index % 97 != 0 }.map {
+            (it.parts.single() as UIMessagePart.Text).text
+        }
+        val actual = ArrayList<String>(expected.size)
+        repeat(expected.size) {
+            val message = queue.nextMessage() ?: error("queue ended early at ${actual.size}")
+            actual += (message.parts.single() as UIMessagePart.Text).text
+        }
+        assertEquals(expected, actual)
+        assertNull(queue.takeNext())
+    }
+
 }
