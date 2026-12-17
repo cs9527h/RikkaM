@@ -245,4 +245,24 @@ class AttachmentCleanupTest {
         assertFalse(BackupFileLease.isActive)
         assertEquals(0, BackupFileLease.activeLeasesForTest())
     }
+
+    @Test
+    fun `stress five thousand mixed attachments keep reference and ownership decisions exact`() {
+        val count = 5_000
+        val files = (0 until count).map { index ->
+            when (index % 4) {
+                0 -> file(index.toLong(), owners = setOf("assistant-${index % 7}"))
+                1 -> file(index.toLong(), complete = false)
+                2 -> file(index.toLong(), owners = setOf("user"))
+                else -> file(index.toLong(), bytes = 1024)
+            }
+        }
+        val result = plan(files)
+        assertEquals(count, result.entries.size)
+        assertEquals(count / 4, result.candidates.size)
+        assertEquals(count / 2, result.referencedCount)
+        assertEquals(count / 4, result.unknownCount)
+        assertEquals((count / 4) * 1024L, result.candidateBytes)
+        assertEquals((count / 4) * 1024L, result.entries.filter { it.isCandidate }.sumOf { it.sizeBytes })
+    }
 }

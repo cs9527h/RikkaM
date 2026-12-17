@@ -193,3 +193,5 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 - CI `50002568787`（`c5edc1c`）全量 success（Build,test&lint、4 组 Instrumented tests、pr-only gates、静态门禁全部通过）；OAuth 回环测试稳定性修复经 CI 验证。
 - 依据全绿 CI，RM3-111（模块边界静态门禁）与 RM3-112（可选组件独立存储统计 + APK 体积 release 证据）升自动化验证通过。台账最终分布：3 未开发 / 21 开发中 / 84 代码完成 / 12 自动化验证通过（合计 120）。
 - 最新代码提交 `c5edc1c`；下一轮从 21 项开发中（004/010/016/026/031/033/045/046/048/051/059/068/075/079/093/100/113/114/115/117/118/120 中除未开发3项）继续领取可并行任务。
+
+- RM3-113 证据补充：`AutomationRunHistoryTest` 200 任务×25 历史独立性裁剪压力、`AttachmentCleanupTest` 5,000 附件混合引用/未知/候选压力；加上已绿 CI 中的 10,000 队列压力，仅剩多 Agent 并发压力。
