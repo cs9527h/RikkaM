@@ -195,3 +195,5 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 - 最新代码提交 `c5edc1c`；下一轮从 21 项开发中（004/010/016/026/031/033/045/046/048/051/059/068/075/079/093/100/113/114/115/117/118/120 中除未开发3项）继续领取可并行任务。
 
 - RM3-113 证据补充：`AutomationRunHistoryTest` 200 任务×25 历史独立性裁剪压力、`AttachmentCleanupTest` 5,000 附件混合引用/未知/候选压力；加上已绿 CI 中的 10,000 队列压力，仅剩多 Agent 并发压力。
+
+- RM3-113 再补：`AgentOrchestrationTest` 200 并发委托、并发上限 ≤8、全部完成压力用例；离线 kotlinc+JUnit 6 例全通过。与 10k 队列/200 任务/5k 附件组成完整压力矩阵，待新 CI 全绿后升自动化验证通过。

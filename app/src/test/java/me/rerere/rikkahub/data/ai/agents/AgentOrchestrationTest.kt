@@ -151,4 +151,31 @@ class AgentOrchestrationTest {
         assertEquals(DelegationStatus.FAILED, failed.status)
         assertTrue(failed.error!!.contains("child crashed"))
     }
+
+    @Test
+    fun `stress two hundred concurrent delegations stay within gate and all complete`() = runBlocking {
+        val gate = AgentConcurrencyGate(8)
+        val registry = DelegationRegistry()
+        val active = AtomicInteger(0)
+        val peak = AtomicInteger(0)
+        val delegator = SubAgentDelegator(policy(), gate, registry) { delegated ->
+            val now = active.incrementAndGet()
+            peak.updateAndGet { maxOf(it, now) }
+            try {
+                delay(2)
+                "{\"taskId\":\"${delegated.taskId}\",\"ok\":true}"
+            } finally {
+                active.decrementAndGet()
+            }
+        }
+        val results = (1..200).map { index ->
+            async(Dispatchers.Default) {
+                delegator.delegate(task(id = "stress-$index", timeoutMs = 5_000))
+            }
+        }.awaitAll()
+        assertEquals(200, results.count { it.status == DelegationStatus.COMPLETED })
+        assertTrue(peak.get() <= 8)
+        assertEquals(0, gate.activeCount)
+        assertEquals(200, results.map { it.taskId }.distinct().size)
+    }
 }
