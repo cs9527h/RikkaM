@@ -197,3 +197,6 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 - RM3-113 证据补充：`AutomationRunHistoryTest` 200 任务×25 历史独立性裁剪压力、`AttachmentCleanupTest` 5,000 附件混合引用/未知/候选压力；加上已绿 CI 中的 10,000 队列压力，仅剩多 Agent 并发压力。
 
 - RM3-113 再补：`AgentOrchestrationTest` 200 并发委托、并发上限 ≤8、全部完成压力用例；离线 kotlinc+JUnit 6 例全通过。与 10k 队列/200 任务/5k 附件组成完整压力矩阵，待新 CI 全绿后升自动化验证通过。
+
+- CI `50005178265`（`be5f0f2`）全绿（Build,test&lint、4 组 Instrumented tests、静态门禁）；含 10k 队列、200 任务、5k 附件、200 并发多 Agent 压力用例。RM3-113 升自动化验证通过。
+- 台账最终分布：3 未开发 / 20 开发中 / 84 代码完成 / 13 自动化验证通过（合计 120）。最新代码提交 `be5f0f2`；下一轮继续 20 项开发中与 3 项未开发（004/020/120 中 004 可继续并行多模型）。

@@ -24,9 +24,9 @@
 |---|---:|
 
 | 未开发 | 3 |
-| 开发中 | 21 |
+| 开发中 | 20 |
 | 代码完成 | 84 |
-| 自动化验证通过 | 12 |
+| 自动化验证通过 | 13 |
 | 待真实环境验收 | 0 |
 | 最终验收完成 | 0 |
 | **合计** | **120** |
@@ -151,7 +151,7 @@
 | RM3-110 | 模型路由与成本 | 诊断评测：脱敏请求结构、失败原因、真实能力及可重复测试。 | **代码完成** | `RequestShape`/`summarizeRequestShape`/`classifyFailure` 只留结构计数；`RequestDiagnosticsStore` 内存 30 条；`ChatRequestFactory.prepareStep`、ChatService 失败路径接入；`SettingRequestDiagnosticsPage` 展示 | 设置 → 开发者选项 → 请求诊断 | — | `RequestShapeTest` 3 例（计数、token 估算、失败码无异常文本）；`RequestDiagnosticsStoreTest` 4 例 | 待 CI 专项证据 |
 | RM3-111 | 性能、安全与交付 | 模块化与按需扩展：核心不依赖可选环境，功能边界及构建契约。 | **自动化验证通过** | 多模块结构 + `scripts/ci/check_module_boundaries.py`：核心模块不得依赖 `:app` 或可选运行时 `:terminal`/`:mediagen`，`:common` 无本地模块依赖，所有本地 `project(":x")` 必须在 `settings.gradle.kts` 声明；已接入 daily-build 静态检查段 | CI 模块边界门禁 | 本分支 | `test_check_module_boundaries.py` 5 例；CI `50002568787` success（全量构建/单测/Lint/仪器化/daily-build 静态门禁） | 仅是构建依赖边界门禁，运行时可选扩展安装/卸载由 RM3-050 已有实现覆盖 |
 | RM3-112 | 性能、安全与交付 | APK体积：理想≤25MB、常规≤30MB、>35MB专项审查；同口径双ABI全语言Release；可选组件存储独立统计。 | **自动化验证通过** | 3.1.0 正式 APK 19,990,433 B（<25MB，双 ABI、9 语言）；release.yml 强制校验 ≤25,000,000 B 与双 ABI；`OptionalExtensionManager.storageUsage()` 按 installed id/catalog/state 独立统计字节，并在扩展页显示可选组件占用，9 语言文案同步 | 设置 → 扩展 → 可选扩展 | `21d235c` + 本分支 | release run `49565067769` build success；CI `50002568787` success（含 `OptionalExtensionPolicyTest` 9 例与 strings parity） | 占用统计只覆盖应用内私有扩展目录，不把 APK/运行时下载计入；APK 实测基于 3.1.0 提交 |
-| RM3-113 | 性能、安全与交付 | 压力测试：万条会话、多Agent、多任务、附件与连续操作。 | **开发中** | `ConversationInboxTest` 10,000 条队列顺序/批取消/逐条出队压力；`AutomationRunHistoryTest` 200 任务×25 条独立裁剪压力；`AttachmentCleanupTest` 5,000 附件混合引用/未知/候选压力；`AgentOrchestrationTest` 200 并发委托并发上限压力（离线 6 例通过）；已有长会话/回归测试 | 未接入 | 本分支 | CI `50002568787` 全绿（含 10k 队列压力）；新增 200 任务/5k 附件/200 并发委托压力待新 CI | 压力用例已补齐，等新 CI 全绿后复核升级 |
+| RM3-113 | 性能、安全与交付 | 压力测试：万条会话、多Agent、多任务、附件与连续操作。 | **自动化验证通过** | `ConversationInboxTest` 10,000 条队列顺序/批取消/逐条出队；`AutomationRunHistoryTest` 200 任务×25 条独立裁剪；`AttachmentCleanupTest` 5,000 附件混合引用/未知/候选；`AgentOrchestrationTest` 200 并发委托并发上限 ≤8；已有长会话/回归测试 | CI 自动化压力用例 | 本分支 | CI `50005178265` 全绿（Build/test/lint + 4 组 Instrumented tests + 静态门禁）；含新增压力用例 | 压力覆盖为确定性规模模型，不含真实大模型端到端吞吐基准 |
 | RM3-114 | 性能、安全与交付 | 资源优化：冷启动、帧率、内存/PSS、耗电，记录同机基线和分布。 | **开发中** | 有启动基准；3.0 未测 | 未接入 | — | — | 补同机基线 |
 | RM3-115 | 性能、安全与交付 | Android兼容：API26至最新稳定版，真机与模拟器证据分开。 | **开发中** | API26 兼容 CI 已有；真机矩阵不全 | 未接入 | — | — | 补真机 |
 | RM3-116 | 性能、安全与交付 | 适配与无障碍：平板折叠屏、横屏、200%字号、48dp与TalkBack。 | **自动化验证通过** | `AccessibilityPolicy` 48dp 触控目标扩展与字号堆叠；`LargeFontAccessibilityTest` 200% 字号/语义标签/触控可达；`LargeFontPageCoverageTest`、`MessageUsagePanelLayoutTest`；`ChatAdaptiveFoldStateTest`/`TranslatorViewportTest` 折叠屏与视口 | 全局 UI 组件 + 设置/会话/聊天/记忆页 | 已有 | CI `49796834166` Instrumented tests (pr-only gates) success（a11y-guards / adaptive-guards）；`AccessibilityPolicyTest` 单测 | TalkBack 以语义标签 instrumentation 断言验证，未做真人语音朗读验收；平板/横屏为模拟器形态配置 |
