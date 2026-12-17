@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +54,8 @@ import me.rerere.rikkahub.data.presets.PresetDefinition
 import me.rerere.rikkahub.data.presets.PresetExtensionState
 import me.rerere.rikkahub.data.presets.PresetInstaller
 import me.rerere.rikkahub.data.presets.PresetKind
+import me.rerere.rikkahub.data.presets.PresetUpdateDiff
+import me.rerere.rikkahub.data.presets.PresetUpdatePlanner
 import me.rerere.rikkahub.data.presets.isNative
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.CardGroup
@@ -80,6 +83,7 @@ fun SettingPresetsPage(vm: SettingVM = koinViewModel()) {
     val mcpManager = koinInject<McpManager>()
     val runtimeStatus by mcpManager.syncingStatus.collectAsStateWithLifecycle()
     val navController = LocalNavController.current
+    val context = LocalContext.current
     // Lint LocalContextGetResourceValueCall：本地化文案取 Resources（随 Configuration 更新），
     // 不在事件回调里回头去问 LocalContext 要字符串。
     val resources = LocalResources.current
@@ -92,6 +96,7 @@ fun SettingPresetsPage(vm: SettingVM = koinViewModel()) {
     var pendingRemoveAll by remember { mutableStateOf(false) }
     var configureWeread by remember { mutableStateOf(false) }
     var showBatchMenu by remember { mutableStateOf(false) }
+    var updateDiff by remember { mutableStateOf<PresetUpdateDiff?>(null) }
 
     Scaffold(
         topBar = {
@@ -135,6 +140,21 @@ fun SettingPresetsPage(vm: SettingVM = koinViewModel()) {
                                         val n = installer.restoreAll()
                                         snackbar.showSnackbar(resources.getString(R.string.setting_presets_toast_restored_count, n))
                                     }
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("更新前差异预览") },
+                                onClick = {
+                                    showBatchMenu = false
+                                    val catalog = PresetCatalogLoader.loadCatalog(context)
+                                    updateDiff = PresetUpdatePlanner.diff(
+                                        catalog = catalog,
+                                        presetExtensions = settings.presetExtensions,
+                                        installedServerIds = settings.mcpServers.map { it.id.toString() }.toSet(),
+                                        existingSkills = installer.existingSkillNames(),
+                                        // 当前没有打包外部运行时探测器：声明了依赖的条目按未满足处理，不伪装可用
+                                        dependencyAvailable = { false },
+                                    )
                                 },
                             )
                             DropdownMenuItem(
@@ -369,6 +389,37 @@ fun SettingPresetsPage(vm: SettingVM = koinViewModel()) {
                 }) { Text(stringResource(R.string.setting_presets_remove_all_confirm)) }
             },
             dismissButton = { TextButton(onClick = { pendingRemoveAll = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
+    updateDiff?.let { diff ->
+        AlertDialog(
+            onDismissRequest = { updateDiff = null },
+            title = { Text("更新前差异预览") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+                    if (diff.entries.isEmpty()) {
+                        Text("预制清单为空")
+                    } else {
+                        diff.entries.forEach { entry ->
+                            val actionText = when (entry.action) {
+                                me.rerere.rikkahub.data.presets.PresetUpdateAction.INSTALL -> "将安装"
+                                me.rerere.rikkahub.data.presets.PresetUpdateAction.UPDATE -> "将更新"
+                                me.rerere.rikkahub.data.presets.PresetUpdateAction.SKIPPED_USER_MODIFIED -> "跳过（已修改）"
+                                me.rerere.rikkahub.data.presets.PresetUpdateAction.SKIPPED_DEPENDENCY_MISSING -> "跳过（缺依赖）"
+                                me.rerere.rikkahub.data.presets.PresetUpdateAction.UNAVAILABLE_DISABLED -> "不可用"
+                                me.rerere.rikkahub.data.presets.PresetUpdateAction.REMOVED -> "已删除"
+                                me.rerere.rikkahub.data.presets.PresetUpdateAction.NONE -> "无变化"
+                            }
+                            Text("${entry.name}：$actionText · ${entry.reason}", style = MaterialTheme.typography.bodySmall)
+                            entry.changes.forEach { change ->
+                                Text("  ${change.field}: ${change.before} → ${change.after}", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { updateDiff = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
