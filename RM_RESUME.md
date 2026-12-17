@@ -205,3 +205,6 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 
 - RM3-004 从末开发升开发中：新增 `ParallelResponseCoordinator`（独立 Job 流式前景/取消/用量/失败状态、有界截断、对比行）与 4 例离线通过测试；仍缺 ChatService/UI 接入。
 - RM3-117 证据：`SkillSafetyPolicy.warningHeader` 完整转义恶意技能名防标签逃逸，离线 kotlinc+JUnit 5 例通过；待最新 CI 确认。台账分布 2 未开发 / 21 开发中 / 84 代码完成 / 13 自动化验证通过。
+
+- CI `50019059158`（`dbd1fe1`）全绿（Build/test/lint、4 组 Instrumented tests、静态门禁）；`SkillSafetyPolicy` 逃逸修复与 `ParallelResponseCoordinator` 4 例均通过。RM3-117 升自动化验证通过（引用依赖审计 run `49560856336`）。
+- 台账最终分布：2 未开发（020/120）/ 20 开发中 / 84 代码完成 / 14 自动化验证通过（合计 120）。最新代码提交 `dbd1fe1`；下一轮继续 20 项开发中与 020/120。
