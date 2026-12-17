@@ -116,4 +116,31 @@ class AutomationRunHistoryTest {
         assertEquals("通知未授权或不可用，已跳过通知", record.note)
         assertEquals("条件未满足：电量 85% > 80%", record.error)
     }
+
+    @Test
+    fun `stress two hundred tasks write independently without history bleed`() {
+        var now = 1_000L
+        val history = AutomationRunHistory(folder.root, maxRecords = 20, clock = { now++ })
+        val taskCount = 200
+        val recordsPerTask = 25
+        repeat(taskCount) { taskIndex ->
+            val id = "task-$taskIndex"
+            repeat(recordsPerTask) { runIndex ->
+                history.append(
+                    history.record(
+                        task(id),
+                        success = runIndex % 2 == 0,
+                        summary = if (runIndex % 2 == 0) "ok-$runIndex" else null,
+                        error = if (runIndex % 2 == 0) null else "network unreachable $runIndex",
+                    )
+                )
+            }
+        }
+        repeat(taskCount) { taskIndex ->
+            val records = history.read("task-$taskIndex")
+            assertEquals(20, records.size)
+            assertTrue(records.all { it.error == null || it.error!!.startsWith("network unreachable") })
+            assertTrue(records.none { it.summary?.startsWith("ok-") == true && it.error != null })
+        }
+    }
 }

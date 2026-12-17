@@ -258,6 +258,11 @@ jobs:
       - name: Remote long-task node contracts
         # RM3-089：客户端与自建节点必须共用同一套路径、状态和撤销语义；节点测试真实起 HTTP。
         run: python3 scripts/test_remote_node_protocol.py
+      - name: Module boundary gate
+        # RM3-111：核心模块不得依赖 app 壳或可选执行运行时，本地 module 依赖必须已声明。
+        run: |
+          python3 scripts/ci/check_module_boundaries.py
+          python3 -m unittest scripts.test_check_module_boundaries -v
       - name: Multi-language resource parity gate
         # 用户硬要求「新增文字补齐全部现有 9 种语言」。缺 key 不会编译报错，只会在真机
         # 切到该语言时静默回退，所以必须在源码层逐模块比对 key 集合与格式化占位符。

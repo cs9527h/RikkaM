@@ -167,3 +167,9 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 - RM3-047 升代码完成：`ProjectArtifactTools` 的 list/read 输出 `sourceTaskId`，`workspace_list_artifacts` 支持按来源任务筛选；`ProjectArtifactToolsTest` 增补字段与筛选断言；成果仓库版本/校验/回滚、页面分享导出与来源任务标题已有入口。台账分布 3 未开发 / 25 开发中 / 84 代码完成 / 8 自动化验证通过。
 - RM3-113 证据补充：万条队列顺序/取消/出队压力用例已提交；多 Agent、多任务、附件并发压力仍未完成，保持开发中。
 - 末尾恢复状态：工作区含 047 与台账修改待提交；先确认 CI `49999106353` 结果再推送下一提交。
+
+## 2026-12-17 第六批
+
+- 新增 `scripts/ci/check_module_boundaries.py` + `scripts/test_check_module_boundaries.py`（5 例通过），已接入 `daily-build.yml`；RM3-111 升代码完成。当前模块实际依赖检查通过（app→ai/common，ai/search/speech/mediagen→common，无核心模块依赖 terminal/mediagen/app）。
+- 台账分布 3 未开发 / 24 开发中 / 85 代码完成 / 8 自动化验证通过。
+- 下一提交待包含 111 与 CI 接线；注意先确认当前 CI `49999643853`（7791438）结果再推送。
