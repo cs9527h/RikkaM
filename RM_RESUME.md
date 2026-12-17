@@ -81,7 +81,7 @@
 
 ## 未完成项（事实）
 
-- 120 项当前 **3 未开发 / 27 开发中 / 82 代码完成 / 8 自动化验证通过**，发布门禁未完成。
+- 120 项当前 **3 未开发 / 26 开发中 / 83 代码完成 / 8 自动化验证通过**，发布门禁未完成。
 - RM3-087 仍为代码完成：缺真实模型 >15 分钟长轮次的 ChatService 取消验证；`AutomationCancellation` 已有 15s 有界等待。
 - RM3-089 仍缺公网 HTTPS 节点 + 真机部署验收；本机只有回环 HTTP 节点测试。
 - RM3-007 的差异/回滚 UI、RM3-056 的跨应用分享面板均未做仪器化。
@@ -147,3 +147,10 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 ## 2026-12-17 第三批
 
 - RM3-053 代码完成：`ExecutionPresentation` 接入 `ToolUI.DefaultToolPreview`，详情显示执行状态/耗时/脱敏输入输出摘要/错误分类，原始入参与输出展示前均经 `ExecutionPresentation.redactSensitive` 脱敏；`RedactedCodeBlock` 保持 JSON 美化与回退。台账分布 3/27/82/8。
+
+## 2026-12-17 第四批
+
+- RM3-051 推进：新增 `AgentGoal` / `AgentGoalEngine`（步骤/失败预算、完成、依赖阻塞、终态不可复活），`AgentGoalTest` 2 例离线通过；未接主循环。
+- RM3-068 推进：新增 `PresetUpdatePlanner`（更新前只读差异、缺依赖/不可用/用户修改跳过、删除不自动恢复），`PresetUpdateDiffTest` 1 例离线通过；版本回滚与 UI 未接。
+- RM3-102 复核升代码完成：仅 ChatGPT/Grok 官方账号 OAuth，实验性免责声明与账号转出清凭据已有测试。
+- 台账分布 3/26/83/8。
