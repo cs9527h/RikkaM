@@ -197,10 +197,14 @@ private const val CONTEXT_KEEP_RATIO = 0.5f
  *
  * @param limit 触发截断的消息条数上限, 小于等于 0 表示不限制
  */
-fun List<UIMessage>.limitContext(limit: Int): List<UIMessage> {
+fun List<UIMessage>.limitContext(
+    limit: Int,
+    pinnedMessageIds: Set<Uuid> = emptySet(),
+): List<UIMessage> {
     val checkpointIndex = indexOfLast { it.isContextCheckpoint }
-    if (checkpointIndex < 0) return limitMessageCount(limit)
-    return listOf(this[checkpointIndex]) + subList(checkpointIndex + 1, size).limitMessageCount(limit)
+    if (checkpointIndex < 0) return limitMessageCount(limit, pinnedMessageIds)
+    return listOf(this[checkpointIndex]) +
+        subList(checkpointIndex + 1, size).limitMessageCount(limit, pinnedMessageIds)
 }
 
 /**
@@ -214,7 +218,10 @@ fun List<UIMessage>.limitContext(limit: Int): List<UIMessage> {
  *
  * @param limit 触发截断的消息条数上限, 小于等于 0 表示不限制
  */
-private fun List<UIMessage>.limitMessageCount(limit: Int): List<UIMessage> {
+private fun List<UIMessage>.limitMessageCount(
+    limit: Int,
+    pinnedMessageIds: Set<Uuid> = emptySet(),
+): List<UIMessage> {
     if (limit <= 0 || this.size <= limit) return this
 
     // 截断后回落到的目标条数, 以及两次截断之间截断点前进的步幅
@@ -224,9 +231,62 @@ private fun List<UIMessage>.limitMessageCount(limit: Int): List<UIMessage> {
 
     // 每越过一级台阶, 截断点前进 stride 条; 台阶之内截断点不动
     // 上界兜底保证至少保留一条消息, 正常路径(limit >= 2)不会触发
-    val startIndex = (((this.size - limit) / stride + 1) * stride).coerceAtMost(this.size - 1)
+    val rawStart = (((this.size - limit) / stride + 1) * stride).coerceAtMost(this.size - 1)
+    val startIndex = if (pinnedMessageIds.isEmpty()) {
+        alignContextStart(rawStart)
+    } else {
+        rawStart
+    }
 
-    return this.subList(alignContextStart(startIndex), this.size)
+    if (startIndex <= 0) return this
+    if (pinnedMessageIds.isEmpty()) return this.subList(startIndex, this.size)
+
+    // 固定消息不占用滑动窗口预算: 窗口仍是连续的尾部区段, 固定消息按原始顺序插入。
+    // 固定集合不变时随历史追加得到稳定前缀, 修改固定项只影响之后的请求。
+    val selected = BooleanArray(size)
+    for (i in startIndex until size) selected[i] = true
+    for (i in indices) {
+        if (this[i].id in pinnedMessageIds) selected[i] = true
+    }
+    includeToolDependencies(selected)
+    return indices.mapNotNull { if (selected[it]) this[it] else null }
+}
+
+/**
+ * 把已选消息依赖的 tool call / tool result / 发起它的用户消息一并纳入,
+ * 避免固定一条工具结果却漏掉调用方, 或让模型看到半截工具调用。
+ */
+private fun List<UIMessage>.includeToolDependencies(selected: BooleanArray) {
+    var changed = true
+    while (changed) {
+        changed = false
+        for (i in indices) {
+            if (!selected[i]) continue
+            val tools = this[i].getTools()
+            if (tools.any { it.isExecuted }) {
+                for (j in i - 1 downTo 0) {
+                    if (this[j].getTools().any { !it.isExecuted }) {
+                        if (!selected[j]) {
+                            selected[j] = true
+                            changed = true
+                        }
+                        break
+                    }
+                }
+            }
+            if (tools.any { !it.isExecuted }) {
+                for (j in i - 1 downTo 0) {
+                    if (this[j].role == MessageRole.USER) {
+                        if (!selected[j]) {
+                            selected[j] = true
+                            changed = true
+                        }
+                        break
+                    }
+                }
+            }
+        }
+    }
 }
 
 /**

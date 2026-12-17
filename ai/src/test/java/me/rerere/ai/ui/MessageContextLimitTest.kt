@@ -191,6 +191,83 @@ class MessageContextLimitTest {
         assertEquals(messages.subList(24, 30), messages.limitContext(10))
     }
 
+    @Test
+    fun `limitContext keeps pinned messages in original order outside the sliding window`() {
+        val all = createTestMessages(20)
+        val pinned = setOf(all[2].id)
+
+        val result = all.limitContext(10, pinned)
+
+        assertEquals(listOf(all[2]) + all.subList(15, 20), result)
+    }
+
+    @Test
+    fun `limitContext pinned result stays a stable prefix when history is appended`() {
+        val all = createTestMessages(24)
+        val pinned = setOf(all[2].id, all[7].id)
+
+        val older = all.subList(0, 20).limitContext(10, pinned)
+        val newer = all.subList(0, 21).limitContext(10, pinned)
+
+        assertTrue(older.isNotEmpty())
+        assertEquals(older, newer.take(older.size))
+        assertTrue(older.any { it.id == all[2].id })
+        assertTrue(older.any { it.id == all[7].id })
+    }
+
+    @Test
+    fun `limitContext ignores unknown pinned ids and matches default window`() {
+        val all = createTestMessages(20)
+
+        assertEquals(all.limitContext(10), all.limitContext(10, setOf(UIMessage(role = MessageRole.USER, parts = emptyList()).id)))
+    }
+
+    @Test
+    fun `limitContext pinned tool result pulls in its tool call and originating user message`() {
+        val messages = listOf(
+            UIMessage(role = MessageRole.USER, parts = listOf(UIMessagePart.Text("Old query"))),
+            UIMessage(
+                role = MessageRole.ASSISTANT,
+                parts = listOf(
+                    UIMessagePart.Tool(
+                        toolCallId = "call1",
+                        toolName = "test_tool",
+                        input = "{}",
+                        output = emptyList()
+                    )
+                )
+            ),
+            UIMessage(
+                role = MessageRole.ASSISTANT,
+                parts = listOf(
+                    UIMessagePart.Tool(
+                        toolCallId = "call1",
+                        toolName = "test_tool",
+                        input = "{}",
+                        output = listOf(UIMessagePart.Text("result"))
+                    )
+                )
+            ),
+        ) + createTestMessages(12)
+
+        val result = messages.limitContext(6, setOf(messages[2].id))
+
+        assertTrue(result.contains(messages[0]))
+        assertTrue(result.contains(messages[1]))
+        assertTrue(result.contains(messages[2]))
+        assertEquals(result.sortedBy { messages.indexOf(it) }, result)
+    }
+
+    @Test
+    fun `limitContext keeps pinned active message after checkpoint but ignores pinned compressed history`() {
+        val messages = createTestMessages(20).withCheckpointsAt(4)
+        val pinned = setOf(messages[1].id, messages[6].id)
+
+        val result = messages.limitContext(10, pinned)
+
+        assertEquals(listOf(messages[4], messages[6]) + messages.subList(15, 20), result)
+    }
+
     private fun List<UIMessage>.withCheckpointsAt(vararg indices: Int): List<UIMessage> =
         mapIndexed { index, message -> message.copy(isContextCheckpoint = index in indices) }
 

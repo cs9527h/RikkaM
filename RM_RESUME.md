@@ -208,3 +208,5 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 
 - CI `50019059158`（`dbd1fe1`）全绿（Build/test/lint、4 组 Instrumented tests、静态门禁）；`SkillSafetyPolicy` 逃逸修复与 `ParallelResponseCoordinator` 4 例均通过。RM3-117 升自动化验证通过（引用依赖审计 run `49560856336`）。
 - 台账最终分布：2 未开发（020/120）/ 20 开发中 / 84 代码完成 / 14 自动化验证通过（合计 120）。最新代码提交 `dbd1fe1`；下一轮继续 20 项开发中与 020/120。
+
+- 2026-12-17 续跑：RM3-016 上下文固定消息引擎落地。`ai/.../ui/Message.kt` 的 `limitContext(limit, pinnedMessageIds)` 支持在滞回滑窗外按原顺序保留固定消息、追加新历史时保持稳定前缀、固定工具结果时自动补齐 tool call 与发起用户消息、检查点后仅保留活动区固定项。`MessageContextLimitTest` 新增 5 例，离线 kotlinc+JUnit 19/19 通过。尚未接设置持久化/消息菜单入口，台账保持开发中。
