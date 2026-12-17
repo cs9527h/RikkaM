@@ -81,7 +81,7 @@
 
 ## 未完成项（事实）
 
-- 120 项当前 **3 未开发 / 28 开发中 / 81 代码完成 / 8 自动化验证通过**，发布门禁未完成。
+- 120 项当前 **3 未开发 / 27 开发中 / 82 代码完成 / 8 自动化验证通过**，发布门禁未完成。
 - RM3-087 仍为代码完成：缺真实模型 >15 分钟长轮次的 ChatService 取消验证；`AutomationCancellation` 已有 15s 有界等待。
 - RM3-089 仍缺公网 HTTPS 节点 + 真机部署验收；本机只有回环 HTTP 节点测试。
 - RM3-007 的差异/回滚 UI、RM3-056 的跨应用分享面板均未做仪器化。
@@ -143,3 +143,7 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
   - `TaskBudgetTracker`（Token/费用/时间/工具/步骤/并发预算停止）；`TaskBudgetTest` 2 例离线通过。
 - 复核既有实现并将 RM3-006（会话队列/草稿/失败续写，19 例队列测试+附件/草稿测试）与 RM3-058（sideEffects startedAt 落盘、未完成不自动重跑、只读可重跑、FailedStepResume）升为代码完成。
 - 台账分布：3 未开发 / 28 开发中 / 81 代码完成 / 8 自动化验证通过。
+
+## 2026-12-17 第三批
+
+- RM3-053 代码完成：`ExecutionPresentation` 接入 `ToolUI.DefaultToolPreview`，详情显示执行状态/耗时/脱敏输入输出摘要/错误分类，原始入参与输出展示前均经 `ExecutionPresentation.redactSensitive` 脱敏；`RedactedCodeBlock` 保持 JSON 美化与回退。台账分布 3/27/82/8。

@@ -24,8 +24,8 @@
 |---|---:|
 
 | 未开发 | 3 |
-| 开发中 | 28 |
-| 代码完成 | 81 |
+| 开发中 | 27 |
+| 代码完成 | 82 |
 | 自动化验证通过 | 8 |
 | 待真实环境验收 | 0 |
 | 最终验收完成 | 0 |
@@ -91,7 +91,7 @@
 | RM3-050 | 轻量工具与可选执行扩展 | 可选扩展框架：按需发现、安装、卸载、版本/ABI校验及容量提示；Python/Node/Linux具体运行时仅在后续技术验证及用户批准后立项，未安装时核心功能完整。 | **代码完成** | `OptionalExtensions.kt`：清单校验/版本比较/ABI/运行时审批拦截/1 MiB 空间余量；`OptionalExtensionManager` 本地 catalog 发现、安装目录与 state.json 原子持久化、卸载清理、重启恢复；Koin 注册；扩展页「可选扩展」对话框展示兼容性/大小并可安装卸载，未安装运行时不影响核心功能 | 扩展页 → 可选扩展 | `6d9f985` + `131955d` | `OptionalExtensionPolicyTest` 8 例；CI `49726739568` 单测通过 | 只管理清单与元数据，不下载/执行扩展载荷；运行时安装仅预留审批开关未实现 |
 | RM3-051 | 自主智能体与协作 | 目标驱动执行引擎：真实工具执行、状态持久化与终止条件。 | **开发中** | AgentLoop 有工具循环；目标/终止条件不完整 | 未接入 | — | — | 补目标状态机 |
 | RM3-052 | 自主智能体与协作 | 规划与动态重规划：依赖、失败及用户变更可追踪。 | **代码完成** | 新增 `AgentPlanner`/`AgentPlanStore`（DAG 校验、ready/blocked 推导、修订事件追加与 diff、失败/用户变更/手动触发、每会话原子 JSON 持久化 256KB 上限与损坏恢复）及 `agent_plan_read`/`agent_plan_update` 工具接入 `ChatToolFactory`；`AgentPlanTest` 4 例离线通过 | 对话工具（模型按需调用） | `AgentPlan.kt` / `AgentPlanTools.kt` | 离线 kotlinc+JUnit 4 例通过；CI `49786022270` 全绿（2602 单测/汇编/Lint/4 组仪器化） | 无专门计划 UI，通过工具与持久化追踪 |
-| RM3-053 | 自主智能体与协作 | 执行过程展示：工具输入输出摘要、进度与错误分类，凭据脱敏。 | **开发中** | 新增 `ExecutionPresentation`/`ExecutionDisplayItem`：输入输出压缩与上限截断、Authorization/Bearer/api_key/token/secret/password/sk-/查询签名脱敏、状态与错误分类（超时/权限/404/429/网络/参数） | 待接入工具 UI 面板 | 本分支 | `ExecutionPresentationTest` 3 例离线通过（含 JSON 头和查询参数不吞后续正文） | 展示模型已测，尚未接入工具结果 UI |
+| RM3-053 | 自主智能体与协作 | 执行过程展示：工具输入输出摘要、进度与错误分类，凭据脱敏。 | **代码完成** | `ExecutionPresentation` 生成脱敏摘要/截断/错误分类；`ToolUI.DefaultToolPreview` 接入执行摘要（状态、耗时、脱敏入参/输出摘要、错误分类标签），原始参数与输出展示前统一脱敏 | 任意工具调用 → 展开详情 | 本分支 | `ExecutionPresentationTest` 3 例离线通过（含 JSON 头和查询参数不吞后续正文）；待本轮 CI | 摘要限 240 字，详情仍是原始（脱敏后）JSON；无专项 Compose 截图测试 |
 | RM3-054 | 自主智能体与协作 | 并行Agent：独立上下文、并发上限、共享资源锁。 | **代码完成** | 新增 `AgentConcurrencyGate`（全局/任务并发上限、失败与取消释放许可）、`AgentResourceLocks`（多资源排序加锁防死锁）、独立 `DelegatedTask` 上下文；`AgentOrchestrationTest` 覆盖并发上限与共享锁 | 代码基础设施（待 UI/模型调用接入） | `AgentOrchestration.kt` | 离线 kotlinc+JUnit 5 例通过；CI `49786022270` 全绿 | 无独立 Agent UI，并发门禁已供委派链使用 |
 | RM3-055 | 自主智能体与协作 | 主子Agent委派：结构化输入输出、超时及结果回收。 | **代码完成** | 新增 `DelegatedTask`/`DelegationResult` JSON 契约、`SubAgentDelegator`（权限校验、≤64KB JSON 对象输出、有界超时、取消传播、全局+角色信号量）、`DelegationRegistry` 一次性结果回收；5 例离线测试 | 代码基础设施（待模型执行器接入） | `AgentOrchestration.kt` | 离线 kotlinc+JUnit 5 例通过；CI `49786022270` 全绿 | 未接真实子模型调用，仅委派运行时与契约 |
 | RM3-056 | 自主智能体与协作 | 授权成果共享：项目范围内共享文件，不传递未授权秘密。 | **代码完成** | 项目成果页「分享」只把用户点选的单个最新快照写入缓存并经 FileProvider 分享；文件名清洗、扩展名白名单（非文本降级 .txt）、10MB 上限、缓存最多 3 份；`workspace_list_artifacts`/`workspace_read_artifact` 只读工具按 workspaceId 隔离，不能跨项目读，工具不提供写/删/外发 | 工作区 → 项目成果 → 分享；助手工作区工具 | `9d97972` + `169f2c3` | CI `49556041546` 编译+单测；`ProjectArtifactSharePolicyTest` 5 例、`ProjectArtifactToolsTest` 3 例（含跨项目拒绝） | 跨应用分享面板未做仪器化；分享必须由用户显式点击，模型不能自动外发 |

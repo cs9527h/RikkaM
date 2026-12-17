@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -26,6 +27,9 @@ import me.rerere.common.http.jsonObjectOrNull
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Tools
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.ai.execution.ExecutionDisplayError
+import me.rerere.rikkahub.data.ai.execution.ExecutionDisplayStatus
+import me.rerere.rikkahub.data.ai.execution.ExecutionPresentation
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.ui.components.richtext.HighlightCodeBlock
 import me.rerere.rikkahub.ui.components.richtext.ZoomableAsyncImage
@@ -150,17 +154,64 @@ fun DefaultToolPreview(
             )
             headerActions?.invoke()
         }
+        val rawArguments = remember(context.arguments) { JsonInstant.encodeToString(context.arguments) }
+        val rawOutput = remember(context.tool.output) {
+            context.tool.output.filterIsInstance<UIMessagePart.Text>().joinToString("
+") { it.text }
+        }
+        val presentation = remember(context.tool, rawArguments, rawOutput, context.loading) {
+            val status = when {
+                context.loading -> ExecutionDisplayStatus.RUNNING
+                context.tool.isPending -> ExecutionDisplayStatus.PENDING
+                !context.tool.isExecuted && context.tool.startedAt != null -> ExecutionDisplayStatus.RUNNING
+                !context.tool.isExecuted -> ExecutionDisplayStatus.PENDING
+                rawOutput.trimStart().startsWith("{\"error") -> ExecutionDisplayStatus.FAILED
+                else -> ExecutionDisplayStatus.SUCCEEDED
+            }
+            ExecutionPresentation.summarize(
+                toolName = context.tool.toolName,
+                argumentsJson = rawArguments,
+                output = rawOutput,
+                status = status,
+                durationMs = context.tool.startedAt?.let { start ->
+                    context.tool.finishedAt?.let { end -> (end - start).inWholeMilliseconds }
+                },
+                maxChars = 240,
+            )
+        }
+        FormItem(
+            label = { Text("执行摘要") }
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+                Text(
+                    text = presentationStatusLabel(presentation.status, presentation.errorCategory) +
+                        (presentation.durationMs?.let { " · ${it} ms" } ?: ""),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (presentation.status == ExecutionDisplayStatus.FAILED) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+                Text(
+                    text = if (presentation.inputSummary.isBlank()) "（空参数）" else presentation.inputSummary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (presentation.outputSummary.isNotBlank()) {
+                    Text(
+                        text = presentation.outputSummary,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
         FormItem(
             label = {
                 Text(stringResource(R.string.chat_message_tool_call_label, context.tool.toolName))
             }
         ) {
-            HighlightCodeBlock(
-                code = JsonInstantPretty.encodeToString(context.arguments),
-                language = "json",
-                // 10sp 不在排版标度上（LabelSmall 11 为最小档），无等值层级，保留既有视觉。
-                style = TextStyle(fontSize = RmTextScale.Caption.sp, lineHeight = 12.sp)
-            )
+            RedactedCodeBlock(rawArguments)
         }
         if (context.tool.output.isNotEmpty()) {
             FormItem(
@@ -171,16 +222,7 @@ fun DefaultToolPreview(
                 Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
                     context.tool.output.fastForEach { part ->
                         when (part) {
-                            is UIMessagePart.Text -> HighlightCodeBlock(
-                                code = runCatching {
-                                    JsonInstantPretty.encodeToString(
-                                        JsonInstant.parseToJsonElement(part.text)
-                                    )
-                                }.getOrElse { part.text },
-                                language = "json",
-                                // 10sp 不在排版标度上（LabelSmall 11 为最小档），无等值层级，保留既有视觉。
-                                style = TextStyle(fontSize = RmTextScale.Caption.sp, lineHeight = 12.sp)
-                            )
+                            is UIMessagePart.Text -> RedactedCodeBlock(part.text)
 
                             is UIMessagePart.Image -> ZoomableAsyncImage(
                                 model = part.url,
@@ -195,4 +237,37 @@ fun DefaultToolPreview(
             }
         }
     }
+}
+
+
+private fun presentationStatusLabel(status: ExecutionDisplayStatus, error: ExecutionDisplayError): String = when (status) {
+    ExecutionDisplayStatus.PENDING -> "等待执行"
+    ExecutionDisplayStatus.RUNNING -> "执行中"
+    ExecutionDisplayStatus.CANCELLED -> "已取消"
+    ExecutionDisplayStatus.TIMED_OUT -> "执行超时"
+    ExecutionDisplayStatus.DENIED -> "需要授权，已拒绝"
+    ExecutionDisplayStatus.FAILED -> when (error) {
+        ExecutionDisplayError.TIMEOUT -> "失败 · 超时"
+        ExecutionDisplayError.PERMISSION_DENIED -> "失败 · 权限不足"
+        ExecutionDisplayError.NOT_FOUND -> "失败 · 未找到"
+        ExecutionDisplayError.INVALID_INPUT -> "失败 · 参数错误"
+        ExecutionDisplayError.NETWORK -> "失败 · 网络错误"
+        ExecutionDisplayError.RATE_LIMITED -> "失败 · 限流"
+        ExecutionDisplayError.CANCELLED -> "失败 · 已取消"
+        else -> "失败"
+    }
+    ExecutionDisplayStatus.SUCCEEDED -> "已完成"
+}
+
+
+@Composable
+private fun RedactedCodeBlock(text: String) {
+    val safe = remember(text) { ExecutionPresentation.redactSensitive(text) }
+    HighlightCodeBlock(
+        code = runCatching {
+            JsonInstantPretty.encodeToString(JsonInstant.parseToJsonElement(safe))
+        }.getOrElse { safe },
+        language = "json",
+        style = TextStyle(fontSize = RmTextScale.Caption.sp, lineHeight = 12.sp),
+    )
 }
