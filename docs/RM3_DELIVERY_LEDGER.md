@@ -23,8 +23,8 @@
 | 状态 | 数量 |
 |---|---:|
 
-| 未开发 | 3 |
-| 开发中 | 20 |
+| 未开发 | 2 |
+| 开发中 | 21 |
 | 代码完成 | 84 |
 | 自动化验证通过 | 13 |
 | 待真实环境验收 | 0 |
@@ -42,7 +42,7 @@
 | RM3-001 | 聊天与交互 | 聊天信息层级与M3E一致性：关键页面视觉规范、浅深色和大字号截图验收。 | **开发中** | MaterialExpressiveTheme 已存在；缺浅深色/大字号截图证据 | 未接入 | — | — | 补 UI 截图验收 |
 | RM3-002 | 聊天与交互 | 分支树及导航：多层分支可定位、切换、恢复，原记录不变。 | **代码完成** | Conversation.kt 的 MessageNode 分支与 ChatPage 切换 | 2.5 已有入口，待 3.0 复核 | — | — | 补多级分支仪器化测试 |
 | RM3-003 | 聊天与交互 | 消息书签和标签：创建、检索、删除及备份恢复通过。 | **代码完成** | `FavoriteMeta.tags` 兼容旧备份；`FavoriteTags` 规范化/匹配与上限；`FavoriteRepository.updateNodeTags` 只改 meta/updatedAt 保留快照与创建时间；`FavoritePage` 搜索框、标签展示与编辑对话框；重新收藏保留旧标签 | 消息 → 收藏 → 搜索/编辑标签 | `608e039` + `d473ef2` + `bcaa496` + `f84453e` | `FavoriteTagsTest` 4 例；CI `49735052764` 编译与 2591 项单测通过（含新增 4 例） | 标签编辑 UI 无专项仪器化；搜索为本地过滤未做索引 |
-| RM3-004 | 聊天与交互 | 多模型并行回答：独立流式状态、取消、用量和结果对比。 | **未开发** | 未找到并行多流生产入口 | 未接入 | — | — | 新增并行请求与独立取消 |
+| RM3-004 | 聊天与交互 | 多模型并行回答：独立流式状态、取消、用量和结果对比。 | **开发中** | 新增 `ParallelResponseCoordinator`：每个分支独立 Job/流式前景/取消/用量/失败状态，预览与结果有界截断，生成并排对比行；模型调用通过 runner 注入，尚未接入 ChatService/会话 UI | 未接入 | 本分支 | `ParallelResponseCoordinatorTest` 4 例离线 kotlinc+JUnit 通过（独立流式、单分支取消、全取消、重复/非法参数） | 生产聊天入口与对比 UI 尚未接入 |
 | RM3-005 | 聊天与交互 | 对话内切换模型：协议适配、历史保留、能力不兼容提示。 | **代码完成** | ChatInput 模型选择与会话配置快照 | 2.5 已有入口，待 3.0 复核 | — | — | 补协议不兼容提示测试 |
 | RM3-006 | 聊天与交互 | 生成中编辑及发送队列：草稿恢复、顺序、取消和重试无重复发送。 | **代码完成** | `ConversationInbox` 队列（顺序、暂停、记录/附件快照、编辑占位挡住后续输入但不挡通知、撤回/替换通知、回复观察者）；`ChatDraftSession` 草稿恢复/边写边存/停止前落盘/发送后清理；`ChatService` 生成中入队、单实例提交、失败重试走 `FailedStepResume` 只续写候选不清历史 | 聊天输入框与 `MessageQueuePanel` | 本分支复核 | `ConversationInboxTest` 19 例、`QueuedAttachmentCleanupTest`、`ChatInputStateTest`、`FailedStepResumeTest` 已在既有 CI 通过；待本轮 CI | 队列级重试防重复发送以单实例提交+失败续写测试覆盖，无专项仪器化 |
 | RM3-007 | 聊天与交互 | 代码与长文独立编辑区：编辑、差异预览、版本保存及回退。 | **代码完成** | `WorkspaceFileEditorPage` 提供 FILES 区全屏编辑与保存；本轮接入 `ProjectArtifactRepository`：首次保存登记成果、后续保存自动追加版本；新增 `TextDiff` 行级差异（公共前后缀+LCS，超大退化并标记）；「历史」对话框支持版本列表、当前编辑与快照差异、回滚，回滚前保留未登记编辑 | 工作区文件 → 打开文本/代码 →「历史」 | `1e67129` | CI `49556041546` 编译+单测；`TextDiffTest` 6 例、`ProjectArtifactRepositoryTest` 4 例 | 差异/回滚 UI 尚无仪器化；超大文件不是逐行精确 diff |

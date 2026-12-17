@@ -202,3 +202,6 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 - 台账最终分布：3 未开发 / 20 开发中 / 84 代码完成 / 13 自动化验证通过（合计 120）。最新代码提交 `be5f0f2`；下一轮继续 20 项开发中与 3 项未开发（004/020/120 中 004 可继续并行多模型）。
 
 - RM3-117 推进：`SkillSafetyPolicy.warningHeader` 对技能名做 `& < > "` 完整 XML 转义，防止恶意技能名闭合安全警告标签注入系统指令；`SkillSafetyPolicyTest` 新增逃逸断言；已有路径/凭据/浏览器/供应链审计证据汇总。
+
+- RM3-004 从末开发升开发中：新增 `ParallelResponseCoordinator`（独立 Job 流式前景/取消/用量/失败状态、有界截断、对比行）与 4 例离线通过测试；仍缺 ChatService/UI 接入。
+- RM3-117 证据：`SkillSafetyPolicy.warningHeader` 完整转义恶意技能名防标签逃逸，离线 kotlinc+JUnit 5 例通过；待最新 CI 确认。台账分布 2 未开发 / 21 开发中 / 84 代码完成 / 13 自动化验证通过。
