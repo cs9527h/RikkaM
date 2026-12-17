@@ -46,6 +46,7 @@ internal fun MemoryUsageScreen(
     assistant: Assistant,
     listState: LazyListState,
     openChat: (String) -> Unit,
+    openMemory: (String) -> Unit = {},
 ) {
     val history: HistoryMemoryManager = koinInject()
     val records by remember(assistant.memoryId) { history.recalls(assistant.memoryId) }
@@ -121,9 +122,23 @@ internal fun MemoryUsageScreen(
                         }
                     }
                     Text("找到的相关记忆", style = MaterialTheme.typography.titleSmall)
-                    Text(matched.joinToString("\n").ifEmpty { "无" })
+                    if (matched.isEmpty()) Text("无") else matched.forEach { path ->
+                        TextButton(onClick = { detail = null; openMemory(path) }) { Text(path) }
+                    }
                     Text("放进本轮请求的内容", style = MaterialTheme.typography.titleSmall)
-                    if (injected.isEmpty()) Text("无") else injected.forEach { Text("${it.path}\n${it.content}") }
+                    if (injected.isEmpty()) Text("无") else injected.forEach { excerpt ->
+                        Text("${excerpt.path}\n${excerpt.content}")
+                        TextButton(onClick = { detail = null; openMemory(excerpt.path) }) {
+                            Text("纠正、编辑或删除这条记忆")
+                        }
+                    }
+                    if (injected.isNotEmpty()) {
+                        Text(
+                            "修改后立即影响后续召回；共享记忆的编辑会影响所有使用该记忆库的助手。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     if (reads.isNotEmpty()) {
                         Text("模型主动读取过的记忆", style = MaterialTheme.typography.titleSmall)
                         Text(reads.joinToString("\n"))

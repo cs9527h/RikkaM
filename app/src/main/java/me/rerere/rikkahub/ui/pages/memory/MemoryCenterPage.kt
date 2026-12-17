@@ -367,7 +367,9 @@ fun MemoryCenterPage(assistantId: String? = null, path: String? = null) {
                     CenterSection.USAGE -> MemoryUsageScreen(
                         assistant = remember(assistant, useGlobal) { assistant.copy(useGlobalMemory = useGlobal) },
                         listState = usageListState,
-                    ) { navController.navigate(Screen.Chat(it)) }
+                        openChat = { navController.navigate(Screen.Chat(it)) },
+                        openMemory = { path -> openMemoryEditor(scope, path) },
+                    )
 
                     CenterSection.PROJECT -> {
                         val target = selectedProject

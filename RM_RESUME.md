@@ -81,7 +81,7 @@
 
 ## 未完成项（事实）
 
-- 120 项当前 **3 未开发 / 32 开发中 / 77 代码完成 / 8 自动化验证通过**，发布门禁未完成。
+- 120 项当前 **3 未开发 / 30 开发中 / 79 代码完成 / 8 自动化验证通过**，发布门禁未完成。
 - RM3-087 仍为代码完成：缺真实模型 >15 分钟长轮次的 ChatService 取消验证；`AutomationCancellation` 已有 15s 有界等待。
 - RM3-089 仍缺公网 HTTPS 节点 + 真机部署验收；本机只有回环 HTTP 节点测试。
 - RM3-007 的差异/回滚 UI、RM3-056 的跨应用分享面板均未做仪器化。
@@ -126,3 +126,10 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
   - RM3-027（代码完成）：`MemoryRetentionPolicy` 可配置保护重要度/置信度/固定路径/带来源事实；`MemoryRepository.purgeDeletedFiles` 批量清理跳过受保护项并返回清理数；纯策略测试 2 例离线通过，补充仓库保护测试。CI `49796834166` 全部 7 个 job 通过（全量单测/汇编/Lint/APK/4 组仪器化），RM3-027/060 证据已闭合。
 
 - 末尾恢复状态：最新代码提交 `8b7f1c0`；CI `49796834166` Unit tests 已通过；下一轮继续从 32 项开发中与 3 项未开发（004/020/120）领取任务。
+
+## 2026-12-17 本轮继续
+
+- RM3-041（代码完成）：新增 `data/ai/execution/ExecutionContract.kt`（后端枚举、能力声明、错误码、执行结果、适配器接口、统一网关含适配器去重/缺失与参数错误/超时取消回调/异常归类/输出上限截断）；`ExecutionContractTest` 4 例离线 kotlinc+JUnit 通过。尚未把 AgentLoop/ChatToolFactory 逐工具改为经网关路由，作为后续接入项记录。
+- RM3-029（代码完成）：`MemoryUsageScreen` 详情里匹配项与注入条目可直达记忆编辑页，增加共享库影响范围提示；`MemoryCenterPage` 传入 `openMemory` 回调；配合记忆页编辑/删除/恢复能力形成统一纠正入口。共享库无可按助手单独撤销共享的模型，通过删除/移出共享库实现并在 UI 明示。
+- 台账分布更新为 3 未开发 / 30 开发中 / 79 代码完成 / 8 自动化验证通过（120 总计）。
+- 末尾恢复状态：最新提交见 `git log -1`；本地禁止 app Gradle 约束继续遵守；待推送并查 CI。
