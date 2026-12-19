@@ -53,15 +53,12 @@ object BrowserSessionPolicy {
         val paths = buildList {
             add("/")
             val uri = runCatching { URI(url) }.getOrNull()
-            val raw = uri?.rawPath.orEmpty()
-            val dir = raw.substringBeforeLast('/', "").trimEnd('/')
-            if (dir.isNotEmpty()) {
-                val segments = dir.split('/').filter { it.isNotEmpty() }
-                val acc = StringBuilder()
-                segments.forEach { segment ->
-                    acc.append('/').append(segment)
-                    add(acc.toString())
-                }
+            val raw = uri?.rawPath.orEmpty().trimEnd('/')
+            val segments = raw.split('/').filter { it.isNotEmpty() }
+            val acc = StringBuilder()
+            segments.forEach { segment ->
+                acc.append('/').append(segment)
+                add(acc.toString())
             }
         }.distinct()
         return names.flatMap { name ->

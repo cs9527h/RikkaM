@@ -1,8 +1,8 @@
 {
-  "version": "3.2.0",
+  "version": "3.3.0",
   "measured": false,
-  "physicalDeviceStatus": "unmeasured_for_3.2.0",
-  "source": "3.2.0 维护升级版：未取得新的真机样本；执行预算与预设快照仅增加轻量常驻，主路径未做同机复测",
+  "physicalDeviceStatus": "unmeasured_for_3.3.0",
+  "source": "3.3.0 功能更新版：快捷命令、终端 Git 与站点清理；未取得新的真机样本，主路径未做同机复测",
   "device": "Xiaomi 24129PN74C · Android API 37 · arm64-v8a · 8 核 · 120Hz · RAM 15113MB",
   "buildType": "release",
   "thresholdPercent": 10,
@@ -12,8 +12,13 @@
     "nativeHeapMb": 28,
     "ramAvailMb": 5453
   },
-  "note": "3.2.0 为维护升级版：预设版本历史、聊天执行预算与上游同步；未做真机复测，不能当作 3.2.0 性能结论。",
+  "note": "3.3.0 为功能更新版：快捷命令面板、远程/本地终端 Git 工作流与站点数据清理增强；未做真机复测，不能当作 3.3.0 性能结论。",
   "versionHistory": [
+    {
+      "version": "3.3.0",
+      "measured": "unmeasured",
+      "source": "功能更新版：快捷命令/终端 Git/站点清理；真机未复测"
+    },
     {
       "version": "3.2.0",
       "measured": "unmeasured",
