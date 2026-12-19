@@ -216,3 +216,4 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 - 2026-12-19：CI `50428378437`（提交 `17fd171`）全绿：Build/test/lint + 4 组 Instrumented tests + pr-only gates 全部 success；RM3-016、RM3-026、RM3-033 已按证据升为代码完成，修复了 SettingsFieldsTest 的新字段映射失败。
 - 2026-12-19：RM3-093 交互看板与联动：`GenUiNodeKind.BOARD` 两列布局；`GenUiChart.resolve(values)` 根据绑定的 select/toggle 选项切换 variants，未命中显示空状态；图表缺失显示错误；`GenUiDocumentCodec` 校验 controlId 存在/类型/variants 长度；`GenUiDocumentTest` 扩为 5 例离线全通过。
 - 2026-12-19：CI `50472428027`（提交 `a666735`）全绿：Build/test/lint + 4 组 Instrumented tests + pr-only gates 全部 success；RM3-093 按证据升代码完成；复核 ProjectArtifactRepository/Sharing 与 Workspace archive/restore 实现及测试，RM3-100 升代码完成。
+- 2026-12-19：复核 RM3-031：WorkspaceOverviewPage 已成为项目详情默认总览首页（计数/边界/继承预览/任务成果GenUI记忆助手入口），WorkspaceVM archive/restore/deletePermanently 完整关闭终端/后台 shell 并调用仓库归档恢复删除，台账升代码完成（专项仪器化待补）。
