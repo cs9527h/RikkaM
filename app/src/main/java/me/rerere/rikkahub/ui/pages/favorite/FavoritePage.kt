@@ -126,7 +126,7 @@ fun FavoritePage(vm: FavoriteVM = koinViewModel()) {
                     Text(
                         text = stringResource(R.string.favorite_page_no_favorites),
                         color = RmTextEmphasis.secondary(MaterialTheme.colorScheme),
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(RmSpace.Md.value),
                     )
                 }
             }

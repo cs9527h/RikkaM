@@ -16,7 +16,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
@@ -46,6 +45,7 @@ import me.rerere.rikkahub.service.ChatFloatingTracker
 import me.rerere.rikkahub.service.ChatService
 import me.rerere.rikkahub.service.InboxState
 import me.rerere.rikkahub.ui.theme.RikkahubTheme
+import me.rerere.rikkahub.ui.theme.RmSpace
 import me.rerere.ui.overlay.OverlayAnimation
 import me.rerere.ui.overlay.OverlayDock
 import me.rerere.ui.overlay.OverlayEdge
@@ -56,7 +56,7 @@ import me.rerere.ui.overlay.overlaySafeArea
 import kotlin.uuid.Uuid
 
 private const val TAG = "ChatFloatingWindows"
-private val PANEL_TOP_OFFSET = 8.dp
+private val PANEL_TOP_OFFSET = RmSpace.Sm.value
 
 private const val PREFS_NAME = "chat_floating_window"
 private const val KEY_BUBBLE_EDGE = "bubble_edge"
@@ -160,7 +160,7 @@ class ChatFloatingWindows(
     private fun createBubble(): OverlayWindow = OverlayWindow(
         context = context,
         placement = OverlayPlacement.EdgeDocked(
-            margin = 8.dp,
+            margin = RmSpace.Sm.value,
             initial = loadBubbleDock(),
             onDockChanged = ::saveBubbleDock,
         ),
