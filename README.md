@@ -9,15 +9,15 @@
 [下载安装](https://github.com/cs9527h/Rikkahub-M/releases) · [更新日志](CHANGELOG_MATE.md) · [使用指南](docs/MATE_USER_GUIDE.md) · [问题反馈](https://github.com/cs9527h/Rikkahub-M/issues)
 
 <!-- RELEASE-BLOCK:BEGIN -->
-> **最新正式版：v3.2.0**（2026-12-19，commit `30ac1350`）
+> **最新正式版：v3.3.0**（2026-12-19，commit `410c887c`）
 >
-> 安装包：[Rikkahub-M-3.2.0.apk](https://github.com/cs9527h/Rikkahub-M/releases/download/v3.2.0/Rikkahub-M-3.2.0.apk) · 18.1 MB · universal（arm64-v8a + x86_64）
+> 安装包：[Rikkahub-M-3.3.0.apk](https://github.com/cs9527h/Rikkahub-M/releases/download/v3.3.0/Rikkahub-M-3.3.0.apk) · 18.1 MB · universal（arm64-v8a + x86_64）
 >
-> SHA-256：`1a4dc2e8e2178554297a1683fe87a0f45ebdf8e142a1780c2960c8504150ca00`
+> SHA-256：`3ac437735655fff2b96f357e88a01cf49dab387a2739cce9b66c9fecaf2a3f14`
 >
-> 本版摘要：3.2.0：预制扩展支持版本历史与一键回滚；聊天执行加入超时与任务预算保护；同步 8 项上游修复，安装包继续精简。
+> 本版摘要：3.3.0：历史页加入快捷命令面板，终端内置 Git 操作入口，浏览器站点数据清理更完整，继续精简安装包。
 >
-> 完整说明见 [v3.2.0 更新日志](docs/releases/3.2.0.md)。
+> 完整说明见 [v3.3.0 更新日志](docs/releases/3.3.0.md)。
 <!-- RELEASE-BLOCK:END -->
 
 ## 快速开始
