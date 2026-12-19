@@ -17,6 +17,18 @@ object BrowserUrlPolicy {
     }
 
     fun hostOf(url: String): String = runCatching { URI(url).host.orEmpty() }.getOrDefault("")
+
+    fun originOf(url: String): String? = runCatching {
+        val uri = URI(url)
+        val scheme = uri.scheme?.lowercase()
+        val host = uri.host
+        if ((scheme == "http" || scheme == "https") && !host.isNullOrBlank()) {
+            val port = if (uri.port >= 0) ":${uri.port}" else ""
+            "$scheme://$host$port"
+        } else {
+            null
+        }
+    }.getOrNull()
 }
 
 /**
@@ -33,4 +45,27 @@ object BrowserSessionPolicy {
             }
         }
         .distinct()
+
+    /** 按站点根路径和当前目录路径失效 Cookie，覆盖 Path=/ 与子目录 Cookie。 */
+    fun clearCookieHeaders(url: String, cookieHeader: String): List<String> {
+        val names = cookieNames(cookieHeader)
+        if (names.isEmpty()) return emptyList()
+        val paths = buildList {
+            add("/")
+            val uri = runCatching { URI(url) }.getOrNull()
+            val raw = uri?.rawPath.orEmpty()
+            val dir = raw.substringBeforeLast('/', "").trimEnd('/')
+            if (dir.isNotEmpty()) {
+                val segments = dir.split('/').filter { it.isNotEmpty() }
+                val acc = StringBuilder()
+                segments.forEach { segment ->
+                    acc.append('/').append(segment)
+                    add(acc.toString())
+                }
+            }
+        }.distinct()
+        return names.flatMap { name ->
+            paths.map { path -> "$name=; Max-Age=0; Path=$path" }
+        }
+    }
 }

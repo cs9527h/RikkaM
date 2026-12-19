@@ -34,4 +34,26 @@ class BrowserUrlPolicyTest {
         assertEquals(emptyList<String>(), BrowserSessionPolicy.cookieNames(""))
         assertEquals(listOf("sid"), BrowserSessionPolicy.cookieNames("sid=abc=def; broken; =x; bad name=1"))
     }
+
+    @Test
+    fun buildsClearHeadersForRootAndNestedPaths() {
+        val headers = BrowserSessionPolicy.clearCookieHeaders(
+            "https://example.com/a/b?x=1",
+            "sid=1; pref=2",
+        )
+        assertEquals(
+            listOf(
+                "sid=; Max-Age=0; Path=/",
+                "sid=; Max-Age=0; Path=/a",
+                "sid=; Max-Age=0; Path=/a/b",
+                "pref=; Max-Age=0; Path=/",
+                "pref=; Max-Age=0; Path=/a",
+                "pref=; Max-Age=0; Path=/a/b",
+            ),
+            headers,
+        )
+        assertEquals(emptyList<String>(), BrowserSessionPolicy.clearCookieHeaders("https://example.com", ""))
+        assertEquals("https://example.com:8443", BrowserUrlPolicy.originOf("https://example.com:8443/a"))
+        assertNull(BrowserUrlPolicy.originOf("about:blank"))
+    }
 }

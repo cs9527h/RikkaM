@@ -422,6 +422,11 @@
   <string name="history_page_delete_all_confirmation">确定要删除所有对话吗？此操作无法撤销。</string>
   <string name="history_page_delete_all_conversations">删除全部对话</string>
   <string name="history_page_new_conversation">新对话</string>
+  <string name="history_page_quick_command">快捷命令</string>
+  <string name="quick_command_title">快捷命令</string>
+  <string name="quick_command_placeholder">搜索命令</string>
+  <string name="quick_command_empty">没有匹配的命令</string>
+  <string name="quick_command_settings">设置</string>
   <string name="history_page_pin">置顶</string>
   <string name="history_page_search_messages">搜索消息</string>
   <string name="history_page_title">聊天历史</string>

@@ -419,6 +419,11 @@
   <string name="history_page_delete_all_confirmation">すべての会話を削除してもよろしいですか？この操作は元に戻せません。</string>
   <string name="history_page_delete_all_conversations">すべての会話を削除</string>
   <string name="history_page_new_conversation">新しい会話</string>
+  <string name="history_page_quick_command">クイックコマンド</string>
+  <string name="quick_command_title">クイックコマンド</string>
+  <string name="quick_command_placeholder">コマンドを検索</string>
+  <string name="quick_command_empty">一致するコマンドがありません</string>
+  <string name="quick_command_settings">設定</string>
   <string name="history_page_pin">ピン留め</string>
   <string name="history_page_search_messages">メッセージを検索</string>
   <string name="history_page_title">チャット履歴</string>

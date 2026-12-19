@@ -761,9 +761,13 @@ fun BrowserPage() {
                         return@TextButton
                     }
                     val cookies = android.webkit.CookieManager.getInstance()
-                    val names = BrowserSessionPolicy.cookieNames(cookies.getCookie(current).orEmpty())
-                    names.forEach { name ->
-                        cookies.setCookie(current, "$name=; Max-Age=0; Path=/")
+                    val rawCookies = cookies.getCookie(current).orEmpty()
+                    val names = BrowserSessionPolicy.cookieNames(rawCookies)
+                    BrowserSessionPolicy.clearCookieHeaders(current, rawCookies).forEach { header ->
+                        cookies.setCookie(current, header)
+                    }
+                    BrowserUrlPolicy.originOf(current)?.let { origin ->
+                        runCatching { android.webkit.WebStorage.getInstance().deleteOrigin(origin) }
                     }
                     cookies.flush()
                     scope.launch {

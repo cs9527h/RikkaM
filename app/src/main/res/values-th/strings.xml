@@ -415,6 +415,11 @@
   <string name="history_page_delete_all_confirmation">คุณแน่ใจหรือไม่ว่าต้องการลบบทสนทนาทั้งหมด? การดำเนินการนี้ไม่สามารถย้อนกลับได้</string>
   <string name="history_page_delete_all_conversations">ลบบทสนทนาทั้งหมด</string>
   <string name="history_page_new_conversation">บทสนทนาใหม่</string>
+  <string name="history_page_quick_command">คำสั่งด่วน</string>
+  <string name="quick_command_title">คำสั่งด่วน</string>
+  <string name="quick_command_placeholder">ค้นหาคำสั่ง</string>
+  <string name="quick_command_empty">ไม่พบคำสั่งที่ตรงกัน</string>
+  <string name="quick_command_settings">การตั้งค่า</string>
   <string name="history_page_pin">ปักหมุด</string>
   <string name="history_page_search_messages">ค้นหาข้อความ</string>
   <string name="history_page_title">ประวัติการแชท</string>

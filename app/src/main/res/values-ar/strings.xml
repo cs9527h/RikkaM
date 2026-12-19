@@ -512,6 +512,11 @@
   <string name="history_page_delete_all_confirmation">هل أنت متأكد من رغبتك في حذف جميع المحادثات؟ لا يمكن التراجع عن هذا الإجراء.</string>
   <string name="history_page_delete_all_conversations">حذف جميع المحادثات</string>
   <string name="history_page_new_conversation">محادثة جديدة</string>
+  <string name="history_page_quick_command">أوامر سريعة</string>
+  <string name="quick_command_title">أوامر سريعة</string>
+  <string name="quick_command_placeholder">البحث عن الأوامر</string>
+  <string name="quick_command_empty">لا توجد أوامر مطابقة</string>
+  <string name="quick_command_settings">الإعدادات</string>
   <string name="history_page_pin">تثبيت</string>
   <string name="history_page_search_messages">البحث في الرسائل</string>
   <string name="history_page_title">سجل الدردشة</string>

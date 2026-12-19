@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,6 +51,7 @@ import me.rerere.hugeicons.stroke.Delete01
 import me.rerere.hugeicons.stroke.GlobalSearch
 import me.rerere.hugeicons.stroke.Pin
 import me.rerere.hugeicons.stroke.PinOff
+import me.rerere.hugeicons.stroke.Search01
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.data.model.Conversation
@@ -69,6 +71,7 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
     val navController = LocalNavController.current
     var showDeleteAllDialog by remember { mutableStateOf(false) }
     var showDeleteSelectedDialog by remember { mutableStateOf(false) }
+    var showQuickCommands by remember { mutableStateOf(false) }
     // null 表示不在多选状态
     var selectedIds by remember { mutableStateOf<Set<Uuid>?>(null) }
 
@@ -89,6 +92,16 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
     }
 
     Scaffold(
+        modifier = Modifier.onPreviewKeyEvent { event ->
+            if (event.type == KeyEventType.KeyDown && event.key == Key.K &&
+                (event.isCtrlPressed || event.isMetaPressed)
+            ) {
+                showQuickCommands = true
+                true
+            } else {
+                false
+            }
+        },
         topBar = {
             TopAppBar(
                 title = {
@@ -104,6 +117,12 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
                 },
                 actions = {
                     if (selectedIds == null) {
+                        IconButton(onClick = { showQuickCommands = true }) {
+                            Icon(
+                                HugeIcons.Search01,
+                                contentDescription = stringResource(R.string.history_page_quick_command)
+                            )
+                        }
                         IconButton(
                             onClick = {
                                 navController.navigate(Screen.MessageSearch)
@@ -192,6 +211,23 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
         onDismiss = { showDeleteSelectedDialog = false },
     ) {
         Text(stringResource(R.string.history_page_delete_selected_text, selectedIds?.size ?: 0))
+    }
+
+    if (showQuickCommands) {
+        QuickCommandDialog(
+            onDismiss = { showQuickCommands = false },
+            onSelect = { command ->
+                when (command) {
+                    QuickCommandId.NEW_CHAT -> navigateToChatPage(navController)
+                    QuickCommandId.SEARCH_MESSAGES -> navController.navigate(Screen.MessageSearch)
+                    QuickCommandId.FAVORITES -> navController.navigate(Screen.Favorite)
+                    QuickCommandId.ASSISTANTS -> navController.navigate(Screen.Assistant)
+                    QuickCommandId.BACKUP -> navController.navigate(Screen.Backup)
+                    QuickCommandId.BROWSER -> navController.navigate(Screen.Browser)
+                    QuickCommandId.SETTINGS -> navController.navigate(Screen.Setting)
+                }
+            },
+        )
     }
 
     if (showDeleteAllDialog) {

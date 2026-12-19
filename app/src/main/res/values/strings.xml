@@ -423,6 +423,11 @@
   <string name="history_page_delete_all_confirmation">Are you sure you want to delete all conversations? This action cannot be undone.</string>
   <string name="history_page_delete_all_conversations">Delete All Conversations</string>
   <string name="history_page_new_conversation">New Conversation</string>
+  <string name="history_page_quick_command">Quick commands</string>
+  <string name="quick_command_title">Quick commands</string>
+  <string name="quick_command_placeholder">Search commands</string>
+  <string name="quick_command_empty">No matching commands</string>
+  <string name="quick_command_settings">Settings</string>
   <string name="history_page_pin">Pin</string>
   <string name="history_page_search_messages">Search Messages</string>
   <string name="history_page_title">Chat History</string>
