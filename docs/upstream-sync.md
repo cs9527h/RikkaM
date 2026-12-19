@@ -116,3 +116,14 @@ python3 -B -m unittest discover -s scripts -p test_upstream_review.py -v
 - `463ac23c7` 判为已等价（RM 自有 `data/chat/ChatDraftStore`），但 RM 有意只持久化文本、不恢复附件与编辑态，理由写在 `ChatDraftStore.kt:6-11`；这是 RM-018 的既有决定，不计为缺失。
 
 `reviewed_upstream` 仍停在 `c08d7200`，本轮不自动前移：27 条结论需要人工确认，其中 2 条待他人模块配合。
+
+## 2026-12-19 增量复核：`ef18caf8` → `8263ac23`（14 条）
+
+上游 HEAD `8263ac23ba61fd7eb214f37a63fe714b5ef1685e`，本仓基线 `master@2b4181c0`（`feat/rm-3.1-full`）。分类结果：**移植 8 / 已有等价 1 / 不适用 4 / 延后 1**，逐条理由见 [rb28 分类报告](upstream/2026-12-19-rb28-classification.md)。
+
+- 移植：Codex 客户端版本、Custom JS 编辑卡死、多选导出工具栏无障碍标签、TalkBack 英文标签本地化、导出图片字体缩放、强制 HTTP/1.1、自研悬浮窗替换 FloatingX（修复 Android 10）、RTL 浮层拖动修复。
+- 等价：`4e57c830` 用量底部 Sheet，本仓 `ChatMessageNerdLine` 已有更完整的 `MessageUsageSheet`。
+- 拒绝：上游版本号 `3.4.0`、内置带推广参数的第三方聚合提供商、两条 README 赞助商（`NO_ADS_POLICY.md` 与独立版本线）。
+- 延后：`3fd69c84` IM 模式首页含 Room 34→35 迁移、`Conversation.preview` 与聊天首页重构，本仓 DB v47 且聊天 UI 有 RM 定制；仅移植其独立的 `TimeUtil` 月日格式本地化修复，剩余部分需独立分支适配迁移与 UI。
+
+`reviewed_upstream` 仍停在 `c08d7200`，`last_review` 已更新至 `8263ac23`；`3fd69c84` 的 IM 模式首页仍需人工确认后再决定是否推进已审基线。
