@@ -154,6 +154,9 @@ internal val SETTINGS_FIELDS: List<SettingsField<*, *>> = with(SettingsStore) {
         // MCP
         json(MCP_SERVERS, Settings::mcpServers) { copy(mcpServers = it) },
 
+        // RM3-016：固定消息
+        json(PINNED_MESSAGE_IDS, Settings::pinnedMessageIds) { copy(pinnedMessageIds = it) },
+
         // 预制扩展
         json(PRESET_EXTENSIONS, Settings::presetExtensions) { copy(presetExtensions = it) },
         SettingsField(

@@ -196,6 +196,7 @@ private val SAMPLE = Settings(
     memoryDailyTokenBudget = 200_000,
     presetExtensions = listOf(PresetExtensionState(id = "skill.weread", installedVersion = 1)),
     wereadApiKey = "wrk-sample",
+    pinnedMessageIds = setOf(id(50), id(51)),
 )
 
 private val STORED_KEYS = setOf(
@@ -244,6 +245,7 @@ private val STORED_KEYS = setOf(
     "search_common",
     "search_selected",
     "mcp_servers",
+    "pinned_message_ids",
     "preset_extensions",
     "weread_api_key",
     "webdav_config",

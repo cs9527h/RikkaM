@@ -147,6 +147,23 @@ class MemoryRepositoryTest {
     }
 
     @Test
+    fun `restoreSnapshot rolls back content and timestamp and rejects oversized or invalid input`() = runBlocking {
+        val original = create("/profile.md", "- [stated] Budget 500")
+        val updated = (repository.appendToFile(assistant, "/profile.md", "- [stated] Budget 800", original.version)
+            as MemoryWriteResult.Success).file!!
+        assertTrue(updated.content.contains("800"))
+
+        assertTrue(repository.restoreSnapshot(assistant, "/profile.md", original.content, original.updatedAt))
+        val restored = repository.getFile(assistant, "/profile.md")!!
+        assertEquals(original.content, restored.content)
+        assertEquals(original.updatedAt, restored.updatedAt)
+
+        assertFalse(repository.restoreSnapshot(assistant, "/profile.md", "x".repeat(MemoryFile.MAX_BYTES + 1), 1L))
+        assertFalse(repository.restoreSnapshot(assistant, "", "x", 1L))
+        assertEquals(original.content, repository.getFile(assistant, "/profile.md")?.content)
+    }
+
+    @Test
     fun `restore returns the same content and purge only works on trashed files`() = runBlocking {
         val file = create("/people/dad.md", "- [stated] Plays chess\n")
 

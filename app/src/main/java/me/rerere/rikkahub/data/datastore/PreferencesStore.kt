@@ -161,6 +161,9 @@ class SettingsStore internal constructor(
         // MCP
         val MCP_SERVERS = stringPreferencesKey("mcp_servers")
 
+        // RM3-016：固定的关键消息 id 集合，随备份走
+        val PINNED_MESSAGE_IDS = stringPreferencesKey("pinned_message_ids")
+
         // 预制扩展：删除/禁用/改过状态随备份走；微信读书 Key 只存本机
         val PRESET_EXTENSIONS = stringPreferencesKey("preset_extensions")
         val WEREAD_API_KEY = stringPreferencesKey("weread_api_key")
