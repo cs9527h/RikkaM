@@ -47,11 +47,11 @@
       "module": "聊天与交互",
       "requirement": "多模型并行回答：独立流式状态、取消、用量和结果对比。",
       "state": "开发中",
-      "implementation": "新增 `ParallelResponseCoordinator`：每个分支独立 Job/流式前景/取消/用量/失败状态，预览与结果有界截断，生成并排对比行；模型调用通过 runner 注入，尚未接入 ChatService/会话 UI",
-      "entry": "未接入",
-      "commit": "本分支",
-      "evidence": "`ParallelResponseCoordinatorTest` 4 例离线 kotlinc+JUnit 通过（独立流式、单分支取消、全取消、重复/非法参数）",
-      "gap": "生产聊天入口与对比 UI 尚未接入"
+      "implementation": "`ParallelAnswerService` 用真实 `ProviderManager.streamText` 驱动 `ParallelResponseCoordinator`（独立流式/取消/用量，用量来源 `UsageSource.PARALLEL`）；`ParallelAnswerPage`/`ParallelAnswerVM` 提供提示词、多模型选择、分支卡片、单分支取消、全部取消与用量展示；设置页入口 + 路由 + Koin 接线",
+      "entry": "设置 → 并行回答",
+      "commit": "待提交",
+      "evidence": "待 CI（`ParallelResponseCoordinatorTest` 4 例 + 编译）",
+      "gap": "结果不写回会话历史；无仪器化 UI 测试与真实多模型费用验证"
     },
     {
       "id": "RM3-005",
@@ -113,11 +113,11 @@
       "module": "聊天与交互",
       "requirement": "全局搜索与快捷命令：跨授权范围检索、跳转、键盘及无障碍支持。",
       "state": "开发中",
-      "implementation": "HistoryPage 顶栏快捷命令面板 + Ctrl/⌘+K、方向键/Enter、读屏按钮语义；`QuickCommandFilter` 纯逻辑与 `QuickCommandFilterTest` 4 例；9 语言文案",
-      "entry": "历史 → 顶栏快捷命令按钮",
-      "commit": "54c0e20e",
-      "evidence": "待 CI（`QuickCommandFilterTest`）",
-      "gap": "消息搜索仍限当前/全部助手，未覆盖收藏/文件等跨范围"
+      "implementation": "历史页快捷命令面板（Ctrl/⌘+K、过滤、键盘/读屏、9 语言）；`SearchVM` 新增「全部范围」跨范围检索：`FavoriteRepository.searchByKeyword`（内存匹配标题/预览/标签）、`FilesRepository.searchByKeyword`（转义通配符的 LIKE 查询）、`CrossScopeSearch` 纯逻辑与 `CrossScopeSearchTest` 3 例；结果在搜索页分区展示并跳转收藏/文件页",
+      "entry": "历史 → 顶栏快捷命令；搜索 → 全部范围",
+      "commit": "待提交",
+      "evidence": "待 CI（`QuickCommandFilterTest`、`CrossScopeSearchTest`）",
+      "gap": "收藏/文件命中仅跳转到对应页面，未定位到具体条目；跨范围仅含消息、收藏、文件"
     },
     {
       "id": "RM3-011",
@@ -828,11 +828,11 @@
       "module": "浏览器与Phone Use",
       "requirement": "标签与会话：隔离Cookie及项目授权，清理和恢复。",
       "state": "开发中",
-      "implementation": "多标签已落地（每标签独立 WebViewState 与路由栈）；`BrowserSessionPolicy` 解析 Cookie 名并按根路径+当前目录路径失效 Cookie，同时 `WebStorage.deleteOrigin` 清站点存储；`BrowserUrlPolicyTest` 覆盖清理头构造",
-      "entry": "扩展 → 浏览器 →「清本站数据」",
+      "implementation": "多标签独立 WebViewState；`BrowserSessionPolicy` 按根/子路径清 Cookie + `WebStorage.deleteOrigin`；新增 `BrowserSiteGrants` 项目授权（精确主机/通配子域、解析与序列化、判定与说明）及 `BrowserSiteGrantsTest` 4 例；`BrowserPage` 在自动化出口拦截未授权站点并写 `SITE_NOT_AUTHORIZED` 轨迹，授权列表持久化到 SharedPreferences 并提供编辑对话框",
+      "entry": "扩展 → 浏览器 → 站点授权",
       "commit": "待提交",
       "evidence": "待 CI",
-      "gap": "未做标签级 Cookie 隔离/项目授权/清理恢复快照"
+      "gap": "WebView CookieManager 仍为进程级共享，无真正标签级隔离；未做清理后的快照恢复"
     },
     {
       "id": "RM3-076",

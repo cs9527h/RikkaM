@@ -1208,6 +1208,9 @@
   <string name="extensions_page_workspace">Arbeitsbereich</string>
   <string name="extensions_page_workspace_desc">Lokale Ordner für den Agenten verwalten</string>
   <string name="extensions_page_browser">Browser</string>
+  <string name="browser_site_grant_title">Website-Berechtigung</string>
+  <string name="browser_site_grant_hint">Eine Domain pro Zeile; `*.example.com` trifft Subdomains. Leer lassen, um alle zu erlauben.</string>
+  <string name="browser_site_grant_button">Website-Berechtigungen</string>
   <string name="extensions_page_browser_desc">http/https-Seiten in unabhängigen Tabs öffnen; lokale Dateien und Skript-URLs werden blockiert</string>
   <string name="workspace_select">Arbeitsbereich auswählen</string>
   <string name="workspace_no_binding">Keine Bindung</string>

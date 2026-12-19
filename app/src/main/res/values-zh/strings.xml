@@ -1244,6 +1244,9 @@
   <string name="extensions_page_workspace">工作区</string>
   <string name="extensions_page_workspace_desc">管理 Agent 可访问的本地目录</string>
   <string name="extensions_page_browser">浏览器</string>
+  <string name="browser_site_grant_title">站点授权</string>
+  <string name="browser_site_grant_hint">每行一个主机名；`*.example.com` 匹配子域。留空表示不限制。</string>
+  <string name="browser_site_grant_button">站点授权</string>
   <string name="extensions_page_browser_desc">独立标签页浏览 http/https 网页，拒绝本机文件与脚本地址</string>
   <string name="workspace_select">选择工作区</string>
   <string name="workspace_no_binding">未绑定</string>

@@ -1199,6 +1199,9 @@
   <string name="extensions_page_workspace">Рабочее пространство</string>
   <string name="extensions_page_workspace_desc">Локальные папки, доступные агенту</string>
   <string name="extensions_page_browser">Браузер</string>
+  <string name="browser_site_grant_title">Разрешение сайтов</string>
+  <string name="browser_site_grant_hint">По одному хосту в строке; `*.example.com` соответствует поддоменам. Пусто — разрешить все.</string>
+  <string name="browser_site_grant_button">Разрешения сайтов</string>
   <string name="extensions_page_browser_desc">Просмотр страниц http/https в отдельных вкладках; локальные файлы и URL скриптов блокируются</string>
   <string name="workspace_select">Выберите рабочее пространство</string>
   <string name="workspace_no_binding">Нет привязки</string>

@@ -149,6 +149,12 @@ fun BrowserPage() {
     var showTrace by remember { mutableStateOf(false) }
     var showDownloads by remember { mutableStateOf(false) }
 
+    // RM3-075 站点授权：非空时自动化只允许在授权站点执行
+    val grantPrefs = remember { context.getSharedPreferences("browser_site_grants", android.content.Context.MODE_PRIVATE) }
+    var siteGrants by remember { mutableStateOf(BrowserSiteGrants.parse(grantPrefs.getString("hosts", "").orEmpty())) }
+    var showGrantDialog by remember { mutableStateOf(false) }
+    var grantDraft by remember { mutableStateOf("") }
+
     val runtime = remember {
         BrowserAutomationRuntime(
             controller = control,
@@ -241,6 +247,15 @@ fun BrowserPage() {
         detail: String = "",
         onResult: (BrowserExecutionOutcome) -> Unit = {},
     ) {
+        val host = BrowserUrlPolicy.hostOf(state.currentUrl.orEmpty())
+        if (!BrowserSiteGrants.isAuthorized(host, siteGrants)) {
+            val message = BrowserSiteGrants.describe(host, siteGrants)
+            runtime.record(kind, target, BrowserActionOutcome.BLOCKED, "SITE_NOT_AUTHORIZED", elementTree?.pageId.orEmpty(), host)
+            actionStatus = message
+            scope.launch { snackbar.showSnackbar(message) }
+            onResult(BrowserExecutionOutcome(kind, BrowserActionOutcome.BLOCKED, message, runtime.epoch))
+            return
+        }
         runtime.execute(
             kind = kind,
             target = target,
@@ -777,6 +792,10 @@ fun BrowserPage() {
                     }
                 }) { Text("清本站数据") }
                 TextButton(onClick = {
+                    grantDraft = BrowserSiteGrants.serialize(siteGrants)
+                    showGrantDialog = true
+                }) { Text(stringResource(R.string.browser_site_grant_button)) }
+                TextButton(onClick = {
                     showTrace = !showTrace
                     showDownloads = false
                 }) { Text("轨迹 ${if (traceEntries.isEmpty()) restoredEntries.size else traceEntries.size}") }
@@ -794,6 +813,39 @@ fun BrowserPage() {
                     .fillMaxWidth()
                     .weight(1f),
             )
+
+            if (showGrantDialog) {
+                AlertDialog(
+                    onDismissRequest = { showGrantDialog = false },
+                    title = { Text(stringResource(R.string.browser_site_grant_title)) },
+                    text = {
+                        Column {
+                            Text(
+                                stringResource(R.string.browser_site_grant_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            OutlinedTextField(
+                                value = grantDraft,
+                                onValueChange = { grantDraft = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                minLines = 3,
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            siteGrants = BrowserSiteGrants.parse(grantDraft)
+                            grantPrefs.edit().putString("hosts", BrowserSiteGrants.serialize(siteGrants)).apply()
+                            showGrantDialog = false
+                        }) { Text(stringResource(R.string.confirm)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showGrantDialog = false }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    },
+                )
+            }
 
             if (showTrace) {
                 BrowserTracePanel(
