@@ -62,6 +62,9 @@ import me.rerere.rikkahub.data.ai.ConversationMetaGenerator
 import me.rerere.rikkahub.data.ai.MemoryConsolidationScheduler
 import me.rerere.rikkahub.data.ai.TranslationHandler
 import me.rerere.rikkahub.data.ai.mcp.McpManager
+import me.rerere.rikkahub.data.ai.execution.ChatExecutionCoordinator
+import me.rerere.rikkahub.data.ai.execution.ChatTurnAdmission
+import me.rerere.rikkahub.data.ai.execution.ChatTurnGuard
 import me.rerere.rikkahub.data.ai.memory.MemoryScopes
 import me.rerere.rikkahub.data.ai.prompts.buildCompressPrompt
 import me.rerere.rikkahub.data.ai.tools.InvalidMcpServerNamesException
@@ -166,6 +169,9 @@ class ChatService(
     private val backgroundShellManager: BackgroundShellManager,
     private val memoryRepository: MemoryRepository,
 ) {
+    /** 所有聊天轮次共享的并发槽位、超时租约与任务预算；默认上限只作为安全护栏。 */
+    private val executionCoordinator = ChatExecutionCoordinator()
+
     /** 一次 agent 运行发给模型的消息，和回复要写进的节点 */
     private class ReplyTarget(val history: List<UIMessage>, val nodeId: Uuid) {
         /** 接着已有的助手消息写时是它的 id，新开回复时为空 */
@@ -914,6 +920,7 @@ class ChatService(
         // 生成开始前失败时通知只用来取消 Live Update，用不到发送者名称
         var senderName = ""
         var senderAvatar: me.rerere.rikkahub.data.model.Avatar? = null
+        var turnGuard: ChatTurnGuard? = null
         try {
             val settings = settingsStore.awaitLoaded()
             // 清掉上一轮的建议；没法继续执行的工具调用发给模型会被拒绝，先去掉。
@@ -971,6 +978,23 @@ class ChatService(
             var lastCheckpoint = TimeSource.Monotonic.markNow()
             // 整轮墙钟时间只用于生成速度，不参与任何业务判断
             val turnStart = TimeSource.Monotonic.markNow()
+            val objective = conversation.currentMessages
+                .lastOrNull { it.role == MessageRole.USER }
+                ?.toText()
+                .orEmpty()
+                .ifBlank { conversation.title }
+            when (val admission = executionCoordinator.admit(objective)) {
+                is ChatTurnAdmission.Rejected -> {
+                    session.inbox.pause()
+                    addError(
+                        IllegalStateException(admission.error.message),
+                        conversationId,
+                        title = context.getString(R.string.error_title_generation),
+                    )
+                    return TurnResult.Failed
+                }
+                is ChatTurnAdmission.Admitted -> turnGuard = admission.guard
+            }
             try {
                 while (true) {
                     val replyNodeId = target.nodeId
@@ -991,6 +1015,8 @@ class ChatService(
                             }
                             true
                         },
+                        stopAfterTools = { turnGuard?.shouldStop() },
+                        onStepStarted = { turnGuard?.recordStep() },
                         // 副作用工具动手前先落盘：进程被杀后下一次运行能看出「已经开始过」，
                         // 不会把同一次写文件 / 点击 / 远端调用重跑一遍。
                         onToolExecutionStarted = { saveTurnCheckpoint(session) },
@@ -1029,6 +1055,7 @@ class ChatService(
                             }
 
                             is AgentEvent.ToolExecuted -> {
+                                turnGuard?.recordToolResult(event.success)
                                 DiagnosticsChatMetrics.recordToolExecuted(event.success)
                             }
 
@@ -1050,6 +1077,17 @@ class ChatService(
 
                             is AgentEvent.Finished -> {
                                 Log.i(TAG, "runTurn: finished (${event.reason})")
+                                val stoppedReason = event.reason
+                                if (stoppedReason is AgentFinishReason.BudgetExceeded) {
+                                    turnGuard?.stopForBudget()
+                                    val stopped = event.message.copy(
+                                        parts = event.message.parts + UIMessagePart.Notice(
+                                            title = context.getString(R.string.chat_execution_stopped_title),
+                                            text = "<execution_budget_notice>${stoppedReason.message}</execution_budget_notice>",
+                                        )
+                                    )
+                                    session.update { it.upsertMessage(replyNodeId, stopped) }
+                                }
                                 finishReason = event.reason
                                 // #638：输出 Token / 整轮耗时，只在本轮结束时记一次；用量缺失时不上报。
                                 DiagnosticsChatMetrics.recordGenerationSpeed(
@@ -1071,6 +1109,11 @@ class ChatService(
                     session.tryUpdate { it.clearFailedStepInterruption(nodeId, messageId) }
                 }
             } finally {
+                when (val reason = finishReason) {
+                    is AgentFinishReason.BudgetExceeded, is AgentFinishReason.StepLimitReached -> turnGuard?.stopForBudget()
+                    null -> Unit // 取消或异常由外层 catch 结束租约
+                    else -> turnGuard?.complete()
+                }
                 withContext(NonCancellable) {
                     session.processingStatus.value = null
                     // 可能被取消了，或者意外结束，兜底保存
@@ -1103,9 +1146,11 @@ class ChatService(
             }
             return TurnResult.Finished(reason)
         } catch (e: CancellationException) {
+            turnGuard?.cancel()
             appEventBus.tryEmit(AppEvent.ChatGenerationEnded(conversationId, senderName, null, senderAvatar))
             throw e
         } catch (e: InvalidMcpServerNamesException) {
+            turnGuard?.fail()
             markReplyInterrupted(session)
             session.inbox.pause()
             addError(
@@ -1116,6 +1161,7 @@ class ChatService(
             )
             return TurnResult.Failed
         } catch (e: EmptyModelReplyException) {
+            turnGuard?.fail()
             // 只回思考、正文为空：明确告诉用户这次回复没出来，错误节点上可以直接重试
             markReplyInterrupted(session)
             appEventBus.tryEmit(AppEvent.ChatGenerationEnded(conversationId, senderName, null, senderAvatar))
@@ -1128,6 +1174,7 @@ class ChatService(
             Logging.log(TAG, formatExceptionForLog("chat.generate.empty-reply", e))
             return TurnResult.Failed
         } catch (e: Exception) {
+            turnGuard?.fail()
             // #638：只记错误码与次数，异常原文仍只走本机日志。
             DiagnosticsChatMetrics.recordApiFailure(e)
             RequestDiagnosticsStore.recordFailure(conversationId, e)
@@ -1139,6 +1186,7 @@ class ChatService(
             Logging.log(TAG, formatExceptionForLog("chat.generate", e))
             return TurnResult.Failed
         } catch (e: OutOfMemoryError) {
+            turnGuard?.fail()
             DiagnosticsChatMetrics.recordApiFailure(e)
             markReplyInterrupted(session)
             // 组装请求体时一次性分配上百 MB（多张大图的 base64）会 OOM。它不是 Exception，

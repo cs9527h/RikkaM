@@ -92,6 +92,9 @@ interface AgentHooks {
      * 这时 [message] 上的工具调用都已经有结果，调用方可以在这里改写历史（比如压缩上下文）再开始下一次运行。
      */
     suspend fun shouldPause(message: UIMessage): Boolean = false
+
+    /** 一批工具执行完、再次请求模型之前调用；返回非 null 时以预算/目标原因停止本轮，不再自动继续。 */
+    suspend fun shouldStop(message: UIMessage): String? = null
 }
 
 data class StepRequest(
@@ -136,6 +139,9 @@ sealed interface AgentFinishReason {
 
     /** 达到 [AgentRequest.maxSteps]，最后一步调用的工具已经执行，但模型还没有回复 */
     data object StepLimitReached : AgentFinishReason
+
+    /** [AgentHooks.shouldStop] 判定超出执行预算或失败上限；本轮不自动继续，需用户重新发起 */
+    data class BudgetExceeded(val message: String) : AgentFinishReason
 }
 
 /**

@@ -73,7 +73,11 @@ internal class AgentLoop(
             }
             if (steps == request.maxSteps) return finish(AgentFinishReason.StepLimitReached)
             // 只在刚执行完工具时问：接着一条已经执行完的消息继续时不问，否则暂停之后再运行又会立刻暂停
-            if (toolsExecuted && hooks.shouldPause(checkNotNull(message))) return finish(AgentFinishReason.Paused)
+            if (toolsExecuted) {
+                val currentMessage = checkNotNull(message)
+                if (hooks.shouldPause(currentMessage)) return finish(AgentFinishReason.Paused)
+                hooks.shouldStop(currentMessage)?.let { return finish(AgentFinishReason.BudgetExceeded(it)) }
+            }
             generateStep()
             steps++
         }

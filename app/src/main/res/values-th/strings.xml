@@ -1947,6 +1947,7 @@
   <string name="chat_conversation_pinned">ปักหมุด</string>
   <string name="chat_drawer_edit_nickname">แก้ไขชื่อเล่น</string>
   <string name="chat_generation_failover_status">สลับไปใช้โมเดลสำรองแล้ว: %1$s</string>
+  <string name="chat_execution_stopped_title">หยุดงานแล้ว</string>
   <string name="chat_generation_network_server_error">ผู้ให้บริการมีข้อผิดพลาดเซิร์ฟเวอร์</string>
   <string name="chat_generation_network_throttled">เซิร์ฟเวอร์กำลังจำกัดคำขอ</string>
   <string name="chat_input_quick_messages">ข้อความด่วน</string>

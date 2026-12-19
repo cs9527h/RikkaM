@@ -1315,6 +1315,7 @@
   <string name="workspace_terminal_close">閉じる</string>
   <string name="chat_generation_network_retrying">%1$s。再試行中（%2$d/%3$d）…</string>
   <string name="chat_generation_failover_status">予備モデルに切り替えました：%1$s</string>
+  <string name="chat_execution_stopped_title">タスクを停止しました</string>
   <string name="chat_generation_network_unknown_host">サーバーアドレスを解決できません</string>
   <string name="chat_generation_network_timeout">接続がタイムアウトしました</string>
   <string name="chat_generation_network_unreachable">サーバーに接続できません</string>

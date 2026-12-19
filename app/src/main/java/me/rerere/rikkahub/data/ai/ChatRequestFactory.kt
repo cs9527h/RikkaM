@@ -286,6 +286,8 @@ class ChatRequestFactory internal constructor(
         processingStatus: MutableStateFlow<String?>,
         takePendingParts: suspend () -> List<UIMessagePart> = { emptyList() },
         pauseAfterTools: (UIMessage) -> Boolean = { false },
+        stopAfterTools: (UIMessage) -> String? = { null },
+        onStepStarted: () -> Unit = {},
         onToolExecutionStarted: suspend () -> Unit = {},
     ): Pair<AgentRequest, AgentHooks> {
         // 备用模型只在用户显式选过、并且与主模型不同时才生效；模型被删除或提供商不可用时静默关闭。
@@ -335,6 +337,7 @@ class ChatRequestFactory internal constructor(
         val hooks = object : AgentHooks {
             override suspend fun prepareStep(messages: List<UIMessage>): StepRequest {
                 Log.i(TAG, "prepareStep: ${turn.model.id}")
+                onStepStarted()
                 val step = buildStep(turn, messages, processingStatus, recordRecall = true)
                 // 真实请求装配完成后记录脱敏结构；内容、URL、Key 都不进诊断存储。
                 RequestDiagnosticsStore.record(
@@ -373,6 +376,8 @@ class ChatRequestFactory internal constructor(
             }
 
             override suspend fun shouldPause(message: UIMessage) = pauseAfterTools(message)
+
+            override suspend fun shouldStop(message: UIMessage) = stopAfterTools(message)
         }
         return request to hooks
     }

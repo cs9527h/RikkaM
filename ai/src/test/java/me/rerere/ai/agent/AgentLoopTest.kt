@@ -162,6 +162,28 @@ class AgentLoopTest {
     }
 
     @Test
+    fun `stop hook ends the loop before the next model request`() = runTest {
+        val search = tool("search")
+        val stopHooks = object : AgentHooks by hooks {
+            override suspend fun shouldStop(message: UIMessage): String? = "工具调用次数已达上限（1/1）"
+        }
+        provider.stream {
+            toolCall("call-1", "search", """{"q":"kotlin"}""")
+            finish()
+        }
+        provider.stream {
+            text("must not be requested")
+            finish()
+        }
+
+        val finished = runToEnd(request(tools = listOf(search)), stopHooks).finished()
+
+        assertEquals(AgentFinishReason.BudgetExceeded("工具调用次数已达上限（1/1）"), finished.reason)
+        assertEquals(1, provider.requests.size)
+        assertEquals("ok", finished.message.tool("call-1").outputText())
+    }
+
+    @Test
     fun `a tool needing approval holds back the whole batch`() = runTest {
         val executed = mutableListOf<String>()
         val tools = listOf(

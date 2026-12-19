@@ -1326,6 +1326,7 @@
   <string name="setting_provider_page_test_tool_not_called">Tool nicht aufgerufen, Antwort: %s</string>
   <string name="chat_generation_network_retrying">%1$s. Neuer Versuch (%2$d/%3$d)…</string>
   <string name="chat_generation_failover_status">Zum Ausweichmodell gewechselt: %1$s</string>
+  <string name="chat_execution_stopped_title">Aufgabe gestoppt</string>
   <string name="chat_generation_network_unknown_host">Serveradresse kann nicht aufgelöst werden</string>
   <string name="tool_ui_shell">Shell: %s</string>
   <string name="tool_ui_shell_default">Shell</string>

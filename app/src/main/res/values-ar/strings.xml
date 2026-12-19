@@ -297,6 +297,7 @@
   <string name="chat_generation_network_server_error">خطأ في خادم المزوّد</string>
   <string name="chat_generation_network_retrying">%1$s. إعادة المحاولة (%2$d/%3$d)…</string>
   <string name="chat_generation_failover_status">تم التبديل إلى النموذج الاحتياطي: %1$s</string>
+  <string name="chat_execution_stopped_title">تم إيقاف المهمة</string>
   <string name="chat_generation_network_timeout">انتهت مهلة الاتصال</string>
   <string name="chat_generation_network_unknown_host">تعذر تحليل عنوان الخادم</string>
   <string name="chat_generation_network_unreachable">تعذر الاتصال بالخادم</string>
