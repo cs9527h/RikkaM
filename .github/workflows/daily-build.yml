@@ -255,6 +255,9 @@ jobs:
         # RM3-076/077：上传的显式授权、下载的类型/体积校验与接管门禁一旦被改回去，
         # 界面照常能用、保护却没了，所以在这里做源码层断言。
         run: python3 scripts/test_browser_transfer_and_takeover_contracts.py
+      - name: Package slimming guards
+        # 重复的 Mermaid 脚本和未压缩的大图标不得回流；精简改动由脚本锁定。
+        run: python3 scripts/test_package_slimming.py -v
       - name: Remote long-task node contracts
         # RM3-089：客户端与自建节点必须共用同一套路径、状态和撤销语义；节点测试真实起 HTTP。
         run: python3 scripts/test_remote_node_protocol.py

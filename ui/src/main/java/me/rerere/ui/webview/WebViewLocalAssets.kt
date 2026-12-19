@@ -20,6 +20,11 @@ const val WEB_VIEW_ASSET_URL = "$WEB_VIEW_BASE_URL/assets"
 private const val ASSET_HOST = "rikkahub.local"
 private const val ASSET_PATH_PREFIX = "/assets/"
 
+// 原生 Mermaid 渲染与 Web UI 共用同一份打包脚本，避免把 1.3MB 的脚本以二进制的
+// 压缩前体积存两份。路径与 web/src/main/resources/static 的构建产物由守卫测试钉住。
+private const val MERMAID_ASSET_PATH = "html/mermaid.min.js"
+private const val SHARED_MERMAID_RESOURCE = "static/assets/mermaid-GHXKKRXX-CTeY7BWm.js"
+
 internal object WebViewLocalAssets {
     fun intercept(context: Context, uri: Uri): WebResourceResponse? {
         if (!uri.host.equals(ASSET_HOST, ignoreCase = true)) return null
@@ -31,10 +36,17 @@ internal object WebViewLocalAssets {
 
         val mimeType = mimeTypeOf(assetPath)
         return runCatching {
+            // Web UI 的 mermaid 懒加载 chunk 已经打进 APK；原生渲染复用 classpath 中的同一份，
+            // 不再单独打包 assets/html/mermaid.min.js。其余资源仍只从 app assets 读取。
+            val stream = (if (assetPath == MERMAID_ASSET_PATH) {
+                WebViewLocalAssets::class.java.classLoader?.getResourceAsStream(SHARED_MERMAID_RESOURCE)
+            } else {
+                context.assets.open(assetPath)
+            }) ?: return null
             WebResourceResponse(
                 mimeType,
                 if (mimeType.startsWith("text/") || mimeType.endsWith("json") || mimeType.endsWith("xml")) "UTF-8" else null,
-                context.assets.open(assetPath)
+                stream
             )
         }.getOrNull()
     }
