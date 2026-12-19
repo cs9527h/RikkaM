@@ -175,7 +175,6 @@ class ChatFloatingWindows(
             )
         }
     }
-    }
 
     private fun createPanel(): OverlayWindow = OverlayWindow(
         context = context,
