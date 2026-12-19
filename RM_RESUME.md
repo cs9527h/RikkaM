@@ -13,15 +13,17 @@
 
 ## 2026-12-19 3.2.0 发布中
 
-- 版本：`versionCode 109` / `versionName 3.2.0`，tag 目标 `v3.2.0`（发布 workflow 运行中，见下方发布记录）。
+- 3.2.0 已发布：Tag `v3.2.0` 指向 `30ac1350b77a0a0a9a6a31d908ede9104835dc18`；GitHub Release 已发布（stable，非 draft/pre-release），release run `50495620790` **build + upgrade + publish + 镜像校验全部 success**。
+- APK：`Rikkahub-M-3.2.0.apk`，**19,015,777 B**（较 3.1.0 的 19,990,433 B 减少 974,656 B，约 0.93 MB）；versionCode 109 / versionName 3.2.0；包名与签名沿用；SHA-256 见 Release 的 `SHA256SUMS.txt`。
+- 发布门禁：单元测试、4 组模拟器仪器化、Android Lint、APK 版本/ABI/签名/标记守卫、0.2.4 覆盖升级截图与国内镜像校验全部通过。旧 push 构建 `50495323444` 已不再需要，不应重跑发布。
 - 本轮代码提交：
   - `769bc9fd`：`ExecutionLifecycleManager`、`TaskBudgetTracker`、`AgentGoalEngine` 经 `ChatExecutionCoordinator`/`ChatTurnGuard` 接入 `ChatService.runTurn`；`AgentLoop` 新增 `AgentHooks.shouldStop` 与 `AgentFinishReason.BudgetExceeded`（RM3-048/051/059）。
   - `1226d377`：上游 rb28 增量复核 14 条（移植 8 / 等价 1 / 不适用 4 / 延后 1），`TimeUtil` 日期本地化修复落地（3fd69c84 其余 IM 首页仍延后）。
   - `b3e2b26e`：`McpManager.callTool` 接入 `RemoteMcpExecutionAdapter`（连接状态、120s 超时、输出上限）；修复 `PresetSnapshotStore` 可空目录与 `ChatMessageBranch` 重复导入。
   - `0ae98cbb`：3.2.0 版本号/发布说明/性能基线/updates.json 准备；`FavoritePage` 裸间距与悬浮窗字面间距清理；RM3-045 台账。
-- 本机未跑 app Gradle；`b3e2b26e` 的 CI `50494416233` 已确认汇编与单测通过，Lint 与仪器化仍在进行（以最终结果为准）。
+- 本机未跑 app Gradle；CI `50494416233` 的 Build/test/lint、pr-only 与 guards 已成功；`50495620790` 的完整发布门禁全部 success。
 - 3.2.0 内容：预设版本历史与回滚（RM3-068）、聊天执行预算与超时保护（RM3-048/051/059）、远程 MCP 执行适配（RM3-045）、8 项上游修复（悬浮窗替换 FloatingX、Android 10 修复、RTL 拖动、导出字体、HTTP/1.1、Custom JS 编辑、读屏标签、日期本地化）、安装包精简（重复 Mermaid 与图标压缩）。
-- 发布路径：`.github/workflows/release.yml` workflow_dispatch（push 构建已取消/跳过，dispatch 负责 build+upgrade+publish）；publish 门禁要求 build+upgrade 全绿、版本一致、镜像凭据与签名 secrets。
+- 发布路径：`.github/workflows/release.yml` workflow_dispatch（run `50495620790`，目标 SHA `30ac135`）；publish 门禁通过并已同步国内镜像。
 - 已知未完成：3.1 台账未闭合项（RM3-020 真实 API 基准、001 UI 截图、004 并行回答 UI/服务接入、010 快捷命令、046 远程 Git、075 标签 Cookie 隔离/项目授权、079 跨应用流程、114 真机性能、115 真机矩阵、118 迁移验收、120 最终交付）继续后续版本推进；本版不宣称 120 项全部完成。
 
 ## 当前提交与 CI
