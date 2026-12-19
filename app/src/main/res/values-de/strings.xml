@@ -2349,4 +2349,10 @@
   <string name="error_card_copy_message">Fehlermeldung kopieren</string>
   <string name="setting_page_preferences_network_force_http1">HTTP/1.1 erzwingen</string>
   <string name="setting_page_preferences_network_force_http1_desc">Versuche, dies zu aktivieren, wenn lange Unterhaltungen hinter einigen Proxys mit \"stream was reset\" fehlschlagen. Wird nach einem Neustart der App wirksam.</string>
+  <string name="setting_presets_action_history">Versionsverlauf</string>
+  <string name="setting_presets_history_title">Versionsverlauf · %1$s</string>
+  <string name="setting_presets_history_empty">Noch keine Schnappschüsse</string>
+  <string name="setting_presets_history_restore">Zurücksetzen</string>
+  <string name="setting_presets_history_restored">%1$s auf v%2$d zurückgesetzt</string>
+  <string name="setting_presets_action_resume_updates">Automatische Updates fortsetzen</string>
 </resources>

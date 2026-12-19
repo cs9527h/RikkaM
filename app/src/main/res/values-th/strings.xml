@@ -2348,4 +2348,10 @@
   <string name="error_card_copy_message">คัดลอกข้อความข้อผิดพลาด</string>
   <string name="setting_page_preferences_network_force_http1">บังคับใช้ HTTP/1.1</string>
   <string name="setting_page_preferences_network_force_http1_desc">ลองเปิดใช้งานตัวเลือกนี้หากบทสนทนายาวๆ ล้มเหลวด้วยข้อความ \"stream was reset\" เมื่อใช้งานผ่านพร็อกซี่บางประเภท มีผลหลังจากรีสตาร์ทแอป</string>
+  <string name="setting_presets_action_history">ประวัติเวอร์ชัน</string>
+  <string name="setting_presets_history_title">ประวัติเวอร์ชัน · %1$s</string>
+  <string name="setting_presets_history_empty">ยังไม่มีสแนปช็อต</string>
+  <string name="setting_presets_history_restore">ย้อนกลับ</string>
+  <string name="setting_presets_history_restored">ย้อน %1$s กลับเป็น v%2$d แล้ว</string>
+  <string name="setting_presets_action_resume_updates">อัปเดตอัตโนมัติต่อ</string>
 </resources>

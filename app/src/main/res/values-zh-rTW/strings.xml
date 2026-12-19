@@ -2348,4 +2348,10 @@
   <string name="error_card_copy_message">複製錯誤訊息</string>
   <string name="setting_page_preferences_network_force_http1">強制使用 HTTP/1.1</string>
   <string name="setting_page_preferences_network_force_http1_desc">若在部分代理環境下，長時間對話因 \"stream was reset\" 而失敗，請嘗試啟用此選項。重新啟動應用程式後生效。</string>
+  <string name="setting_presets_action_history">版本歷史</string>
+  <string name="setting_presets_history_title">版本歷史 · %1$s</string>
+  <string name="setting_presets_history_empty">尚無歷史快照</string>
+  <string name="setting_presets_history_restore">回滾</string>
+  <string name="setting_presets_history_restored">已將 %1$s 回滾至 v%2$d</string>
+  <string name="setting_presets_action_resume_updates">恢復自動更新</string>
 </resources>

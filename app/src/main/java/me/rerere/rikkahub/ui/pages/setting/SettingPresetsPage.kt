@@ -5,8 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -41,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.rerere.hugeicons.HugeIcons
+import me.rerere.hugeicons.stroke.ArrowLeft01
 import me.rerere.hugeicons.stroke.Delete01
 import me.rerere.hugeicons.stroke.Edit02
 import me.rerere.hugeicons.stroke.MoreVertical
@@ -54,6 +58,7 @@ import me.rerere.rikkahub.data.presets.PresetDefinition
 import me.rerere.rikkahub.data.presets.PresetExtensionState
 import me.rerere.rikkahub.data.presets.PresetInstaller
 import me.rerere.rikkahub.data.presets.PresetKind
+import me.rerere.rikkahub.data.presets.PresetSnapshot
 import me.rerere.rikkahub.data.presets.PresetUpdateDiff
 import me.rerere.rikkahub.data.presets.PresetUpdatePlanner
 import me.rerere.rikkahub.data.presets.isNative
@@ -97,6 +102,8 @@ fun SettingPresetsPage(vm: SettingVM = koinViewModel()) {
     var configureWeread by remember { mutableStateOf(false) }
     var showBatchMenu by remember { mutableStateOf(false) }
     var updateDiff by remember { mutableStateOf<PresetUpdateDiff?>(null) }
+    var historyEntry by remember { mutableStateOf<PresetDefinition?>(null) }
+    var historySnapshots by remember { mutableStateOf<List<PresetSnapshot>>(emptyList()) }
 
     Scaffold(
         topBar = {
@@ -233,6 +240,10 @@ fun SettingPresetsPage(vm: SettingVM = koinViewModel()) {
                                 }
                             },
                             onDelete = { pendingDelete = item },
+                            onHistory = {
+                                historyEntry = item
+                                historySnapshots = installer.history(item.id)
+                            },
                             onRestore = {
                                 scope.launch {
                                     installer.restore(item.id)
@@ -310,6 +321,10 @@ fun SettingPresetsPage(vm: SettingVM = koinViewModel()) {
                                 }
                             },
                             onDelete = { pendingDelete = item },
+                            onHistory = {
+                                historyEntry = item
+                                historySnapshots = installer.history(item.id)
+                            },
                             onRestore = {
                                 scope.launch {
                                     installer.restore(item.id)
@@ -392,6 +407,62 @@ fun SettingPresetsPage(vm: SettingVM = koinViewModel()) {
         )
     }
 
+    historyEntry?.let { item ->
+        val currentState = states[item.id]
+        AlertDialog(
+            onDismissRequest = { historyEntry = null },
+            title = { Text(stringResource(R.string.setting_presets_history_title, item.name)) },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+                ) {
+                    if (historySnapshots.isEmpty()) {
+                        Text(stringResource(R.string.setting_presets_history_empty))
+                    } else {
+                        historySnapshots.take(8).forEach { snapshot ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "v${snapshot.version} · ${snapshot.reason.name}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    Text(
+                                        text = android.text.format.DateFormat.format("MM-dd HH:mm", snapshot.createdAtMs).toString(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        val ok = installer.rollbackTo(item.id, snapshot.snapshotId)
+                                        historySnapshots = installer.history(item.id)
+                                        if (ok) snackbar.showSnackbar(
+                                            resources.getString(R.string.setting_presets_history_restored, item.name, snapshot.version)
+                                        )
+                                    }
+                                }) { Text(stringResource(R.string.setting_presets_history_restore)) }
+                            }
+                        }
+                    }
+                    if (currentState?.pinnedVersion != null) {
+                        TextButton(onClick = {
+                            scope.launch {
+                                installer.resumeUpdates(item.id)
+                                historySnapshots = installer.history(item.id)
+                            }
+                        }) { Text(stringResource(R.string.setting_presets_action_resume_updates)) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { historyEntry = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
     updateDiff?.let { diff ->
         AlertDialog(
             onDismissRequest = { updateDiff = null },
@@ -406,6 +477,7 @@ fun SettingPresetsPage(vm: SettingVM = koinViewModel()) {
                                 me.rerere.rikkahub.data.presets.PresetUpdateAction.INSTALL -> "将安装"
                                 me.rerere.rikkahub.data.presets.PresetUpdateAction.UPDATE -> "将更新"
                                 me.rerere.rikkahub.data.presets.PresetUpdateAction.SKIPPED_USER_MODIFIED -> "跳过（已修改）"
+                                me.rerere.rikkahub.data.presets.PresetUpdateAction.SKIPPED_ROLLED_BACK -> "跳过（已回滚固定）"
                                 me.rerere.rikkahub.data.presets.PresetUpdateAction.SKIPPED_DEPENDENCY_MISSING -> "跳过（缺依赖）"
                                 me.rerere.rikkahub.data.presets.PresetUpdateAction.UNAVAILABLE_DISABLED -> "不可用"
                                 me.rerere.rikkahub.data.presets.PresetUpdateAction.REMOVED -> "已删除"
@@ -475,6 +547,7 @@ private fun CardGroupScope.presetItem(
     onTest: () -> Unit,
     onDelete: () -> Unit,
     onRestore: () -> Unit,
+    onHistory: () -> Unit,
 ) {
     val removed = state?.removed == true
     val disabled = state?.disabled == true
@@ -533,6 +606,11 @@ private fun CardGroupScope.presetItem(
                                 text = stringResource(R.string.setting_presets_action_test),
                                 icon = HugeIcons.Play,
                                 onClick = onTest,
+                            ),
+                            ItemAction(
+                                text = stringResource(R.string.setting_presets_action_history),
+                                icon = HugeIcons.ArrowLeft01,
+                                onClick = onHistory,
                             ),
                             ItemAction(
                                 text = stringResource(R.string.delete),

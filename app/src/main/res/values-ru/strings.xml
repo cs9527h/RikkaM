@@ -2349,4 +2349,10 @@
   <string name="error_card_copy_message">Копировать сообщение об ошибке</string>
   <string name="setting_page_preferences_network_force_http1">Принудительно использовать HTTP/1.1</string>
   <string name="setting_page_preferences_network_force_http1_desc">Попробуйте включить эту опцию, если длинные диалоги завершаются ошибкой \"stream was reset\" при использовании некоторых прокси. Вступает в силу после перезапуска приложения.</string>
+  <string name="setting_presets_action_history">История версий</string>
+  <string name="setting_presets_history_title">История версий · %1$s</string>
+  <string name="setting_presets_history_empty">Снимков пока нет</string>
+  <string name="setting_presets_history_restore">Откатить</string>
+  <string name="setting_presets_history_restored">%1$s откатан до v%2$d</string>
+  <string name="setting_presets_action_resume_updates">Возобновить автообновление</string>
 </resources>

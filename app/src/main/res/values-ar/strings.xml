@@ -2349,4 +2349,10 @@
   <string name="error_card_copy_message">نسخ رسالة الخطأ</string>
   <string name="setting_page_preferences_network_force_http1">فرض HTTP/1.1</string>
   <string name="setting_page_preferences_network_force_http1_desc">جرّب تفعيل هذا إذا فشلت المحادثات الطويلة مع رسالة \"stream was reset\" خلف بعض البروكسيات. يُطبَّق بعد إعادة تشغيل التطبيق.</string>
+  <string name="setting_presets_action_history">سجل الإصدارات</string>
+  <string name="setting_presets_history_title">سجل الإصدارات · %1$s</string>
+  <string name="setting_presets_history_empty">لا توجد لقطات بعد</string>
+  <string name="setting_presets_history_restore">استرجاع</string>
+  <string name="setting_presets_history_restored">تمت إعادة %1$s إلى v%2$d</string>
+  <string name="setting_presets_action_resume_updates">استئناف التحديث التلقائي</string>
 </resources>

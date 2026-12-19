@@ -7,6 +7,7 @@ enum class PresetUpdateAction {
     INSTALL,
     UPDATE,
     SKIPPED_USER_MODIFIED,
+    SKIPPED_ROLLED_BACK,
     SKIPPED_DEPENDENCY_MISSING,
     UNAVAILABLE_DISABLED,
     REMOVED,
@@ -58,6 +59,7 @@ object PresetUpdatePlanner {
                 !depMet -> PresetUpdateAction.SKIPPED_DEPENDENCY_MISSING
                 !item.available -> PresetUpdateAction.UNAVAILABLE_DISABLED
                 !installed -> PresetUpdateAction.INSTALL
+                state.pinnedVersion != null && state.installedVersion in 1 until item.version -> PresetUpdateAction.SKIPPED_ROLLED_BACK
                 state.userModified && state.installedVersion in 1 until item.version -> PresetUpdateAction.SKIPPED_USER_MODIFIED
                 state.installedVersion in 1 until item.version -> PresetUpdateAction.UPDATE
                 changes.isNotEmpty() && !state.userModified -> PresetUpdateAction.UPDATE
@@ -68,6 +70,7 @@ object PresetUpdatePlanner {
                 PresetUpdateAction.SKIPPED_DEPENDENCY_MISSING -> "缺少依赖：${item.dependency}"
                 PresetUpdateAction.UNAVAILABLE_DISABLED -> "当前不可用，不伪装为可安装"
                 PresetUpdateAction.SKIPPED_USER_MODIFIED -> "用户修改过，升级不会覆盖"
+                PresetUpdateAction.SKIPPED_ROLLED_BACK -> "已回滚并固定到版本 ${state.pinnedVersion}，不自动覆盖"
                 PresetUpdateAction.INSTALL -> "尚未安装"
                 PresetUpdateAction.UPDATE -> if (changes.isEmpty()) "版本 ${state.installedVersion} → ${item.version}" else "有 ${changes.size} 项差异"
                 PresetUpdateAction.NONE -> "已是最新"

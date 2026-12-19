@@ -2349,4 +2349,10 @@
   <string name="error_card_copy_message">오류 메시지 복사</string>
   <string name="setting_page_preferences_network_force_http1">HTTP/1.1 강제 사용</string>
   <string name="setting_page_preferences_network_force_http1_desc">일부 프록시 환경에서 긴 대화가 \"stream was reset\" 오류로 실패하면 이 옵션을 활성화해 보세요. 앱을 다시 시작한 후 적용됩니다.</string>
+  <string name="setting_presets_action_history">버전 기록</string>
+  <string name="setting_presets_history_title">버전 기록 · %1$s</string>
+  <string name="setting_presets_history_empty">아직 스냅샷이 없습니다</string>
+  <string name="setting_presets_history_restore">롤백</string>
+  <string name="setting_presets_history_restored">%1$s을(를) v%2$d(으)로 롤백했습니다</string>
+  <string name="setting_presets_action_resume_updates">자동 업데이트 재개</string>
 </resources>

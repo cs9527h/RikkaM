@@ -103,6 +103,8 @@ data class PresetExtensionState(
     val serverId: String? = null,
     /** 内置实现是否已经写入助手（只写一次，之后尊重用户在单个助手里的开关）。 */
     val nativeApplied: Boolean = false,
+    /** 用户回滚后固定到的清单版本；非空时后台升级不再自动越过用户选择。 */
+    val pinnedVersion: Int? = null,
     val updatedAt: Long = 0L,
 )
 

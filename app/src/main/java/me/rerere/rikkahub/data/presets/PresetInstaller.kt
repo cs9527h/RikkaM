@@ -30,6 +30,10 @@ class PresetInstaller(
     private val settingsStore: SettingsStore,
     private val catalog: PresetCatalog = loadCatalog(context),
 ) {
+    private val snapshotStore = PresetSnapshotStore(
+        rootDir = File(context.filesDir, "preset-history"),
+        skillsRoot = skillsRoot(context),
+    )
     companion object {
         private const val TAG = "PresetInstaller"
 
@@ -91,6 +95,9 @@ class PresetInstaller(
         val settings = settingsStore.settingsFlow.value
         val plan = planInstall(settings, existingSkillNames())
         if (!retired && plan.isEmpty()) return@withContext false
+
+        // 升级/安装前先留快照：回滚能恢复旧清单版本、MCP 配置和 Skill 文件。
+        recordPlanSnapshots(settings, plan, existingSkillNames())
 
         // 先落文件：文件失败就不写状态，避免“标记已装但目录缺失”
         plan.skillsToInstall.forEach { installSkillFiles(it) }
@@ -260,6 +267,7 @@ class PresetInstaller(
     /** 用户删除：停止加载、移除配置、删文件、清状态为 removed，之后永不自动恢复。 */
     suspend fun remove(presetId: String): Boolean = withContext(Dispatchers.IO) {
         val item = catalog.items.firstOrNull { it.id == presetId } ?: return@withContext false
+        recordSnapshot(settingsStore.settingsFlow.value, item, PresetSnapshotReason.REMOVE)
         if (item.kind == PresetKind.SKILL && item.skillName != null) {
             deleteSkillFiles(item.skillName)
         }
@@ -324,6 +332,7 @@ class PresetInstaller(
                             userModified = false,
                             // 恢复时允许 sync 再次把内置工具写回助手
                             nativeApplied = false,
+                            pinnedVersion = null,
                             updatedAt = System.currentTimeMillis()
                         ),
                 ),
@@ -403,6 +412,156 @@ class PresetInstaller(
     }
 
     fun definitions(): List<PresetDefinition> = catalog.items
+
+    fun history(presetId: String): List<PresetSnapshot> = snapshotStore.list(presetId)
+
+    /** 用户显式恢复自动更新：清除回滚固定点后再 sync。 */
+    suspend fun resumeUpdates(presetId: String): Boolean = withContext(Dispatchers.IO) {
+        val item = catalog.items.firstOrNull { it.id == presetId } ?: return@withContext false
+        settingsStore.update { settings ->
+            settings.copy(
+                presetExtensions = settings.presetExtensions.upsert(
+                    settings.presetExtensions.stateOf(presetId).copy(
+                        pinnedVersion = null,
+                        updatedAt = System.currentTimeMillis(),
+                    ),
+                ),
+            )
+        }
+        if (item.kind == PresetKind.SKILL) installSkillFiles(item)
+        sync()
+        true
+    }
+
+    /**
+     * 回滚到指定历史快照：恢复扩展状态、MCP 配置与 Skill 文件。
+     * 回滚前先记录当前状态，确保回滚本身可撤销；回滚后固定到旧版本，不自动再次升级。
+     */
+    suspend fun rollbackTo(presetId: String, snapshotId: String): Boolean = withContext(Dispatchers.IO) {
+        val snapshot = snapshotStore.load(presetId, snapshotId) ?: return@withContext false
+        val item = catalog.items.firstOrNull { it.id == presetId }
+        val settings = settingsStore.settingsFlow.value
+        val currentState = settings.presetExtensions.stateOf(presetId)
+        val currentServer = findPresetServer(settings, item, currentState)
+        val skillName = snapshot.skillName ?: item?.takeIf { it.kind == PresetKind.SKILL }?.skillName
+        snapshotStore.record(
+            presetId = presetId,
+            item = item,
+            state = currentState,
+            server = currentServer,
+            reason = PresetSnapshotReason.ROLLBACK,
+            enabledAssistantIds = enabledAssistantIdsFor(settings, skillName),
+        )
+        val restoredFiles = when {
+            snapshot.skillFilesPresent && skillName != null ->
+                snapshotStore.restoreSkillFiles(snapshot, skillName)
+            snapshot.reason == PresetSnapshotReason.INSTALL && snapshot.state.installedVersion == 0 -> {
+                snapshotStore.deleteInstalledSkillFiles(skillName)
+                true
+            }
+            else -> skillName == null || snapshot.state.installedVersion == 0 || snapshot.skillFilesPresent
+        }
+        if (!restoredFiles) return@withContext false
+        val now = System.currentTimeMillis()
+        settingsStore.update { latest ->
+            val latestState = latest.presetExtensions.stateOf(presetId)
+            val oldServer = findPresetServer(latest, item, latestState)
+            val restoredServer = snapshot.server
+            val servers = when {
+                restoredServer == null -> if (oldServer == null) latest.mcpServers
+                    else latest.mcpServers.filterNot { it.id == oldServer.id }
+                oldServer == null -> latest.mcpServers.filterNot { it.id == restoredServer.id } + restoredServer
+                else -> latest.mcpServers.map { if (it.id == oldServer.id) restoredServer else it }
+            }
+            val restoredState = snapshot.state.copy(
+                removed = false,
+                updatedAt = now,
+                pinnedVersion = snapshot.state.installedVersion.takeIf { it > 0 },
+                serverId = restoredServer?.id?.toString() ?: snapshot.state.serverId,
+            )
+            val assistants = if (skillName != null) {
+                latest.assistants.map { assistant ->
+                    val shouldEnable = !restoredState.disabled &&
+                        (snapshot.enabledAssistantIds.isEmpty() ||
+                            assistant.id.toString() in snapshot.enabledAssistantIds)
+                    val names = if (shouldEnable) assistant.enabledSkills + skillName
+                    else assistant.enabledSkills - skillName
+                    if (names == assistant.enabledSkills) assistant
+                    else assistant.copy(enabledSkills = names)
+                }
+            } else latest.assistants
+            latest.copy(
+                presetExtensions = latest.presetExtensions.upsert(restoredState),
+                mcpServers = servers,
+                assistants = assistants,
+            )
+        }
+        true
+    }
+
+    private fun recordPlanSnapshots(
+        settings: Settings,
+        plan: InstallPlan,
+        existingSkills: Set<String>,
+    ) {
+        val itemById = catalog.items.associateBy { it.id }
+        val affected = (plan.mcpUpgrades + plan.mcpToAdd).map { it.id } +
+            plan.skillsToInstall.map { it.id }
+        affected.distinct().forEach { id ->
+            val item = itemById[id] ?: return@forEach
+            val state = settings.presetExtensions.stateOf(id)
+            val server = findPresetServer(settings, item, state)
+            val skillPresent = item.skillName != null && item.skillName in existingSkills
+            if (state.installedVersion <= 0 && !skillPresent && server == null) return@forEach
+            val reason = if (state.installedVersion > 0) PresetSnapshotReason.UPDATE
+            else PresetSnapshotReason.INSTALL
+            runCatching {
+                snapshotStore.record(
+                    presetId = id,
+                    item = item,
+                    state = state,
+                    server = server,
+                    reason = reason,
+                    enabledAssistantIds = enabledAssistantIdsFor(settings, item.skillName),
+                )
+            }.onFailure { Log.w(TAG, formatExceptionForLog("presets.snapshot.$id", it)) }
+        }
+    }
+
+    private fun recordSnapshot(settings: Settings, item: PresetDefinition, reason: PresetSnapshotReason) {
+        val state = settings.presetExtensions.stateOf(item.id)
+        runCatching {
+            snapshotStore.record(
+                presetId = item.id,
+                item = item,
+                state = state,
+                server = findPresetServer(settings, item, state),
+                reason = reason,
+                enabledAssistantIds = enabledAssistantIdsFor(settings, item.skillName),
+            )
+        }.onFailure { Log.w(TAG, formatExceptionForLog("presets.snapshot.${item.id}", it)) }
+    }
+
+    private fun findPresetServer(
+        settings: Settings,
+        item: PresetDefinition?,
+        state: PresetExtensionState,
+    ): McpServerConfig? {
+        val stableId = item?.let { PresetCatalogLoader.stableServerId(it.id) }
+        return settings.mcpServers.firstOrNull { server ->
+            server.id.toString() == state.serverId ||
+                (stableId != null && server.id.toString() == stableId) ||
+                (item != null && server.ownsPreset(item.id))
+        }
+    }
+
+    private fun enabledAssistantIdsFor(settings: Settings, skillName: String?): Set<String> {
+        if (skillName == null) return emptySet()
+        return settings.assistants
+            .filter { skillName in it.enabledSkills }
+            .map { it.id.toString() }
+            .toSet()
+    }
 
     // ---- 纯计划：不碰 IO，便于单测 ----
 
@@ -618,6 +777,7 @@ internal fun computeInstallPlan(
         // 交给下面的“只补记录、不覆盖”分支，不能被当成旧版本覆盖掉。
         val needsUpgrade = !needsInstall &&
             !state.userModified &&
+            state.pinnedVersion == null &&
             state.installedVersion in 1 until item.version
 
         if (needsInstall) {
