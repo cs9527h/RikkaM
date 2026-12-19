@@ -117,6 +117,7 @@ import me.rerere.rikkahub.ui.pages.extensions.workspace.WorkspaceSshEditorPage
 import me.rerere.rikkahub.ui.pages.extensions.workspace.WorkspaceTerminalPage
 import me.rerere.workspace.WorkspaceStorageArea
 import me.rerere.rikkahub.ui.pages.favorite.FavoritePage
+import me.rerere.rikkahub.ui.pages.parallel.ParallelAnswerPage
 import me.rerere.rikkahub.ui.pages.history.HistoryPage
 import me.rerere.rikkahub.ui.pages.imggen.ImageGenPage
 import me.rerere.rikkahub.ui.pages.log.LogPage
@@ -602,6 +603,10 @@ class RouteActivity : ComponentActivity() {
                                 SettingDeveloperPage()
                             }
 
+                            entry<Screen.ParallelAnswer> {
+                                ParallelAnswerPage()
+                            }
+
                             entry<Screen.AutomationCenter> {
                                 AutomationCenterPage()
                             }
@@ -942,6 +947,9 @@ sealed interface Screen : NavKey {
 
     @Serializable
     data object AutomationCenter : Screen
+
+    @Serializable
+    data object ParallelAnswer : Screen
 
     @Serializable
     data object SettingTelemetryStats : Screen

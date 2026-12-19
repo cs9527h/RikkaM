@@ -990,6 +990,7 @@ private fun sourceLabel(source: SourceUsage): String {
             UsageSource.MEMORY -> R.string.stats_page_source_memory
             UsageSource.OCR -> R.string.stats_page_source_ocr
             UsageSource.DAILY_QUOTE -> R.string.stats_page_source_daily_quote
+            UsageSource.PARALLEL -> R.string.stats_page_source_parallel
         }
     )
 }

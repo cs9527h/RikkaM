@@ -208,6 +208,18 @@ fun SettingPage(vm: SettingVM = koinViewModel()) {
                         headlineContent = { Text(stringResource(R.string.setting_page_extensions)) },
                     )
                     item(
+                        onClick = { navController.navigate(Screen.ParallelAnswer) },
+                        leadingContent = {
+                            CardGroupIcon(
+                                HugeIcons.AiMagic,
+                                containerColor = containerColor,
+                                contentColor = contentColor
+                            )
+                        },
+                        supportingContent = { Text(stringResource(R.string.setting_page_parallel_answer_desc)) },
+                        headlineContent = { Text(stringResource(R.string.setting_page_parallel_answer)) },
+                    )
+                    item(
                         onClick = { navController.navigate(Screen.AutomationCenter) },
                         leadingContent = {
                             CardGroupIcon(

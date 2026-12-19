@@ -17,6 +17,7 @@ import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.BuildConfig
 import me.rerere.rikkahub.data.ai.AIRequestInterceptor
 import me.rerere.rikkahub.data.ai.ConversationMetaGenerator
+import me.rerere.rikkahub.data.ai.ParallelAnswerService
 import me.rerere.rikkahub.data.ai.MemoryConsolidationScheduler
 import me.rerere.rikkahub.data.ai.MemoryConsolidator
 import me.rerere.rikkahub.data.ai.RequestLoggingInterceptor
@@ -198,6 +199,10 @@ val dataSourceModule = module {
 
     single {
         ConversationMetaGenerator(context = get(), providerManager = get(), usageRecorder = get())
+    }
+
+    single {
+        ParallelAnswerService(providerManager = get(), usageRecorder = get(), settingsStore = get())
     }
 
     single<OkHttpClient> {

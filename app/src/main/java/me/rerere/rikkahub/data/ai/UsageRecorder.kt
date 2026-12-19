@@ -33,6 +33,7 @@ enum class UsageSource {
     MEMORY,
     OCR,
     DAILY_QUOTE,
+    PARALLEL,
 }
 
 /** 记录用量时附带的归属信息 */

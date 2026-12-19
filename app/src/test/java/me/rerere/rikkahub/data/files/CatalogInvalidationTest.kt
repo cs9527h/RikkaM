@@ -99,6 +99,7 @@ class CatalogInvalidationTest {
             limit: Int
         ): List<ManagedFileCatalogReference> = error("Not used")
         override suspend fun catalogReferenceChunk(rowId: Long, start: Long, length: Int): String? = error("Not used")
+        override suspend fun searchByPattern(pattern: String, limit: Int): List<ManagedFileEntity> = error("Not used")
         override suspend fun deleteById(id: Long): Int = error("Not used")
         override suspend fun deleteByPath(relativePath: String): Int = error("Not used")
         override suspend fun deleteByFolder(folder: String): Int = error("Not used")
