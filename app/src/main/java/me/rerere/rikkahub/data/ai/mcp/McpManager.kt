@@ -25,6 +25,15 @@ import me.rerere.oauth.OAuthHttpClient
 import me.rerere.oauth.OAuthLoopbackCallbackServer
 import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.data.datastore.SettingsStore
+import me.rerere.rikkahub.data.ai.execution.ExecutionBackend
+import me.rerere.rikkahub.data.ai.execution.ExecutionCapabilities
+import me.rerere.rikkahub.data.ai.execution.ExecutionErrorCode
+import me.rerere.rikkahub.data.ai.execution.ExecutionOutcome
+import me.rerere.rikkahub.data.ai.execution.ExecutionRequest
+import me.rerere.rikkahub.data.ai.execution.RemoteConnectionState
+import me.rerere.rikkahub.data.ai.execution.RemoteExecutionPolicy
+import me.rerere.rikkahub.data.ai.execution.RemoteMcpExecutionAdapter
+import me.rerere.rikkahub.data.ai.execution.UnifiedExecutionGateway
 import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.files.saveUploadFromBytes
 import me.rerere.rikkahub.data.model.Assistant
@@ -125,19 +134,90 @@ class McpManager(
     suspend fun callTool(serverId: Uuid, toolName: String, args: JsonObject): List<UIMessagePart> {
         // #638 feature_use_count：只记「调用了 MCP 工具」这个固定分类，不记服务器名/工具名
         FeatureUsageRecorder.record(FeatureUsageRecorder.FeatureUse.MCP_TOOL)
-        val result = try {
-            sessionRegistry.callTool(serverId, toolName, args)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: McpClientUnavailableException) {
-            // 连接断了是可直接行动的失败，不把异常 message（含内部地址/状态）回显给模型。
-            return listOf(UIMessagePart.Text(mcpUnavailableMessage(toolName)))
-        }
-        return result.content.map { content ->
-            when (content) {
-                is TextContent -> UIMessagePart.Text(content.text)
-                is ImageContent -> convertImageContentToFilePart(content)
-                else -> UIMessagePart.Text(JsonInstant.encodeToString(content))
+        var mappedParts: List<UIMessagePart>? = null
+        var callFailure: Throwable? = null
+        val serverName = settingsStore.settingsFlow.value.mcpServers
+            .firstOrNull { it.id == serverId }
+            ?.commonOptions?.name
+            .orEmpty()
+            .ifBlank { "MCP" }
+        val adapter = RemoteMcpExecutionAdapter(
+            adapterId = toolName,
+            capabilities = ExecutionCapabilities(
+                backend = ExecutionBackend.REMOTE_MCP,
+                supportsCancel = false,
+                supportsTimeout = true,
+                requiresNetwork = true,
+                requiresUserApproval = false,
+                maxOutputChars = REMOTE_MCP_MAX_OUTPUT_CHARS,
+            ),
+            policy = RemoteExecutionPolicy(
+                timeoutMs = REMOTE_MCP_TIMEOUT_MS,
+                maxOutputChars = REMOTE_MCP_MAX_OUTPUT_CHARS,
+                permissionLabel = serverName,
+            ),
+            connectionState = {
+                if (sessionRegistry.isConnected(serverId)) RemoteConnectionState.READY
+                else RemoteConnectionState.DISCONNECTED
+            },
+            call = { _, _ ->
+                val result = try {
+                    sessionRegistry.callTool(serverId, toolName, args)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    callFailure = e
+                    throw e
+                }
+                mappedParts = result.content.map { content ->
+                    when (content) {
+                        is TextContent -> UIMessagePart.Text(content.text)
+                        is ImageContent -> convertImageContentToFilePart(content)
+                        else -> UIMessagePart.Text(JsonInstant.encodeToString(content))
+                    }
+                }
+                result.content.joinToString("\n") { content ->
+                    when (content) {
+                        is TextContent -> content.text
+                        is ImageContent -> "[image ${content.mimeType}]"
+                        else -> JsonInstant.encodeToString(content)
+                    }
+                }
+            },
+        )
+        val outcome = UnifiedExecutionGateway(listOf(adapter)).execute(
+            toolName = toolName,
+            request = ExecutionRequest(
+                requestId = "mcp-" + Uuid.random().toString().replace("-", ""),
+                toolName = toolName,
+                argumentsJson = args.toString(),
+                timeoutMs = REMOTE_MCP_TIMEOUT_MS,
+                maxOutputChars = REMOTE_MCP_MAX_OUTPUT_CHARS,
+            ),
+        )
+        when (outcome) {
+            is ExecutionOutcome.Success -> {
+                if (!outcome.truncated) return mappedParts.orEmpty()
+                return listOf(UIMessagePart.Text(outcome.output))
+            }
+
+            is ExecutionOutcome.Failure -> {
+                val failure = callFailure
+                if (failure is McpClientUnavailableException) {
+                    // 连接断了是可直接行动的失败，不把异常 message（含内部地址/状态）回显给模型。
+                    return listOf(UIMessagePart.Text(mcpUnavailableMessage(toolName)))
+                }
+                if (failure != null) throw failure
+                if (outcome.error.code == ExecutionErrorCode.CANCELLED) {
+                    throw CancellationException(outcome.error.message)
+                }
+                if (outcome.error.code == ExecutionErrorCode.NOT_AVAILABLE ||
+                    outcome.error.code == ExecutionErrorCode.PERMISSION_DENIED
+                ) {
+                    // 连接断开或待授权时不把内部地址/状态回显给模型。
+                    return listOf(UIMessagePart.Text(mcpUnavailableMessage(toolName)))
+                }
+                throw IllegalStateException(outcome.error.message)
             }
         }
     }
@@ -172,4 +252,9 @@ class McpManager(
         )
         return UIMessagePart.Image(url = filesManager.getFile(entity).toUri().toString())
     }
+    private companion object {
+        const val REMOTE_MCP_TIMEOUT_MS = 120_000L
+        const val REMOTE_MCP_MAX_OUTPUT_CHARS = 200_000
+    }
+
 }

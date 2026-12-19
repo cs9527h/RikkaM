@@ -80,14 +80,14 @@ class PresetSnapshotStore(
         runCatching { dir.mkdirs() }.getOrElse { return null }
         val now = clockMs()
         val snapshotId = "$now-${UUID.randomUUID().toString().take(8)}"
-        val destFiles = filesDir(presetId, snapshotId)
+        val destFiles = filesDir(presetId, snapshotId) ?: return null
         val skillName = item?.takeIf { it.kind == PresetKind.SKILL }?.skillName
         var filesPresent = false
         if (skillName != null) {
             val source = File(skillsRoot, skillName)
             if (source.isDirectory) {
                 filesPresent = copyTreeSafely(source, destFiles)
-                if (!filesPresent) runCatching { destFiles?.deleteRecursively() }
+                if (!filesPresent) runCatching { destFiles.deleteRecursively() }
             }
         }
         val snapshot = PresetSnapshot(
@@ -105,7 +105,7 @@ class PresetSnapshotStore(
         val file = snapshotFile(presetId, snapshotId) ?: return null
         val ok = writeAtomically(file, json.encodeToString(snapshot))
         if (!ok) {
-            runCatching { destFiles?.deleteRecursively() }
+            runCatching { destFiles.deleteRecursively() }
             return null
         }
         prune(dir)
