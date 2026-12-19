@@ -211,3 +211,4 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 
 - 2026-12-17 续跑：RM3-016 上下文固定消息引擎落地。`ai/.../ui/Message.kt` 的 `limitContext(limit, pinnedMessageIds)` 支持在滞回滑窗外按原顺序保留固定消息、追加新历史时保持稳定前缀、固定工具结果时自动补齐 tool call 与发起用户消息、检查点后仅保留活动区固定项。`MessageContextLimitTest` 新增 5 例，离线 kotlinc+JUnit 19/19 通过。尚未接设置持久化/消息菜单入口，台账保持开发中。
 - 2026-12-19：RM3-016 接入生产链路：`Settings.pinnedMessageIds`（DataStore/备份序列化）、`ChatRequestFactory.buildBaseMessages` 传入固定集合、`ChatVM.toggleMessagePinned`、ChatPage→ChatList→ChatMessage→操作面板固定/取消固定入口（HugeIcons.Pin/PinOff）；9 语言新增 `chat_message_pin_context` / `chat_message_unpin_context` 且 strings parity PASS；新增 `PinnedContextIntegrationTest` 2 例待 CI。
+- 2026-12-19：RM3-033 配置继承顺序与影响预览：新增 `WorkspaceConfigInheritance.kt` 纯模型（提示词/工作区 AGENTS/记忆作用域/工具审批四层，含 SSH/未就绪/未绑定助手分支）并接入 `WorkspaceOverviewPage`；`WorkspaceConfigInheritanceTest` 3 例离线 kotlinc+JUnit 通过。

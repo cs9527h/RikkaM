@@ -20,11 +20,15 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.rerere.rikkahub.data.db.entity.WorkspaceEntity
+import me.rerere.rikkahub.data.model.AssistantInheritanceSummary
 import me.rerere.rikkahub.data.model.ProjectTaskStatus
+import me.rerere.rikkahub.data.model.WorkspaceConfigInheritance
+import me.rerere.rikkahub.data.model.WorkspaceInheritanceSummary
 import me.rerere.rikkahub.data.repository.ConversationRepository
 import me.rerere.rikkahub.data.repository.ProjectArtifactRepository
 import me.rerere.rikkahub.data.repository.ProjectTaskRepository
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
+import me.rerere.workspace.WorkspaceShellStatus
 import me.rerere.workspace.WorkspaceStorageArea
 import me.rerere.rikkahub.ui.context.LocalSettings
 import me.rerere.rikkahub.ui.theme.RmSpace
@@ -130,6 +134,54 @@ fun WorkspaceOverviewPage(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
+        Text("配置继承顺序与影响", style = MaterialTheme.typography.titleMedium)
+        val inheritance = WorkspaceConfigInheritance.build(
+            WorkspaceInheritanceSummary(
+                name = workspace?.name.orEmpty(),
+                isSsh = workspace?.isSsh() == true,
+                shellReady = workspace?.shellStatus == WorkspaceShellStatus.READY.name,
+                toolApprovalOverrides = workspace?.toolApprovalOverrides()?.size ?: 0,
+            ),
+            assistants.map { assistant ->
+                AssistantInheritanceSummary(
+                    name = assistant.name,
+                    hasSystemPrompt = assistant.systemPrompt.isNotBlank(),
+                    allowsConversationPromptOverride = assistant.allowConversationSystemPrompt,
+                    memoryEnabled = assistant.enableMemory,
+                    writeToProjectMemory = assistant.writeToProjectMemory,
+                    useGlobalMemory = assistant.useGlobalMemory,
+                    enabledSkills = assistant.enabledSkills.size,
+                    localTools = assistant.localTools.size,
+                    mcpServers = assistant.mcpServers.size,
+                )
+            },
+        )
+        inheritance.forEach { item ->
+            Surface(
+                shape = RmTheme.shapes.rounded(RmTheme.shapes.container),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(RmTheme.spacing.cardPadding.value),
+                    verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+                ) {
+                    Text(item.title, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "来源：${item.source}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(item.effectiveValue, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "变更影响：${item.changeImpact}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
 
         OutlinedButton(onClick = onOpenTasks, modifier = Modifier.fillMaxWidth()) {
             Text("打开项目任务（${counts.openTasks}/${counts.totalTasks}）")
