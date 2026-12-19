@@ -1262,6 +1262,14 @@
   <string name="workspace_terminal_exited">Terminal exited</string>
   <string name="workspace_terminal_tab">Terminal %1$d</string>
   <string name="workspace_terminal_new_tab">New terminal tab</string>
+  <string name="workspace_git_title">Git</string>
+  <string name="workspace_git_status">Status</string>
+  <string name="workspace_git_diff">Diff</string>
+  <string name="workspace_git_commit">Commit</string>
+  <string name="workspace_git_push">Push</string>
+  <string name="workspace_git_push_confirm">Push runs in the authorized workspace directory. Continue?</string>
+  <string name="workspace_git_commit_message">Commit message</string>
+  <string name="workspace_git_recover">Recover</string>
   <string name="workspace_terminal_close_tab">Close terminal %1$d</string>
   <string name="workspace_terminal_close_confirm_title">Close terminal %1$d?</string>
   <string name="workspace_terminal_close_confirm_message">Closing this tab will terminate any process still running in it.</string>

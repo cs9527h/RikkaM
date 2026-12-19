@@ -1412,6 +1412,14 @@
   <string name="theme_name_claude">Claude</string>
   <string name="workspace_terminal_tab">終端機 %1$d</string>
   <string name="workspace_terminal_new_tab">新增終端機分頁</string>
+  <string name="workspace_git_title">Git</string>
+  <string name="workspace_git_status">狀態</string>
+  <string name="workspace_git_diff">差異</string>
+  <string name="workspace_git_commit">提交</string>
+  <string name="workspace_git_push">推送</string>
+  <string name="workspace_git_push_confirm">將在已授權的工作區目錄執行推送，是否繼續？</string>
+  <string name="workspace_git_commit_message">提交訊息</string>
+  <string name="workspace_git_recover">恢復檢查</string>
   <string name="workspace_terminal_close_tab">關閉終端機 %1$d</string>
   <string name="workspace_terminal_no_tabs">沒有開啟的終端機分頁</string>
   <string name="skills_page_search_placeholder">搜尋技能</string>

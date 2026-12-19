@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Surface
@@ -82,6 +83,18 @@ fun WorkspaceTerminalPage(id: String) {
         initialValue = WorkspaceTerminalTabsState(),
     )
     var pendingCloseTabId by remember(root) { mutableStateOf<Long?>(null) }
+    var showGitDialog by remember(root) { mutableStateOf(false) }
+    var gitMessage by remember(root) { mutableStateOf("") }
+    var showGitPushConfirm by remember(root) { mutableStateOf(false) }
+    val gitRoot = workspace?.let { w -> if (w.isSsh()) w.sshSettings()?.remoteDir else w.root }
+    val gitSession = terminalState.tabs.firstOrNull { it.id == terminalState.selectedTabId }?.session
+    fun sendGit(action: RemoteGitAction, message: String = "", allowPush: Boolean = false): Boolean {
+        val authorized = gitRoot ?: return false
+        val command = RemoteGitWorkflow.build(authorized, authorized, action, message, allowPush) ?: return false
+        val session = gitSession ?: return false
+        session.writeText("\n" + command.script + "\n")
+        return true
+    }
 
     val shellCompatibilityMode = workspace?.shellCompatibilityMode ?: false
     LaunchedEffect(root, shellCompatibilityMode) {
@@ -100,6 +113,68 @@ fun WorkspaceTerminalPage(id: String) {
                 },
                 onCloseTab = { tabId ->
                     pendingCloseTabId = tabId
+                },
+                onOpenGit = { showGitDialog = true },
+                gitEnabled = gitRoot != null && terminalState.selectedTabId != null,
+            )
+        }
+
+        if (showGitDialog) {
+            AlertDialog(
+                onDismissRequest = { showGitDialog = false },
+                title = { Text(stringResource(R.string.workspace_git_title)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+                        TextButton(onClick = {
+                            if (sendGit(RemoteGitAction.STATUS)) showGitDialog = false
+                        }) { Text(stringResource(R.string.workspace_git_status)) }
+                        TextButton(onClick = {
+                            if (sendGit(RemoteGitAction.DIFF)) showGitDialog = false
+                        }) { Text(stringResource(R.string.workspace_git_diff)) }
+                        TextButton(onClick = {
+                            if (sendGit(RemoteGitAction.RECOVER)) showGitDialog = false
+                        }) { Text(stringResource(R.string.workspace_git_recover)) }
+                        OutlinedTextField(
+                            value = gitMessage,
+                            onValueChange = { gitMessage = it },
+                            label = { Text(stringResource(R.string.workspace_git_commit_message)) },
+                            singleLine = true,
+                        )
+                        TextButton(onClick = {
+                            if (sendGit(RemoteGitAction.COMMIT, gitMessage)) {
+                                gitMessage = ""
+                                showGitDialog = false
+                            }
+                        }) { Text(stringResource(R.string.workspace_git_commit)) }
+                        TextButton(onClick = { showGitPushConfirm = true }) {
+                            Text(stringResource(R.string.workspace_git_push))
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = { showGitDialog = false }) {
+                        Text(stringResource(R.string.common_cancel))
+                    }
+                },
+            )
+        }
+
+        if (showGitPushConfirm) {
+            AlertDialog(
+                onDismissRequest = { showGitPushConfirm = false },
+                title = { Text(stringResource(R.string.workspace_git_push)) },
+                text = { Text(stringResource(R.string.workspace_git_push_confirm)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showGitPushConfirm = false
+                        if (sendGit(RemoteGitAction.PUSH, allowPush = true)) showGitDialog = false
+                    }) { Text(stringResource(R.string.workspace_git_push)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showGitPushConfirm = false }) {
+                        Text(stringResource(R.string.common_cancel))
+                    }
                 },
             )
         }
@@ -148,6 +223,8 @@ private fun WorkspaceTerminalContent(
     onCreateTab: () -> Unit,
     onSelectTab: (Long) -> Unit,
     onCloseTab: (Long) -> Unit,
+    onOpenGit: () -> Unit,
+    gitEnabled: Boolean,
 ) {
     val selectedIndex = state.tabs.indexOfFirst { it.id == state.selectedTabId }
         .takeIf { it >= 0 }
@@ -240,6 +317,10 @@ private fun WorkspaceTerminalContent(
                         }
                     }
                 }
+                TextButton(
+                    onClick = onOpenGit,
+                    enabled = gitEnabled,
+                ) { Text(stringResource(R.string.workspace_git_title)) }
                 val newTabDescription = stringResource(R.string.workspace_terminal_new_tab)
                 IconButton(
                     onClick = onCreateTab,

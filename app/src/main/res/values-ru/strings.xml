@@ -1399,6 +1399,14 @@
   <string name="theme_name_claude">Claude</string>
   <string name="workspace_terminal_tab">Терминал %1$d</string>
   <string name="workspace_terminal_new_tab">Новая вкладка терминала</string>
+  <string name="workspace_git_title">Git</string>
+  <string name="workspace_git_status">Статус</string>
+  <string name="workspace_git_diff">Разница</string>
+  <string name="workspace_git_commit">Коммит</string>
+  <string name="workspace_git_push">Пуш</string>
+  <string name="workspace_git_push_confirm">Пуш выполнится в разрешённом рабочем каталоге. Продолжить?</string>
+  <string name="workspace_git_commit_message">Сообщение коммита</string>
+  <string name="workspace_git_recover">Проверка восстановления</string>
   <string name="workspace_terminal_close_tab">Закрыть терминал %1$d</string>
   <string name="workspace_terminal_no_tabs">Нет открытых вкладок терминала</string>
   <string name="skills_page_search_placeholder">Поиск навыков</string>

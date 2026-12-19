@@ -1236,6 +1236,14 @@
   <string name="workspace_terminal_exited">เทอร์มินัลสิ้นสุดการทำงานแล้ว</string>
   <string name="workspace_terminal_tab">เทอร์มินัล %1$d</string>
   <string name="workspace_terminal_new_tab">แท็บเทอร์มินัลใหม่</string>
+  <string name="workspace_git_title">Git</string>
+  <string name="workspace_git_status">สถานะ</string>
+  <string name="workspace_git_diff">ส่วนต่าง</string>
+  <string name="workspace_git_commit">คอมมิต</string>
+  <string name="workspace_git_push">Push</string>
+  <string name="workspace_git_push_confirm">จะ Push ในไดเรกทอรีที่ได้รับอนุญาต ดำเนินการต่อหรือไม่</string>
+  <string name="workspace_git_commit_message">ข้อความคอมมิต</string>
+  <string name="workspace_git_recover">ตรวจสอบการกู้คืน</string>
   <string name="workspace_terminal_close_tab">ปิดเทอร์มินัล %1$d</string>
   <string name="workspace_terminal_close_confirm_title">ปิดเทอร์มินัล %1$d หรือไม่?</string>
   <string name="workspace_terminal_close_confirm_message">การปิดแท็บนี้จะยุติโปรเซสใดก็ตามที่ยังทำงานอยู่</string>

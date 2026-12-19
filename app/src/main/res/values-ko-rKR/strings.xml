@@ -1399,6 +1399,14 @@
   <string name="theme_name_claude">Claude</string>
   <string name="workspace_terminal_tab">터미널 %1$d</string>
   <string name="workspace_terminal_new_tab">새 터미널 탭</string>
+  <string name="workspace_git_title">Git</string>
+  <string name="workspace_git_status">상태</string>
+  <string name="workspace_git_diff">차이</string>
+  <string name="workspace_git_commit">커밋</string>
+  <string name="workspace_git_push">푸시</string>
+  <string name="workspace_git_push_confirm">승인된 작업 공간에서 푸시합니다. 계속할까요?</string>
+  <string name="workspace_git_commit_message">커밋 메시지</string>
+  <string name="workspace_git_recover">복구 확인</string>
   <string name="workspace_terminal_close_tab">터미널 %1$d 닫기</string>
   <string name="workspace_terminal_no_tabs">열린 터미널 탭이 없습니다</string>
   <string name="skills_page_search_placeholder">스킬 검색</string>

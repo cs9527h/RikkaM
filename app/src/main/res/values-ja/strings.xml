@@ -1399,6 +1399,14 @@
   <string name="theme_name_claude">Claude</string>
   <string name="workspace_terminal_tab">ターミナル %1$d</string>
   <string name="workspace_terminal_new_tab">新しいターミナルタブ</string>
+  <string name="workspace_git_title">Git</string>
+  <string name="workspace_git_status">状態</string>
+  <string name="workspace_git_diff">差分</string>
+  <string name="workspace_git_commit">コミット</string>
+  <string name="workspace_git_push">プッシュ</string>
+  <string name="workspace_git_push_confirm">許可済みワークスペースでプッシュします。続行しますか？</string>
+  <string name="workspace_git_commit_message">コミットメッセージ</string>
+  <string name="workspace_git_recover">復旧確認</string>
   <string name="workspace_terminal_close_tab">ターミナル %1$d を閉じる</string>
   <string name="workspace_terminal_no_tabs">開いているターミナルタブはありません</string>
   <string name="skills_page_search_placeholder">スキルを検索</string>
