@@ -1,6 +1,6 @@
 # RM 3.1 恢复入口
 
-> 最后更新：2026-12-16，3.1.0 已发布；分支 `feat/rm-3.1-full`
+> 最后更新：2026-12-20，3.3.0 发布中；分支 `feat/rm-3.1-full`
 
 ## 3.1.0 发布状态（2026-12-15）
 
@@ -10,6 +10,15 @@
 - 国内镜像已独立验证：manifest 含 3.1.0，尺寸/哈希与 GitHub APK 完全一致（`verify_update_mirror.py` PASS）。
 - **注意**：该 run 最终 conclusion 为 `cancelled`——镜像上传完成后发布 job 卡在最后一步 curl 校验超过 25 分钟，人工取消；取消后镜像清单已更新，独立校验通过。Release 与镜像均有效，**不要重跑该 run 的 publish**（已有 Release 的 SHA 比对会拒绝非同一构建产物）。
 - README 已由 `sync-readme.yml` 同步到 v3.1.0（`84e1a07`）。
+
+## 2026-12-20 3.3.0 发布中
+
+- 3.3.0 源码提交：`aad29ad7`（终端 Git 工作流、`RemoteGitWorkflow` 与测试、升级矩阵台账）、`48723d34`（版本 110/3.3.0、release.yml VERSION、updates.json 压缩与 3.3.0 说明、baseline、`docs/releases/3.3.0.md`、Cookie 清理路径修复）。
+- 本版内容：RM3-010 历史页快捷命令面板（Ctrl/⌘+K、过滤、键盘/读屏、9 语言）；RM3-046 `RemoteGitWorkflow` 与终端 Git 菜单（授权目录、状态/差异/恢复、提交转义、推送确认）；RM3-075 按站点根/路径清 Cookie + `WebStorage.deleteOrigin`；RM3-118 升级矩阵/回滚/备份证据归入代码完成。
+- 本地验证：全量 Python 契约 `434 tests OK`；`check_version_consistency.py` PASS；`check_strings_parity.py` PASS；`rm011_expressive_inventory.py` literal_spacing/shape 为 0。
+- CI 编译证据：`50510906467` 编译/单测阶段通过，QuickCommand/RemoteGit 编译成功；唯一单测失败 `BrowserUrlPolicyTest` 已修复（目录路径 Cookie 头包含完整子路径）。
+- 发布方式：本 docs 提交后 dispatch `.github/workflows/release.yml`；publish 需 build + upgrade success 且 event=workflow_dispatch、ref=master；发布后记录 run id、APK 字节数/SHA 与镜像校验结果。
+- 已知剩余：RM3-010 跨范围搜索、RM3-046 结构化 Git 面板、RM3-075 标签级隔离/项目授权、RM3-004 并行 UI/服务接入、RM3-020/001/079/114/115/120 仍待推进。
 
 ## 2026-12-19 3.2.0 发布中
 
