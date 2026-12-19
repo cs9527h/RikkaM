@@ -1,6 +1,7 @@
 package me.rerere.rikkahub.data.ai.tools
 
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -485,5 +486,25 @@ class PhoneUseToolTest {
         ) = PhoneElement(
             index, className, label, resourceId, left, top, right, bottom, clickable, editable, false, null, focused,
         )
+    }
+
+    @Test
+    fun `cancelling before overlay yields prevents the gesture dispatch and clears acting`() = runBlocking {
+        manager.attach(controller)
+        val job = launch {
+            runCatching {
+                call {
+                    put("action", "tap")
+                    put("x", 500)
+                    put("y", 500)
+                }
+            }
+        }
+        delay(30)
+        assertTrue(manager.acting.value)
+        job.cancel()
+        job.join()
+        assertTrue(controller.gestures.isEmpty())
+        assertFalse(manager.acting.value)
     }
 }

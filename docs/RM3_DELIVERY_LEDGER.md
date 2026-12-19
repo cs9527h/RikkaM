@@ -2,8 +2,8 @@
 
 > 建立：2026-12-09（本文件随代码提交更新，不以聊天汇报代替台账）
 > 范围：`docs/OPTIMIZATION_PLAN_3.0.md` 的 RM3-001～RM3-120，共 120 项，编号不得删减。
-> 当前产品版本：3.3.0 发布中（2026-12-20；上一正式版 3.2.0；只含已通过门禁的能力，不代表 120 项完成）。
-> 最终交付版本：待定；3.3.0 是阶段性正式版，120 项仍未全部完成。
+> 当前产品版本：3.3.0 已发布（2026-12-20；上一正式版 3.2.0；只含已通过门禁的能力，不代表 120 项完成）。
+> 最终交付版本：待定；3.3.0 是阶段性正式版，120 项仍未全部完成（矩阵见 `docs/RM3_DELIVERY_MATRIX.md`）。
 
 ## 0. 口径与证据
 
@@ -24,8 +24,8 @@
 |---|---:|
 
 | 未开发 | 2 |
-| 开发中 | 20 |
-| 代码完成 | 84 |
+| 开发中 | 8 |
+| 代码完成 | 96 |
 | 自动化验证通过 | 14 |
 | 待真实环境验收 | 0 |
 | 最终验收完成 | 0 |
@@ -117,7 +117,7 @@
 | RM3-076 | 浏览器与Phone Use | 文件上传下载：显式授权、类型校验与成果保存。 | **自动化验证通过** | 多文件 `OpenMultipleDocuments` 逐文件授权；文件名清洗（控制符/RLO/零宽/保留名）、类型/32MB 体积校验、未知大小读前 32MB 探测；下载 `.part`→改名、取消/超时必删临时文件、并发占名、512B 嗅探隔离 html/脚本、ELF/MZ/dex 拦截；成果打开/导出/分享（FileProvider）；稳定错误码可解释 | 扩展 → 浏览器 → 上传/下载成果 | `ba26f98` | `49484523304`（7 job 全绿，含 browser 仪器化批次）；JVM 88 例（`BrowserUploadBatchTest` 7、`BrowserSecurityPolicyTest` 11、`BrowserFileStoreTest`）；仪器化 `BrowserFileTransferInstrumentedTest`；契约 30 组 | 真实站点上传/下载未人工验收；POST 表单下载与断点续传经审计不属于 076 原文（`docs/audit/2026-12-15-browser-file-and-takeover.md`） |
 | RM3-077 | 浏览器与Phone Use | 执行展示及接管：实时操作轨迹、停止、手动接管。 | **自动化验证通过** | `BrowserAutomationRuntime` 统一「门禁→run token→派发→结果回填→轨迹」，页面只保留一处 `evaluateJavascript`；协作式中断（令牌失效返回 RUN_CANCELLED）；click/navigate/upload/download 标记不可逆、停止后禁止自动重放；接管 epoch 丢弃在途结果、停止幂等不可自恢复；轨迹 JSONL 落盘 2MB/5 run、脱敏、分享；生命周期写 `AutomationRunHistory` | 扩展 → 浏览器 → 执行轨迹/接管 | `ba26f98` | `49484523304`；JVM 88 例（`BrowserAutomationRuntimeTest` 12、`BrowserTakeoverStateMachineTest` 11、`BrowserTraceStoreTest` 8）；仪器化 `BrowserTakeoverInstrumentedTest`、`BrowserTraceStoreInstrumentedTest`；契约 30 组 | WebView 无法强制终止已派发到渲染进程的 JS，只能协作中断，已在代码/审计写明；真实站点接管未人工验收；轨迹不长期归档 |
 | RM3-078 | 浏览器与Phone Use | Phone Use定位：坐标边界、旋转、屏幕变化和权限撤销测试。 | **代码完成** | PhoneUseTool/PhoneController 坐标守卫 | 2.5 已有入口，待 3.0 复核 | — | — | 补旋转/权限撤销真机 |
-| RM3-079 | 浏览器与Phone Use | 跨应用任务：通过受支持的Android能力，取消及时生效。 | **开发中** | 单应用操作已有；跨应用任务不完整 | 未接入 | — | — | 补跨应用流程 |
+| RM3-079 | 浏览器与Phone Use | 跨应用任务：通过受支持的Android能力，取消及时生效。 | **开发中** | 单应用操作已有；跨应用任务不完整 | 未接入 | — | `PhoneUseTool` 悬浮窗让出屏幕等待期间响应协程取消，取消后不派发手势且恢复 acting；`PhoneUseToolTest` 覆盖 | 跨应用操作依赖无障碍服务且需真机验收；取消只保证未派发的手势不执行，已派发手势无法撤回 |
 | RM3-080 | 浏览器与Phone Use | 敏感操作：支付、账号、删除、隐私等按现有用户确认策略，防重复执行。 | **代码完成** | 支付/删除敏感操作守卫 | 2.5 已有入口，待 3.0 复核 | — | — | 补重复执行测试 |
 | RM3-081 | 自动化与后台助理 | 统一调度中心：任务状态、来源与持久化队列。 | **代码完成** | `AutomationTaskEntity`/DAO/Repository；状态 SCHEDULED/RUNNING/SUCCEEDED/FAILED/PAUSED/CANCELLED；来源字段（USER 或 PROJECT:<工作区>）；WorkManager unique work 持久化队列；`AutomationBootstrap` 在启动维护队列中重排全部可运行任务；设置 → 自动化中心 | 设置 → 自动化中心 | `5c7c0a3` | 待 CI：编译与 `AutomationScheduleTest` | 远程/事件来源未接 |
 | RM3-082 | 自动化与后台助理 | 一次性任务：时区、执行时间、系统延迟及错过处理。 | **代码完成** | `initialNextRunAt` 过去时间立即执行；`zoneId` 展示原时区；WorkManager initialDelay；执行后一次性任务置 SUCCEEDED | 新建任务选「一次」 | — | `AutomationScheduleTest` 过去时间立即执行、时区格式化 | 系统延迟只有 WorkManager 默认语义，无误差统计 |

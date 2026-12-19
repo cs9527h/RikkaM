@@ -1,6 +1,6 @@
 # RM 3.1 恢复入口
 
-> 最后更新：2026-12-20，3.3.0 发布中；分支 `feat/rm-3.1-full`
+> 最后更新：2026-12-20，3.3.0 已发布；分支 `feat/rm-3.1-full`
 
 ## 3.1.0 发布状态（2026-12-15）
 
@@ -11,7 +11,13 @@
 - **注意**：该 run 最终 conclusion 为 `cancelled`——镜像上传完成后发布 job 卡在最后一步 curl 校验超过 25 分钟，人工取消；取消后镜像清单已更新，独立校验通过。Release 与镜像均有效，**不要重跑该 run 的 publish**（已有 Release 的 SHA 比对会拒绝非同一构建产物）。
 - README 已由 `sync-readme.yml` 同步到 v3.1.0（`84e1a07`）。
 
-## 2026-12-20 3.3.0 发布中
+## 2026-12-20 3.3.0 已发布
+
+- Tag `v3.3.0` 指向 `410c887c9d50cc4fb00d2a7ebc11cce152178d8a`；GitHub Release 已发布（stable，非 draft/pre-release），release run `50511842189` **build + upgrade + publish 全部 success**。
+- APK：`Rikkahub-M-3.3.0.apk`，**19,030,301 B**（3.2.0 为 19,015,777 B；新增功能与 9 语言文案使体积增加约 14.5 KB）；SHA-256 `3ac437735655fff2b96f357e88a01cf49dab387a2739cce9b66c9fecaf2a3f14`；versionCode 110 / versionName 3.3.0；包名与签名沿用。
+- 发布门禁：单元测试、仪器化、Android Lint、APK 版本/ABI/签名/标记守卫、0.2.4 覆盖升级截图与 GitHub Release 发布全部通过。
+- 发布后 README 自动同步：`83e882ba`。
+- 后续本地改动（未发布，准备下一版）：`PhoneUseTool` 悬浮窗让出期间响应取消并补测试；`scripts/rm3_delivery_matrix.py` 生成 120 项证据矩阵 `docs/RM3_DELIVERY_MATRIX.md` / `docs/rm3-delivery-matrix.json`。
 
 - 3.3.0 源码提交：`aad29ad7`（终端 Git 工作流、`RemoteGitWorkflow` 与测试、升级矩阵台账）、`48723d34`（版本 110/3.3.0、release.yml VERSION、updates.json 压缩与 3.3.0 说明、baseline、`docs/releases/3.3.0.md`、Cookie 清理路径修复）。
 - 本版内容：RM3-010 历史页快捷命令面板（Ctrl/⌘+K、过滤、键盘/读屏、9 语言）；RM3-046 `RemoteGitWorkflow` 与终端 Git 菜单（授权目录、状态/差异/恢复、提交转义、推送确认）；RM3-075 按站点根/路径清 Cookie + `WebStorage.deleteOrigin`；RM3-118 升级矩阵/回滚/备份证据归入代码完成。

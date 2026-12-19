@@ -3,6 +3,8 @@ package me.rerere.rikkahub.data.ai.tools.local
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -361,6 +363,8 @@ private class PhoneUseSession(
         manager.setActing(true)
         try {
             delay(OVERLAY_HIDE_MS)
+            // 取消发生在悬浮窗让出屏幕的等待期间时，不再把手势/输入派发给系统
+            currentCoroutineContext().ensureActive()
             return block()
         } finally {
             manager.setActing(false)
