@@ -1,8 +1,8 @@
 {
   "total": 120,
   "counts": {
-    "未开发": 2,
-    "开发中": 8,
+    "未开发": 1,
+    "开发中": 9,
     "代码完成": 96,
     "自动化验证通过": 14,
     "待真实环境验收": 0,
@@ -1322,12 +1322,12 @@
       "id": "RM3-120",
       "module": "性能、安全与交付",
       "requirement": "最终集成交付：120项证据矩阵、2.1.0无回退、签名候选APK、中文说明与用户批准。",
-      "state": "未开发",
-      "implementation": "3.0 候选 APK/证据矩阵/批准未发生",
-      "entry": "未接入",
+      "state": "开发中",
+      "implementation": "已生成 120 项证据矩阵 `docs/RM3_DELIVERY_MATRIX.md`/`docs/rm3-delivery-matrix.json`（`scripts/rm3_delivery_matrix.py`，3 例单测）；3.3.0 签名 APK 与中文发布说明已发布；2.1.0 无回退证据见 RM3-118",
+      "entry": "`docs/RM3_DELIVERY_MATRIX.md`、Release v3.3.0",
       "commit": "—",
-      "evidence": "—",
-      "gap": "最终门禁"
+      "evidence": "`scripts/test_rm3_delivery_matrix.py` 3 例；release run 50511842189",
+      "gap": "缺最终独立验收与用户批准；2.1.0 真实安装包/跨设备复跑仍缺"
     }
   ]
 }
