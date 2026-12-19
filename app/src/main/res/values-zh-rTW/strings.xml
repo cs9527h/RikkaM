@@ -1348,6 +1348,10 @@
   <string name="setting_tts_page_default_playback_speed_description">僅本應用生效，不改合成設定</string>
   <string name="search_page_scope_current_assistant">目前助手</string>
   <string name="search_page_scope_all_assistants">全部助手</string>
+  <string name="search_page_scope_everything">全部範圍</string>
+  <string name="search_page_cross_scope_header">收藏與檔案</string>
+  <string name="search_page_cross_scope_favorite">收藏</string>
+  <string name="search_page_cross_scope_file">檔案</string>
   <string name="chat_page_voice_title">語音模式</string>
   <string name="chat_page_voice_select_model">請先選擇聊天模型</string>
   <string name="chat_page_voice_finish_dictation">請先完成目前的語音輸入</string>

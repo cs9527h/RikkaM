@@ -47,6 +47,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
@@ -57,6 +58,8 @@ import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.rikkahub.ui.theme.RmSpace
+import me.rerere.rikkahub.Screen
+import me.rerere.rikkahub.data.search.CrossScopeHit
 import me.rerere.rikkahub.utils.navigateToChatPage
 import me.rerere.rikkahub.utils.plus
 import me.rerere.rikkahub.utils.toLocalDateTime
@@ -165,6 +168,7 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
                                 when (scope) {
                                     MessageSearchScope.CURRENT_ASSISTANT -> R.string.search_page_scope_current_assistant
                                     MessageSearchScope.ALL_ASSISTANTS -> R.string.search_page_scope_all_assistants
+                                    MessageSearchScope.EVERYTHING -> R.string.search_page_scope_everything
                                 }
                             )
                         )
@@ -208,7 +212,7 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
                         }
                     }
 
-                    vm.results.isEmpty() && !vm.isLoading -> {
+                    vm.results.isEmpty() && vm.crossScopeHits.isEmpty() && !vm.isLoading -> {
                         Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
@@ -227,6 +231,29 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
                             verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
                             modifier = Modifier.fillMaxSize(),
                         ) {
+                            if (vm.crossScopeHits.isNotEmpty()) {
+                                item(key = "cross-scope-header") {
+                                    Text(
+                                        text = stringResource(R.string.search_page_cross_scope_header),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(top = RmSpace.Sm.value),
+                                    )
+                                }
+                                items(vm.crossScopeHits, key = { "${it.kind}:${it.id}" }) { hit ->
+                                    CrossScopeHitItem(
+                                        hit = hit,
+                                        onClick = {
+                                            when (hit.kind) {
+                                                me.rerere.rikkahub.data.search.CrossScopeKind.FAVORITE ->
+                                                    navController.navigate(Screen.Favorite)
+                                                me.rerere.rikkahub.data.search.CrossScopeKind.FILE ->
+                                                    navController.navigate(Screen.SettingFiles)
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                             // 一个 node 下可能命中多条消息，messageId 才是唯一键
                             items(vm.results, key = { it.messageId }) { result ->
                                 SearchResultItem(
@@ -359,6 +386,48 @@ private fun SearchResultItem(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+@Composable
+private fun CrossScopeHitItem(
+    hit: CrossScopeHit,
+    onClick: () -> Unit,
+) {
+    val kindLabel = stringResource(
+        when (hit.kind) {
+            me.rerere.rikkahub.data.search.CrossScopeKind.FAVORITE -> R.string.search_page_cross_scope_favorite
+            me.rerere.rikkahub.data.search.CrossScopeKind.FILE -> R.string.search_page_cross_scope_file
+        }
+    )
+    Surface(
+        onClick = onClick,
+        color = CustomColors.listItemColors.containerColor,
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(RmSpace.Lg.value)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+        ) {
+            Text(
+                text = "$kindLabel · ${hit.title}",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (hit.subtitle.isNotBlank()) {
+                Text(
+                    text = hit.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

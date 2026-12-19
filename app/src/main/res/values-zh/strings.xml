@@ -1349,6 +1349,10 @@
   <string name="setting_tts_page_default_playback_speed_description">仅本应用生效，不改合成设置</string>
   <string name="search_page_scope_current_assistant">当前助手</string>
   <string name="search_page_scope_all_assistants">所有助手</string>
+  <string name="search_page_scope_everything">全部范围</string>
+  <string name="search_page_cross_scope_header">收藏与文件</string>
+  <string name="search_page_cross_scope_favorite">收藏</string>
+  <string name="search_page_cross_scope_file">文件</string>
   <string name="chat_page_voice_title">语音模式</string>
   <string name="chat_page_queue_resume">继续发送</string>
   <string name="chat_page_queue_image">[图片]</string>

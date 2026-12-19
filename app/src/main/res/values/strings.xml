@@ -1364,6 +1364,10 @@
   <string name="chat_generation_network_server_error">Provider is having a server error</string>
   <string name="search_page_scope_current_assistant">Current Assistant</string>
   <string name="search_page_scope_all_assistants">All Assistants</string>
+  <string name="search_page_scope_everything">Everything</string>
+  <string name="search_page_cross_scope_header">Favorites &amp; files</string>
+  <string name="search_page_cross_scope_favorite">Favorite</string>
+  <string name="search_page_cross_scope_file">File</string>
   <string name="chat_page_voice_title">Voice mode</string>
   <string name="chat_page_voice_connecting">Connecting…</string>
   <string name="chat_page_voice_listening_queued">Listening; new speech will be queued</string>

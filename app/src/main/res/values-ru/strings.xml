@@ -1335,6 +1335,10 @@
   <string name="setting_tts_page_default_playback_speed_description">Только внутри приложения</string>
   <string name="search_page_scope_current_assistant">Текущий ассистент</string>
   <string name="search_page_scope_all_assistants">Все ассистенты</string>
+  <string name="search_page_scope_everything">Всё</string>
+  <string name="search_page_cross_scope_header">Избранное и файлы</string>
+  <string name="search_page_cross_scope_favorite">Избранное</string>
+  <string name="search_page_cross_scope_file">Файл</string>
   <string name="chat_page_voice_title">Голосовой режим</string>
   <string name="chat_page_voice_select_model">Сначала выберите модель чата.</string>
   <string name="chat_page_voice_finish_dictation">Сначала завершите текущий голосовой ввод.</string>

@@ -1,9 +1,12 @@
 package me.rerere.rikkahub.data.repository
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import me.rerere.rikkahub.data.db.dao.FavoriteDAO
 import me.rerere.rikkahub.data.db.entity.FavoriteEntity
 import me.rerere.rikkahub.data.model.FavoriteType
+import me.rerere.rikkahub.data.search.CrossScopeHit
+import me.rerere.rikkahub.data.search.CrossScopeSearch
 import me.rerere.rikkahub.data.model.FavoriteTags
 import me.rerere.rikkahub.utils.JsonInstant
 import me.rerere.rikkahub.data.model.NodeFavoriteTarget
@@ -17,6 +20,21 @@ class FavoriteRepository(
     fun listByType(type: FavoriteType): Flow<List<FavoriteEntity>> = dao.listByType(type.value)
 
     suspend fun getByRefKey(refKey: String): FavoriteEntity? = dao.getByRefKey(refKey)
+
+    /** 跨范围检索：收藏量有限，取全量后在内存里按标题/预览/标签匹配，避免 SQL 通配符注入。 */
+    suspend fun searchByKeyword(keyword: String, limit: Int): List<CrossScopeHit> {
+        val trimmed = keyword.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        val entities = dao.listAll().first()
+        return CrossScopeSearch.favoriteHits(trimmed, entities, ::decodeMetaForSearch).take(limit)
+    }
+
+    private fun decodeMetaForSearch(entity: FavoriteEntity): me.rerere.rikkahub.data.model.FavoriteMeta? =
+        runCatching {
+            me.rerere.rikkahub.utils.JsonInstant.decodeFromString<me.rerere.rikkahub.data.model.FavoriteMeta>(
+                entity.metaJson ?: return null
+            )
+        }.getOrNull()
 
     suspend fun existsByRefKey(refKey: String): Boolean = dao.existsByRefKey(refKey)
 

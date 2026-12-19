@@ -42,6 +42,12 @@ interface ManagedFileDAO {
     @Query("SELECT substr(messages, :start, :length) FROM message_node WHERE rowid = :rowId")
     suspend fun catalogReferenceChunk(rowId: Long, start: Long, length: Int): String?
 
+    @Query(
+        "SELECT * FROM managed_files WHERE display_name LIKE :pattern ESCAPE '\\' " +
+            "OR relative_path LIKE :pattern ESCAPE '\\' ORDER BY updated_at DESC LIMIT :limit"
+    )
+    suspend fun searchByPattern(pattern: String, limit: Int): List<ManagedFileEntity>
+
     @Query("DELETE FROM managed_files WHERE id = :id")
     suspend fun deleteById(id: Long): Int
 

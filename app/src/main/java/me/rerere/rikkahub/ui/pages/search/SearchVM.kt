@@ -14,6 +14,10 @@ import me.rerere.rikkahub.data.datastore.getCurrentAssistant
 import me.rerere.rikkahub.data.db.fts.MessageSearchResult
 import me.rerere.rikkahub.data.db.fts.MessageSearchSort
 import me.rerere.rikkahub.data.repository.ConversationRepository
+import me.rerere.rikkahub.data.repository.FavoriteRepository
+import me.rerere.rikkahub.data.repository.FilesRepository
+import me.rerere.rikkahub.data.search.CrossScopeHit
+import me.rerere.rikkahub.data.search.CrossScopeSearch
 import me.rerere.rikkahub.ui.hooks.readStringPreference
 import me.rerere.rikkahub.ui.hooks.writeStringPreference
 import kotlin.uuid.Uuid
@@ -23,12 +27,16 @@ private const val SORT_ORDER_PREF_KEY = "search_page_sort_order"
 enum class MessageSearchScope {
     CURRENT_ASSISTANT,
     ALL_ASSISTANTS,
+    /** 消息（全部助手）+ 收藏 + 文件的跨范围检索 */
+    EVERYTHING,
 }
 
 class SearchVM(
     private val context: Application,
     private val conversationRepo: ConversationRepository,
     private val settingsStore: SettingsStore,
+    private val favoriteRepo: FavoriteRepository,
+    private val filesRepo: FilesRepository,
 ) : ViewModel() {
     private var currentAssistantId: Uuid? = null
 
@@ -46,6 +54,8 @@ class SearchVM(
         private set
     var results by mutableStateOf<List<MessageSearchResult>>(emptyList())
         private set
+    var crossScopeHits by mutableStateOf<List<CrossScopeHit>>(emptyList())
+        private set
     var isLoading by mutableStateOf(false)
         private set
     var isRebuilding by mutableStateOf(false)
@@ -56,6 +66,10 @@ class SearchVM(
     private val latestSearch = LatestMessageSearch<MessageSearchResult>(viewModelScope) { found, loading ->
         results = found
         isLoading = loading
+    }
+
+    private val crossScopeSearch = LatestMessageSearch<CrossScopeHit>(viewModelScope) { found, _ ->
+        crossScopeHits = found
     }
 
     init {
@@ -97,16 +111,30 @@ class SearchVM(
     private fun requestSearch(debounce: Boolean = false) {
         val assistantId = when (searchScope) {
             MessageSearchScope.CURRENT_ASSISTANT -> currentAssistantId
-            MessageSearchScope.ALL_ASSISTANTS -> null
+            MessageSearchScope.ALL_ASSISTANTS, MessageSearchScope.EVERYTHING -> null
         }
         val query = searchQuery
         val sort = sortOrder
         val canSearch = query.isNotBlank() &&
-            (searchScope == MessageSearchScope.ALL_ASSISTANTS || assistantId != null)
+            (searchScope != MessageSearchScope.CURRENT_ASSISTANT || assistantId != null)
         latestSearch.submit(
             debounceMillis = if (debounce) 300 else 0,
             search = if (canSearch) {
                 { conversationRepo.searchMessages(query, sort, assistantId) }
+            } else {
+                null
+            },
+        )
+        crossScopeSearch.submit(
+            debounceMillis = if (debounce) 300 else 0,
+            search = if (canSearch && searchScope == MessageSearchScope.EVERYTHING) {
+                {
+                    val favorites = favoriteRepo.searchByKeyword(query, CrossScopeSearch.MAX_HITS)
+                    val files = CrossScopeSearch.fileHits(
+                        filesRepo.searchByKeyword(query, CrossScopeSearch.MAX_HITS)
+                    )
+                    (favorites + files).sortedByDescending { it.updatedAt }
+                }
             } else {
                 null
             },

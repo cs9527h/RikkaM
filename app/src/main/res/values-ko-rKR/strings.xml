@@ -1335,6 +1335,10 @@
   <string name="setting_tts_page_default_playback_speed_description">앱 내에서만 적용, 합성 설정 유지</string>
   <string name="search_page_scope_current_assistant">현재 어시스턴트</string>
   <string name="search_page_scope_all_assistants">모든 어시스턴트</string>
+  <string name="search_page_scope_everything">전체</string>
+  <string name="search_page_cross_scope_header">즐겨찾기 및 파일</string>
+  <string name="search_page_cross_scope_favorite">즐겨찾기</string>
+  <string name="search_page_cross_scope_file">파일</string>
   <string name="chat_page_voice_title">음성 모드</string>
   <string name="chat_page_voice_connecting">연결 중…</string>
   <string name="chat_page_voice_listening_queued">듣는 중; 새 음성은 대기열에 추가됩니다</string>

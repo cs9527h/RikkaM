@@ -724,6 +724,10 @@
   <string name="search_page_rebuilding">جارٍ إعادة بناء الفهرس (%1$d / %2$d)…</string>
   <string name="search_page_rebuilding_simple">جارٍ إعادة بناء الفهرس…</string>
   <string name="search_page_scope_all_assistants">جميع المساعدين</string>
+  <string name="search_page_scope_everything">الكل</string>
+  <string name="search_page_cross_scope_header">المفضلة والملفات</string>
+  <string name="search_page_cross_scope_favorite">مفضلة</string>
+  <string name="search_page_cross_scope_file">ملف</string>
   <string name="search_page_scope_current_assistant">المساعد الحالي</string>
   <string name="search_page_sort">ترتيب</string>
   <string name="search_page_sort_newest">الأحدث أولاً</string>

@@ -19,6 +19,14 @@ class FilesRepository(
 
     suspend fun getById(id: Long): ManagedFileEntity? = dao.getById(id)
 
+    /** 跨范围检索：按文件名或相对路径模糊匹配，通配符由调用方转义。 */
+    suspend fun searchByKeyword(keyword: String, limit: Int): List<ManagedFileEntity> {
+        val trimmed = keyword.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        val pattern = me.rerere.rikkahub.data.search.CrossScopeSearch.likePattern(trimmed)
+        return dao.searchByPattern(pattern, limit)
+    }
+
     suspend fun getByPath(relativePath: String): ManagedFileEntity? = dao.getByPath(relativePath)
 
     fun listByFolder(folder: String): Flow<List<ManagedFileEntity>> = dao.listByFolder(folder)

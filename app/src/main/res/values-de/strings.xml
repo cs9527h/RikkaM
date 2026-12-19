@@ -1314,6 +1314,10 @@
   <string name="chat_generation_network_server_error">Serverfehler beim Anbieter</string>
   <string name="search_page_scope_current_assistant">Aktueller Assistent</string>
   <string name="search_page_scope_all_assistants">Alle Assistenten</string>
+  <string name="search_page_scope_everything">Alles</string>
+  <string name="search_page_cross_scope_header">Favoriten &amp; Dateien</string>
+  <string name="search_page_cross_scope_favorite">Favorit</string>
+  <string name="search_page_cross_scope_file">Datei</string>
   <string name="chat_page_voice_title">Sprachmodus</string>
   <string name="chat_page_voice_connecting">Wird verbunden…</string>
   <string name="chat_page_voice_listening_queued">Höre zu; neue Spracheingabe wird in die Warteschlange gestellt</string>
