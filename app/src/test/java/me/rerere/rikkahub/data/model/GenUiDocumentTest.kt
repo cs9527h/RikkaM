@@ -58,6 +58,59 @@ class GenUiDocumentTest {
     }
 
     @Test
+    fun parsesDashboardAndResolvesChartVariantsFromControls() {
+        val raw = """
+            {
+              "version": 1,
+              "root": {
+                "type": "board", "id": "board",
+                "children": [
+                  {"type": "select", "id": "range", "options": [
+                    {"value":"week","label":"本周"},{"value":"month","label":"本月"}
+                  ]},
+                  {"type": "chart", "id": "sales", "chart": {
+                    "labels": ["A"], "values": [1.0],
+                    "controlId": "range",
+                    "variants": {"week": [2.0], "month": [8.0]}
+                  }},
+                  {"type": "text", "id": "note", "text": "说明"}
+                ]
+              }
+            }
+        """.trimIndent()
+        val result = GenUiDocumentCodec.parse(raw)
+        assertTrue(result is GenUiParseResult.Success)
+        val doc = (result as GenUiParseResult.Success).document
+        assertEquals(GenUiNodeKind.BOARD, doc.root.kind)
+        val chart = doc.root.children[1].chart!!
+        assertEquals(listOf(2.0), chart.resolve(mapOf("range" to "week")).values)
+        assertEquals(listOf(8.0), chart.resolve(mapOf("range" to "month")).values)
+        assertTrue(chart.resolve(mapOf("range" to "year")).values.isEmpty())
+        assertTrue(chart.resolve(emptyMap()).values.isEmpty())
+    }
+
+    @Test
+    fun rejectsChartBindingToMissingOrNonControlNode() {
+        val raw = """
+            {"version":1,"root":{"type":"column","id":"root","children":[
+              {"type":"text","id":"label","text":"x"},
+              {"type":"chart","id":"c","chart":{"labels":["A"],"values":[1.0],
+                "controlId":"label","variants":{"x":[2.0]}}}
+            ]}}
+        """.trimIndent()
+        assertTrue(GenUiDocumentCodec.parse(raw) is GenUiParseResult.Failure)
+
+        val missing = raw.replace("\"label\"}", "\"nope\"}")
+            .replace("\"controlId\":\"label\"", "\"controlId\":\"nope\"")
+        assertTrue(GenUiDocumentCodec.parse(missing) is GenUiParseResult.Failure)
+
+        val wrongSize = raw.replace("\"type\":\"text\",\"id\":\"label\",\"text\":\"x\"",
+            "\"type\":\"select\",\"id\":\"label\",\"options\":[{\"value\":\"x\",\"label\":\"X\"}]")
+            .replace("\"variants\":{\"x\":[2.0]}", "\"variants\":{\"x\":[2.0,3.0]}")
+        assertTrue(GenUiDocumentCodec.parse(wrongSize) is GenUiParseResult.Failure)
+    }
+
+    @Test
     fun formStateValidationAndCommitAreDeterministic() {
         val doc = (GenUiDocumentCodec.parse(valid) as GenUiParseResult.Success).document
         val state = GenUiFormState()

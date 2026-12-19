@@ -160,7 +160,23 @@ private fun GenUiNodeView(
             Text(node.label.ifBlank { "提交" })
         }
 
-        GenUiNodeKind.CHART -> ChartView(node.id, node.chart)
+        GenUiNodeKind.CHART -> ChartView(node.chart, values)
+        GenUiNodeKind.BOARD -> Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Snug.value)) {
+            node.children.chunked(2).forEach { row ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(RmSpace.Snug.value),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    row.forEach { child ->
+                        Box(Modifier.weight(1f)) {
+                            GenUiNodeView(child, values, onValueChange, onButton)
+                        }
+                    }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+
         GenUiNodeKind.FLOW -> FlowView(node.id, node.flow)
         GenUiNodeKind.DIVIDER -> HorizontalDivider()
         GenUiNodeKind.UNKNOWN -> Text(
@@ -198,8 +214,16 @@ private fun SelectField(node: GenUiNode, value: String?, onValueChange: (String,
 }
 
 @Composable
-private fun ChartView(id: String, chart: GenUiChart?) {
-    if (chart == null) return
+private fun ChartView(source: GenUiChart?, values: Map<String, String>) {
+    if (source == null) {
+        Text(
+            "图表配置缺失",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+        return
+    }
+    val chart = source.resolve(values)
     val density = LocalDensity.current
     val labelSize = with(density) { 11.sp.toPx() }
     val textColor = MaterialTheme.colorScheme.onSurface
@@ -209,6 +233,14 @@ private fun ChartView(id: String, chart: GenUiChart?) {
         "图表：" + chart.labels.zip(chart.values).joinToString("，") { "${it.first} ${it.second}" }
     }
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+        if (chart.values.isEmpty()) {
+            Text(
+                if (source.controlId.isNotBlank()) "当前筛选暂无数据" else "暂无数据",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return@Column
+        }
         Canvas(
             Modifier
                 .fillMaxWidth()

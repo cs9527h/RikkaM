@@ -43,7 +43,16 @@ data class GenUiChart(
     val labels: List<String> = emptyList(),
     val values: List<Double> = emptyList(),
     val description: String = "",
-)
+    /** 可选：与表单下拉/开关控件联动；命中 [variants] 时切换数据，未命中显示空状态。 */
+    val controlId: String = "",
+    val variants: Map<String, List<Double>> = emptyMap(),
+) {
+    fun resolve(values: Map<String, String>): GenUiChart {
+        if (controlId.isBlank()) return this
+        val variant = variants[values[controlId].orEmpty()] ?: return copy(values = emptyList())
+        return copy(values = variant)
+    }
+}
 
 @Serializable
 data class GenUiFlow(
@@ -70,6 +79,7 @@ enum class GenUiNodeKind(val wire: String) {
     BUTTON("button"),
     CHART("chart"),
     FLOW("flow"),
+    BOARD("board"),
     DIVIDER("divider"),
     UNKNOWN("unknown");
 
@@ -107,6 +117,8 @@ object GenUiDocumentCodec {
             return GenUiParseResult.Failure("不支持的 UI 协议版本：${document.version}")
         }
         val ids = mutableSetOf<String>()
+        val controlKinds = mutableMapOf<String, GenUiNodeKind>()
+        val boundCharts = mutableListOf<Pair<String, GenUiChart>>()
         var count = 0
         fun validate(node: GenUiNode, depth: Int): String? {
             count++
@@ -114,6 +126,9 @@ object GenUiDocumentCodec {
             if (depth > MAX_DEPTH) return "控件嵌套超过 $MAX_DEPTH 层"
             if (node.id.isBlank()) return "控件缺少 id"
             if (!ids.add(node.id)) return "控件 id 重复：${node.id}"
+            if (node.kind == GenUiNodeKind.SELECT || node.kind == GenUiNodeKind.TOGGLE) {
+                controlKinds[node.id] = node.kind
+            }
             if (node.text.length > MAX_STRING || node.label.length > MAX_STRING || node.placeholder.length > MAX_STRING) {
                 return "控件文本超过 $MAX_STRING 字符"
             }
@@ -124,6 +139,16 @@ object GenUiDocumentCodec {
                 val chart = node.chart ?: return "图表控件 ${node.id} 缺少数据"
                 if (chart.labels.size != chart.values.size) return "图表 ${node.id} 标签与数据数量不一致"
                 if (chart.labels.any { it.length > MAX_STRING }) return "图表 ${node.id} 标签过长"
+                if (chart.controlId.isBlank() && chart.variants.isNotEmpty()) {
+                    return "图表 ${node.id} 配置了联动数据但缺少 controlId"
+                }
+                if (chart.controlId.isNotBlank()) {
+                    if (chart.variants.isEmpty()) return "图表 ${node.id} 缺少联动数据"
+                    if (chart.variants.values.any { it.size != chart.labels.size }) {
+                        return "图表 ${node.id} 联动数据与标签数量不一致"
+                    }
+                    boundCharts += node.id to chart
+                }
             }
             if (node.kind == GenUiNodeKind.FLOW) {
                 val flow = node.flow ?: return "流程图 ${node.id} 缺少节点"
@@ -140,6 +165,13 @@ object GenUiDocumentCodec {
             return null
         }
         validate(document.root, 1)?.let { return GenUiParseResult.Failure(it) }
+        for ((chartId, chart) in boundCharts) {
+            val control = controlKinds[chart.controlId]
+                ?: return GenUiParseResult.Failure("图表 $chartId 引用了不存在的控件 ${chart.controlId}")
+            if (control != GenUiNodeKind.SELECT && control != GenUiNodeKind.TOGGLE) {
+                return GenUiParseResult.Failure("图表 $chartId 只能绑定下拉或开关控件")
+            }
+        }
         return GenUiParseResult.Success(document)
     }
 }
