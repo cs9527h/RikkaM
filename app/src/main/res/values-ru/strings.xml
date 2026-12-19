@@ -275,6 +275,8 @@
   <string name="chat_input_file_read_failed">Не удалось прочитать файл: %s</string>
   <string name="chat_message_add_favorite">Добавить в избранное</string>
   <string name="chat_message_remove_favorite">Удалить из избранного</string>
+  <string name="chat_message_pin_context">Закрепить в контексте</string>
+  <string name="chat_message_unpin_context">Открепить от контекста</string>
   <string name="chat_message_tool_approve">Одобрить</string>
   <string name="chat_message_tool_ask_questions">Задать %d вопросов</string>
   <string name="chat_message_tool_call_generic">Вызван инструмент %1$s</string>

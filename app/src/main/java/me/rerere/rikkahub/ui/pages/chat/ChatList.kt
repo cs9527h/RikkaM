@@ -122,6 +122,8 @@ fun ChatList(
     onToolApproval: ((toolCallId: String, approved: Boolean, reason: String) -> Unit)? = null,
     onToolAnswer: ((toolCallId: String, answer: String) -> Unit)? = null,
     onToggleFavorite: ((MessageNode) -> Unit)? = null,
+    pinnedMessageIds: Set<Uuid> = emptySet(),
+    onTogglePinned: ((Uuid) -> Unit)? = null,
     onConversationSystemPromptChange: ((String?) -> Unit)? = null,
     onLoadOlderHistory: (suspend () -> Boolean)? = null,
     onRequestFullHistory: (suspend () -> Unit)? = null,
@@ -194,6 +196,8 @@ fun ChatList(
                 onToolApproval = onToolApproval,
                 onToolAnswer = onToolAnswer,
                 onToggleFavorite = onToggleFavorite,
+                pinnedMessageIds = pinnedMessageIds,
+                onTogglePinned = onTogglePinned,
                 onConversationSystemPromptChange = onConversationSystemPromptChange,
                 selectionState = selectionState,
                 onLoadOlderHistory = onLoadOlderHistory,
@@ -275,6 +279,8 @@ private fun ChatListNormal(
     onToolApproval: ((toolCallId: String, approved: Boolean, reason: String) -> Unit)? = null,
     onToolAnswer: ((toolCallId: String, answer: String) -> Unit)? = null,
     onToggleFavorite: ((MessageNode) -> Unit)? = null,
+    pinnedMessageIds: Set<Uuid> = emptySet(),
+    onTogglePinned: ((Uuid) -> Unit)? = null,
     onConversationSystemPromptChange: ((String?) -> Unit)? = null,
     selectionState: ChatSelectionState,
     onLoadOlderHistory: (suspend () -> Boolean)? = null,
@@ -639,6 +645,10 @@ private fun ChatListNormal(
                                         onUpdateMessage(it)
                                     },
                                     isFavorite = node.isFavorite,
+                                    isPinned = node.currentMessage.id in pinnedMessageIds,
+                                    onTogglePinned = onTogglePinned?.let { toggle ->
+                                        { toggle(node.currentMessage.id) }
+                                    },
                                     onToggleFavorite = {
                                         onToggleFavorite?.invoke(node)
                                     },

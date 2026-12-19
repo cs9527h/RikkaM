@@ -64,6 +64,8 @@ import me.rerere.hugeicons.stroke.FavouriteCircle
 import me.rerere.hugeicons.stroke.GitFork
 import me.rerere.hugeicons.stroke.MessageAdd01
 import me.rerere.hugeicons.stroke.MoreVertical
+import me.rerere.hugeicons.stroke.Pin
+import me.rerere.hugeicons.stroke.PinOff
 import me.rerere.hugeicons.stroke.Refresh03
 import me.rerere.hugeicons.stroke.Share04
 import me.rerere.hugeicons.stroke.StopCircle
@@ -316,6 +318,8 @@ fun ChatMessageActionsSheet(
     onRegenerate: (() -> Unit)? = null,
     isFavorite: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null,
+    isPinned: Boolean = false,
+    onTogglePinned: (() -> Unit)? = null,
     onWebViewPreview: () -> Unit,
     onRequestTranslate: (() -> Unit)? = null,
     onRetryStep: (() -> Unit)? = null,
@@ -474,6 +478,23 @@ fun ChatMessageActionsSheet(
         ) {
             // 元信息放在最上面一行小字：它是「参考」，不和操作抢视觉带
             MessageMenuMeta(message = message, model = model)
+
+            if (onTogglePinned != null) {
+                CompactActionRow(
+                    spec = MessageActionSpec(
+                        if (isPinned) HugeIcons.PinOff else HugeIcons.Pin,
+                        stringResource(
+                            if (isPinned) R.string.chat_message_unpin_context
+                            else R.string.chat_message_pin_context
+                        ),
+                        onTogglePinned,
+                    ),
+                    onClick = {
+                        onDismissRequest()
+                        onTogglePinned()
+                    },
+                )
+            }
 
             QuickActionGrid(
                 actions = plan.quickActions,

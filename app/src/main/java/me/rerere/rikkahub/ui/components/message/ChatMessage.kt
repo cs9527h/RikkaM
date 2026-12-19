@@ -140,6 +140,8 @@ fun ChatMessage(
     onUpdate: (MessageNode) -> Unit,
     isFavorite: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null,
+    isPinned: Boolean = false,
+    onTogglePinned: (() -> Unit)? = null,
     onTranslate: ((UIMessage, Locale) -> Unit)? = null,
     onClearTranslation: (UIMessage) -> Unit = {},
     onToolApproval: ((toolCallId: String, approved: Boolean, reason: String) -> Unit)? = null,
@@ -392,6 +394,8 @@ fun ChatMessage(
             },
             isFavorite = isFavorite,
             onToggleFavorite = onToggleFavorite,
+            isPinned = isPinned,
+            onTogglePinned = onTogglePinned,
             onRequestTranslate = if (onTranslate != null) ({ showTranslateDialog = true }) else null,
             onRetryStep = onRetryStep,
             onWebViewPreview = {

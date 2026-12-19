@@ -452,6 +452,20 @@ class ChatVM(
         }
     }
 
+    /** RM3-016：固定/取消固定关键消息；只影响后续请求，不重写历史。 */
+    fun toggleMessagePinned(messageId: Uuid) {
+        viewModelScope.launch {
+            settingsStore.update { settings ->
+                val next = if (messageId in settings.pinnedMessageIds) {
+                    settings.pinnedMessageIds - messageId
+                } else {
+                    settings.pinnedMessageIds + messageId
+                }
+                settings.copy(pinnedMessageIds = next)
+            }
+        }
+    }
+
     fun toggleMessageFavorite(node: MessageNode) {
         viewModelScope.launch {
             val currentlyFavorited = favoriteRepository.isNodeFavorited(_conversationId, node.id)

@@ -459,6 +459,7 @@ class ChatRequestFactory internal constructor(
             systemPrompt = system,
             messages = messages,
             contextMessageLimit = assistant.contextMessageLimit,
+            pinnedMessageIds = turn.settings.pinnedMessageIds,
         ).transforms(
             transformers = inputTransformers,
             context = context,
@@ -588,11 +589,12 @@ internal fun buildBaseMessages(
     systemPrompt: String,
     messages: List<UIMessage>,
     contextMessageLimit: Int,
+    pinnedMessageIds: Set<Uuid> = emptySet(),
 ): List<UIMessage> = buildList {
     if (systemPrompt.isNotBlank()) {
         add(UIMessage.system(prompt = systemPrompt).copy(isSynthetic = true))
     }
-    addAll(messages.limitContext(contextMessageLimit).withContinuationHint())
+    addAll(messages.limitContext(contextMessageLimit, pinnedMessageIds).withContinuationHint())
 }
 
 /** 应用默认的输入转换链：时间提醒 → 提示词注入 → 占位符 → 文档/OCR → 模板 → 工作区提示 */

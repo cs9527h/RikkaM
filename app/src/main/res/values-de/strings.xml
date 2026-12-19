@@ -261,6 +261,8 @@
   <string name="chat_input_file_read_failed">Datei konnte nicht gelesen werden: %s</string>
   <string name="chat_message_add_favorite">Zu Favoriten hinzufügen</string>
   <string name="chat_message_remove_favorite">Aus Favoriten entfernen</string>
+  <string name="chat_message_pin_context">Im Kontext anheften</string>
+  <string name="chat_message_unpin_context">Vom Kontext lösen</string>
   <string name="chat_message_tool_approve">Genehmigen</string>
   <string name="chat_message_tool_ask_questions">%d Fragen stellen</string>
   <string name="chat_message_tool_call_generic">Tool %1$s aufgerufen</string>

@@ -576,6 +576,10 @@ private fun ChatPageContent(
                 onToggleFavorite = { node ->
                     vm.toggleMessageFavorite(node)
                 },
+                pinnedMessageIds = setting.pinnedMessageIds,
+                onTogglePinned = { messageId ->
+                    vm.toggleMessagePinned(messageId)
+                },
                 onConversationSystemPromptChange = { newPrompt ->
                     vm.updateConversationSystemPrompt(newPrompt)
                 },

@@ -274,6 +274,8 @@
   <string name="chat_input_file_read_failed">ไม่สามารถอ่านไฟล์ได้: %s</string>
   <string name="chat_message_add_favorite">เพิ่มในรายการโปรด</string>
   <string name="chat_message_remove_favorite">นำออกจากรายการโปรด</string>
+  <string name="chat_message_pin_context">ปักหมุดในบริบท</string>
+  <string name="chat_message_unpin_context">ยกเลิกปักหมุดจากบริบท</string>
   <string name="chat_message_tool_approve">อนุมัติ</string>
   <string name="chat_message_tool_ask_questions">ถาม %d คำถาม</string>
   <string name="chat_message_tool_call_generic">เรียกใช้เครื่องมือ %1$s</string>

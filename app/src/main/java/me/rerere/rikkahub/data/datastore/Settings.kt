@@ -126,6 +126,11 @@ data class Settings(
     val presetExtensions: List<PresetExtensionState> = emptyList(),
     /** 微信读书 Agent API Key（用户自填，wrk- 开头）。只存在本机 Settings，不进日志与诊断。 */
     val wereadApiKey: String = "",
+    /**
+     * RM3-016：用户固定的关键消息 id。上下文裁剪时在滑动窗口外按原顺序保留，
+     * 并自动补齐其工具调用依赖；修改只影响之后的请求。
+     */
+    val pinnedMessageIds: Set<Uuid> = emptySet(),
 ) {
     companion object {
         // 构造一个用于初始化的settings, 但它不能用于保存，防止使用初始值存储
