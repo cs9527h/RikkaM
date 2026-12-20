@@ -6,14 +6,14 @@
   "policy": "Human-reviewed baseline. Monthly planning and clean cherry-picks do not advance it.",
   "last_review": {
     "schema": 1,
-    "baseline": "8263ac23ba61fd7eb214f37a63fe714b5ef1685e",
-    "upstream_head": "5ba2690245dcf0bfc3e067bd6794253fad21d12e",
-    "base_head": "bd5aab7e4",
+    "baseline": "5ba2690245dcf0bfc3e067bd6794253fad21d12e",
+    "upstream_head": "7a8a551646fec43abac70185461a90ae42afd40a",
+    "base_head": "85c9895ae",
     "upstream_url": "https://github.com/rikkahub/rikkahub.git",
     "month": "2026-12",
     "range_commit_count": 2,
-    "newly_reviewed_since": "8263ac23ba61fd7eb214f37a63fe714b5ef1685e",
-    "report": "docs/upstream/2026-12-20-rb29-classification.md",
+    "newly_reviewed_since": "5ba2690245dcf0bfc3e067bd6794253fad21d12e",
+    "report": "docs/upstream/2026-12-20-rb30-classification.md",
     "summary": {
       "port": 2,
       "equivalent": 0,
@@ -22,26 +22,26 @@
     },
     "items": [
       {
-        "sha": "7336c1857",
-        "title": "fix(workspace): 升级 proot 至 5.1.107.105 (#2468)",
+        "sha": "12d343db0",
+        "title": "feat(safe-mode): 提示可复制报错信息报告给作者",
         "classification": "port",
         "paths": [
-          "workspace/src/main/jniLibs/arm64-v8a/libproot_exec.so",
-          "workspace/src/main/jniLibs/arm64-v8a/libproot_loader.so",
-          "workspace/src/main/jniLibs/x86_64/libproot_exec.so",
-          "app/src/main/java/me/rerere/rikkahub/data/ai/transformers/WorkspaceReminderTransformer.kt"
+          "app/src/main/java/me/rerere/rikkahub/ui/activity/SafeModeActivity.kt",
+          "app/src/main/res/values/strings.xml"
         ],
-        "note": "干净 cherry-pick；so 由上游 termux-packages CI 构建，未本地重编译"
+        "note": "本地 92b9d99aa；9 种语言补 safe_mode_report_hint"
       },
       {
-        "sha": "5ba269024",
-        "title": "fix(workspace): 修复 /tmp 缺少粘滞位 (#2468)",
+        "sha": "7a8a55164",
+        "title": "feat(workspace): 文件页支持新建文件夹和多选导入 (#2471)",
         "classification": "port",
         "paths": [
-          "workspace/src/main/java/me/rerere/workspace/RootfsPatcher.kt",
-          "workspace/src/test/java/me/rerere/workspace/ExampleUnitTest.kt"
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailVM.kt",
+          "workspace/src/main/java/me/rerere/workspace/WorkspaceFileSystem.kt",
+          "workspace/src/main/java/me/rerere/workspace/ssh/SshWorkspaceBackend.kt"
         ],
-        "note": "干净 cherry-pick，含上游单测"
+        "note": "本地 d9f44edc3 + 85c9895ae + 91cace0e3 + 484a9a9fa；合并本仓已有 createDirectory/重命名，保留 SAF 流关闭与本地化校验文案"
       }
     ]
   },
