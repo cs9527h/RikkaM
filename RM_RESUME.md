@@ -1,6 +1,15 @@
 # RM 3.1 恢复入口
 
-> 最后更新：2026-12-20，3.5.0 已发布；分支 `feat/rm-3.1-full`
+> 最后更新：2026-12-20，3.5.1 已发布；分支 `feat/rm-3.1-full`
+
+## 2026-12-20 3.5.1 已发布
+
+- 用户反馈点击「自动化」中心闪退：`AutomationCenterVM` 创建失败（Koin `InstanceCreationException`）。根因是 `RemoteNodeStore` 依赖接口 `RemoteTokenStore`，但 `repositoryModule` 只注册了具体类 `RemoteCredentialVault`。修复提交 `b543a98f1` 改为 `single<RemoteTokenStore>`，新增 `RepositoryModuleBindingsTest` 守卫接口绑定；CI `50654613431` 七项全绿（首轮守卫仪器化 `ManagedFilePreviewDialogTest` 超时，重跑通过）。
+- Tag `v3.5.1` 指向 `91023bd34809de2f404ddb5f77f3be3747bbfb0e`；GitHub Release 已发布（stable，非 draft/pre-release），release run `50657882054` **Build + Upgrade + Publish + 国内镜像校验全部 success**。
+- APK：`Rikkahub-M-3.5.1.apk`，**19,134,377 B**；SHA-256 `89c60d7856dcc23f5ed09093a56203ab1d2b4d38421289d8fe6dc361b1c561e9`；`mapping-3.5.1.zip` 15,287,551 B；versionCode 113 / versionName 3.5.1；包名与签名沿用。
+- 推送版本提交时重复触发的 push 发布 run `50657843430` 已 force-cancel（发布仅允许 workflow_dispatch），正式发布 run 为 `50657882054`；`Sync README release block` run `50661880883` 成功，README 提交 `7cf82aca5`。
+- 版本提交 `91023bd34` 的推送 CI `50657843351` 首轮因模拟器偶发超时（`ManagedFilePreviewDialogTest`）与 Maven Central 429 抖动失败，已重跑失败 job；`Regression evidence` 审计仍为历史修复提交欠账，与本次修复无关（本次修复提交携带单测且不在违规列表中）。
+- 台账分布保持：**1 未开发 / 6 开发中 / 99 代码完成 / 14 自动化验证通过**。
 
 ## 2026-12-20 3.5.0 已发布
 
