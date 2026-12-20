@@ -388,10 +388,10 @@
       "module": "项目工作空间",
       "requirement": "文件操作：创建、上传、修改、移动、删除有权限和原子性。",
       "state": "代码完成",
-      "implementation": "`WorkspaceFileSystem.createDirectory/move`、`WorkspaceBackend.createDirectory/moveFile`、Local/SSH 实现、`WorkspaceRepository`、`WorkspaceDetailPage/VM`",
-      "entry": "工作区详情 → 文件页顶部「新建文件夹」、文件菜单「重命名」",
-      "commit": "#855 / `9e1ab0f95`",
-      "evidence": "`48265248315`；`WorkspaceFileSystemBoundaryTest` 新增目录拒绝用例、`LocalWorkspaceBackendTest` 新增建目录+拒绝覆盖重命名用例",
+      "implementation": "`WorkspaceFileSystem.createDirectory/move`、`WorkspaceBackend.createDirectory/moveFile`、Local/SSH 实现、`WorkspaceRepository`、`WorkspaceDetailPage/VM`；上游 rb30 同步：文件页路径栏新建文件夹、多选导入（进度与失败汇总）、批量导出页顶错误，重名与校验提示本地化（9 语言）",
+      "entry": "工作区详情 → 文件页顶部「新建文件夹」、「导入」多选、文件菜单「重命名」",
+      "commit": "#855 / `9e1ab0f95` + d9f44edc3 + 91cace0e3",
+      "evidence": "`48265248315`；`WorkspaceFileSystemBoundaryTest`、`LocalWorkspaceBackendTest`、`SshWorkspaceBackendTest`；CI `50643153122` 七项全绿",
       "gap": "跨目录移动 UI、权限位与冲突合并尚未实现"
     },
     {
@@ -1235,10 +1235,10 @@
       "module": "性能、安全与交付",
       "requirement": "APK体积：理想≤25MB、常规≤30MB、>35MB专项审查；同口径双ABI全语言Release；可选组件存储独立统计。",
       "state": "自动化验证通过",
-      "implementation": "3.4.0 正式 APK 19,118,605 B（release run 50630176929，SHA-256 `263a6b4a…`）；3.3.0 正式 APK 19,030,301 B；3.4.0 候选实测 19,056,141 B（`apk-size` run 50582807791，测试证书）；release 开启 `isShrinkResources = true`，实测资源零删除（res 压缩 722,170 B ≈ 3.3.0 的 722,169 B）；release.yml 强制 ≤25,000,000 B 与双 ABI；`OptionalExtensionManager.storageUsage()` 按 installed id/catalog/state 统计可选组件占用，9 语言文案同步",
+      "implementation": "3.5.0 正式 APK 19,134,001 B（release run 50645080507，SHA-256 `4cfc6136…`）；3.4.0 正式 APK 19,118,605 B（release run 50630176929，SHA-256 `263a6b4a…`）；3.3.0 正式 APK 19,030,301 B；3.4.0 候选实测 19,056,141 B（`apk-size` run 50582807791，测试证书）；release 开启 `isShrinkResources = true`，实测资源零删除（res 压缩 722,170 B ≈ 3.3.0 的 722,169 B）；release.yml 强制 ≤25,000,000 B 与双 ABI；`OptionalExtensionManager.storageUsage()` 按 installed id/catalog/state 统计可选组件占用，9 语言文案同步",
       "entry": "设置 → 扩展 → 可选扩展；CI `APK size` 作业",
       "commit": "run 50582807791",
-      "evidence": "release run 50630176929 success（正式 APK 19,118,605 B，SHA-256 `263a6b4a1b39594a4993b5534c1ebc261de4c6b2eb981f2eb58cf8d80b0d3902`）；`apk-size` run 50582807791 success；`OptionalExtensionPolicyTest` 9 例 + strings parity",
+      "evidence": "release run 50645080507 build/upgrade success、Release 已发布（正式 APK 19,134,001 B，SHA-256 `4cfc61364ab0a0ab4f0bb04bdb76a20013d40c7ac96dd6c2404b29f124f509ca`；镜像步骤 runner 上传超时后人工补传并校验通过）；release run 50630176929（3.4.0 19,118,605 B）；`apk-size` run 50582807791 success；`OptionalExtensionPolicyTest` 9 例 + strings parity",
       "gap": "资源缩减在本版无实际删除量；体积压缩空间已到平台期（dex 9.6 MB 压缩后为主项）"
     },
     {
@@ -1323,10 +1323,10 @@
       "module": "性能、安全与交付",
       "requirement": "最终集成交付：120项证据矩阵、2.1.0无回退、签名候选APK、中文说明与用户批准。",
       "state": "开发中",
-      "implementation": "已生成 120 项证据矩阵 `docs/RM3_DELIVERY_MATRIX.md`/`docs/rm3-delivery-matrix.json`（`scripts/rm3_delivery_matrix.py`，3 例单测）；3.4.0 签名 APK 与中文发布说明已发布（release run 50630176929）；3.3.0 签名 APK 已发布；2.1.0 无回退证据见 RM3-118",
-      "entry": "`docs/RM3_DELIVERY_MATRIX.md`、Release v3.4.0",
+      "implementation": "已生成 120 项证据矩阵 `docs/RM3_DELIVERY_MATRIX.md`/`docs/rm3-delivery-matrix.json`（`scripts/rm3_delivery_matrix.py`，3 例单测）；3.5.0 签名 APK 与中文发布说明已发布（release run 50645080507，国内镜像人工补传校验通过）；3.4.0/3.3.0 签名 APK 已发布；2.1.0 无回退证据见 RM3-118",
+      "entry": "`docs/RM3_DELIVERY_MATRIX.md`、Release v3.5.0",
       "commit": "—",
-      "evidence": "`scripts/test_rm3_delivery_matrix.py` 3 例；release run 50630176929 + 50511842189",
+      "evidence": "`scripts/test_rm3_delivery_matrix.py` 3 例；release run 50645080507 + 50630176929 + 50511842189",
       "gap": "缺最终独立验收与用户批准；2.1.0 真实安装包/跨设备复跑仍缺"
     }
   ]

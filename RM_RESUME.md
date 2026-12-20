@@ -1,6 +1,16 @@
 # RM 3.1 恢复入口
 
-> 最后更新：2026-12-20，3.4.0 已发布；分支 `feat/rm-3.1-full`
+> 最后更新：2026-12-20，3.5.0 已发布；分支 `feat/rm-3.1-full`
+
+## 2026-12-20 3.5.0 已发布
+
+- Tag `v3.5.0` 指向 `00f35716dfac50d00b3b0b95ed77844d87161803`；GitHub Release 已发布（stable，非 draft/pre-release），Release 页面 `https://github.com/cs9527h/Rikkahub-M/releases/tag/v3.5.0`。
+- APK：`Rikkahub-M-3.5.0.apk`，**19,134,001 B**；SHA-256 `4cfc61364ab0a0ab4f0bb04bdb76a20013d40c7ac96dd6c2404b29f124f509ca`；versionCode 112 / versionName 3.5.0；包名与签名沿用。
+- 发布 run `50645080507`：Build signed APKs、0.2.4 覆盖升级、GitHub Release 发布均 success；**镜像上传步骤在 runner 上 5 分钟超时（exit 124）**。已在本机手动完成镜像 APK/notes/manifest 部署与统计登记，`verify_update_mirror.py` 校验通过（19,134,001 B / 4cfc6136…）；**不要重跑该 run 的 publish**。由于 run conclusion=failure，`Sync README release block` 自动运行被跳过，已手动 dispatch `50653053582` 成功，README 提交 `4c502839d`。
+- CI：代码提交 `c45119679` 的 `50643153122` 七项全绿；发布提交 `00f35716d` 的 `50645067671` CI build success；重复的 push 发布运行 `50645067606` 已取消（不发布）。
+- 本版内容：应用显示名改为 **RikkaM**（9 语言 `app_name`）；上游 rb30 同步（`12d343db0` 安全模式报错提示、`7a8a55164` 文件页多选导入/新建文件夹/9 语言文案）；合并修复重复 `createDirectory`、字符串转义、SAF 流关闭与 `RmSpace` 间距门禁。
+- 台账分布：**1 未开发 / 6 开发中 / 99 代码完成 / 14 自动化验证通过**。未闭合：RM3-020 真实 API 基准、RM3-001 截图覆盖、RM3-075 标签级隔离/localStorage、RM3-079 跨应用真机、RM3-114/115 真机证据、RM3-120 最终验收。
+
 
 ## 2026-12-20 3.4.0 已发布
 

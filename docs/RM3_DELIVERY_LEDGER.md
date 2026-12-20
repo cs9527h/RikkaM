@@ -2,8 +2,8 @@
 
 > 建立：2026-12-09（本文件随代码提交更新，不以聊天汇报代替台账）
 > 范围：`docs/OPTIMIZATION_PLAN_3.0.md` 的 RM3-001～RM3-120，共 120 项，编号不得删减。
-> 当前产品版本：3.4.0 已发布（2026-12-20；上一正式版 3.3.0；只含已通过门禁的能力，不代表 120 项完成）。
-> 最终交付版本：待定；3.4.0 是阶段性正式版，120 项仍未全部完成（矩阵见 `docs/RM3_DELIVERY_MATRIX.md`）。
+> 当前产品版本：3.5.0 已发布（2026-12-20；上一正式版 3.4.0；只含已通过门禁的能力，不代表 120 项完成）。
+> 最终交付版本：待定；3.5.0 是阶段性正式版，120 项仍未全部完成（矩阵见 `docs/RM3_DELIVERY_MATRIX.md`）。
 
 ## 0. 口径与证据
 
@@ -150,7 +150,7 @@
 | RM3-109 | 模型路由与成本 | 使用趋势：按项目/模型/时间统计，活动热力图及数据导出。 | **代码完成** | 新增 `UsageRecordDAO.getTotalsByWorkspace`（会话 workspace_id 汇总）与 `UsageCsv`（项目/模型/时间/来源；未知价格留空、公式注入防护）；统计页新增按项目排行与 CSV 保存/分享 | 统计页 → 按项目排行；顶栏 CSV 导出 | — | `UsageCsvTest` 8 例 | 待 CI 专项证据；热力图沿用既有实现 |
 | RM3-110 | 模型路由与成本 | 诊断评测：脱敏请求结构、失败原因、真实能力及可重复测试。 | **代码完成** | `RequestShape`/`summarizeRequestShape`/`classifyFailure` 只留结构计数；`RequestDiagnosticsStore` 内存 30 条；`ChatRequestFactory.prepareStep`、ChatService 失败路径接入；`SettingRequestDiagnosticsPage` 展示 | 设置 → 开发者选项 → 请求诊断 | — | `RequestShapeTest` 3 例（计数、token 估算、失败码无异常文本）；`RequestDiagnosticsStoreTest` 4 例 | 待 CI 专项证据 |
 | RM3-111 | 性能、安全与交付 | 模块化与按需扩展：核心不依赖可选环境，功能边界及构建契约。 | **自动化验证通过** | 多模块结构 + `scripts/ci/check_module_boundaries.py`：核心模块不得依赖 `:app` 或可选运行时 `:terminal`/`:mediagen`，`:common` 无本地模块依赖，所有本地 `project(":x")` 必须在 `settings.gradle.kts` 声明；已接入 daily-build 静态检查段 | CI 模块边界门禁 | 本分支 | `test_check_module_boundaries.py` 5 例；CI `50002568787` success（全量构建/单测/Lint/仪器化/daily-build 静态门禁） | 仅是构建依赖边界门禁，运行时可选扩展安装/卸载由 RM3-050 已有实现覆盖 |
-| RM3-112 | 性能、安全与交付 | APK体积：理想≤25MB、常规≤30MB、>35MB专项审查；同口径双ABI全语言Release；可选组件存储独立统计。 | **自动化验证通过** | 3.4.0 正式 APK 19,118,605 B（release run 50630176929，SHA-256 `263a6b4a…`）；3.3.0 正式 APK 19,030,301 B；3.4.0 候选实测 19,056,141 B（`apk-size` run 50582807791，测试证书）；release 开启 `isShrinkResources = true`，实测资源零删除（res 压缩 722,170 B ≈ 3.3.0 的 722,169 B）；release.yml 强制 ≤25,000,000 B 与双 ABI；`OptionalExtensionManager.storageUsage()` 按 installed id/catalog/state 统计可选组件占用，9 语言文案同步 | 设置 → 扩展 → 可选扩展；CI `APK size` 作业 | run 50582807791 | release run 50630176929 success（正式 APK 19,118,605 B，SHA-256 `263a6b4a1b39594a4993b5534c1ebc261de4c6b2eb981f2eb58cf8d80b0d3902`）；`apk-size` run 50582807791 success；`OptionalExtensionPolicyTest` 9 例 + strings parity | 资源缩减在本版无实际删除量；体积压缩空间已到平台期（dex 9.6 MB 压缩后为主项） |
+| RM3-112 | 性能、安全与交付 | APK体积：理想≤25MB、常规≤30MB、>35MB专项审查；同口径双ABI全语言Release；可选组件存储独立统计。 | **自动化验证通过** | 3.5.0 正式 APK 19,134,001 B（release run 50645080507，SHA-256 `4cfc6136…`）；3.4.0 正式 APK 19,118,605 B（release run 50630176929，SHA-256 `263a6b4a…`）；3.3.0 正式 APK 19,030,301 B；3.4.0 候选实测 19,056,141 B（`apk-size` run 50582807791，测试证书）；release 开启 `isShrinkResources = true`，实测资源零删除（res 压缩 722,170 B ≈ 3.3.0 的 722,169 B）；release.yml 强制 ≤25,000,000 B 与双 ABI；`OptionalExtensionManager.storageUsage()` 按 installed id/catalog/state 统计可选组件占用，9 语言文案同步 | 设置 → 扩展 → 可选扩展；CI `APK size` 作业 | run 50582807791 | release run 50645080507 build/upgrade success、Release 已发布（正式 APK 19,134,001 B，SHA-256 `4cfc61364ab0a0ab4f0bb04bdb76a20013d40c7ac96dd6c2404b29f124f509ca`；镜像步骤 runner 上传超时后人工补传并校验通过）；release run 50630176929（3.4.0 19,118,605 B）；`apk-size` run 50582807791 success；`OptionalExtensionPolicyTest` 9 例 + strings parity | 资源缩减在本版无实际删除量；体积压缩空间已到平台期（dex 9.6 MB 压缩后为主项） |
 | RM3-113 | 性能、安全与交付 | 压力测试：万条会话、多Agent、多任务、附件与连续操作。 | **自动化验证通过** | `ConversationInboxTest` 10,000 条队列顺序/批取消/逐条出队；`AutomationRunHistoryTest` 200 任务×25 条独立裁剪；`AttachmentCleanupTest` 5,000 附件混合引用/未知/候选；`AgentOrchestrationTest` 200 并发委托并发上限 ≤8；已有长会话/回归测试 | CI 自动化压力用例 | 本分支 | CI `50005178265` 全绿（Build/test/lint + 4 组 Instrumented tests + 静态门禁）；含新增压力用例 | 压力覆盖为确定性规模模型，不含真实大模型端到端吞吐基准 |
 | RM3-114 | 性能、安全与交付 | 资源优化：冷启动、帧率、内存/PSS、耗电，记录同机基线和分布。 | **开发中** | 有启动基准；3.0 未测 | 未接入 | — | — | 补同机基线 |
 | RM3-115 | 性能、安全与交付 | Android兼容：API26至最新稳定版，真机与模拟器证据分开。 | **开发中** | API26 兼容 CI 已有；真机矩阵不全 | 未接入 | — | — | 补真机 |
@@ -158,7 +158,7 @@
 | RM3-117 | 性能、安全与交付 | 安全测试：提示词注入、越权、路径、凭据、工具及依赖供应链。 | **自动化验证通过** | `SkillSafetyPolicy` 风险扫描/审批与警告标签，并对恶意技能名完整 XML 转义防标签逃逸；`PromptInjectionTransformerTest`（注入位置/工具配对）、`WorkspacePathGuardTest`（伪文件系统越权）、`SkillSafetyPolicyTest`、`BrowserSecurityPolicyTest`、`ExecutionPresentationTest`（凭据脱敏）与 `dependency-audit.yml` 供应链审计 | 安全门禁与测试 | 本分支 | CI `50019059158` 全绿（Build/test/lint + 4 组 Instrumented tests）；依赖审计 run `49560856336` success | 持续对抗用例仍需扩充；测试覆盖源码层规则，非渗透测试报告 |
 | RM3-118 | 性能、安全与交付 | 数据升级与恢复：从2.1.0迁移、失败回滚、备份和跨设备一致性。 | **代码完成** | `FullMigrationMatrixTest` 用生产 `AppDatabaseFactory` 覆盖 schema 1..47 并校验表/数据/外键；`PendingRestore` journal+originals 回滚；`BackupManagerTest`、`DatabaseBackupTest`、`IndependentInstallBackupRestoreTest` | 升级/备份/恢复流程 | 既有组件 | 上述测试在 instrumented 批次 | 真实 2.1.0 安装包与跨设备备份恢复未做外部真机复跑 |
 | RM3-119 | 性能、安全与交付 | CI与外部验收：分层PR测试、完整master门禁、云端真机与真实API。 | **代码完成** | 分层 CI/master 门禁/真机脚本 | 2.5 已有入口，待 3.0 复核 | — | — | 补 3.0 证据矩阵 |
-| RM3-120 | 性能、安全与交付 | 最终集成交付：120项证据矩阵、2.1.0无回退、签名候选APK、中文说明与用户批准。 | **开发中** | 已生成 120 项证据矩阵 `docs/RM3_DELIVERY_MATRIX.md`/`docs/rm3-delivery-matrix.json`（`scripts/rm3_delivery_matrix.py`，3 例单测）；3.4.0 签名 APK 与中文发布说明已发布（release run 50630176929）；3.3.0 签名 APK 已发布；2.1.0 无回退证据见 RM3-118 | `docs/RM3_DELIVERY_MATRIX.md`、Release v3.4.0 | — | `scripts/test_rm3_delivery_matrix.py` 3 例；release run 50630176929 + 50511842189 | 缺最终独立验收与用户批准；2.1.0 真实安装包/跨设备复跑仍缺 |
+| RM3-120 | 性能、安全与交付 | 最终集成交付：120项证据矩阵、2.1.0无回退、签名候选APK、中文说明与用户批准。 | **开发中** | 已生成 120 项证据矩阵 `docs/RM3_DELIVERY_MATRIX.md`/`docs/rm3-delivery-matrix.json`（`scripts/rm3_delivery_matrix.py`，3 例单测）；3.5.0 签名 APK 与中文发布说明已发布（release run 50645080507，国内镜像人工补传校验通过）；3.4.0/3.3.0 签名 APK 已发布；2.1.0 无回退证据见 RM3-118 | `docs/RM3_DELIVERY_MATRIX.md`、Release v3.5.0 | — | `scripts/test_rm3_delivery_matrix.py` 3 例；release run 50645080507 + 50630176929 + 50511842189 | 缺最终独立验收与用户批准；2.1.0 真实安装包/跨设备复跑仍缺 |
 
 ## 3. 全局证据索引
 
