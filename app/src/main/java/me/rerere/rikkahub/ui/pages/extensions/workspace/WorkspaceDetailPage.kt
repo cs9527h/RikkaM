@@ -811,7 +811,7 @@ private fun TransferResultDialog(
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
             ) {
                 Text(summary)
                 failures.forEach { Text("${it.name}: ${it.error.text()}") }
@@ -1121,7 +1121,7 @@ private fun WorkspacePathBar(
         color = CustomColors.listItemColors.containerColor,
     ) {
         Row(
-            modifier = Modifier.padding(4.dp),
+            modifier = Modifier.padding(RmSpace.Xs.value),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
         ) {
