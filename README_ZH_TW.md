@@ -9,15 +9,15 @@
 [下載安裝](https://github.com/cs9527h/Rikkahub-M/releases) · [更新日誌](CHANGELOG_MATE.md) · [使用指南](docs/MATE_USER_GUIDE.md) · [回報問題](https://github.com/cs9527h/Rikkahub-M/issues)
 
 <!-- RELEASE-BLOCK:BEGIN -->
-> **最新正式版：v3.4.0**（2026-12-20，commit `afb711f1`）
+> **最新正式版：v3.5.0**（2026-12-20，commit `00f35716`）
 >
-> 安裝包：[Rikkahub-M-3.4.0.apk](https://github.com/cs9527h/Rikkahub-M/releases/download/v3.4.0/Rikkahub-M-3.4.0.apk) · 18.2 MB · universal（arm64-v8a + x86_64）
+> 安裝包：[Rikkahub-M-3.5.0.apk](https://github.com/cs9527h/Rikkahub-M/releases/download/v3.5.0/Rikkahub-M-3.5.0.apk) · 18.2 MB · universal（arm64-v8a + x86_64）
 >
-> SHA-256：`263a6b4a1b39594a4993b5534c1ebc261de4c6b2eb981f2eb58cf8d80b0d3902`
+> SHA-256：`4cfc61364ab0a0ab4f0bb04bdb76a20013d40c7ac96dd6c2404b29f124f509ca`
 >
-> 本版摘要：3.4.0：新增多模型并行回答与结果写回会话；全局搜索支持全部范围并定位收藏、文件、记忆与项目任务；浏览器支持站点授权与清理前 Cookie 快照恢复；终端 Git 面板可逐文件查看差异并暂存。
+> 本版摘要：3.5.0：应用显示名缩短为 RikkaM；同步上游文件页多选导入、新建文件夹与安全模式报错提示，并修复合并回归。
 >
-> 完整說明見 [v3.4.0 更新日誌](docs/releases/3.4.0.md)。
+> 完整說明見 [v3.5.0 更新日誌](docs/releases/3.5.0.md)。
 <!-- RELEASE-BLOCK:END -->
 
 ## 快速開始
