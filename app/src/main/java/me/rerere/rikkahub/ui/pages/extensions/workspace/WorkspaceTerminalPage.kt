@@ -345,9 +345,9 @@ fun WorkspaceTerminalPage(id: String) {
                         ) {
                             items(lines) { line ->
                                 val color = when (line.kind) {
-                                    GitDiffParser.LineKind.ADDED -> Color(0xFF4CAF50)
-                                    GitDiffParser.LineKind.REMOVED -> Color(0xFFEF5350)
-                                    GitDiffParser.LineKind.HUNK -> MaterialTheme.colorScheme.primary
+                                    GitDiffParser.LineKind.ADDED -> MaterialTheme.colorScheme.primary
+                                    GitDiffParser.LineKind.REMOVED -> MaterialTheme.colorScheme.error
+                                    GitDiffParser.LineKind.HUNK -> MaterialTheme.colorScheme.tertiary
                                     GitDiffParser.LineKind.META, GitDiffParser.LineKind.NO_NEWLINE ->
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     GitDiffParser.LineKind.CONTEXT -> MaterialTheme.colorScheme.onSurface
