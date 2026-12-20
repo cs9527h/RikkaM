@@ -72,6 +72,9 @@ object ParallelAnswerTranscript {
      */
     fun saveable(branches: List<Branch>): List<Branch> = branches.filter { it.hasContent }
 
+    /** 写回/复制按钮旁的摘要：有内容分支数 / 全部分支数，例如 "1/2"。 */
+    fun summarize(branches: List<Branch>): String = "${branches.count { it.hasContent }}/${branches.size}"
+
     fun formatDuration(millis: Long): String {
         if (millis < 1000) return "${millis}ms"
         val seconds = millis / 1000.0

@@ -7,18 +7,18 @@ import org.junit.Test
 class GitDiffParserTest {
     @Test
     fun `classifies added removed context hunk and meta lines`() {
-        val raw = """
-            cd '/srv/app' && git diff -- 'a.kt'
-            diff --git a/a.kt b/a.kt
-            index 111..222 100644
-            --- a/a.kt
-            +++ b/a.kt
-            @@ -1,3 +1,3 @@
-             context
-            -old line
-            +new line
-            \ No newline at end of file
-        """.trimIndent()
+        val raw = listOf(
+            "cd '/srv/app' && git diff -- 'a.kt'",
+            "diff --git a/a.kt b/a.kt",
+            "index 111..222 100644",
+            "--- a/a.kt",
+            "+++ b/a.kt",
+            "@@ -1,3 +1,3 @@",
+            " context",
+            "-old line",
+            "+new line",
+            "\\ No newline at end of file",
+        ).joinToString("\n")
         val lines = GitDiffParser.parse(raw)
         assertEquals(
             listOf(
@@ -40,9 +40,7 @@ class GitDiffParserTest {
     @Test
     fun `returns empty without diff header`() {
         assertTrue(GitDiffParser.parse("").isEmpty())
-        assertTrue(GitDiffParser.parse("user@host:\$ git diff -- missing.kt
-").isEmpty())
-        assertTrue(GitDiffParser.parse("some unrelated output
-+not a diff").isEmpty())
+        assertTrue(GitDiffParser.parse("user@host:\$ git diff -- missing.kt\n").isEmpty())
+        assertTrue(GitDiffParser.parse("some unrelated output\n+not a diff").isEmpty())
     }
 }
