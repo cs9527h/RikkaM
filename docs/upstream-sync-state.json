@@ -6,282 +6,42 @@
   "policy": "Human-reviewed baseline. Monthly planning and clean cherry-picks do not advance it.",
   "last_review": {
     "schema": 1,
-    "baseline": "ef18caf8184f95c07b00e236a4f2dc374ec1b007",
-    "upstream_head": "8263ac23ba61fd7eb214f37a63fe714b5ef1685e",
-    "base_head": "58061471f55db34f8228dc58af23c0b916ee33a8",
+    "baseline": "8263ac23ba61fd7eb214f37a63fe714b5ef1685e",
+    "upstream_head": "5ba2690245dcf0bfc3e067bd6794253fad21d12e",
+    "base_head": "bd5aab7e4",
     "upstream_url": "https://github.com/rikkahub/rikkahub.git",
     "month": "2026-12",
-    "range_commit_count": 14,
-    "newly_reviewed_since": "ef18caf8184f95c07b00e236a4f2dc374ec1b007",
-    "report": "docs/upstream/2026-12-19-rb28-classification.md",
+    "range_commit_count": 2,
+    "newly_reviewed_since": "8263ac23ba61fd7eb214f37a63fe714b5ef1685e",
+    "report": "docs/upstream/2026-12-20-rb29-classification.md",
     "summary": {
-      "port": 8,
-      "equivalent": 1,
-      "not-applicable": 4,
-      "deferred": 1
+      "port": 2,
+      "equivalent": 0,
+      "not-applicable": 0,
+      "deferred": 0
     },
     "items": [
       {
-        "sha": "3fd69c842",
-        "title": "feat(chat): 新增 IM 模式首页，会话不再按助手拆分 (#2432)",
+        "sha": "7336c1857",
+        "title": "fix(workspace): 升级 proot 至 5.1.107.105 (#2468)",
+        "classification": "port",
         "paths": [
-          "app/schemas/me.rerere.rikkahub.data.db.AppDatabase/35.json",
-          "app/src/androidTest/java/me/rerere/rikkahub/data/db/migrations/Migration_34_35_Test.kt",
-          "app/src/main/java/me/rerere/rikkahub/RouteActivity.kt",
-          "app/src/main/java/me/rerere/rikkahub/data/db/AppDatabase.kt",
-          "app/src/main/java/me/rerere/rikkahub/data/db/AppDatabaseFactory.kt",
-          "app/src/main/java/me/rerere/rikkahub/data/db/dao/ConversationDAO.kt",
-          "app/src/main/java/me/rerere/rikkahub/data/db/entity/ConversationEntity.kt",
-          "app/src/main/java/me/rerere/rikkahub/data/db/migrations/Migration_34_35.kt",
-          "app/src/main/java/me/rerere/rikkahub/data/model/Conversation.kt",
-          "app/src/main/java/me/rerere/rikkahub/data/repository/ConversationRepository.kt",
-          "app/src/main/java/me/rerere/rikkahub/di/ViewModelModule.kt",
-          "app/src/main/java/me/rerere/rikkahub/service/ChatService.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/components/ui/UpdateCard.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/context/NavContext.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatDrawer.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatDrawerVM.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatPage.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatVM.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationList.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/home/HomeAssistantsTab.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/home/HomeConversationsTab.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/home/HomePage.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/home/HomePane.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/home/HomeVM.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/home/NewChatAssistantSheet.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/home/ProfilePage.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/home/ProfileVM.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/quickstart/QuickStartGeneralTab.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesGeneralPage.kt",
-          "app/src/main/java/me/rerere/rikkahub/utils/ChatUtil.kt",
-          "app/src/main/java/me/rerere/rikkahub/utils/TimeUtil.kt",
-          "app/src/main/java/me/rerere/rikkahub/utils/UpdateChecker.kt",
-          "app/src/main/res/values-ar/strings.xml",
-          "app/src/main/res/values-de/strings.xml",
-          "app/src/main/res/values-ja/strings.xml",
-          "app/src/main/res/values-ko-rKR/strings.xml",
-          "app/src/main/res/values-ru/strings.xml",
-          "app/src/main/res/values-th/strings.xml",
-          "app/src/main/res/values-zh-rTW/strings.xml",
-          "app/src/main/res/values-zh/strings.xml",
-          "app/src/main/res/values/strings.xml",
-          "app/src/test/java/me/rerere/rikkahub/data/model/ConversationPreviewTest.kt"
+          "workspace/src/main/jniLibs/arm64-v8a/libproot_exec.so",
+          "workspace/src/main/jniLibs/arm64-v8a/libproot_loader.so",
+          "workspace/src/main/jniLibs/x86_64/libproot_exec.so",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/transformers/WorkspaceReminderTransformer.kt"
         ],
-        "category": "deferred",
-        "status": "open",
-        "reason": "13 个文件中含 Room 34→35 迁移、Conversation.preview 字段与首页信息架构重构；本仓数据库已到 v47 且聊天页有 RM 独立改造，直接 cherry-pick 有 26 个冲突。仅移植独立日期本地化修复（TimeUtil），IM 模式首页需独立分支适配新迁移与 UI 后再合入，不伪造全量落地。"
+        "note": "干净 cherry-pick；so 由上游 termux-packages CI 构建，未本地重编译"
       },
       {
-        "sha": "1af0dbdb4",
-        "title": "fix(search): 修复大段 Custom JS 脚本编辑时卡死",
+        "sha": "5ba269024",
+        "title": "fix(workspace): 修复 /tmp 缺少粘滞位 (#2468)",
+        "classification": "port",
         "paths": [
-          "app/src/main/java/me/rerere/rikkahub/ui/components/richtext/CodeTextField.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/components/richtext/HighlightCodeBlock.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/PropertyEditor.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingSearchDetailPage.kt"
+          "workspace/src/main/java/me/rerere/workspace/RootfsPatcher.kt",
+          "workspace/src/test/java/me/rerere/workspace/ExampleUnitTest.kt"
         ],
-        "category": "port",
-        "status": "applied",
-        "reason": "移植 CodeTextField/PropertyEditor 与设置搜索跳转，解决 3 处导入冲突并保留 RM 的 RmSpace/设置页改造",
-        "local_sha": "81746eaa0fb762aeeb4728e66058257c4c2d43cd"
-      },
-      {
-        "sha": "9d93b2505",
-        "title": "fix(chat): 导出多选工具栏补充无障碍播报和按钮标签",
-        "paths": [
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatSelection.kt",
-          "app/src/main/res/values-ar/strings.xml",
-          "app/src/main/res/values-de/strings.xml",
-          "app/src/main/res/values-ja/strings.xml",
-          "app/src/main/res/values-ko-rKR/strings.xml",
-          "app/src/main/res/values-ru/strings.xml",
-          "app/src/main/res/values-th/strings.xml",
-          "app/src/main/res/values-zh-rTW/strings.xml",
-          "app/src/main/res/values-zh/strings.xml",
-          "app/src/main/res/values/strings.xml"
-        ],
-        "category": "port",
-        "status": "applied",
-        "reason": "移植多选导出工具栏无障碍播报与按钮标签，保留 RM 既有本地化描述并补齐 9 语言文案",
-        "local_sha": "bab78283933382b40269a8106d3248255e6ba8b4"
-      },
-      {
-        "sha": "af8901eef",
-        "title": "fix(a11y): 本地化 TalkBack 朗读的英文标签",
-        "paths": [
-          "app/build.gradle.kts",
-          "app/src/main/java/me/rerere/rikkahub/ui/components/ai/CompressContextDialog.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/components/ai/ModelList.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageBranch.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/components/richtext/Markdown.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/components/richtext/Mermaid.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/components/ui/Emoji.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/components/ui/ErrorCard.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/components/ui/UIAvatar.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatDrawer.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatPage.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationList.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/imggen/ImgGenPage.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingAboutPage.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingProviderDetailPage.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingProviderPage.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/webview/WebViewPage.kt",
-          "app/src/main/res/values-ar/strings.xml",
-          "app/src/main/res/values-de/strings.xml",
-          "app/src/main/res/values-ja/strings.xml",
-          "app/src/main/res/values-ko-rKR/strings.xml",
-          "app/src/main/res/values-ru/strings.xml",
-          "app/src/main/res/values-th/strings.xml",
-          "app/src/main/res/values-zh-rTW/strings.xml",
-          "app/src/main/res/values-zh/strings.xml",
-          "app/src/main/res/values/strings.xml",
-          "ui/src/main/java/me/rerere/ui/components/Select.kt",
-          "ui/src/main/res/values-ar/strings.xml",
-          "ui/src/main/res/values-de/strings.xml",
-          "ui/src/main/res/values-ja/strings.xml",
-          "ui/src/main/res/values-ko-rKR/strings.xml",
-          "ui/src/main/res/values-ru/strings.xml",
-          "ui/src/main/res/values-th/strings.xml",
-          "ui/src/main/res/values-zh-rTW/strings.xml",
-          "ui/src/main/res/values-zh/strings.xml",
-          "ui/src/main/res/values/strings.xml"
-        ],
-        "category": "port",
-        "status": "applied",
-        "reason": "移植 TalkBack 英文标签本地化，合并 8 个字符串文件并解决 4 个代码冲突，保留 RM 自定义顶栏/抽屉/滚动行为",
-        "local_sha": "26b611ac67bfb1a65ed5b589f8e17872edf588ab"
-      },
-      {
-        "sha": "4e57c8303",
-        "title": "feat(chat): 用量详情改为底部 Sheet 显示",
-        "paths": [
-          "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageNerdLine.kt"
-        ],
-        "category": "equivalent",
-        "status": "already-present",
-        "reason": "本仓 ChatMessageNerdLine 已实现更完整的 MessageUsageSheet 底部用量明细（含面板数据与测试），无需重复移植"
-      },
-      {
-        "sha": "077924ae2",
-        "title": "chore: bump version to 3.4.0",
-        "paths": [
-          "app/build.gradle.kts"
-        ],
-        "category": "not-applicable",
-        "status": "rejected",
-        "reason": "上游版本号 3.4.0 不适用于 RM 独立版本线"
-      },
-      {
-        "sha": "526cc33d9",
-        "title": "fix(provider): Codex 客户端版本升到 0.177.4",
-        "paths": [
-          "ai/src/main/java/me/rerere/ai/provider/providers/chatgpt/ChatGPTProvider.kt"
-        ],
-        "category": "port",
-        "status": "applied",
-        "reason": "Codex 客户端版本升级到 0.177.4，与上游逐文件一致",
-        "local_sha": "87715a9ce949e2801429e1cae1478f6077afaf2c"
-      },
-      {
-        "sha": "3e5c0f288",
-        "title": "feat(provider): 内置并推荐砂糖酒馆提供商",
-        "paths": [
-          "app/src/main/assets/icons/shatang.png",
-          "app/src/main/java/me/rerere/rikkahub/data/datastore/DefaultProviders.kt",
-          "app/src/main/java/me/rerere/rikkahub/data/datastore/RecommendedProviders.kt",
-          "app/src/main/java/me/rerere/rikkahub/utils/AIIconMatcher.kt"
-        ],
-        "category": "not-applicable",
-        "status": "rejected",
-        "reason": "NO_ADS_POLICY：新增带推广参数的第三方聚合提供商「砂糖酒馆」属于赞助收录，不进入默认提供商列表"
-      },
-      {
-        "sha": "52c54de5d",
-        "title": "feat(chat): 导出图片使用聊天字体和字号缩放",
-        "paths": [
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt"
-        ],
-        "category": "port",
-        "status": "applied",
-        "reason": "移植导出图片使用聊天字体与字号缩放，保留本仓 ConversationExport 适配",
-        "local_sha": "9f5500c2df62d08cf55d37bc67361e17d2062bcf"
-      },
-      {
-        "sha": "a257c2561",
-        "title": "feat(network): 新增强制 HTTP/1.1 选项",
-        "paths": [
-          "app/src/main/java/me/rerere/rikkahub/di/DataSourceModule.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesNetworkPage.kt",
-          "app/src/main/res/values-ar/strings.xml",
-          "app/src/main/res/values-de/strings.xml",
-          "app/src/main/res/values-ja/strings.xml",
-          "app/src/main/res/values-ko-rKR/strings.xml",
-          "app/src/main/res/values-ru/strings.xml",
-          "app/src/main/res/values-th/strings.xml",
-          "app/src/main/res/values-zh-rTW/strings.xml",
-          "app/src/main/res/values-zh/strings.xml",
-          "app/src/main/res/values/strings.xml"
-        ],
-        "category": "port",
-        "status": "applied",
-        "reason": "新增强制 HTTP/1.1 网络选项，补齐 9 语言设置字符串，CI 编译校验中",
-        "local_sha": "0223d86017001333c9b1f9f3951a658f7d9ae90a"
-      },
-      {
-        "sha": "dd4325200",
-        "title": "fix(floating): 用自研悬浮窗替换 FloatingX，修复 Android 10 悬浮窗不显示",
-        "paths": [
-          "app/src/main/AndroidManifest.xml",
-          "app/src/main/java/me/rerere/rikkahub/RouteActivity.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/components/ui/FloatingWindow.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/components/ui/TTSController.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/floating/ChatFloatingWindows.kt",
-          "common/build.gradle.kts",
-          "gradle/libs.versions.toml",
-          "ui/src/main/java/me/rerere/ui/overlay/DraggableOverlay.kt",
-          "ui/src/main/java/me/rerere/ui/overlay/OverlayWindow.kt"
-        ],
-        "category": "port",
-        "status": "applied",
-        "reason": "移植自研 OverlayWindow/DraggableOverlay 替换 FloatingX（修复 Android 10 悬浮窗不显示），保留 RM 双击悬浮球回到会话，并将相关间距改为 RmSpace",
-        "local_sha": "c25700350366eddbb3c184f0ad2f4d7ed8913c11"
-      },
-      {
-        "sha": "f635764d4",
-        "title": "fix(overlay): 修复 RTL 下拖动浮层方向相反并被拖出屏幕",
-        "paths": [
-          "ui/src/main/java/me/rerere/ui/overlay/DraggableOverlay.kt"
-        ],
-        "category": "port",
-        "status": "applied",
-        "reason": "移植 RTL 下浮层拖动方向修复",
-        "local_sha": "e150fde467ae37dd6d18610658fe919247b0af0f"
-      },
-      {
-        "sha": "73770b626",
-        "title": "docs(readme): 新增 MIYU's AI 赞助商",
-        "paths": [
-          "README.md",
-          "README_ZH_CN.md",
-          "README_ZH_TW.md"
-        ],
-        "category": "not-applicable",
-        "status": "rejected",
-        "reason": "NO_ADS_POLICY：README 赞助商区块不进入本仓文档"
-      },
-      {
-        "sha": "8263ac23b",
-        "title": "docs(readme): MIYU's AI 赞助商移到下载章节",
-        "paths": [
-          "README.md",
-          "README_ZH_CN.md",
-          "README_ZH_TW.md",
-          "docs/sponsors/miyu.png"
-        ],
-        "category": "not-applicable",
-        "status": "rejected",
-        "reason": "NO_ADS_POLICY：README 赞助商区块位置调整不移植"
+        "note": "干净 cherry-pick，含上游单测"
       }
     ]
   },
