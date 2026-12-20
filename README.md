@@ -9,15 +9,15 @@
 [下载安装](https://github.com/cs9527h/Rikkahub-M/releases) · [更新日志](CHANGELOG_MATE.md) · [使用指南](docs/MATE_USER_GUIDE.md) · [问题反馈](https://github.com/cs9527h/Rikkahub-M/issues)
 
 <!-- RELEASE-BLOCK:BEGIN -->
-> **最新正式版：v3.3.0**（2026-12-19，commit `410c887c`）
+> **最新正式版：v3.4.0**（2026-12-20，commit `afb711f1`）
 >
-> 安装包：[Rikkahub-M-3.3.0.apk](https://github.com/cs9527h/Rikkahub-M/releases/download/v3.3.0/Rikkahub-M-3.3.0.apk) · 18.1 MB · universal（arm64-v8a + x86_64）
+> 安装包：[Rikkahub-M-3.4.0.apk](https://github.com/cs9527h/Rikkahub-M/releases/download/v3.4.0/Rikkahub-M-3.4.0.apk) · 18.2 MB · universal（arm64-v8a + x86_64）
 >
-> SHA-256：`3ac437735655fff2b96f357e88a01cf49dab387a2739cce9b66c9fecaf2a3f14`
+> SHA-256：`263a6b4a1b39594a4993b5534c1ebc261de4c6b2eb981f2eb58cf8d80b0d3902`
 >
-> 本版摘要：3.3.0：历史页加入快捷命令面板，终端内置 Git 操作入口，浏览器站点数据清理更完整，继续精简安装包。
+> 本版摘要：3.4.0：新增多模型并行回答与结果写回会话；全局搜索支持全部范围并定位收藏、文件、记忆与项目任务；浏览器支持站点授权与清理前 Cookie 快照恢复；终端 Git 面板可逐文件查看差异并暂存。
 >
-> 完整说明见 [v3.3.0 更新日志](docs/releases/3.3.0.md)。
+> 完整说明见 [v3.4.0 更新日志](docs/releases/3.4.0.md)。
 <!-- RELEASE-BLOCK:END -->
 
 ## 快速开始
