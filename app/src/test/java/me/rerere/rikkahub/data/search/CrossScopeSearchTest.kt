@@ -2,6 +2,7 @@ package me.rerere.rikkahub.data.search
 
 import me.rerere.rikkahub.data.db.entity.FavoriteEntity
 import me.rerere.rikkahub.data.db.entity.ManagedFileEntity
+import me.rerere.rikkahub.data.db.entity.MemoryFileEntity
 import me.rerere.rikkahub.data.model.FavoriteMeta
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -62,5 +63,23 @@ class CrossScopeSearchTest {
         assertEquals(CrossScopeSearch.MAX_HITS, hits.size)
         assertEquals("files/doc1.txt", hits.first().title)
         assertEquals(CrossScopeKind.FILE, hits.first().kind)
+    }
+
+    @Test
+    fun `memory hits include global and assistant scopes but never session or project scopes`() {
+        val memories = listOf(
+            MemoryFileEntity("__global__", "/prefs/editor.md", "---\ndescription: editor\n---\nUse Kotlin formatting", 10L),
+            MemoryFileEntity("assistant-1", "/notes/kotlin.md", "Kotlin coroutines notes", 20L),
+            MemoryFileEntity("session:abc", "/private.md", "kotlin secret", 30L),
+            MemoryFileEntity("project:xyz", "/project.md", "kotlin project", 40L),
+            MemoryFileEntity("assistant-1", "/deleted.md", "kotlin", 50L, deletedAt = 1L),
+        )
+        val hits = CrossScopeSearch.memoryHits(memories)
+        assertEquals(listOf("memory:__global__:/prefs/editor.md", "memory:assistant-1:/notes/kotlin.md"), hits.map { it.id })
+        assertEquals(CrossScopeKind.MEMORY, hits.first().kind)
+        assertEquals("editor", hits.first().title)
+        assertEquals("__global__", hits.first().scope)
+        assertEquals("/notes/kotlin.md", hits.last().path)
+        assertTrue(hits.all { it.subtitle.isNotBlank() })
     }
 }

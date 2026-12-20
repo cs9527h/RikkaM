@@ -1375,6 +1375,7 @@
   <string name="search_page_cross_scope_header">Favorites &amp; files</string>
   <string name="search_page_cross_scope_favorite">Favorite</string>
   <string name="search_page_cross_scope_file">File</string>
+  <string name="search_page_cross_scope_memory">Memory</string>
   <string name="chat_page_voice_title">Voice mode</string>
   <string name="chat_page_voice_connecting">Connecting…</string>
   <string name="chat_page_voice_listening_queued">Listening; new speech will be queued</string>

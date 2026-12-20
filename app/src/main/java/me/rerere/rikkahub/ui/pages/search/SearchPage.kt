@@ -251,6 +251,13 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
                                                 // RM3-010：文件命中带上条目 id，文件页滚动到该条并高亮
                                                 me.rerere.rikkahub.data.search.CrossScopeKind.FILE ->
                                                     navController.navigate(Screen.SettingFiles(highlightId = hit.id.toLongOrNull()))
+                                                me.rerere.rikkahub.data.search.CrossScopeKind.MEMORY -> {
+                                                    val scope = hit.scope
+                                                    val path = hit.path
+                                                    if (scope != null && path != null) {
+                                                        navController.navigate(Screen.MemoryFile(memoryId = scope, path = path))
+                                                    }
+                                                }
                                             }
                                         },
                                     )
@@ -401,6 +408,7 @@ private fun CrossScopeHitItem(
         when (hit.kind) {
             me.rerere.rikkahub.data.search.CrossScopeKind.FAVORITE -> R.string.search_page_cross_scope_favorite
             me.rerere.rikkahub.data.search.CrossScopeKind.FILE -> R.string.search_page_cross_scope_file
+            me.rerere.rikkahub.data.search.CrossScopeKind.MEMORY -> R.string.search_page_cross_scope_memory
         }
     )
     Surface(

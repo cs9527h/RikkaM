@@ -2,11 +2,12 @@ package me.rerere.rikkahub.data.search
 
 import me.rerere.rikkahub.data.db.entity.FavoriteEntity
 import me.rerere.rikkahub.data.db.entity.ManagedFileEntity
+import me.rerere.rikkahub.data.db.entity.MemoryFileEntity
 import me.rerere.rikkahub.data.model.FavoriteMeta
 import me.rerere.rikkahub.data.model.FavoriteTags
 
 /** 跨范围检索（RM3-010）：消息之外的收藏与文件命中。 */
-enum class CrossScopeKind { FAVORITE, FILE }
+enum class CrossScopeKind { FAVORITE, FILE, MEMORY }
 
 data class CrossScopeHit(
     val kind: CrossScopeKind,
@@ -14,6 +15,9 @@ data class CrossScopeHit(
     val title: String,
     val subtitle: String,
     val updatedAt: Long,
+    /** 记忆命中的作用域与路径；其他类型为 null。 */
+    val scope: String? = null,
+    val path: String? = null,
 )
 
 /** 纯逻辑部分：LIKE 通配符转义与命中构造，便于单测覆盖。 */
@@ -45,6 +49,36 @@ object CrossScopeSearch {
             .take(MAX_HITS)
             .toList()
     }
+
+    /**
+     * RM3-010：记忆命中也进入跨范围搜索。
+     * 只接受全局库与助手私有库；项目/会话/共享作用域需要各自的授权上下文，不能在全局搜索里直接暴露。
+     */
+    fun memoryHits(entities: List<MemoryFileEntity>): List<CrossScopeHit> = entities
+        .asSequence()
+        .filter { entity ->
+            entity.deletedAt == 0L &&
+                !entity.assistantId.startsWith("project:") &&
+                !entity.assistantId.startsWith("session:") &&
+                !entity.assistantId.startsWith("shared:")
+        }
+        .take(MAX_HITS)
+        .map { entity ->
+            val body = entity.content.lineSequence()
+                .map { it.trim() }
+                .firstOrNull { it.isNotEmpty() && it != "---" && !it.startsWith("#") }
+                .orEmpty()
+            CrossScopeHit(
+                kind = CrossScopeKind.MEMORY,
+                id = "memory:${entity.assistantId}:${entity.path}",
+                title = entity.path.substringAfterLast('/').removeSuffix(".md").ifBlank { entity.path },
+                subtitle = body.ifBlank { entity.path },
+                updatedAt = entity.updatedAt,
+                scope = entity.assistantId,
+                path = entity.path,
+            )
+        }
+        .toList()
 
     fun fileHits(entities: List<ManagedFileEntity>): List<CrossScopeHit> = entities.take(MAX_HITS).map { file ->
         CrossScopeHit(

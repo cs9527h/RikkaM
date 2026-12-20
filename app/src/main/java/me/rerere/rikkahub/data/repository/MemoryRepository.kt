@@ -107,6 +107,27 @@ class MemoryRepository(private val memoryDAO: MemoryDAO) {
     internal suspend fun findImportedFact(scope: String, key: String): MemoryFile? =
         memoryDAO.findImportedFact(scope, key)?.toMemoryFile()
 
+    /**
+     * RM3-010：跨范围搜索用的一步式记忆关键词检索；排除最近删除，按更新时间倒序并有上限。
+     * 返回实体以便搜索层过滤作用域（项目/会话/共享库不进入全局检索）。
+     */
+    suspend fun searchByKeyword(query: String, limit: Int): List<MemoryFileEntity> {
+        val needle = query.trim().lowercase(Locale.ROOT)
+        if (needle.isEmpty() || limit <= 0) return emptyList()
+        return withContext(Dispatchers.Default) {
+            memoryDAO.getAllFiles()
+                .asSequence()
+                .filter { it.deletedAt == 0L }
+                .filter {
+                    it.path.lowercase(Locale.ROOT).contains(needle) ||
+                        it.content.lowercase(Locale.ROOT).contains(needle)
+                }
+                .sortedByDescending { it.updatedAt }
+                .take(limit)
+                .toList()
+        }
+    }
+
     internal suspend fun exactTextCandidates(scope: String, fact: String): List<MemoryFile> =
         memoryDAO.exactTextCandidates(scope, fact).map { it.toMemoryFile() }
 
