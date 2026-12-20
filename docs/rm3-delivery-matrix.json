@@ -14,11 +14,11 @@
       "module": "聊天与交互",
       "requirement": "聊天信息层级与M3E一致性：关键页面视觉规范、浅深色和大字号截图验收。",
       "state": "开发中",
-      "implementation": "MaterialExpressiveTheme 已存在；缺浅深色/大字号截图证据",
-      "entry": "未接入",
-      "commit": "—",
-      "evidence": "—",
-      "gap": "补 UI 截图验收"
+      "implementation": "MaterialExpressiveTheme 为唯一主题；新增 `VisualThemeAcceptanceTest`（2 例）：对真实渲染像素量测浅/深色均值与反差、200% 字号不空白；`scripts/capture-ui-screens.sh` 新增 `font_scale=2.0` 一组真机截图（空态 + 输入态），配色深浅各一组沿用原有 5 张；`ui-screenshots` workflow 增加 master 路径触发",
+      "entry": "CI：`ui-screenshots` workflow 的 `evidence/ui-<label>` 产物；仪器化 a11y-guards 批次",
+      "commit": "待提交",
+      "evidence": "待 CI（a11y-guards 新增 `VisualThemeAcceptanceTest`）",
+      "gap": "截图由模拟器生成，尚未覆盖全部关键页面（设置、搜索、并行回答）"
     },
     {
       "id": "RM3-002",

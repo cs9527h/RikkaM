@@ -39,7 +39,7 @@
 | 编号 | 模块 | 原始需求 | 六态 | 实际生产实现/源码证据（2.5/3.0.0） | 用户入口 | PR/Commit | CI/测试 | 尚存缺口 |
 |---|---|---|---|---|---|---|---|---|
 
-| RM3-001 | 聊天与交互 | 聊天信息层级与M3E一致性：关键页面视觉规范、浅深色和大字号截图验收。 | **开发中** | MaterialExpressiveTheme 已存在；缺浅深色/大字号截图证据 | 未接入 | — | — | 补 UI 截图验收 |
+| RM3-001 | 聊天与交互 | 聊天信息层级与M3E一致性：关键页面视觉规范、浅深色和大字号截图验收。 | **开发中** | MaterialExpressiveTheme 为唯一主题；新增 `VisualThemeAcceptanceTest`（2 例）：对真实渲染像素量测浅/深色均值与反差、200% 字号不空白；`scripts/capture-ui-screens.sh` 新增 `font_scale=2.0` 一组真机截图（空态 + 输入态），配色深浅各一组沿用原有 5 张；`ui-screenshots` workflow 增加 master 路径触发 | CI：`ui-screenshots` workflow 的 `evidence/ui-<label>` 产物；仪器化 a11y-guards 批次 | 待提交 | 待 CI（a11y-guards 新增 `VisualThemeAcceptanceTest`） | 截图由模拟器生成，尚未覆盖全部关键页面（设置、搜索、并行回答） |
 | RM3-002 | 聊天与交互 | 分支树及导航：多层分支可定位、切换、恢复，原记录不变。 | **代码完成** | Conversation.kt 的 MessageNode 分支与 ChatPage 切换 | 2.5 已有入口，待 3.0 复核 | — | — | 补多级分支仪器化测试 |
 | RM3-003 | 聊天与交互 | 消息书签和标签：创建、检索、删除及备份恢复通过。 | **代码完成** | `FavoriteMeta.tags` 兼容旧备份；`FavoriteTags` 规范化/匹配与上限；`FavoriteRepository.updateNodeTags` 只改 meta/updatedAt 保留快照与创建时间；`FavoritePage` 搜索框、标签展示与编辑对话框；重新收藏保留旧标签 | 消息 → 收藏 → 搜索/编辑标签 | `608e039` + `d473ef2` + `bcaa496` + `f84453e` | `FavoriteTagsTest` 4 例；CI `49735052764` 编译与 2591 项单测通过（含新增 4 例） | 标签编辑 UI 无专项仪器化；搜索为本地过滤未做索引 |
 | RM3-004 | 聊天与交互 | 多模型并行回答：独立流式状态、取消、用量和结果对比。 | **开发中** | `ParallelAnswerService` 用真实 `ProviderManager.streamText` 驱动 `ParallelResponseCoordinator`（独立流式/取消/用量，用量来源 `UsageSource.PARALLEL`）；`ParallelAnswerPage`/`ParallelAnswerVM` 提供提示词、多模型选择、分支卡片、单分支取消、全部取消与用量展示；设置页入口 + 路由 + Koin 接线 | 设置 → 并行回答 | 待提交 | 待 CI（`ParallelResponseCoordinatorTest` 4 例 + 编译） | 结果不写回会话历史；无仪器化 UI 测试与真实多模型费用验证 |

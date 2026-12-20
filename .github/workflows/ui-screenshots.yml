@@ -8,7 +8,7 @@ on:
   # 改到 UI 或截图脚本就自动跑一次，形成视觉回归闭环；
   # 首页/输入框/背景这些改动每一次都能拿到真实截图对比。
   push:
-    branches: [work/0.9.0]
+    branches: [master, work/0.9.0]
     paths:
       - 'app/src/main/java/me/rerere/rikkahub/ui/**'
       - 'scripts/capture-ui-screens.sh'

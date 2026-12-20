@@ -131,9 +131,51 @@ capture_theme() {
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 }
 
+# RM3-001：大字号验收。系统 font_scale 调到 2.0 后重启应用截同一组界面，
+# 用来证明「字号放大一倍时顶栏、消息、输入框不会被裁切或挤成一行」。
+# 只在浅色下截：配色正确性由 capture_theme 的深浅两组负责，这里验证的是排版。
+capture_large_font() {
+  local scale=$1
+  adb shell settings put system font_scale "$scale" >/dev/null 2>&1 || {
+    echo "ERROR: cannot set font_scale on this image"
+    return 1
+  }
+  sleep 3
+  adb shell am force-stop "$package" >/dev/null 2>&1 || true
+  sleep 2
+  adb shell am start -W -n "$package/$activity" > "$out/font-$scale-start.txt" 2>&1 || return 1
+  grep -q '^Status: ok' "$out/font-$scale-start.txt" || {
+    echo "ERROR: app failed to start at font_scale $scale"
+    return 1
+  }
+  sleep 5
+  shot "font-$scale-1-empty" || return 1
+
+  local size w h
+  size=$(adb shell wm size | tr -d '\r' | awk '{print $3}')
+  w=${size%x*}
+  h=${size#*x}
+  sleep 2
+  if center_of "Chat History" >/dev/null || center_of "聊天记录" >/dev/null; then
+    adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+    sleep 1
+  fi
+  # 大字号下输入框变高，输入行中心比默认字号更低
+  adb shell input tap $((w / 2)) $((h * 88 / 100)) >/dev/null 2>&1 || true
+  sleep 2
+  adb shell input text "Large%sfont%scheck" >/dev/null 2>&1 || true
+  sleep 2
+  shot "font-$scale-2-typing" || return 1
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  sleep 1
+  return 0
+}
+
 status=0
 capture_theme no || status=1
 capture_theme yes || status=1
-# 恢复系统默认（浅色），避免影响后续任务
+capture_large_font 2.0 || status=1
+# 恢复系统默认（浅色 + 标准字号），避免影响后续任务
 adb shell cmd uimode night no >/dev/null 2>&1 || true
+adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
 exit $status
