@@ -1,8 +1,8 @@
 {
-  "version": "3.5.0",
+  "version": "3.5.1",
   "measured": false,
-  "physicalDeviceStatus": "unmeasured_for_3.5.0",
-  "source": "3.5.0 维护与功能更新版：RikkaM 显示名、上游文件页多选导入/新建文件夹、安全模式提示；未取得新的真机样本",
+  "physicalDeviceStatus": "unmeasured_for_3.5.1",
+  "source": "3.5.1 崩溃修复版：仅调整 Koin 接口绑定并新增单测，无新增启动/渲染主路径；未取得新的真机样本",
   "device": "Xiaomi 24129PN74C · Android API 37 · arm64-v8a · 8 核 · 120Hz · RAM 15113MB",
   "buildType": "release",
   "thresholdPercent": 10,
@@ -12,8 +12,13 @@
     "nativeHeapMb": 28,
     "ramAvailMb": 5453
   },
-  "note": "3.5.0 为维护与功能更新版；未做真机复测，不能当作 3.5.0 性能结论。",
+  "note": "3.5.1 为崩溃修复版；未做真机复测，不能当作 3.5.1 性能结论。",
   "versionHistory": [
+    {
+      "version": "3.5.0",
+      "measured": "unmeasured",
+      "source": "维护与功能更新版：RikkaM 显示名、上游文件页多选导入/新建文件夹、安全模式提示；真机未复测"
+    },
     {
       "version": "3.4.0",
       "measured": "unmeasured",
