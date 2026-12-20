@@ -2418,6 +2418,6 @@
   <string name="workspace_detail_select_file">파일 선택</string>
   <string name="workspace_detail_exit_selection">선택 종료</string>
   <string name="workspace_detail_name_exists">이 이름의 파일 또는 폴더가 이미 존재합니다</string>
-  <string name="workspace_detail_invalid_name">이름은 비어 있을 수 없으며 /, \ 또는 ..를 포함할 수 없습니다</string>
+  <string name="workspace_detail_invalid_name">이름은 비어 있을 수 없으며 /, \\ 또는 ..를 포함할 수 없습니다</string>
   <string name="workspace_detail_rename_failed">이름 변경 실패</string>
 </resources>

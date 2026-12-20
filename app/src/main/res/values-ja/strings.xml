@@ -2418,6 +2418,6 @@
   <string name="workspace_detail_select_file">ファイルを選択</string>
   <string name="workspace_detail_exit_selection">選択を終了</string>
   <string name="workspace_detail_name_exists">この名前のファイルまたはフォルダは既に存在します</string>
-  <string name="workspace_detail_invalid_name">名前は空にできず、/、\、.. も使用できません</string>
+  <string name="workspace_detail_invalid_name">名前は空にできず、/、\\、.. も使用できません</string>
   <string name="workspace_detail_rename_failed">名前の変更に失敗しました</string>
 </resources>

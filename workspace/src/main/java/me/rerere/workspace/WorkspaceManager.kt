@@ -134,12 +134,6 @@ class WorkspaceManager(
         return fileSystem.importBytes(areaRoot, targetPath, inputStream)
     }
 
-    fun createDirectory(
-        root: String,
-        path: String,
-        area: WorkspaceStorageArea = WorkspaceStorageArea.FILES,
-    ): WorkspaceFileEntry = fileSystem.createDirectory(areaDir(root, area), path)
-
     fun fileSize(
         root: String,
         path: String,

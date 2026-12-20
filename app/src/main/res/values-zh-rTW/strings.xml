@@ -2417,6 +2417,6 @@
   <string name="workspace_detail_select_file">選擇檔案</string>
   <string name="workspace_detail_exit_selection">退出選取</string>
   <string name="workspace_detail_name_exists">已有相同名稱的檔案或資料夾</string>
-  <string name="workspace_detail_invalid_name">名稱不能為空，也不能包含 /、\ 或 ..</string>
+  <string name="workspace_detail_invalid_name">名稱不能為空，也不能包含 /、\\ 或 ..</string>
   <string name="workspace_detail_rename_failed">重新命名失敗</string>
 </resources>

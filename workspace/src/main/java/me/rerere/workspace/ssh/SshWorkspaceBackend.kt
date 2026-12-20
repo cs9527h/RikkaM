@@ -76,16 +76,6 @@ class SshWorkspaceBackend(
         }
     }
 
-    override fun createDirectory(area: WorkspaceStorageArea, path: String): WorkspaceFileEntry {
-        val dir = resolve(area, path)
-        require(path.isNotBlank() && dir != areaRoot(area)) { "Refusing to create workspace root" }
-        return withSftp(area, retry = false) { sftp ->
-            require(sftp.statOrNull(dir) == null) { "Path already exists: $path" }
-            sftp.mkdir(dir.sftpQuote())
-            sftp.stat(dir.sftpQuote()).toEntry(relativePath(area, dir), dir.substringAfterLast('/'), true)
-        }
-    }
-
     override fun moveFile(area: WorkspaceStorageArea, sourcePath: String, targetPath: String): WorkspaceFileEntry {
         val source = resolve(area, sourcePath)
         val target = resolve(area, targetPath)
