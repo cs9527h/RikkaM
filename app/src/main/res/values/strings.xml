@@ -2338,6 +2338,8 @@
   <string name="parallel_answer_models">Models</string>
   <string name="parallel_answer_start">Start</string>
   <string name="parallel_answer_cancel_all">Cancel all</string>
+  <string name="parallel_answer_save">Save to chat</string>
+  <string name="parallel_answer_open_conversation">Open chat</string>
   <string name="parallel_answer_cancel">Cancel</string>
   <string name="parallel_answer_running">Running</string>
   <string name="parallel_answer_completed">Completed</string>

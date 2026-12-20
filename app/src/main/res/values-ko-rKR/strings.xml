@@ -2340,6 +2340,8 @@
   <string name="parallel_answer_models">모델</string>
   <string name="parallel_answer_start">시작</string>
   <string name="parallel_answer_cancel_all">모두 취소</string>
+  <string name="parallel_answer_save">채팅에 저장</string>
+  <string name="parallel_answer_open_conversation">채팅 열기</string>
   <string name="parallel_answer_cancel">취소</string>
   <string name="parallel_answer_running">생성 중</string>
   <string name="parallel_answer_completed">완료</string>

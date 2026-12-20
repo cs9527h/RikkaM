@@ -2340,6 +2340,8 @@
   <string name="parallel_answer_models">Modelle</string>
   <string name="parallel_answer_start">Starten</string>
   <string name="parallel_answer_cancel_all">Alle abbrechen</string>
+  <string name="parallel_answer_save">Im Chat speichern</string>
+  <string name="parallel_answer_open_conversation">Chat öffnen</string>
   <string name="parallel_answer_cancel">Abbrechen</string>
   <string name="parallel_answer_running">Läuft</string>
   <string name="parallel_answer_completed">Fertig</string>

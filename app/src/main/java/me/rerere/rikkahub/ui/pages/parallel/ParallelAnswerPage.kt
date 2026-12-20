@@ -32,7 +32,10 @@ import me.rerere.rikkahub.ui.theme.RmSpace
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun ParallelAnswerPage(vm: ParallelAnswerVM = koinViewModel()) {
+fun ParallelAnswerPage(
+    onOpenConversation: (String) -> Unit = {},
+    vm: ParallelAnswerVM = koinViewModel(),
+) {
     val states by vm.states.collectAsStateWithLifecycle()
 
     Scaffold(
@@ -97,6 +100,29 @@ fun ParallelAnswerPage(vm: ParallelAnswerVM = koinViewModel()) {
                         onClick = vm::cancelAll,
                         enabled = states.isNotEmpty(),
                     ) { Text(stringResource(R.string.parallel_answer_cancel_all)) }
+                }
+            }
+            item(key = "save") {
+                Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+                        // RM3-004：对比结果写回一条新会话，用户回聊天页还能继续追问。
+                        OutlinedButton(
+                            onClick = vm::saveToConversation,
+                            enabled = !vm.isSaving && vm.canSave(),
+                        ) { Text(stringResource(R.string.parallel_answer_save)) }
+                        vm.savedConversationId?.let { id ->
+                            Button(onClick = { onOpenConversation(id.toString()) }) {
+                                Text(stringResource(R.string.parallel_answer_open_conversation))
+                            }
+                        }
+                    }
+                    vm.saveError?.let { message ->
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
             }
             vm.error?.let { message ->

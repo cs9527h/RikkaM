@@ -2340,6 +2340,8 @@
   <string name="parallel_answer_models">Модели</string>
   <string name="parallel_answer_start">Запустить</string>
   <string name="parallel_answer_cancel_all">Отменить все</string>
+  <string name="parallel_answer_save">Сохранить в чат</string>
+  <string name="parallel_answer_open_conversation">Открыть чат</string>
   <string name="parallel_answer_cancel">Отменить</string>
   <string name="parallel_answer_running">Генерация</string>
   <string name="parallel_answer_completed">Готово</string>

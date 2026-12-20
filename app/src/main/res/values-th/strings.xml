@@ -2339,6 +2339,8 @@
   <string name="parallel_answer_models">โมเดล</string>
   <string name="parallel_answer_start">เริ่ม</string>
   <string name="parallel_answer_cancel_all">ยกเลิกทั้งหมด</string>
+  <string name="parallel_answer_save">บันทึกไปยังแชท</string>
+  <string name="parallel_answer_open_conversation">เปิดแชท</string>
   <string name="parallel_answer_cancel">ยกเลิก</string>
   <string name="parallel_answer_running">กำลังสร้าง</string>
   <string name="parallel_answer_completed">เสร็จสิ้น</string>

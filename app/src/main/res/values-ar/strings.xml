@@ -2340,6 +2340,8 @@
   <string name="parallel_answer_models">النماذج</string>
   <string name="parallel_answer_start">بدء</string>
   <string name="parallel_answer_cancel_all">إلغاء الكل</string>
+  <string name="parallel_answer_save">حفظ في المحادثة</string>
+  <string name="parallel_answer_open_conversation">فتح المحادثة</string>
   <string name="parallel_answer_cancel">إلغاء</string>
   <string name="parallel_answer_running">قيد التوليد</string>
   <string name="parallel_answer_completed">مكتمل</string>

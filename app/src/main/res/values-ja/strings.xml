@@ -2340,6 +2340,8 @@
   <string name="parallel_answer_models">モデル</string>
   <string name="parallel_answer_start">開始</string>
   <string name="parallel_answer_cancel_all">すべてキャンセル</string>
+  <string name="parallel_answer_save">チャットに保存</string>
+  <string name="parallel_answer_open_conversation">チャットを開く</string>
   <string name="parallel_answer_cancel">キャンセル</string>
   <string name="parallel_answer_running">生成中</string>
   <string name="parallel_answer_completed">完了</string>

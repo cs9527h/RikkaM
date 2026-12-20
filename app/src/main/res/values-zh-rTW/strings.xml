@@ -2339,6 +2339,8 @@
   <string name="parallel_answer_models">模型</string>
   <string name="parallel_answer_start">開始</string>
   <string name="parallel_answer_cancel_all">全部取消</string>
+  <string name="parallel_answer_save">寫回會話</string>
+  <string name="parallel_answer_open_conversation">開啟會話</string>
   <string name="parallel_answer_cancel">取消</string>
   <string name="parallel_answer_running">生成中</string>
   <string name="parallel_answer_completed">已完成</string>
