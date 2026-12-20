@@ -96,6 +96,10 @@ fun WorkspaceTerminalPage(id: String) {
     var gitStatus by remember(root) { mutableStateOf<GitStatusParser.Status?>(null) }
     var gitStatusPending by remember(root) { mutableStateOf(false) }
     var showGitStatusPanel by remember(root) { mutableStateOf(false) }
+    var stagingPath by remember(root) { mutableStateOf<String?>(null) }
+    var gitDiffPath by remember(root) { mutableStateOf<String?>(null) }
+    var gitDiffLines by remember(root) { mutableStateOf<List<GitDiffParser.Line>?>(null) }
+    var gitDiffPending by remember(root) { mutableStateOf(false) }
     val gitStatusScope = rememberCoroutineScope()
     val gitRoot = workspace?.let { w -> if (w.isSsh()) w.sshSettings()?.remoteDir else w.root }
     val gitSession = terminalState.tabs.firstOrNull { it.id == terminalState.selectedTabId }?.session
@@ -127,6 +131,38 @@ fun WorkspaceTerminalPage(id: String) {
             val transcript = session.emulator?.screen?.transcriptText.orEmpty()
             gitStatus = GitStatusParser.parse(GitStatusParser.extractAfter(transcript, sentinel))
             gitStatusPending = false
+        }
+    }
+
+    fun stageAndRefresh(path: String) {
+        if (stagingPath != null) return
+        val authorized = gitRoot ?: return
+        val command = RemoteGitWorkflow.stageFile(authorized, authorized, path) ?: return
+        val session = gitSession ?: return
+        stagingPath = path
+        session.writeText("\n" + command.script + "\n")
+        gitStatusScope.launch {
+            delay(GIT_STATUS_SETTLE_MS)
+            stagingPath = null
+            loadStructuredGitStatus()
+        }
+    }
+
+    fun loadFileDiff(path: String) {
+        if (gitDiffPending) return
+        val authorized = gitRoot ?: return
+        val command = RemoteGitWorkflow.diffFile(authorized, authorized, path) ?: return
+        val session = gitSession ?: return
+        val sentinel = "RM_GIT_DIFF_" + System.nanoTime()
+        gitDiffPending = true
+        gitDiffPath = path
+        gitDiffLines = null
+        session.writeText("\n" + GIT_STATUS_ECHO + sentinel + "\n" + command.script + "\n")
+        gitStatusScope.launch {
+            delay(GIT_STATUS_SETTLE_MS)
+            val transcript = session.emulator?.screen?.transcriptText.orEmpty()
+            gitDiffLines = GitDiffParser.parse(GitStatusParser.extractAfter(transcript, sentinel))
+            gitDiffPending = false
         }
     }
 
@@ -235,15 +271,34 @@ fun WorkspaceTerminalPage(id: String) {
                                     ) {
                                         items(status.entries, key = { it.path + it.x + it.y }) { entry ->
                                             Column {
-                                                Text(
-                                                    text = entry.label(),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = if (entry.conflicted) {
-                                                        MaterialTheme.colorScheme.error
-                                                    } else {
-                                                        MaterialTheme.colorScheme.primary
-                                                    },
-                                                )
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Text(
+                                                        text = entry.label(),
+                                                        modifier = Modifier.weight(1f),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = if (entry.conflicted) {
+                                                            MaterialTheme.colorScheme.error
+                                                        } else {
+                                                            MaterialTheme.colorScheme.primary
+                                                        },
+                                                    )
+                                                    TextButton(
+                                                        onClick = { loadFileDiff(entry.path) },
+                                                        enabled = !gitDiffPending,
+                                                    ) { Text("差异") }
+                                                    TextButton(
+                                                        onClick = { stageAndRefresh(entry.path) },
+                                                        enabled = !entry.staged && stagingPath == null && !gitStatusPending,
+                                                    ) {
+                                                        Text(
+                                                            when {
+                                                                entry.staged -> "已暂存"
+                                                                stagingPath == entry.path -> "暂存中"
+                                                                else -> "暂存"
+                                                            },
+                                                        )
+                                                    }
+                                                }
                                                 Text(
                                                     text = entry.path,
                                                     style = MaterialTheme.typography.bodySmall,
@@ -268,6 +323,43 @@ fun WorkspaceTerminalPage(id: String) {
                 confirmButton = {},
                 dismissButton = {
                     TextButton(onClick = { showGitStatusPanel = false }) {
+                        Text(stringResource(R.string.common_cancel))
+                    }
+                },
+            )
+        }
+
+        val diffPath = gitDiffPath
+        if (diffPath != null) {
+            val lines = gitDiffLines
+            AlertDialog(
+                onDismissRequest = { gitDiffPath = null; gitDiffLines = null },
+                title = { Text(diffPath, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                text = {
+                    when {
+                        gitDiffPending -> Text("正在读取差异…")
+                        lines.isNullOrEmpty() -> Text("该文件没有可显示的差异（未跟踪文件需先暂存）")
+                        else -> LazyColumn(
+                            modifier = Modifier.heightIn(max = 400.dp),
+                            verticalArrangement = Arrangement.spacedBy(RmSpace.Hairline.value),
+                        ) {
+                            items(lines) { line ->
+                                val color = when (line.kind) {
+                                    GitDiffParser.LineKind.ADDED -> Color(0xFF4CAF50)
+                                    GitDiffParser.LineKind.REMOVED -> Color(0xFFEF5350)
+                                    GitDiffParser.LineKind.HUNK -> MaterialTheme.colorScheme.primary
+                                    GitDiffParser.LineKind.META, GitDiffParser.LineKind.NO_NEWLINE ->
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    GitDiffParser.LineKind.CONTEXT -> MaterialTheme.colorScheme.onSurface
+                                }
+                                Text(line.text, style = MaterialTheme.typography.bodySmall, color = color)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = { gitDiffPath = null; gitDiffLines = null }) {
                         Text(stringResource(R.string.common_cancel))
                     }
                 },

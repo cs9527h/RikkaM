@@ -47,4 +47,20 @@ class RemoteGitWorkflowTest {
         assertNull(RemoteGitWorkflow.build("/srv/app", "/srv/app", RemoteGitAction.PUSH))
         assertTrue(RemoteGitWorkflow.build("/srv/app", "/srv/app", RemoteGitAction.PUSH, allowPush = true)!!.script.endsWith("git push"))
     }
+
+    @Test
+    fun `stages and diffs a single authorized file with option injection blocked`() {
+        val staged = RemoteGitWorkflow.stageFile("/srv/app", "/srv/app/sub", "src/Main.kt")!!
+        assertEquals("cd '/srv/app/sub' && git add -- 'src/Main.kt'", staged.script)
+        val odd = RemoteGitWorkflow.stageFile("/srv/app", "/srv/app", "--cached; rm -rf /")!!
+        assertTrue(odd.script.endsWith("git add -- '--cached; rm -rf /'"))
+
+        val diff = RemoteGitWorkflow.diffFile("/srv/app", "/srv/app", "dir with space/a.kt")!!
+        assertTrue(diff.script.endsWith("git diff -- 'dir with space/a.kt'"))
+        assertNull(RemoteGitWorkflow.stageFile("/srv/app", "/srv/app", "../outside.kt"))
+        assertNull(RemoteGitWorkflow.stageFile("/srv/app", "/srv/app", "/etc/passwd"))
+        assertNull(RemoteGitWorkflow.stageFile("/srv/app", "/srv/app", "bad\npath"))
+        assertNull(RemoteGitWorkflow.stageFile("/srv/app", "/tmp", "a.kt"))
+        assertNull(RemoteGitWorkflow.diffFile("/srv/app", "/srv/app", ""))
+    }
 }

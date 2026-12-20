@@ -33,6 +33,32 @@ object RemoteGitWorkflow {
 
     fun quote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
 
+    /** 仓库内相对路径：禁止绝对路径、`..` 与控制字符，避免暂存/差异命令越出授权目录。 */
+    fun normalizeRepoPath(raw: String): String? {
+        val input = raw.trim().replace('\\', '/')
+        if (input.isEmpty() || input.startsWith("/")) return null
+        if (input.any { it.code < 0x20 || it == '\u007f' }) return null
+        val segments = input.split('/').filter { it.isNotEmpty() && it != "." }
+        if (segments.isEmpty() || segments.any { it == ".." }) return null
+        return segments.joinToString("/")
+    }
+
+    /** RM3-046：逐文件暂存，`--` 阻断以 `-` 开头的路径被当作 git 选项。 */
+    fun stageFile(root: String, targetDir: String, path: String): RemoteGitCommand? {
+        if (!isAuthorized(root, targetDir)) return null
+        val dir = normalizeDir(targetDir) ?: return null
+        val repoPath = normalizeRepoPath(path) ?: return null
+        return RemoteGitCommand("cd ${quote(dir)} && git add -- ${quote(repoPath)}")
+    }
+
+    /** RM3-046：查看单个文件的差异，路径同样只允许仓库内相对路径。 */
+    fun diffFile(root: String, targetDir: String, path: String): RemoteGitCommand? {
+        if (!isAuthorized(root, targetDir)) return null
+        val dir = normalizeDir(targetDir) ?: return null
+        val repoPath = normalizeRepoPath(path) ?: return null
+        return RemoteGitCommand("cd ${quote(dir)} && git diff -- ${quote(repoPath)}")
+    }
+
     fun build(
         root: String,
         targetDir: String,
