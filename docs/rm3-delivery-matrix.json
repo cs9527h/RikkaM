@@ -2,8 +2,8 @@
   "total": 120,
   "counts": {
     "未开发": 1,
-    "开发中": 9,
-    "代码完成": 96,
+    "开发中": 8,
+    "代码完成": 97,
     "自动化验证通过": 14,
     "待真实环境验收": 0,
     "最终验收完成": 0
@@ -112,12 +112,12 @@
       "id": "RM3-010",
       "module": "聊天与交互",
       "requirement": "全局搜索与快捷命令：跨授权范围检索、跳转、键盘及无障碍支持。",
-      "state": "开发中",
-      "implementation": "历史页快捷命令面板（Ctrl/⌘+K、过滤、键盘/读屏、9 语言）；搜索页「全部范围」跨范围检索（消息/收藏/文件）；收藏命中跳转时把条目 id 带进 `Screen.Favorite(highlightId)`，收藏页滚动到该条并高亮；`FavoriteRepository.searchByKeyword` 与 `FilesRepository.searchByKeyword`（LIKE 转义）+ `CrossScopeSearchTest` 3 例",
-      "entry": "历史 → 快捷命令；搜索 → 全部范围 → 收藏命中",
-      "commit": "待提交",
-      "evidence": "待 CI（`QuickCommandFilterTest`、`CrossScopeSearchTest`）",
-      "gap": "文件命中仍只跳到文件管理页，未定位到具体条目；跨范围不含记忆与任务"
+      "state": "代码完成",
+      "implementation": "历史页快捷命令面板（Ctrl/⌘+K、过滤、键盘/读屏、9 语言）；搜索页「全部范围」跨范围检索（消息/收藏/文件/记忆/项目任务）；收藏/文件/任务命中分别把 id 带进 `Screen.Favorite` / `Screen.SettingFiles` / `Screen.WorkspaceProjectTasks(highlightTaskId)`，目标页滚动并高亮命中项（文件命中会按目录归属切换聊天文件/头像区）；记忆命中只收全局/助手私有库并直达 `Screen.MemoryFile`，项目任务命中遍历未归档工作区任务板；`FavoriteRepository`/`FilesRepository`/`MemoryRepository.searchByKeyword`/`ProjectTaskRepository.searchByKeyword` + `CrossScopeSearch`",
+      "entry": "历史 → 快捷命令；搜索 → 全部范围 → 收藏/文件/记忆/任务命中",
+      "commit": "9cd3af1f1 + dee21e43e + d03cbbfa5",
+      "evidence": "`QuickCommandFilterTest`、`CrossScopeSearchTest` 5 例、`FileCatalogIndexTest` 高亮定位 2 例；CI `50624001394` 七项全绿（Build/test/lint + 4 组仪器化 + 门禁）",
+      "gap": "记忆仅覆盖全局/助手私有（项目/会话记忆不进入全局检索）；文件/记忆/任务跳转与高亮暂无仪器化 UI 验证；任务搜索逐个读取工作区文件，大项目数下性能未压测"
     },
     {
       "id": "RM3-011",
@@ -509,11 +509,11 @@
       "module": "轻量工具与可选执行扩展",
       "requirement": "远程Shell与Git工作流：授权项目目录内命令、差异、提交及失败恢复，远程推送遵循用户授权。",
       "state": "开发中",
-      "implementation": "SSH shell 已有；`RemoteGitWorkflow`（授权目录校验、状态/差异/恢复、提交信息转义、推送显式确认）与 4 例单测；终端 Git 菜单接入当前会话；新增 `GitStatusParser` 从终端真实输出解析分支/跟踪分支/领先落后/逐文件状态码（重命名保留原名、冲突计数、引号转义路径），终端页新增「Git 状态面板」按哨兵截取本次输出并结构化展示",
+      "implementation": "SSH shell 已有；`RemoteGitWorkflow`（授权目录校验、状态/差异/恢复、提交信息转义、推送显式确认、逐文件 `stageFile`/`diffFile` 与仓库内相对路径校验）与 5 例单测；终端 Git 菜单接入当前会话；`GitStatusParser` 解析分支/跟踪分支/领先落后/逐文件状态码；新增 `GitDiffParser` 把真实 diff 拆成新增/删除/上下文/块头/元信息，终端页 Git 状态面板支持逐文件「差异」弹窗逐行着色与「暂存」后自动刷新",
       "entry": "远程/本地工作区 → 终端 → Git → Git 状态面板",
-      "commit": "待提交",
-      "evidence": "`GitStatusParserTest` 6 例；待 CI",
-      "gap": "面板读的是终端缓冲区文本，超长路径换行会丢条目；无差异内容的逐行高亮，也不支持逐文件暂存"
+      "commit": "f05b5a25a",
+      "evidence": "`GitStatusParserTest` 6 例、`RemoteGitWorkflowTest` 5 例、`GitDiffParserTest` 2 例；CI `50624001394` 七项全绿",
+      "gap": "面板读的是终端缓冲区文本，超长路径换行仍可能丢条目；暂存/差异为文本面板而非图形化暂存区；无仪器化 UI 验证"
     },
     {
       "id": "RM3-047",
@@ -575,10 +575,10 @@
       "module": "自主智能体与协作",
       "requirement": "规划与动态重规划：依赖、失败及用户变更可追踪。",
       "state": "代码完成",
-      "implementation": "新增 `AgentPlanner`/`AgentPlanStore`（DAG 校验、ready/blocked 推导、修订事件追加与 diff、失败/用户变更/手动触发、每会话原子 JSON 持久化 256KB 上限与损坏恢复）及 `agent_plan_read`/`agent_plan_update` 工具接入 `ChatToolFactory`；`AgentPlanTest` 4 例离线通过",
+      "implementation": "新增 `AgentPlanner`/`AgentPlanStore`（DAG 校验、ready/blocked 推导、修订事件追加与 diff、失败/用户变更/手动触发、每会话原子 JSON 持久化 256KB 上限与损坏恢复）及 `agent_plan_read`/`agent_plan_update` 工具接入 `ChatToolFactory`；修复 `agent_plan_update` 把 JSON Schema `required` 写成字符串导致接口报 Invalid schema 的问题，并让工具输出返回真实 JSON 数组/对象；`AgentPlanTest` 4 例、`AgentPlanToolsTest` 2 例",
       "entry": "对话工具（模型按需调用）",
-      "commit": "`AgentPlan.kt` / `AgentPlanTools.kt`",
-      "evidence": "离线 kotlinc+JUnit 4 例通过；CI `49786022270` 全绿（2602 单测/汇编/Lint/4 组仪器化）",
+      "commit": "AgentPlan.kt / AgentPlanTools.kt / 85b799b9d",
+      "evidence": "原有 CI `49786022270`；新增 `AgentPlanToolsTest` 2 例随 CI `50624001394` 七项全绿",
       "gap": "无专门计划 UI，通过工具与持久化追踪"
     },
     {
@@ -828,11 +828,11 @@
       "module": "浏览器与Phone Use",
       "requirement": "标签与会话：隔离Cookie及项目授权，清理和恢复。",
       "state": "开发中",
-      "implementation": "多标签独立 WebViewState；`BrowserSessionPolicy` 按根/子路径清 Cookie + `WebStorage.deleteOrigin`；新增 `BrowserSiteGrants` 项目授权（精确主机/通配子域、解析与序列化、判定与说明）及 `BrowserSiteGrantsTest` 4 例；`BrowserPage` 在自动化出口拦截未授权站点并写 `SITE_NOT_AUTHORIZED` 轨迹，授权列表持久化到 SharedPreferences 并提供编辑对话框",
-      "entry": "扩展 → 浏览器 → 站点授权",
-      "commit": "待提交",
-      "evidence": "待 CI",
-      "gap": "WebView CookieManager 仍为进程级共享，无真正标签级隔离；未做清理后的快照恢复"
+      "implementation": "多标签独立 WebViewState；`BrowserSessionPolicy` 按根/子路径清 Cookie + `WebStorage.deleteOrigin`，清理前生成 Cookie 快照并持久化，界面提供「恢复上次清理」按同 URL 写回；`BrowserSiteGrants` 项目授权（精确主机/通配子域、解析与序列化、判定与说明）及 `BrowserSiteGrantsTest` 4 例；`BrowserPage` 在自动化出口拦截未授权站点并写 `SITE_NOT_AUTHORIZED` 轨迹，授权列表持久化并提供编辑对话框",
+      "entry": "扩展 → 浏览器 → 站点授权 / 清本站数据 / 恢复上次清理",
+      "commit": "7c02c3f82",
+      "evidence": "`BrowserSiteGrantsTest` 4 例、`BrowserSessionPolicyTest` 4 例；CI `50624001394` 七项全绿",
+      "gap": "WebView CookieManager 仍为进程级共享，无真正标签级隔离；快照只恢复 Cookie，localStorage 等脚本存储不随快照恢复"
     },
     {
       "id": "RM3-076",
@@ -1237,7 +1237,7 @@
       "state": "自动化验证通过",
       "implementation": "3.3.0 正式 APK 19,030,301 B；3.4.0 候选实测 19,056,141 B（`apk-size` run 50582807791，测试证书）；release 开启 `isShrinkResources = true`，实测资源零删除（res 压缩 722,170 B ≈ 3.3.0 的 722,169 B）；release.yml 强制 ≤25,000,000 B 与双 ABI；`OptionalExtensionManager.storageUsage()` 按 installed id/catalog/state 统计可选组件占用，9 语言文案同步",
       "entry": "设置 → 扩展 → 可选扩展；CI `APK size` 作业",
-      "commit": "`##` / run 50582807791",
+      "commit": "run 50582807791",
       "evidence": "`apk-size` run 50582807791 success（release 19,056,141 B，dex/so/res 分类齐全）；`OptionalExtensionPolicyTest` 9 例 + strings parity",
       "gap": "资源缩减在本版无实际删除量；体积压缩空间已到平台期（dex 9.6 MB 压缩后为主项）"
     },

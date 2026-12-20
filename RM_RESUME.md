@@ -247,3 +247,16 @@ CI 触发：`POST /repos/cs9527h/Rikkahub-M/actions/workflows/daily-build.yml/di
 - 2026-12-19：RM3-093 交互看板与联动：`GenUiNodeKind.BOARD` 两列布局；`GenUiChart.resolve(values)` 根据绑定的 select/toggle 选项切换 variants，未命中显示空状态；图表缺失显示错误；`GenUiDocumentCodec` 校验 controlId 存在/类型/variants 长度；`GenUiDocumentTest` 扩为 5 例离线全通过。
 - 2026-12-19：CI `50472428027`（提交 `a666735`）全绿：Build/test/lint + 4 组 Instrumented tests + pr-only gates 全部 success；RM3-093 按证据升代码完成；复核 ProjectArtifactRepository/Sharing 与 Workspace archive/restore 实现及测试，RM3-100 升代码完成。
 - 2026-12-19：复核 RM3-031：WorkspaceOverviewPage 已成为项目详情默认总览首页（计数/边界/继承预览/任务成果GenUI记忆助手入口），WorkspaceVM archive/restore/deletePermanently 完整关闭终端/后台 shell 并调用仓库归档恢复删除，台账升代码完成（专项仪器化待补）。
+
+## 2026-12-20 RM3 续跑：schema 修复、010/046/075 推进，CI 全绿
+
+- **用户实测报错修复**：`agent_plan_update` 的 JSON Schema `required` 被写成字符串 `"[\"id\",\"title\"]"`，OpenAI 兼容接口以 `Invalid schema ... required is not of type array` 拒绝整轮请求。`AgentPlanTools.kt` 改用 `buildJsonArray`（补 `kotlinx.serialization.json.add` 导入）并把输出 `readyStepIds`/`blockedStepIds`/`plan` 改为真实数组/对象；新增 `AgentPlanToolsTest` 2 例。提交 `85b799b9d`、`9decf66de`、`cf43d0439`。
+- **RM3-010 升代码完成**：`9cd3af1f1` 文件命中定位高亮（`Screen.SettingFiles(highlightId)` + `catalogGridIndexForHighlight`/`catalogHighlightArea`，`FileCatalogIndexTest` 2 例）；`dee21e43e` 记忆命中（`MemoryRepository.searchByKeyword` + `CrossScopeSearch.memoryHits`，仅全局/助手私有，排除 `project:`/`session:`/`shared:`）；`d03cbbfa5` 项目任务命中（`ProjectTaskRepository.searchByKeyword` + `taskHits`，任务板 `highlightTaskId` 滚动高亮）；9 语言文案与 `CrossScopeSearchTest` 5 例。仍缺仪器化 UI 验证与大项目数下任务检索压测。
+- **RM3-075 推进（保持开发中）**：`7c02c3f82` Cookie 清理前快照持久化与「恢复上次清理」，`BrowserSessionPolicyTest` 4 例；`BrowserSiteGrants.parse` 修复按空格拆分把 `bad host` 拆成合法单词的问题（改按换行/逗号/分号并 trim）。CookieManager 进程级共享与脚本存储不可恢复仍为缺口。
+- **RM3-046 推进（保持开发中）**：`f05b5a25a` `stageFile`/`diffFile`（路径校验 + `--` 防选项注入）、`GitDiffParser` 逐行分类、面板「差异」弹窗逐行着色与「暂存」后刷新；测试随 CI 全绿。超长路径换行与图形化暂存区仍为缺口。
+- **本轮 CI 与修复记录**：
+  - `50621504047` 失败：缺 `kotlinx.serialization.json.add` 导入；`9decf66de` 补导入。
+  - `50622279615` 失败：`ParallelAnswerTranscriptTest` 引用未实现的 `summarize`（补 `1/2` 统计）；`GitDiffParserTest` 字符串含实际换行（改显式 `\n`）；`54d057f65` 修复。
+  - `50622891498` 失败：`ParallelAnswerTranscript.markdown` 标题与提示词重复（标题改固定「并行回答」）；`SettingFilesContent` 新增 `highlightId` 插中间破坏仪器化位置参数（移至末尾）；`ChatDrawerLabelSourceGuardTest` 兼容 `Screen.Favorite()` 带默认参数调用；`RemoteGitWorkflowTest` 选项注入用例改无尾斜杠路径；`168d7f7ee` 修复。
+  - **`50624001394`（tip `168d7f7ee`）七项全绿**：Commit is still the tip、Scope changed paths、Build/test/lint、Instrumented tests、Instrumented tests (guards)、Instrumented tests (misc)、Instrumented tests (pr-only gates) 全部 success。
+- 台账分布：**1 未开发（020）/ 8 开发中（001/004/046/075/079/114/115/120）/ 97 代码完成 / 14 自动化验证通过**；矩阵已重生成，`check_strings_parity.py` PASS。下一个可继续项：RM3-004 写回分支会话/真实多模型验收，或 RM3-046/075 剩余缺口。
