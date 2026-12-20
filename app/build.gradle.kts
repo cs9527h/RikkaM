@@ -75,7 +75,7 @@ android {
             // 复核结论是全仓没有按名字取资源的代码（唯一的 getIdentifier 取的是 android 系统 dimen），
             // 因此可以开。效果与风险都靠 CI 量：apk-size 流水线给体积数字，
             // release 的 upgrade 作业装包跑一遍冒烟，任何资源缺失都会在那一层炸出来。
-            shrinkResources = true
+            isShrinkResources = true
             // RM-073：R8 额外规则。默认只有 proguard-android-optimize.txt，
             // 规则文件里只放"不会改变功能"的优化开关（见文件头的说明）。
             proguardFiles(
