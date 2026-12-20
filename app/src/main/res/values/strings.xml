@@ -2398,4 +2398,5 @@
   <string name="setting_presets_history_restore">Roll back</string>
   <string name="setting_presets_history_restored">%1$s rolled back to v%2$d</string>
   <string name="setting_presets_action_resume_updates">Resume automatic updates</string>
+  <string name="safe_mode_report_hint">You can copy the error details below and report them to the developer.</string>
 </resources>

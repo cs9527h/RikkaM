@@ -2399,4 +2399,5 @@
   <string name="setting_presets_history_restore">ย้อนกลับ</string>
   <string name="setting_presets_history_restored">ย้อน %1$s กลับเป็น v%2$d แล้ว</string>
   <string name="setting_presets_action_resume_updates">อัปเดตอัตโนมัติต่อ</string>
+  <string name="safe_mode_report_hint">คุณสามารถคัดลอกรายละเอียดข้อผิดพลาดด้านล่างและส่งรายงานให้นักพัฒนาได้</string>
 </resources>

@@ -346,6 +346,11 @@ class SafeModeActivity : ComponentActivity() {
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
+                                Text(
+                                    text = stringResource(R.string.safe_mode_report_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                                 Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
                                     OutlinedButton(onClick = { copyToClipboard(context, crashRecord.stackTrace) }) {
                                         Text(stringResource(R.string.safe_mode_copy))

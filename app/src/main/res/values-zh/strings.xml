@@ -2399,4 +2399,5 @@
   <string name="setting_presets_history_restore">回滚</string>
   <string name="setting_presets_history_restored">已将 %1$s 回滚到 v%2$d</string>
   <string name="setting_presets_action_resume_updates">恢复自动更新</string>
+  <string name="safe_mode_report_hint">可以复制下方的报错信息，报告给作者。</string>
 </resources>

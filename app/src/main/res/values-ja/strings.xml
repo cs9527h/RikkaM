@@ -2400,4 +2400,5 @@
   <string name="setting_presets_history_restore">ロールバック</string>
   <string name="setting_presets_history_restored">%1$s を v%2$d にロールバックしました</string>
   <string name="setting_presets_action_resume_updates">自動更新を再開</string>
+  <string name="safe_mode_report_hint">以下のエラー詳細をコピーして、開発者に報告できます。</string>
 </resources>

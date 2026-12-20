@@ -2400,4 +2400,5 @@
   <string name="setting_presets_history_restore">استرجاع</string>
   <string name="setting_presets_history_restored">تمت إعادة %1$s إلى v%2$d</string>
   <string name="setting_presets_action_resume_updates">استئناف التحديث التلقائي</string>
+  <string name="safe_mode_report_hint">يمكنك نسخ تفاصيل الخطأ أدناه والإبلاغ عنها إلى المطوّر.</string>
 </resources>
