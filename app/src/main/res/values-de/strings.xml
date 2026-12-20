@@ -1233,6 +1233,10 @@
   <string name="workspace_git_push_confirm">Push wird im autorisierten Arbeitsverzeichnis ausgeführt. Fortfahren?</string>
   <string name="workspace_git_commit_message">Commit-Nachricht</string>
   <string name="workspace_git_recover">Wiederherstellung</string>
+  <string name="workspace_git_status_panel">Git-Status</string>
+  <string name="workspace_git_status_loading">Git-Status wird gelesen…</string>
+  <string name="workspace_git_status_failed">Git-Status konnte nicht gelesen werden</string>
+  <string name="workspace_git_status_clean">Arbeitsverzeichnis ist sauber</string>
   <string name="workspace_terminal_close_tab">Terminal %1$d schließen</string>
   <string name="workspace_terminal_close_confirm_title">Terminal %1$d schließen?</string>
   <string name="workspace_terminal_close_confirm_message">Wenn du diesen Tab schließt, werden alle noch darin laufenden Prozesse beendet.</string>

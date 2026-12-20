@@ -1414,6 +1414,10 @@
   <string name="workspace_git_push_confirm">許可済みワークスペースでプッシュします。続行しますか？</string>
   <string name="workspace_git_commit_message">コミットメッセージ</string>
   <string name="workspace_git_recover">復旧確認</string>
+  <string name="workspace_git_status_panel">Git ステータス</string>
+  <string name="workspace_git_status_loading">Git ステータスを読み込み中…</string>
+  <string name="workspace_git_status_failed">Git ステータスを読み取れません</string>
+  <string name="workspace_git_status_clean">作業ツリーはクリーンです</string>
   <string name="workspace_terminal_close_tab">ターミナル %1$d を閉じる</string>
   <string name="workspace_terminal_no_tabs">開いているターミナルタブはありません</string>
   <string name="skills_page_search_placeholder">スキルを検索</string>

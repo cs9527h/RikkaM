@@ -1414,6 +1414,10 @@
   <string name="workspace_git_push_confirm">Пуш выполнится в разрешённом рабочем каталоге. Продолжить?</string>
   <string name="workspace_git_commit_message">Сообщение коммита</string>
   <string name="workspace_git_recover">Проверка восстановления</string>
+  <string name="workspace_git_status_panel">Статус Git</string>
+  <string name="workspace_git_status_loading">Чтение статуса Git…</string>
+  <string name="workspace_git_status_failed">Не удалось прочитать статус Git</string>
+  <string name="workspace_git_status_clean">Рабочее дерево чистое</string>
   <string name="workspace_terminal_close_tab">Закрыть терминал %1$d</string>
   <string name="workspace_terminal_no_tabs">Нет открытых вкладок терминала</string>
   <string name="skills_page_search_placeholder">Поиск навыков</string>

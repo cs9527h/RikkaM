@@ -1270,6 +1270,10 @@
   <string name="workspace_git_push_confirm">Push runs in the authorized workspace directory. Continue?</string>
   <string name="workspace_git_commit_message">Commit message</string>
   <string name="workspace_git_recover">Recover</string>
+  <string name="workspace_git_status_panel">Git status panel</string>
+  <string name="workspace_git_status_loading">Reading git status…</string>
+  <string name="workspace_git_status_failed">Could not read git status</string>
+  <string name="workspace_git_status_clean">Working tree clean</string>
   <string name="workspace_terminal_close_tab">Close terminal %1$d</string>
   <string name="workspace_terminal_close_confirm_title">Close terminal %1$d?</string>
   <string name="workspace_terminal_close_confirm_message">Closing this tab will terminate any process still running in it.</string>

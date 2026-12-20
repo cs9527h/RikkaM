@@ -1413,6 +1413,10 @@
   <string name="workspace_git_push_confirm">سيتم الدفع في مجلد العمل المصرح به. هل تريد المتابعة؟</string>
   <string name="workspace_git_commit_message">رسالة الحفظ</string>
   <string name="workspace_git_recover">فحص الاستعادة</string>
+  <string name="workspace_git_status_panel">لوحة حالة Git</string>
+  <string name="workspace_git_status_loading">جارٍ قراءة حالة Git…</string>
+  <string name="workspace_git_status_failed">تعذّرت قراءة حالة Git</string>
+  <string name="workspace_git_status_clean">شجرة العمل نظيفة</string>
   <string name="workspace_terminal_no_tabs">لا توجد علامات تبويب طرفية مفتوحة</string>
   <string name="workspace_terminal_not_installed">يرجى تثبيت Rootfs أولاً</string>
   <string name="workspace_terminal_tab">الطرفية %1$d</string>

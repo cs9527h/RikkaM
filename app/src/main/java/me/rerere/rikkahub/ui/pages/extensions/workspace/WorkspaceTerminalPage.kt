@@ -35,6 +35,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,6 +92,11 @@ fun WorkspaceTerminalPage(id: String) {
     var showGitDialog by remember(root) { mutableStateOf(false) }
     var gitMessage by remember(root) { mutableStateOf("") }
     var showGitPushConfirm by remember(root) { mutableStateOf(false) }
+    // RM3-046：结构化状态面板。state 为 null 表示没查过；查询中把命令写进终端后等一拍再读缓冲区。
+    var gitStatus by remember(root) { mutableStateOf<GitStatusParser.Status?>(null) }
+    var gitStatusPending by remember(root) { mutableStateOf(false) }
+    var showGitStatusPanel by remember(root) { mutableStateOf(false) }
+    val gitStatusScope = rememberCoroutineScope()
     val gitRoot = workspace?.let { w -> if (w.isSsh()) w.sshSettings()?.remoteDir else w.root }
     val gitSession = terminalState.tabs.firstOrNull { it.id == terminalState.selectedTabId }?.session
     fun sendGit(action: RemoteGitAction, message: String = "", allowPush: Boolean = false): Boolean {
@@ -94,6 +105,29 @@ fun WorkspaceTerminalPage(id: String) {
         val session = gitSession ?: return false
         session.writeText("\n" + command.script + "\n")
         return true
+    }
+
+    /**
+     * 读终端真实输出而不是另外起一个进程：SSH 会话只有这条 shell，
+     * 本地 rootfs 也只有终端里的 proot 环境能跑 git。
+     *
+     * 用一次性的哨兵行把本次输出和用户之前的历史切开；终端渲染是异步的，
+     * 等 [GIT_STATUS_SETTLE_MS] 再读缓冲区，读不到就保持 pending=false 并给出空状态（面板显示「读取失败」）。
+     */
+    fun loadStructuredGitStatus() {
+        val authorized = gitRoot ?: return
+        val session = gitSession ?: return
+        if (gitStatusPending) return
+        val sentinel = "RM_GIT_STATUS_" + System.nanoTime()
+        gitStatusPending = true
+        gitStatus = null
+        session.writeText("\n" + GIT_STATUS_ECHO + sentinel + "\n" + GitStatusParser.statusScript(authorized) + "\n")
+        gitStatusScope.launch {
+            delay(GIT_STATUS_SETTLE_MS)
+            val transcript = session.emulator?.screen?.transcriptText.orEmpty()
+            gitStatus = GitStatusParser.parse(GitStatusParser.extractAfter(transcript, sentinel))
+            gitStatusPending = false
+        }
     }
 
     val shellCompatibilityMode = workspace?.shellCompatibilityMode ?: false
@@ -134,6 +168,14 @@ fun WorkspaceTerminalPage(id: String) {
                         TextButton(onClick = {
                             if (sendGit(RemoteGitAction.RECOVER)) showGitDialog = false
                         }) { Text(stringResource(R.string.workspace_git_recover)) }
+                        TextButton(
+                            onClick = {
+                                loadStructuredGitStatus()
+                                showGitStatusPanel = true
+                                showGitDialog = false
+                            },
+                            enabled = !gitStatusPending,
+                        ) { Text(stringResource(R.string.workspace_git_status_panel)) }
                         OutlinedTextField(
                             value = gitMessage,
                             onValueChange = { gitMessage = it },
@@ -154,6 +196,78 @@ fun WorkspaceTerminalPage(id: String) {
                 confirmButton = {},
                 dismissButton = {
                     TextButton(onClick = { showGitDialog = false }) {
+                        Text(stringResource(R.string.common_cancel))
+                    }
+                },
+            )
+        }
+
+        if (showGitStatusPanel) {
+            AlertDialog(
+                onDismissRequest = { showGitStatusPanel = false },
+                title = { Text(stringResource(R.string.workspace_git_status_panel)) },
+                text = {
+                    val status = gitStatus
+                    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+                        when {
+                            gitStatusPending -> Text(stringResource(R.string.workspace_git_status_loading))
+                            status == null -> Text(stringResource(R.string.workspace_git_status_failed))
+                            else -> {
+                                Text(
+                                    text = buildString {
+                                        append(status.branch ?: "detached")
+                                        status.upstream?.let { append(" → ").append(it) }
+                                        if (status.ahead > 0) append(" ↑").append(status.ahead)
+                                        if (status.behind > 0) append(" ↓").append(status.behind)
+                                    },
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                if (status.clean) {
+                                    Text(
+                                        text = stringResource(R.string.workspace_git_status_clean),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                } else {
+                                    LazyColumn(
+                                        modifier = Modifier.heightIn(max = 320.dp),
+                                        verticalArrangement = Arrangement.spacedBy(RmSpace.Hairline.value),
+                                    ) {
+                                        items(status.entries, key = { it.path + it.x + it.y }) { entry ->
+                                            Column {
+                                                Text(
+                                                    text = entry.label(),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = if (entry.conflicted) {
+                                                        MaterialTheme.colorScheme.error
+                                                    } else {
+                                                        MaterialTheme.colorScheme.primary
+                                                    },
+                                                )
+                                                Text(
+                                                    text = entry.path,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                entry.originalPath?.let { original ->
+                                                    Text(
+                                                        text = "← $original",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.outline,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = { showGitStatusPanel = false }) {
                         Text(stringResource(R.string.common_cancel))
                     }
                 },
@@ -515,3 +629,7 @@ private fun TerminalSession.writeText(text: String) {
     val bytes = text.toByteArray()
     write(bytes, 0, bytes.size)
 }
+
+/** Git 状态哨兵前缀与等待时长：终端渲染是异步的，读太早只会拿到上一次的输出。 */
+private const val GIT_STATUS_ECHO = "echo "
+private const val GIT_STATUS_SETTLE_MS = 1_200L

@@ -509,11 +509,11 @@
       "module": "轻量工具与可选执行扩展",
       "requirement": "远程Shell与Git工作流：授权项目目录内命令、差异、提交及失败恢复，远程推送遵循用户授权。",
       "state": "开发中",
-      "implementation": "SSH shell 已有；新增 `RemoteGitWorkflow`（授权目录校验、状态/差异/恢复、提交信息转义、推送显式确认）及 `RemoteGitWorkflowTest` 4 例；终端页 Git 菜单接入当前会话",
-      "entry": "远程/本地工作区 → 终端 → Git",
+      "implementation": "SSH shell 已有；`RemoteGitWorkflow`（授权目录校验、状态/差异/恢复、提交信息转义、推送显式确认）与 4 例单测；终端 Git 菜单接入当前会话；新增 `GitStatusParser` 从终端真实输出解析分支/跟踪分支/领先落后/逐文件状态码（重命名保留原名、冲突计数、引号转义路径），终端页新增「Git 状态面板」按哨兵截取本次输出并结构化展示",
+      "entry": "远程/本地工作区 → 终端 → Git → Git 状态面板",
       "commit": "待提交",
-      "evidence": "待 CI",
-      "gap": "Git 结果仍由终端文本呈现，无结构化状态/差异 UI"
+      "evidence": "`GitStatusParserTest` 6 例；待 CI",
+      "gap": "面板读的是终端缓冲区文本，超长路径换行会丢条目；无差异内容的逐行高亮，也不支持逐文件暂存"
     },
     {
       "id": "RM3-047",

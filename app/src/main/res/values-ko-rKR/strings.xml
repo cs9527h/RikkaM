@@ -1414,6 +1414,10 @@
   <string name="workspace_git_push_confirm">승인된 작업 공간에서 푸시합니다. 계속할까요?</string>
   <string name="workspace_git_commit_message">커밋 메시지</string>
   <string name="workspace_git_recover">복구 확인</string>
+  <string name="workspace_git_status_panel">Git 상태 패널</string>
+  <string name="workspace_git_status_loading">Git 상태를 읽는 중…</string>
+  <string name="workspace_git_status_failed">Git 상태를 읽을 수 없습니다</string>
+  <string name="workspace_git_status_clean">작업 트리가 깨끗합니다</string>
   <string name="workspace_terminal_close_tab">터미널 %1$d 닫기</string>
   <string name="workspace_terminal_no_tabs">열린 터미널 탭이 없습니다</string>
   <string name="skills_page_search_placeholder">스킬 검색</string>

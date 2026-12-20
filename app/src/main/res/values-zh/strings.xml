@@ -1425,6 +1425,10 @@
   <string name="workspace_git_push_confirm">将在已授权的工作区目录执行推送，是否继续？</string>
   <string name="workspace_git_commit_message">提交信息</string>
   <string name="workspace_git_recover">恢复检查</string>
+  <string name="workspace_git_status_panel">Git 状态面板</string>
+  <string name="workspace_git_status_loading">正在读取 Git 状态…</string>
+  <string name="workspace_git_status_failed">无法读取 Git 状态</string>
+  <string name="workspace_git_status_clean">工作区干净</string>
   <string name="workspace_terminal_close_tab">关闭终端 %1$d</string>
   <string name="workspace_terminal_no_tabs">没有打开的终端标签页</string>
   <string name="skills_page_search_placeholder">搜索技能</string>
