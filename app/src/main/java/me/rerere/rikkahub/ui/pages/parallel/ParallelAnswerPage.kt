@@ -26,17 +26,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.ai.ParallelBranchState
+import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.ui.components.nav.BackButton
+import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.rikkahub.ui.theme.RmSpace
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun ParallelAnswerPage(
-    onOpenConversation: (String) -> Unit = {},
-    vm: ParallelAnswerVM = koinViewModel(),
-) {
+fun ParallelAnswerPage(vm: ParallelAnswerVM = koinViewModel()) {
     val states by vm.states.collectAsStateWithLifecycle()
+    // 写回会话后直接进聊天页：和收藏页一样从 LocalNavController 取导航器，
+    // 不让调用方为了一个跳转额外传回调。
+    val navController = LocalNavController.current
 
     Scaffold(
         topBar = {
@@ -111,7 +113,7 @@ fun ParallelAnswerPage(
                             enabled = !vm.isSaving && vm.canSave(),
                         ) { Text(stringResource(R.string.parallel_answer_save)) }
                         vm.savedConversationId?.let { id ->
-                            Button(onClick = { onOpenConversation(id.toString()) }) {
+                            Button(onClick = { navController.navigate(Screen.Chat(id.toString())) }) {
                                 Text(stringResource(R.string.parallel_answer_open_conversation))
                             }
                         }

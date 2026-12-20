@@ -604,9 +604,7 @@ class RouteActivity : ComponentActivity() {
                             }
 
                             entry<Screen.ParallelAnswer> {
-                                ParallelAnswerPage(
-                                    onOpenConversation = { id -> navController.navigate(Screen.Chat(id)) },
-                                )
+                                ParallelAnswerPage()
                             }
 
                             entry<Screen.AutomationCenter> {
