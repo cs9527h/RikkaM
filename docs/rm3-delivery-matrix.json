@@ -1235,11 +1235,11 @@
       "module": "性能、安全与交付",
       "requirement": "APK体积：理想≤25MB、常规≤30MB、>35MB专项审查；同口径双ABI全语言Release；可选组件存储独立统计。",
       "state": "自动化验证通过",
-      "implementation": "3.1.0 正式 APK 19,990,433 B（<25MB，双 ABI、9 语言）；release.yml 强制校验 ≤25,000,000 B 与双 ABI；`OptionalExtensionManager.storageUsage()` 按 installed id/catalog/state 独立统计字节，并在扩展页显示可选组件占用，9 语言文案同步",
-      "entry": "设置 → 扩展 → 可选扩展",
-      "commit": "`21d235c` + 本分支",
-      "evidence": "release run `49565067769` build success；CI `50002568787` success（含 `OptionalExtensionPolicyTest` 9 例与 strings parity）",
-      "gap": "占用统计只覆盖应用内私有扩展目录，不把 APK/运行时下载计入；APK 实测基于 3.1.0 提交"
+      "implementation": "3.3.0 正式 APK 19,030,301 B；3.4.0 候选实测 19,056,141 B（`apk-size` run 50582807791，测试证书）；release 开启 `isShrinkResources = true`，实测资源零删除（res 压缩 722,170 B ≈ 3.3.0 的 722,169 B）；release.yml 强制 ≤25,000,000 B 与双 ABI；`OptionalExtensionManager.storageUsage()` 按 installed id/catalog/state 统计可选组件占用，9 语言文案同步",
+      "entry": "设置 → 扩展 → 可选扩展；CI `APK size` 作业",
+      "commit": "`##` / run 50582807791",
+      "evidence": "`apk-size` run 50582807791 success（release 19,056,141 B，dex/so/res 分类齐全）；`OptionalExtensionPolicyTest` 9 例 + strings parity",
+      "gap": "资源缩减在本版无实际删除量；体积压缩空间已到平台期（dex 9.6 MB 压缩后为主项）"
     },
     {
       "id": "RM3-113",
