@@ -78,7 +78,7 @@ val repositoryModule = module {
         )
     }
 
-    single {
+    single<me.rerere.rikkahub.data.automation.RemoteTokenStore> {
         me.rerere.rikkahub.data.automation.RemoteCredentialVault(get())
     }
 
