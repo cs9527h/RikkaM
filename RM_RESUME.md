@@ -1,6 +1,16 @@
 # RM 3.1 恢复入口
 
-> 最后更新：2026-12-20，3.3.0 已发布；分支 `feat/rm-3.1-full`
+> 最后更新：2026-12-20，3.4.0 已发布；分支 `feat/rm-3.1-full`
+
+## 2026-12-20 3.4.0 已发布
+
+- Tag `v3.4.0` 指向 `afb711f1a7296cb122f68b8758cae1e73e5b6eb3`；GitHub Release 已发布（stable，非 draft/pre-release），release run `50630176929` **Build + Upgrade + Publish + 镜像校验全部 success**。
+- APK：`Rikkahub-M-3.4.0.apk`，**19,118,605 B**；SHA-256 `263a6b4a1b39594a4993b5534c1ebc261de4c6b2eb981f2eb58cf8d80b0d3902`；versionCode 111 / versionName 3.4.0；包名与签名沿用。
+- 发布门禁：全量单测、4 组模拟器仪器化、Android Lint、APK 版本/ABI/签名/标记守卫、0.2.4 覆盖升级截图、GitHub Release 与国内镜像校验全部通过。
+- 发布源码提交：`0b8d57134`（终端差异配色改用主题 token）与 `afb711f1a`（3.4.0 发布说明与台账 004/046 升级）；CI `50630156477` 七项全绿。
+- 发布后 README 同步：`63c79c049`（Sync README release block success）。
+- 本版内容：多模型并行回答与写回会话（RM3-004）；全部范围搜索并定位收藏/文件/记忆/项目任务（RM3-010）；浏览器站点授权与清理前 Cookie 快照恢复（RM3-075）；终端 Git 状态/逐行差异/逐文件暂存（RM3-046）；视觉验收与大字号截图（RM3-001）；上游 PRoot 5.1.107.105 与 `/tmp` 粘滞位修复；release 资源缩减。
+- 台账分布：**1 未开发 / 6 开发中 / 99 代码完成 / 14 自动化验证通过**。未闭合：RM3-020 真实 API 基准、RM3-001 截图覆盖、RM3-075 标签级隔离/localStorage、RM3-079 跨应用真机、RM3-114/115 真机证据、RM3-120 最终验收。
 
 ## 3.1.0 发布状态（2026-12-15）
 
