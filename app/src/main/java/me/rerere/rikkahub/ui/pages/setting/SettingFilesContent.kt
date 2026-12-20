@@ -132,7 +132,6 @@ import java.io.File
 internal fun SettingFilesContent(
     state: FileManagerState,
     catalogResult: Result<List<CatalogFile>>?,
-    highlightId: Long? = null,
     avatarOwners: Map<String, Set<String>>,
     assistantNames: Map<String, String>,
     fileOnDisk: (ManagedFileEntity) -> File,
@@ -144,6 +143,7 @@ internal fun SettingFilesContent(
     cleanupLastModified: (ManagedFileEntity) -> Long?,
     onDeletionResult: (FileDeletionSummary, Boolean, Boolean) -> Unit,
     navigationIcon: @Composable () -> Unit = { BackButton() },
+    highlightId: Long? = null,
 ) = with(state) {
     val scope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()

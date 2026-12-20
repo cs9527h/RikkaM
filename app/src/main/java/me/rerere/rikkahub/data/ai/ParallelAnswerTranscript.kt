@@ -55,7 +55,8 @@ object ParallelAnswerTranscript {
 
     /** 汇总用的 Markdown：复制、分享、落库共用同一份文本，避免三处格式各不相同。 */
     fun markdown(prompt: String, branches: List<Branch>): String = buildString {
-        append("# ").append(title(prompt, maxChars = 200)).append("\n\n")
+        // 提示词只保留在引用块里，标题用固定文案，避免同一句提示词在导出文本里出现两次。
+        append("# 并行回答\n\n")
         if (prompt.isNotBlank()) append("> ").append(prompt.trim().replace("\n", "\n> ")).append("\n\n")
         branches.forEach { branch ->
             append("## ").append(branch.label)

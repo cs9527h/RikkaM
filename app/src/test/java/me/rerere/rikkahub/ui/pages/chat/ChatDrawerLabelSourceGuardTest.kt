@@ -116,7 +116,9 @@ class ChatDrawerLabelSourceGuardTest {
 
     /** 按目标页面切出这一处 DrawerAction(...) 调用块，避免四条入口互相掩盖。 */
     private fun blockFor(screen: String): String {
-        val index = drawerSource.indexOf("navController.navigate($screen)")
+        // 允许无参 object 路由（Screen.Stats）与带默认参数的 data class 路由（Screen.Favorite()）。
+        val match = Regex("""navController\.navigate\(${Regex.escape(screen)}(?:\([^)]*\))?\)""").find(drawerSource)
+        val index = match?.range?.first ?: -1
         require(index >= 0) { "ChatDrawer.kt 里找不到 $screen 的跳转" }
         val start = drawerSource.lastIndexOf("DrawerAction(", index)
         require(start >= 0) { "$screen 跳转不在任何 DrawerAction 里" }

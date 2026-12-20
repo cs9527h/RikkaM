@@ -33,7 +33,9 @@ object BrowserSiteGrants {
         }
     }
 
-    fun parse(raw: String): Set<String> = raw.split('\n', ',', ';', ' ', '\t')
+    fun parse(raw: String): Set<String> = raw.split('\n', ',', ';')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
         .mapNotNull(::normalizeHost)
         .distinct()
         .take(MAX_GRANTS)
