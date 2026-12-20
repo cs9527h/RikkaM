@@ -156,6 +156,18 @@ fun BrowserPage() {
     var siteGrants by remember { mutableStateOf(BrowserSiteGrants.parse(grantPrefs.getString("hosts", "").orEmpty())) }
     var showGrantDialog by remember { mutableStateOf(false) }
     var grantDraft by remember { mutableStateOf("") }
+    // RM3-075：清理站点数据前的 Cookie 快照，可跨进程恢复最近一次清理
+    var lastSessionSnapshot by remember {
+        mutableStateOf(
+            grantPrefs.getString("last_clear_url", null)?.let { savedUrl ->
+                BrowserSessionPolicy.snapshot(
+                    url = savedUrl,
+                    cookieHeader = grantPrefs.getString("last_clear_cookies", "").orEmpty(),
+                    nowMillis = grantPrefs.getLong("last_clear_at", 0L),
+                )
+            },
+        )
+    }
 
     val runtime = remember {
         BrowserAutomationRuntime(
@@ -780,6 +792,15 @@ fun BrowserPage() {
                     val cookies = android.webkit.CookieManager.getInstance()
                     val rawCookies = cookies.getCookie(current).orEmpty()
                     val names = BrowserSessionPolicy.cookieNames(rawCookies)
+                    val snapshot = BrowserSessionPolicy.snapshot(current, rawCookies, System.currentTimeMillis())
+                    if (snapshot != null) {
+                        lastSessionSnapshot = snapshot
+                        grantPrefs.edit()
+                            .putString("last_clear_url", snapshot.url)
+                            .putString("last_clear_cookies", snapshot.cookieHeader)
+                            .putLong("last_clear_at", snapshot.clearedAt)
+                            .apply()
+                    }
                     BrowserSessionPolicy.clearCookieHeaders(current, rawCookies).forEach { header ->
                         cookies.setCookie(current, header)
                     }
@@ -789,10 +810,25 @@ fun BrowserPage() {
                     cookies.flush()
                     scope.launch {
                         snackbar.showSnackbar(
-                            if (names.isEmpty()) "本站没有可清理的 Cookie" else "已清理本站 ${names.size} 个 Cookie",
+                            if (names.isEmpty()) "本站没有可清理的 Cookie"
+                            else "已清理本站 ${names.size} 个 Cookie，可在「恢复上次清理」中找回",
                         )
                     }
                 }) { Text("清本站数据") }
+                lastSessionSnapshot?.let { snapshot ->
+                    TextButton(onClick = {
+                        val cookies = android.webkit.CookieManager.getInstance()
+                        BrowserSessionPolicy.restoreCookieHeaders(snapshot).forEach { header ->
+                            cookies.setCookie(snapshot.url, header)
+                        }
+                        cookies.flush()
+                        lastSessionSnapshot = null
+                        grantPrefs.edit().remove("last_clear_url").remove("last_clear_cookies").remove("last_clear_at").apply()
+                        scope.launch {
+                            snackbar.showSnackbar("已恢复 ${snapshot.cookieCount} 个 Cookie，页面脚本数据需重新生成")
+                        }
+                    }) { Text("恢复上次清理") }
+                }
                 TextButton(onClick = {
                     grantDraft = BrowserSiteGrants.serialize(siteGrants)
                     showGrantDialog = true

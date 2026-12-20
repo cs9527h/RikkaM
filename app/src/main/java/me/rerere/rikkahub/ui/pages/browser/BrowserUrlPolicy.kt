@@ -35,16 +35,41 @@ object BrowserUrlPolicy {
  * 标签会话的站点数据清理。WebView 的 CookieManager 是全进程共享的，
  * 这里只做“按当前站点失效 Cookie”，不宣称标签级隔离。
  */
+data class CookiePair(val name: String, val value: String)
+
+/** 清理前的会话快照：仅保存当前 URL 与其 Cookie 头，恢复时按同一 URL 写回。 */
+data class BrowserSessionSnapshot(
+    val url: String,
+    val cookieHeader: String,
+    val clearedAt: Long,
+) {
+    val cookieCount: Int get() = BrowserSessionPolicy.parseCookiePairs(cookieHeader).size
+}
+
 object BrowserSessionPolicy {
+    private fun isValidCookieName(candidate: String): Boolean =
+        candidate.isNotEmpty() && candidate.length <= 64 &&
+            candidate.all { it.isLetterOrDigit() || it == '-' || it == '_' || it == '.' }
+
     fun cookieNames(header: String): List<String> = header.split(';')
         .mapNotNull { part ->
             val name = part.substringBefore('=', "").trim()
-            name.takeIf { candidate ->
-                candidate.isNotEmpty() && candidate.length <= 64 &&
-                    candidate.all { it.isLetterOrDigit() || it == '-' || it == '_' || it == '.' }
-            }
+            name.takeIf(::isValidCookieName)
         }
         .distinct()
+
+    /** 解析 name=value 对；拒绝换行、分号与超长值，避免把任意头内容写回 CookieManager。 */
+    fun parseCookiePairs(header: String): List<CookiePair> = header.split(';')
+        .mapNotNull { part ->
+            val index = part.indexOf('=')
+            if (index <= 0) return@mapNotNull null
+            val name = part.substring(0, index).trim()
+            val value = part.substring(index + 1).trim()
+            if (!isValidCookieName(name) || value.isEmpty() || value.length > 4096) return@mapNotNull null
+            if (value.any { it == '\r' || it == '\n' || it == ';' }) return@mapNotNull null
+            CookiePair(name, value)
+        }
+        .distinctBy { it.name }
 
     /** 按站点根路径和当前目录路径失效 Cookie，覆盖 Path=/ 与子目录 Cookie。 */
     fun clearCookieHeaders(url: String, cookieHeader: String): List<String> {
@@ -65,4 +90,15 @@ object BrowserSessionPolicy {
             paths.map { path -> "$name=; Max-Age=0; Path=$path" }
         }
     }
+
+    /** 清理前抓取可恢复快照；无有效 Cookie 或 URL 不是网页时返回 null。 */
+    fun snapshot(url: String, cookieHeader: String, nowMillis: Long): BrowserSessionSnapshot? {
+        if (BrowserUrlPolicy.normalize(url) == null) return null
+        if (parseCookiePairs(cookieHeader).isEmpty()) return null
+        return BrowserSessionSnapshot(url, cookieHeader.trim(), nowMillis)
+    }
+
+    /** 将快照写回 CookieManager 的头列表；按站点根路径恢复，原 Cookie 路径信息浏览器不暴露。 */
+    fun restoreCookieHeaders(snapshot: BrowserSessionSnapshot): List<String> =
+        parseCookiePairs(snapshot.cookieHeader).map { "${it.name}=${it.value}; Path=/" }
 }
