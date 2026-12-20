@@ -72,6 +72,13 @@ class WorkspaceFileSystem(
         return target.toEntry(root)
     }
 
+    fun createDirectory(root: File, path: String): WorkspaceFileEntry {
+        val dir = resolvePath(root, path)
+        if (dir.exists()) throw WorkspacePathExistsException(path)
+        require(dir.mkdir()) { "Failed to create directory: $path" }
+        return dir.toEntry(root)
+    }
+
     private fun resolveConflict(file: File): File {
         val stem = file.nameWithoutExtension
         val ext = file.extension.let { if (it.isNotEmpty()) ".$it" else "" }

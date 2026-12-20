@@ -2400,4 +2400,23 @@
   <string name="setting_presets_history_restored">ย้อน %1$s กลับเป็น v%2$d แล้ว</string>
   <string name="setting_presets_action_resume_updates">อัปเดตอัตโนมัติต่อ</string>
   <string name="safe_mode_report_hint">คุณสามารถคัดลอกรายละเอียดข้อผิดพลาดด้านล่างและส่งรายงานให้นักพัฒนาได้</string>
+  <string name="workspace_detail_import_result">ผลการนำเข้า</string>
+  <string name="workspace_detail_export_result">ผลการส่งออก</string>
+  <string name="workspace_detail_importing">กำลังนำเข้า %1$d/%2$d</string>
+  <string name="workspace_detail_exporting">กำลังส่งออก %1$d/%2$d</string>
+  <string name="workspace_detail_imported_count">นำเข้าไฟล์แล้ว: %1$d/%2$d</string>
+  <string name="workspace_detail_exported_count">ส่งออกไฟล์แล้ว: %1$d/%2$d</string>
+  <string name="workspace_detail_import_failed">นำเข้าไม่สำเร็จ</string>
+  <string name="workspace_detail_export_failed">ส่งออกไม่สำเร็จ</string>
+  <string name="workspace_detail_load_failed">ไม่สามารถโหลดไฟล์ได้</string>
+  <string name="workspace_detail_delete_failed">ลบไม่สำเร็จ</string>
+  <string name="workspace_detail_create_folder_failed">ไม่สามารถสร้างโฟลเดอร์ได้</string>
+  <string name="workspace_detail_open_source_failed">ไม่สามารถเปิดไฟล์ได้</string>
+  <string name="workspace_detail_open_target_failed">ไม่สามารถเปิดไฟล์เป้าหมายได้</string>
+  <string name="workspace_detail_create_target_failed">ไม่สามารถสร้างไฟล์เป้าหมายได้</string>
+  <string name="workspace_detail_select_file">เลือกไฟล์</string>
+  <string name="workspace_detail_exit_selection">ออกจากการเลือก</string>
+  <string name="workspace_detail_name_exists">มีไฟล์หรือโฟลเดอร์ชื่อนี้อยู่แล้ว</string>
+  <string name="workspace_detail_invalid_name">ชื่อต้องไม่ว่างและต้องไม่มี /, \ หรือ ..</string>
+  <string name="workspace_detail_rename_failed">เปลี่ยนชื่อไม่สำเร็จ</string>
 </resources>

@@ -78,6 +78,27 @@ class LocalWorkspaceBackendTest {
     }
 
     @Test
+    fun createDirectoryRejectsExistingAndEscapingPaths() {
+        val (manager, _) = createManager()
+        val backend = manager.backend(root)
+
+        val entry = backend.createDirectory(WorkspaceStorageArea.FILES, "data")
+        assertEquals("data", entry.path)
+        assertTrue(entry.isDirectory)
+        assertEquals("data/sub", backend.createDirectory(WorkspaceStorageArea.FILES, "data/sub").path)
+        assertEquals(listOf("sub"), backend.listFiles(WorkspaceStorageArea.FILES, "data").map { it.name })
+
+        backend.writeText("a.txt", "hello", overwrite = true)
+        listOf("data", "a.txt", "../outside", "missing/sub").forEach { path ->
+            assertThrows(IllegalArgumentException::class.java) {
+                backend.createDirectory(WorkspaceStorageArea.FILES, path)
+            }
+        }
+    }
+        }
+    }
+
+    @Test
     fun fileWrittenByAreaPathIsReadableByAbsolutePath() {
         val (manager, skillsDir) = createManager()
         val backend = manager.backend(root)
