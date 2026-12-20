@@ -95,8 +95,6 @@ class LocalWorkspaceBackendTest {
             }
         }
     }
-        }
-    }
 
     @Test
     fun fileWrittenByAreaPathIsReadableByAbsolutePath() {
