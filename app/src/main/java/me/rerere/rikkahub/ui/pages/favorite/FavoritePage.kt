@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -58,7 +60,10 @@ import org.koin.androidx.compose.koinViewModel
 import java.time.Instant
 
 @Composable
-fun FavoritePage(vm: FavoriteVM = koinViewModel()) {
+fun FavoritePage(
+    highlightId: String? = null,
+    vm: FavoriteVM = koinViewModel(),
+) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val navController = LocalNavController.current
     val scope = rememberCoroutineScope()
@@ -71,6 +76,14 @@ fun FavoritePage(vm: FavoriteVM = koinViewModel()) {
     var editingTagsText by remember { mutableStateOf("") }
     val filteredFavorites = remember(favorites, query) {
         favorites.filter { FavoriteTags.matches(query, it.conversationTitle, it.preview, it.tags) }
+    }
+    // RM3-010：从搜索结果跳进来时定位到命中的那条，而不是只把用户丢在收藏列表顶部。
+    // 列表第一项是搜索框，所以要 +1；找不到（已被取消收藏/被搜索词过滤）就不动，不猜位置。
+    val listState = rememberLazyListState()
+    LaunchedEffect(filteredFavorites, highlightId) {
+        if (highlightId == null) return@LaunchedEffect
+        val index = filteredFavorites.indexOfFirst { it.id == highlightId }
+        if (index >= 0) listState.animateScrollToItem(index + 1)
     }
 
     Scaffold(
@@ -108,6 +121,7 @@ fun FavoritePage(vm: FavoriteVM = koinViewModel()) {
         }
 
         LazyColumn(
+            state = listState,
             contentPadding = innerPadding + PaddingValues(8.dp),
             verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
             modifier = Modifier.fillMaxSize(),
@@ -133,6 +147,7 @@ fun FavoritePage(vm: FavoriteVM = koinViewModel()) {
             items(filteredFavorites, key = { it.id }) { item ->
                 SwipeableFavoriteCard(
                     item = item,
+                    highlighted = item.id == highlightId,
                     onEditTags = {
                         editingTagsItem = item
                         editingTagsText = item.tags.joinToString(", ")
@@ -190,6 +205,7 @@ fun FavoritePage(vm: FavoriteVM = koinViewModel()) {
 @Composable
 private fun SwipeableFavoriteCard(
     item: NodeFavoriteListItem,
+    highlighted: Boolean,
     onClick: () -> Unit,
     onDelete: () -> Unit,
     onEditTags: () -> Unit,
@@ -202,6 +218,7 @@ private fun SwipeableFavoriteCard(
     ) {
         FavoriteCard(
             item = item,
+            highlighted = highlighted,
             onClick = onClick,
             onEditTags = onEditTags,
         )
@@ -211,6 +228,7 @@ private fun SwipeableFavoriteCard(
 @Composable
 private fun FavoriteCard(
     item: NodeFavoriteListItem,
+    highlighted: Boolean,
     onClick: () -> Unit,
     onEditTags: () -> Unit,
     modifier: Modifier = Modifier,
@@ -218,7 +236,11 @@ private fun FavoriteCard(
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        color = CustomColors.cardColorsOnSurfaceContainer.containerColor,
+        color = if (highlighted) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            CustomColors.cardColorsOnSurfaceContainer.containerColor
+        },
         shape = RoundedCornerShape(RmTheme.shapes.md.dp),
     ) {
         SelectionContainer {

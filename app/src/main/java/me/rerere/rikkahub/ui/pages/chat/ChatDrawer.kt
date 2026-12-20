@@ -383,7 +383,7 @@ fun ChatDrawerContent(
                     icon = { Icon(HugeIcons.InLove, contentDescription = null) },
                     label = stringResource(R.string.favorite_page_title),
                     onClick = {
-                        navController.navigate(Screen.Favorite)
+                        navController.navigate(Screen.Favorite())
                     },
                 )
 

@@ -47,11 +47,11 @@
       "module": "聊天与交互",
       "requirement": "多模型并行回答：独立流式状态、取消、用量和结果对比。",
       "state": "开发中",
-      "implementation": "`ParallelAnswerService` 用真实 `ProviderManager.streamText` 驱动 `ParallelResponseCoordinator`（独立流式/取消/用量，用量来源 `UsageSource.PARALLEL`）；`ParallelAnswerPage`/`ParallelAnswerVM` 提供提示词、多模型选择、分支卡片、单分支取消、全部取消与用量展示；设置页入口 + 路由 + Koin 接线",
-      "entry": "设置 → 并行回答",
+      "implementation": "`ParallelAnswerService` 用真实 `ProviderManager.streamText` 驱动 `ParallelResponseCoordinator`（独立流式/取消/用量，来源 `UsageSource.PARALLEL`）；`ParallelAnswerPage` 提供模型多选、分支卡片、单分支/全部取消、用量与耗时；新增 `ParallelAnswerTranscript`（标题/分支正文/Markdown/可保存判定）与 6 例单测；「写回会话」把提示词 + 每个有内容分支写成新会话并可跳转打开",
+      "entry": "设置 → 并行回答（写回会话 / 打开会话）",
       "commit": "待提交",
-      "evidence": "待 CI（`ParallelResponseCoordinatorTest` 4 例 + 编译）",
-      "gap": "结果不写回会话历史；无仪器化 UI 测试与真实多模型费用验证"
+      "evidence": "`ParallelAnswerTranscriptTest` 6 例；待 CI",
+      "gap": "写回的是结果快照，不是可继续多轮的分支会话；无仪器化 UI 测试与真实多模型费用验证"
     },
     {
       "id": "RM3-005",
@@ -113,11 +113,11 @@
       "module": "聊天与交互",
       "requirement": "全局搜索与快捷命令：跨授权范围检索、跳转、键盘及无障碍支持。",
       "state": "开发中",
-      "implementation": "历史页快捷命令面板（Ctrl/⌘+K、过滤、键盘/读屏、9 语言）；`SearchVM` 新增「全部范围」跨范围检索：`FavoriteRepository.searchByKeyword`（内存匹配标题/预览/标签）、`FilesRepository.searchByKeyword`（转义通配符的 LIKE 查询）、`CrossScopeSearch` 纯逻辑与 `CrossScopeSearchTest` 3 例；结果在搜索页分区展示并跳转收藏/文件页",
-      "entry": "历史 → 顶栏快捷命令；搜索 → 全部范围",
+      "implementation": "历史页快捷命令面板（Ctrl/⌘+K、过滤、键盘/读屏、9 语言）；搜索页「全部范围」跨范围检索（消息/收藏/文件）；收藏命中跳转时把条目 id 带进 `Screen.Favorite(highlightId)`，收藏页滚动到该条并高亮；`FavoriteRepository.searchByKeyword` 与 `FilesRepository.searchByKeyword`（LIKE 转义）+ `CrossScopeSearchTest` 3 例",
+      "entry": "历史 → 快捷命令；搜索 → 全部范围 → 收藏命中",
       "commit": "待提交",
       "evidence": "待 CI（`QuickCommandFilterTest`、`CrossScopeSearchTest`）",
-      "gap": "收藏/文件命中仅跳转到对应页面，未定位到具体条目；跨范围仅含消息、收藏、文件"
+      "gap": "文件命中仍只跳到文件管理页，未定位到具体条目；跨范围不含记忆与任务"
     },
     {
       "id": "RM3-011",

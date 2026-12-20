@@ -472,8 +472,8 @@ class RouteActivity : ComponentActivity() {
                                 HistoryPage()
                             }
 
-                            entry<Screen.Favorite> {
-                                FavoritePage()
+                            entry<Screen.Favorite> { key ->
+                                FavoritePage(highlightId = key.highlightId)
                             }
 
                             entry<Screen.Assistant> {
@@ -840,8 +840,9 @@ sealed interface Screen : NavKey {
     @Serializable
     data object Browser : Screen
 
+    /** RM3-010：搜索结果带着收藏条目 id 进来，页面据此滚动并高亮。 */
     @Serializable
-    data object Favorite : Screen
+    data class Favorite(val highlightId: String? = null) : Screen
 
     @Serializable
     data object Assistant : Screen

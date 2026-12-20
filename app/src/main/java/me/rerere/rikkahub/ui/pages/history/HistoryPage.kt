@@ -220,7 +220,7 @@ fun HistoryPage(vm: HistoryVM = koinViewModel()) {
                 when (command) {
                     QuickCommandId.NEW_CHAT -> navigateToChatPage(navController)
                     QuickCommandId.SEARCH_MESSAGES -> navController.navigate(Screen.MessageSearch)
-                    QuickCommandId.FAVORITES -> navController.navigate(Screen.Favorite)
+                    QuickCommandId.FAVORITES -> navController.navigate(Screen.Favorite())
                     QuickCommandId.ASSISTANTS -> navController.navigate(Screen.Assistant)
                     QuickCommandId.BACKUP -> navController.navigate(Screen.Backup)
                     QuickCommandId.BROWSER -> navController.navigate(Screen.Browser)

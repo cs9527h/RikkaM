@@ -245,8 +245,9 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
                                         hit = hit,
                                         onClick = {
                                             when (hit.kind) {
+                                                // RM3-010：带上命中条目，收藏页滚动并高亮那一条
                                                 me.rerere.rikkahub.data.search.CrossScopeKind.FAVORITE ->
-                                                    navController.navigate(Screen.Favorite)
+                                                    navController.navigate(Screen.Favorite(highlightId = hit.id))
                                                 me.rerere.rikkahub.data.search.CrossScopeKind.FILE ->
                                                     navController.navigate(Screen.SettingFiles)
                                             }
