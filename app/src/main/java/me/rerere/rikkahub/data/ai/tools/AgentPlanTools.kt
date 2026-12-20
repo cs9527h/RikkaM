@@ -1,11 +1,13 @@
 package me.rerere.rikkahub.data.ai.tools
 
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -23,12 +25,12 @@ import me.rerere.rikkahub.data.ai.agents.AgentStepStatus
 private val planJson = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
 private fun planPayload(plan: AgentPlan?): String {
-    if (plan == null) return buildJsonObject { put("plan", kotlinx.serialization.json.JsonNull) }.toString()
+    if (plan == null) return buildJsonObject { put("plan", JsonNull) }.toString()
     return buildJsonObject {
         put("revision", plan.revision)
-        put("readyStepIds", planJson.encodeToString(plan.readyStepIds))
-        put("blockedStepIds", planJson.encodeToString(plan.blockedStepIds))
-        put("plan", planJson.encodeToString(plan))
+        put("readyStepIds", buildJsonArray { plan.readyStepIds.forEach { add(it) } })
+        put("blockedStepIds", buildJsonArray { plan.blockedStepIds.forEach { add(it) } })
+        put("plan", planJson.encodeToJsonElement(plan))
     }.toString()
 }
 
@@ -76,7 +78,7 @@ fun createAgentPlanTools(conversationId: String, store: AgentPlanStore): List<To
                                 put("status", buildJsonObject { put("type", "string") })
                                 put("note", buildJsonObject { put("type", "string") })
                             })
-                            put("required", planJson.encodeToString(listOf("id", "title")))
+                            put("required", buildJsonArray { add("id"); add("title") })
                         })
                     })
                     put("trigger", buildJsonObject {
@@ -105,8 +107,8 @@ fun createAgentPlanTools(conversationId: String, store: AgentPlanStore): List<To
                 buildJsonObject {
                     put("ok", true)
                     put("revision", updated.revision)
-                    put("readyStepIds", planJson.encodeToString(updated.readyStepIds))
-                    put("blockedStepIds", planJson.encodeToString(updated.blockedStepIds))
+                    put("readyStepIds", buildJsonArray { updated.readyStepIds.forEach { add(it) } })
+                    put("blockedStepIds", buildJsonArray { updated.blockedStepIds.forEach { add(it) } })
                     put("summary", updated.events.lastOrNull()?.summary.orEmpty())
                 }.toString()
             }.getOrElse { errorPayload(it.message ?: "计划更新失败") }
