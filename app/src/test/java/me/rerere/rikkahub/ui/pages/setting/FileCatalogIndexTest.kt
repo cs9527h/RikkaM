@@ -181,4 +181,26 @@ class FileCatalogIndexTest {
         )
         assertEquals(1, index.sortBuilds)
     }
+
+    @Test fun `highlight index skips the filters header and tolerates missing entries`() {
+        val visible = listOf(file(7), file(8), file(9))
+        assertEquals(2, catalogGridIndexForHighlight(visible, 8))
+        assertEquals(1, catalogGridIndexForHighlight(visible, 7))
+        assertEquals(null, catalogGridIndexForHighlight(visible, 99))
+        assertEquals(null, catalogGridIndexForHighlight(emptyList(), 7))
+        assertEquals(null, catalogGridIndexForHighlight(visible, null))
+    }
+
+    @Test fun `highlight area follows avatar ownership as well as folder`() {
+        val chatFile = file(1, folder = "upload")
+        val avatarFolder = file(2, folder = "avatars")
+        val avatarPath = file(3, folder = "upload")
+        val owners = mapOf(avatarPath.entity.relativePath to setOf("user"))
+        val files = listOf(chatFile, avatarFolder, avatarPath)
+        assertEquals(STORAGE_AREA_CHAT, catalogHighlightArea(files, owners, 1))
+        assertEquals(STORAGE_AREA_AVATARS, catalogHighlightArea(files, owners, 2))
+        assertEquals(STORAGE_AREA_AVATARS, catalogHighlightArea(files, owners, 3))
+        assertEquals(null, catalogHighlightArea(files, owners, 404))
+        assertEquals(null, catalogHighlightArea(files, owners, null))
+    }
 }

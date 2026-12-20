@@ -680,8 +680,8 @@ class RouteActivity : ComponentActivity() {
                                 QuickStartPage()
                             }
 
-                            entry<Screen.SettingFiles> {
-                                SettingFilesPage()
+                            entry<Screen.SettingFiles> { key ->
+                                SettingFilesPage(highlightId = key.highlightId)
                             }
 
                             entry<Screen.SettingWeb> {
@@ -1001,7 +1001,7 @@ sealed interface Screen : NavKey {
     data object QuickStart : Screen
 
     @Serializable
-    data object SettingFiles : Screen
+    data class SettingFiles(val highlightId: Long? = null) : Screen
 
     @Serializable
     data object SettingWeb : Screen

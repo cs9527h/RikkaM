@@ -248,8 +248,9 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
                                                 // RM3-010：带上命中条目，收藏页滚动并高亮那一条
                                                 me.rerere.rikkahub.data.search.CrossScopeKind.FAVORITE ->
                                                     navController.navigate(Screen.Favorite(highlightId = hit.id))
+                                                // RM3-010：文件命中带上条目 id，文件页滚动到该条并高亮
                                                 me.rerere.rikkahub.data.search.CrossScopeKind.FILE ->
-                                                    navController.navigate(Screen.SettingFiles)
+                                                    navController.navigate(Screen.SettingFiles(highlightId = hit.id.toLongOrNull()))
                                             }
                                         },
                                     )

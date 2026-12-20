@@ -132,6 +132,7 @@ import java.io.File
 internal fun SettingFilesContent(
     state: FileManagerState,
     catalogResult: Result<List<CatalogFile>>?,
+    highlightId: Long? = null,
     avatarOwners: Map<String, Set<String>>,
     assistantNames: Map<String, String>,
     fileOnDisk: (ManagedFileEntity) -> File,
@@ -165,6 +166,19 @@ internal fun SettingFilesContent(
     val catalogLoading = catalogResult == null
     val catalogFailed = catalogResult?.isFailure == true
     LaunchedEffect(catalogResult) { catalogResult?.getOrNull()?.let(::reconcile) }
+    // RM3-010：从跨范围搜索跳入时先切到命中文件所在的存储区，再滚动并高亮该条。
+    var highlightLocated by remember(highlightId) { mutableStateOf(false) }
+    LaunchedEffect(catalogResult, highlightId) {
+        if (highlightId == null || highlightLocated) return@LaunchedEffect
+        val area = catalogHighlightArea(catalogResult?.getOrNull().orEmpty(), avatarOwners, highlightId)
+            ?: return@LaunchedEffect
+        highlightLocated = true
+        if (storageArea != area) switchArea(area)
+    }
+    LaunchedEffect(visible, highlightId) {
+        val index = catalogGridIndexForHighlight(visible, highlightId) ?: return@LaunchedEffect
+        gridState.animateScrollToItem(index)
+    }
     pendingDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
@@ -338,6 +352,7 @@ internal fun SettingFilesContent(
                 else -> items(visible, key = { it.entity.id }, contentType = { it.type }) { file ->
                     FileItem(
                         file = file, fileOnDisk = fileOnDisk(file.entity),
+                        highlighted = file.entity.id == highlightId,
                         owner = if (avatarArea) avatarOwnerLabel(avatarOwners[file.entity.relativePath].orEmpty(), assistantNames) else catalogOwnerLabel(file, assistantNames),
                         onPreview = { onPreview(file.entity) },
                         onExport = { exportFile(file.entity) },

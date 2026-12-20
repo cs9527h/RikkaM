@@ -163,3 +163,23 @@ internal class FileCatalogIndex {
         const val ASSISTANT_OWNER_PREFIX = "assistant:"
     }
 }
+
+
+/** RM3-010：收藏高亮同款定位逻辑——返回命中文件在文件网格中的绝对下标（第 0 项是筛选头）。 */
+internal fun catalogGridIndexForHighlight(visible: List<CatalogFile>, highlightId: Long?): Int? {
+    if (highlightId == null) return null
+    val index = visible.indexOfFirst { it.entity.id == highlightId }
+    return if (index >= 0) index + 1 else null
+}
+
+/** RM3-010：命中文件属于聊天文件区还是头像区；找不到返回 null。 */
+internal fun catalogHighlightArea(
+    files: List<CatalogFile>,
+    avatarOwners: Map<String, Set<String>>,
+    highlightId: Long?,
+): String? {
+    if (highlightId == null) return null
+    val target = files.firstOrNull { it.entity.id == highlightId } ?: return null
+    val isAvatar = target.entity.folder == FileFolders.AVATARS || target.entity.relativePath in avatarOwners
+    return if (isAvatar) STORAGE_AREA_AVATARS else STORAGE_AREA_CHAT
+}

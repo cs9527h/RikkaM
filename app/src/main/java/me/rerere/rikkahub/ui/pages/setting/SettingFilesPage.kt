@@ -138,6 +138,7 @@ import java.time.format.FormatStyle
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingFilesPage(
+    highlightId: Long? = null,
     filesManager: FilesManager = koinInject(),
     repository: FilesRepository = koinInject(),
     settingsStore: SettingsStore = koinInject(),
@@ -256,6 +257,7 @@ fun SettingFilesPage(
     SettingFilesContent(
         state = manager,
         catalogResult = catalogResult,
+        highlightId = highlightId,
         avatarOwners = avatarOwners,
         assistantNames = assistantNames,
         fileOnDisk = filesManager::getFile,
@@ -396,6 +398,7 @@ internal fun FileItem(
     file: CatalogFile,
     fileOnDisk: File,
     owner: String,
+    highlighted: Boolean = false,
     onPreview: () -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
@@ -408,7 +411,7 @@ internal fun FileItem(
         onClick = onPreview,
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = previewDescription },
         shape = MaterialTheme.shapes.large,
-        color = CustomColors.listItemColors.containerColor,
+        color = if (highlighted) MaterialTheme.colorScheme.primaryContainer else CustomColors.listItemColors.containerColor,
     ) {
         Column {
             Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).padding(RmSpace.Xs.value).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
