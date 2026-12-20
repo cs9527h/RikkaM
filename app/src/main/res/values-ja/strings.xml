@@ -1343,6 +1343,7 @@
   <string name="search_page_cross_scope_favorite">お気に入り</string>
   <string name="search_page_cross_scope_file">ファイル</string>
   <string name="search_page_cross_scope_memory">メモリ</string>
+  <string name="search_page_cross_scope_task">タスク</string>
   <string name="chat_page_voice_title">音声モード</string>
   <string name="chat_page_voice_connecting">接続中…</string>
   <string name="chat_page_voice_listening_queued">聞き取り中；新しい発話はキューに追加されます</string>

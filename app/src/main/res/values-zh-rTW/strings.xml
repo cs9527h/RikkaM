@@ -1356,6 +1356,7 @@
   <string name="search_page_cross_scope_favorite">收藏</string>
   <string name="search_page_cross_scope_file">檔案</string>
   <string name="search_page_cross_scope_memory">記憶</string>
+  <string name="search_page_cross_scope_task">任務</string>
   <string name="chat_page_voice_title">語音模式</string>
   <string name="chat_page_voice_select_model">請先選擇聊天模型</string>
   <string name="chat_page_voice_finish_dictation">請先完成目前的語音輸入</string>

@@ -258,6 +258,14 @@ fun SearchPage(vm: SearchVM = koinViewModel()) {
                                                         navController.navigate(Screen.MemoryFile(memoryId = scope, path = path))
                                                     }
                                                 }
+                                                me.rerere.rikkahub.data.search.CrossScopeKind.TASK -> {
+                                                    val workspaceId = hit.workspaceId
+                                                    if (workspaceId != null) {
+                                                        navController.navigate(
+                                                            Screen.WorkspaceProjectTasks(id = workspaceId, highlightTaskId = hit.taskId),
+                                                        )
+                                                    }
+                                                }
                                             }
                                         },
                                     )
@@ -409,6 +417,7 @@ private fun CrossScopeHitItem(
             me.rerere.rikkahub.data.search.CrossScopeKind.FAVORITE -> R.string.search_page_cross_scope_favorite
             me.rerere.rikkahub.data.search.CrossScopeKind.FILE -> R.string.search_page_cross_scope_file
             me.rerere.rikkahub.data.search.CrossScopeKind.MEMORY -> R.string.search_page_cross_scope_memory
+            me.rerere.rikkahub.data.search.CrossScopeKind.TASK -> R.string.search_page_cross_scope_task
         }
     )
     Surface(

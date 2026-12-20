@@ -729,7 +729,7 @@ class RouteActivity : ComponentActivity() {
                             }
 
                             entry<Screen.WorkspaceProjectTasks> { key ->
-                                ProjectTaskBoardPage(key.id)
+                                ProjectTaskBoardPage(key.id, highlightTaskId = key.highlightTaskId)
                             }
 
                             entry<Screen.WorkspaceProjectArtifacts> { key ->
@@ -1034,7 +1034,7 @@ sealed interface Screen : NavKey {
     data class WorkspaceGenUi(val id: String) : Screen
 
     @Serializable
-    data class WorkspaceProjectTasks(val id: String) : Screen
+    data class WorkspaceProjectTasks(val id: String, val highlightTaskId: String? = null) : Screen
 
     @Serializable
     data class WorkspaceProjectArtifacts(val id: String) : Screen

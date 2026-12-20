@@ -2,8 +2,16 @@ package me.rerere.rikkahub.data.repository
 
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
+import me.rerere.rikkahub.data.model.ProjectTask
 import me.rerere.rikkahub.data.model.ProjectTaskBoard
 import me.rerere.rikkahub.utils.JsonInstant
+
+/** 跨项目任务检索的一条命中；带工作区信息便于结果跳回对应任务板。 */
+data class ProjectTaskSearchHit(
+    val workspaceId: String,
+    val workspaceName: String,
+    val task: ProjectTask,
+)
 
 /**
  * 项目任务板的唯一持久化入口。
@@ -35,6 +43,24 @@ class ProjectTaskRepository(
             text = JsonInstant.encodeToString(normalized),
             overwrite = true,
         )
+    }
+
+    /** RM3-010：跨项目只读搜索任务；跳过归档项目与无法读取的工作区，按任务更新时间倒序并限制条数。 */
+    suspend fun searchByKeyword(query: String, limit: Int): List<ProjectTaskSearchHit> {
+        val needle = query.trim().lowercase()
+        if (needle.isEmpty() || limit <= 0) return emptyList()
+        val hits = mutableListOf<ProjectTaskSearchHit>()
+        workspaceRepository.listAll()
+            .filter { it.archivedAt == null }
+            .forEach { workspace ->
+                val board = runCatching { load(workspace.id) }.getOrNull() ?: return@forEach
+                board.tasks.forEach { task ->
+                    if (task.title.lowercase().contains(needle) || task.detail.lowercase().contains(needle)) {
+                        hits += ProjectTaskSearchHit(workspace.id, workspace.name, task)
+                    }
+                }
+            }
+        return hits.sortedByDescending { it.task.updatedAt }.take(limit)
     }
 
     companion object {

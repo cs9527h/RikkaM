@@ -59,6 +59,9 @@ class WorkspaceRepository(
 
     fun listFlow(): Flow<List<WorkspaceEntity>> = dao.listFlow()
 
+    /** 跨项目只读检索（如全局搜索）用的一次性列表；含归档项目，由调用方按需过滤。 */
+    suspend fun listAll(): List<WorkspaceEntity> = dao.getAll()
+
     fun listArchivedFlow(): Flow<List<WorkspaceEntity>> = dao.listArchivedFlow()
 
     suspend fun checkIntegrity() = withContext(Dispatchers.IO) {

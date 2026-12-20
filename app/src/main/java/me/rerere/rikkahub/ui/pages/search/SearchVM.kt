@@ -17,6 +17,7 @@ import me.rerere.rikkahub.data.repository.ConversationRepository
 import me.rerere.rikkahub.data.repository.FavoriteRepository
 import me.rerere.rikkahub.data.repository.FilesRepository
 import me.rerere.rikkahub.data.repository.MemoryRepository
+import me.rerere.rikkahub.data.repository.ProjectTaskRepository
 import me.rerere.rikkahub.data.search.CrossScopeHit
 import me.rerere.rikkahub.data.search.CrossScopeSearch
 import me.rerere.rikkahub.ui.hooks.readStringPreference
@@ -39,6 +40,7 @@ class SearchVM(
     private val favoriteRepo: FavoriteRepository,
     private val filesRepo: FilesRepository,
     private val memoryRepo: MemoryRepository,
+    private val projectTaskRepo: ProjectTaskRepository,
 ) : ViewModel() {
     private var currentAssistantId: Uuid? = null
 
@@ -138,7 +140,10 @@ class SearchVM(
                     val memories = CrossScopeSearch.memoryHits(
                         memoryRepo.searchByKeyword(query, CrossScopeSearch.MAX_HITS)
                     )
-                    (favorites + files + memories).sortedByDescending { it.updatedAt }
+                    val tasks = CrossScopeSearch.taskHits(
+                        projectTaskRepo.searchByKeyword(query, CrossScopeSearch.MAX_HITS)
+                    )
+                    (favorites + files + memories + tasks).sortedByDescending { it.updatedAt }
                 }
             } else {
                 null

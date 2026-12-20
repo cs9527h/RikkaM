@@ -3,6 +3,9 @@ package me.rerere.rikkahub.data.search
 import me.rerere.rikkahub.data.db.entity.FavoriteEntity
 import me.rerere.rikkahub.data.db.entity.ManagedFileEntity
 import me.rerere.rikkahub.data.db.entity.MemoryFileEntity
+import me.rerere.rikkahub.data.model.ProjectTask
+import me.rerere.rikkahub.data.model.ProjectTaskStatus
+import me.rerere.rikkahub.data.repository.ProjectTaskSearchHit
 import me.rerere.rikkahub.data.model.FavoriteMeta
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -81,5 +84,31 @@ class CrossScopeSearchTest {
         assertEquals("__global__", hits.first().scope)
         assertEquals("/notes/kotlin.md", hits.last().path)
         assertTrue(hits.all { it.subtitle.isNotBlank() })
+    }
+
+    @Test
+    fun `task hits keep workspace and task ids for board navigation`() {
+        val hits = CrossScopeSearch.taskHits(
+            listOf(
+                ProjectTaskSearchHit(
+                    workspaceId = "ws-1",
+                    workspaceName = "Alpha",
+                    task = ProjectTask(id = "t-1", title = "Kotlin migration", detail = "step 2", status = ProjectTaskStatus.OPEN, updatedAt = 50L),
+                ),
+                ProjectTaskSearchHit(
+                    workspaceId = "ws-2",
+                    workspaceName = "Beta",
+                    task = ProjectTask(id = "t-2", title = "Release notes", detail = "", status = ProjectTaskStatus.DONE, updatedAt = 60L),
+                ),
+            ),
+        )
+        assertEquals(2, hits.size)
+        assertEquals(CrossScopeKind.TASK, hits.first().kind)
+        assertEquals("task:ws-1:t-1", hits.first().id)
+        assertEquals("ws-1", hits.first().workspaceId)
+        assertEquals("t-1", hits.first().taskId)
+        assertTrue(hits.first().subtitle.contains("Alpha"))
+        assertTrue(hits.first().subtitle.contains("待办"))
+        assertTrue(hits.last().subtitle.contains("已完成"))
     }
 }

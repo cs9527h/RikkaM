@@ -1343,6 +1343,7 @@
   <string name="search_page_cross_scope_favorite">Избранное</string>
   <string name="search_page_cross_scope_file">Файл</string>
   <string name="search_page_cross_scope_memory">Память</string>
+  <string name="search_page_cross_scope_task">Задача</string>
   <string name="chat_page_voice_title">Голосовой режим</string>
   <string name="chat_page_voice_select_model">Сначала выберите модель чата.</string>
   <string name="chat_page_voice_finish_dictation">Сначала завершите текущий голосовой ввод.</string>

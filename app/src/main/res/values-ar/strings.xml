@@ -732,6 +732,7 @@
   <string name="search_page_cross_scope_favorite">مفضلة</string>
   <string name="search_page_cross_scope_file">ملف</string>
   <string name="search_page_cross_scope_memory">ذاكرة</string>
+  <string name="search_page_cross_scope_task">مهمة</string>
   <string name="search_page_scope_current_assistant">المساعد الحالي</string>
   <string name="search_page_sort">ترتيب</string>
   <string name="search_page_sort_newest">الأحدث أولاً</string>

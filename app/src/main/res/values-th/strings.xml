@@ -1346,6 +1346,7 @@
   <string name="search_page_cross_scope_favorite">รายการโปรด</string>
   <string name="search_page_cross_scope_file">ไฟล์</string>
   <string name="search_page_cross_scope_memory">ความจำ</string>
+  <string name="search_page_cross_scope_task">งาน</string>
   <string name="chat_page_voice_title">โหมดเสียง</string>
   <string name="chat_page_voice_connecting">กำลังเชื่อมต่อ…</string>
   <string name="chat_page_voice_listening_queued">กำลังฟัง เสียงใหม่จะถูกจัดคิว</string>

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -23,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,10 +46,17 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
-fun ProjectTaskBoardPage(workspaceId: String) {
+fun ProjectTaskBoardPage(workspaceId: String, highlightTaskId: String? = null) {
     val vm: ProjectTaskBoardVM = koinViewModel(parameters = { parametersOf(workspaceId) })
     val state by vm.state.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val highlightedIndex = state.board.tasks.indexOfFirst { it.id == highlightTaskId }
+    LaunchedEffect(state.loading, state.board.tasks, highlightTaskId) {
+        if (!state.loading && highlightedIndex >= 0) {
+            listState.animateScrollToItem(highlightedIndex + if (state.error != null) 1 else 0)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -77,6 +86,7 @@ fun ProjectTaskBoardPage(workspaceId: String) {
             ) { CircularProgressIndicator() }
 
             else -> LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentPadding = PaddingValues(RmSpace.Lg.value),
                 verticalArrangement = Arrangement.spacedBy(RmSpace.Snug.value),
@@ -96,6 +106,7 @@ fun ProjectTaskBoardPage(workspaceId: String) {
                 items(state.board.tasks, key = { it.id }) { task ->
                     ProjectTaskRow(
                         task = task,
+                        highlighted = task.id == highlightTaskId,
                         enabled = !state.saving,
                         onToggle = { vm.toggle(task.id) },
                         onDelete = { vm.delete(task.id) },
@@ -119,6 +130,7 @@ fun ProjectTaskBoardPage(workspaceId: String) {
 @Composable
 private fun ProjectTaskRow(
     task: ProjectTask,
+    highlighted: Boolean = false,
     enabled: Boolean,
     onToggle: () -> Unit,
     onDelete: () -> Unit,
@@ -126,7 +138,7 @@ private fun ProjectTaskRow(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
-        color = CustomColors.listItemColors.containerColor,
+        color = if (highlighted) MaterialTheme.colorScheme.primaryContainer else CustomColors.listItemColors.containerColor,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = RmSpace.Sm.value, vertical = RmSpace.Tight.value),

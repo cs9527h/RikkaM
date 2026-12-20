@@ -1343,6 +1343,7 @@
   <string name="search_page_cross_scope_favorite">즐겨찾기</string>
   <string name="search_page_cross_scope_file">파일</string>
   <string name="search_page_cross_scope_memory">메모리</string>
+  <string name="search_page_cross_scope_task">작업</string>
   <string name="chat_page_voice_title">음성 모드</string>
   <string name="chat_page_voice_connecting">연결 중…</string>
   <string name="chat_page_voice_listening_queued">듣는 중; 새 음성은 대기열에 추가됩니다</string>

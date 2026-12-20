@@ -1357,6 +1357,7 @@
   <string name="search_page_cross_scope_favorite">收藏</string>
   <string name="search_page_cross_scope_file">文件</string>
   <string name="search_page_cross_scope_memory">记忆</string>
+  <string name="search_page_cross_scope_task">任务</string>
   <string name="chat_page_voice_title">语音模式</string>
   <string name="chat_page_queue_resume">继续发送</string>
   <string name="chat_page_queue_image">[图片]</string>

@@ -1326,6 +1326,7 @@
   <string name="search_page_cross_scope_favorite">Favorit</string>
   <string name="search_page_cross_scope_file">Datei</string>
   <string name="search_page_cross_scope_memory">Erinnerung</string>
+  <string name="search_page_cross_scope_task">Aufgabe</string>
   <string name="chat_page_voice_title">Sprachmodus</string>
   <string name="chat_page_voice_connecting">Wird verbunden…</string>
   <string name="chat_page_voice_listening_queued">Höre zu; neue Spracheingabe wird in die Warteschlange gestellt</string>
