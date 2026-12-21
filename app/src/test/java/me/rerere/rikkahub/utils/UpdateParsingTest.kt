@@ -15,14 +15,14 @@ class UpdateParsingTest {
         [
           {
             "tag_name": "v0.4.3",
-            "name": "Rikkahub-M 0.4.3",
+            "name": "RikkaM 0.4.3",
             "body": "## 修复\n- 403 回退",
             "published_at": "2026-11-21T10:00:00Z",
             "prerelease": false,
             "draft": false,
-            "html_url": "https://github.com/cs9527h/Rikkahub-M/releases/tag/v0.4.3",
+            "html_url": "https://github.com/cs9527h/RikkaM/releases/tag/v0.4.3",
             "assets": [
-              {"name": "Rikkahub-M-0.4.3.apk", "size": 19341771, "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "browser_download_url": "https://github.com/cs9527h/Rikkahub-M/releases/download/v0.4.3/Rikkahub-M-0.4.3.apk"},
+              {"name": "Rikkahub-M-0.4.3.apk", "size": 19341771, "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "browser_download_url": "https://github.com/cs9527h/RikkaM/releases/download/v0.4.3/Rikkahub-M-0.4.3.apk"},
               {"name": "SHA256SUMS.txt", "size": 87, "browser_download_url": "https://example.invalid/SHA256SUMS.txt"}
             ]
           },
@@ -40,16 +40,16 @@ class UpdateParsingTest {
 
     private val atomFixture = """
         <feed xmlns="http://www.w3.org/2005/Atom">
-          <title>Release notes from Rikkahub-M</title>
+          <title>Release notes from RikkaM</title>
           <entry>
             <updated>2026-11-21T10:00:00Z</updated>
-            <link rel="alternate" type="text/html" href="https://github.com/cs9527h/Rikkahub-M/releases/tag/v0.4.3"/>
-            <title>Rikkahub-M 0.4.3</title>
+            <link rel="alternate" type="text/html" href="https://github.com/cs9527h/RikkaM/releases/tag/v0.4.3"/>
+            <title>RikkaM 0.4.3</title>
             <content type="html">&lt;p&gt;修复 403 回退&lt;/p&gt;&lt;p&gt;校验签名&lt;/p&gt;</content>
           </entry>
           <entry>
             <updated>2026-11-20T10:00:00Z</updated>
-            <link rel="alternate" type="text/html" href="https://github.com/cs9527h/Rikkahub-M/releases/tag/v0.4.1-preview.1"/>
+            <link rel="alternate" type="text/html" href="https://github.com/cs9527h/RikkaM/releases/tag/v0.4.1-preview.1"/>
             <title>preview</title>
             <content type="html">&lt;p&gt;预览说明&lt;/p&gt;</content>
           </entry>
@@ -67,7 +67,7 @@ class UpdateParsingTest {
         assertTrue(latest.body.contains("403"))
         assertEquals(19341771L, latest.apkSize)
         assertEquals(
-            "https://github.com/cs9527h/Rikkahub-M/releases/download/v0.4.3/Rikkahub-M-0.4.3.apk",
+            "https://github.com/cs9527h/RikkaM/releases/download/v0.4.3/Rikkahub-M-0.4.3.apk",
             latest.apkUrl,
         )
         assertTrue(notes[1].prerelease)
@@ -81,7 +81,7 @@ class UpdateParsingTest {
         assertTrue(notes[0].body.contains("修复 403 回退"))
         assertTrue(notes[0].body.contains("校验签名"))
         assertTrue(notes[1].prerelease)
-        assertEquals("https://github.com/cs9527h/Rikkahub-M/releases/tag/v0.4.3", notes[0].pageUrl)
+        assertEquals("https://github.com/cs9527h/RikkaM/releases/tag/v0.4.3", notes[0].pageUrl)
     }
 
     @Test
