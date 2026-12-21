@@ -433,7 +433,6 @@ internal object MemoryRecallEngine {
     private fun fuseVectors(
         keyword: List<RecallCandidate>,
         files: List<MemoryFile>,
-        query: RecallQuery,
         vectors: MemoryVectorIndex,
         queryVector: FloatArray,
         query: RecallQuery,
