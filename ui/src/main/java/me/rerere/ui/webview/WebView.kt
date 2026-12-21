@@ -25,6 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 
 private const val TAG = "WebView"
 
@@ -174,6 +176,16 @@ fun WebView(
 
                     binding.attach(this, state)
 
+                    // RM3-075：必须在任何导航之前绑定 Profile；一旦 WebView 已经加载过内容就不可再改。
+                    state.profileName?.let { name ->
+                        if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+                            runCatching { WebViewCompat.setProfile(this, name) }
+                                .onFailure { Log.w(TAG, "setProfile($name) failed: ${it.message}") }
+                        } else {
+                            Log.w(TAG, "MULTI_PROFILE unsupported; $name falls back to shared storage")
+                        }
+                    }
+
                     onCreated(this)
 
                     settings.javaScriptEnabled = true // Enable JavaScript
@@ -290,7 +302,13 @@ sealed class WebContent {
 class WebViewState(
     initialContent: WebContent = WebContent.NavigatorOnly,
     val interfaces: Map<String, Any> = emptyMap(),
-    val settings: WebSettings.() -> Unit = {}
+    val settings: WebSettings.() -> Unit = {},
+    /**
+     * RM3-075：绑定的 WebView Profile 名。非空且设备支持 MULTI_PROFILE 时，
+     * 这个 WebView 的 Cookie、Web 存储、Service Worker 等站点数据都落在该 Profile，
+     * 与其他 Profile 完全隔离。必须在首次导航前绑定，因此只在创建时生效。
+     */
+    val profileName: String? = null,
 ) {
     // --- Content State ---
     var content: WebContent by mutableStateOf(initialContent)

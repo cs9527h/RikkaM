@@ -14,6 +14,8 @@ tasks.withType<KotlinCompile>().configureEach {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    // RM3-075：WebView 多 Profile（ProfileStore/Profile），用于真正的标签级会话隔离
+    implementation(libs.androidx.webkit)
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.ink.authoring.compose)
     implementation(libs.androidx.ink.brush)

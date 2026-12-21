@@ -76,10 +76,20 @@ import java.io.File
 import kotlin.uuid.Uuid
 
 private data class BrowserTab(
-    val id: String = Uuid.random().toString(),
+    val id: String,
     val url: String = "about:blank",
     val title: String = "新标签页",
-)
+    /** RM3-075：标签页独占的 WebView Profile；null 表示名字不合法或设备不支持，退回共享存储。 */
+    val profileName: String?,
+) {
+    companion object {
+        /** Profile 名与标签页 id 一一对应，关闭标签页时才能准确删掉它的数据。 */
+        fun create(url: String = "about:blank"): BrowserTab {
+            val id = Uuid.random().toString()
+            return BrowserTab(id = id, url = url, profileName = BrowserProfileManager.profileNameFor(id))
+        }
+    }
+}
 
 /** 网页正在等待用户授权的一次上传；授权只对这一次选择有效。 */
 private data class PendingUpload(
@@ -110,7 +120,7 @@ private data class PendingDownload(
 @Composable
 fun BrowserPage() {
     val context = LocalContext.current
-    val initial = remember { BrowserTab() }
+    val initial = remember { BrowserTab.create() }
     val tabs = remember { mutableStateListOf(initial) }
     val states = remember { mutableStateMapOf<String, WebViewState>() }
     var activeId by rememberSaveable { mutableStateOf(initial.id) }
@@ -196,6 +206,7 @@ fun BrowserPage() {
     val state = states.getOrPut(active.id) {
         WebViewState(
             initialContent = WebContent.Url(active.url),
+            profileName = active.profileName,
             settings = {
                 javaScriptEnabled = true
                 domStorageEnabled = true
@@ -614,7 +625,7 @@ fun BrowserPage() {
             scope.launch { snackbar.showSnackbar("最多同时打开 8 个标签页") }
             return
         }
-        val tab = BrowserTab(url = url)
+        val tab = BrowserTab.create(url)
         tabs += tab
         activeId = tab.id
         urlText = url
@@ -625,6 +636,9 @@ fun BrowserPage() {
         val index = tabs.indexOfFirst { it.id == tab.id }
         if (index < 0) return
         states.remove(tab.id)?.webView?.destroy()
+        // RM3-075：标签页关闭后连同它的 Cookie、站点存储与缓存一起删掉，避免数据残留。
+        // WebView 仍存活或 Profile 仍在内存时删除会失败，此时保留数据并在下次启动时清理。
+        BrowserProfileManager.deleteProfile(tab.profileName)
         tabs.removeAt(index)
         if (tabs.isEmpty()) {
             openTab()
@@ -789,7 +803,7 @@ fun BrowserPage() {
                         scope.launch { snackbar.showSnackbar("当前不是可清理的网页") }
                         return@TextButton
                     }
-                    val cookies = android.webkit.CookieManager.getInstance()
+                    val cookies = BrowserProfileManager.cookieManagerFor(active.profileName)
                     val rawCookies = cookies.getCookie(current).orEmpty()
                     val names = BrowserSessionPolicy.cookieNames(rawCookies)
                     val snapshot = BrowserSessionPolicy.snapshot(current, rawCookies, System.currentTimeMillis())
@@ -805,7 +819,7 @@ fun BrowserPage() {
                         cookies.setCookie(current, header)
                     }
                     BrowserUrlPolicy.originOf(current)?.let { origin ->
-                        runCatching { android.webkit.WebStorage.getInstance().deleteOrigin(origin) }
+                        runCatching { BrowserProfileManager.webStorageFor(active.profileName).deleteOrigin(origin) }
                     }
                     cookies.flush()
                     scope.launch {
@@ -817,7 +831,7 @@ fun BrowserPage() {
                 }) { Text("清本站数据") }
                 lastSessionSnapshot?.let { snapshot ->
                     TextButton(onClick = {
-                        val cookies = android.webkit.CookieManager.getInstance()
+                        val cookies = BrowserProfileManager.cookieManagerFor(active.profileName)
                         BrowserSessionPolicy.restoreCookieHeaders(snapshot).forEach { header ->
                             cookies.setCookie(snapshot.url, header)
                         }
@@ -863,7 +877,7 @@ fun BrowserPage() {
                                 style = MaterialTheme.typography.bodySmall,
                             )
                             Text(
-                                stringResource(R.string.browser_site_grant_isolation_notice),
+                                BrowserProfileManager.isolationDescription(active.profileName),
                                 modifier = Modifier.padding(top = RmSpace.Xs.value),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,

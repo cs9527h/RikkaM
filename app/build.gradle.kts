@@ -357,6 +357,8 @@ dependencies {
     implementation(libs.modelcontextprotocol.kotlin.sdk)
 
     // jmDNS (mDNS/Bonjour for .local hostname)
+    // RM3-075：WebView 多 Profile（ProfileStore/Profile），浏览器标签页级会话隔离
+    implementation(libs.androidx.webkit)
     implementation(libs.jmdns)
 
     // SLF4J Android binding — routes Ktor/SLF4J logs to logcat
