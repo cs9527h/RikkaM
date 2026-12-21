@@ -57,7 +57,8 @@ def load_declared() -> list[tuple[str, str]]:
     return sorted(set(deps))
 
 
-COORD = re.compile(r"([A-Za-z0-9_.\-]+):([A-Za-z0-9_.\-]+):([^\s()]+)(?:\s*->\s*([^\s()]+))?")
+# 富版本约束（如 `{prefer 2.1.0} -> 2.4.21`）内部有空格，必须整体匹配后再看仲裁后的版本
+COORD = re.compile(r"([A-Za-z0-9_.\-]+):([A-Za-z0-9_.\-]+):(\{[^}]+\}|[^\s()]+)(?:\s*->\s*([^\s()]+))?")
 
 
 def load_tree(path: Path, unresolved: list[str] | None = None) -> list[tuple[str, str]]:
