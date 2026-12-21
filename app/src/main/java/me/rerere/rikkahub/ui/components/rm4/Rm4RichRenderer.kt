@@ -227,11 +227,15 @@ private fun RichChart(block: Rm4RichBlock) {
                 val xMax: Double = xs.maxOrNull() ?: 1.0
                 val yMin: Double = min(0.0, ys.minOrNull() ?: 0.0)
                 val yMax: Double = max(0.0, ys.maxOrNull() ?: 1.0)
-                fun px(x: Double) = left + ((x - xMin) / (xMax - xMin).takeIf { it != 0.0 } ?: 1.0).toFloat() * chartW
-                fun py(y: Double) = top + chartH - ((y - yMin) / (yMax - yMin).takeIf { it != 0.0 } ?: 1.0).toFloat() * chartH
+                val xSpan = if (xMax - xMin == 0.0) 1.0 else xMax - xMin
+                val ySpan = if (yMax - yMin == 0.0) 1.0 else yMax - yMin
                 series.forEachIndexed { si, s ->
                     val sx = s.x.ifEmpty { s.values.indices.map { i -> i.toDouble() } }
-                    s.values.forEachIndexed { i, y -> drawCircle(palette[si % palette.size], 3.5f, Offset(px(sx[i]), py(y))) }
+                    s.values.forEachIndexed { i, y ->
+                        val px = (left + ((sx[i] - xMin) / xSpan).toFloat() * chartW).toFloat()
+                        val py = (top + chartH - ((y - yMin) / ySpan).toFloat() * chartH).toFloat()
+                        drawCircle(palette[si % palette.size], 3.5f, Offset(px, py))
+                    }
                 }
                 return@Canvas
             }
