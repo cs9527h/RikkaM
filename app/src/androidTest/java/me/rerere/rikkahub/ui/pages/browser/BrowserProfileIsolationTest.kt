@@ -43,8 +43,11 @@ class BrowserProfileIsolationTest {
             createdWebViews.clear()
         }
         // Profile 仍在内存时 WebView 拒绝删除；尽力清理，失败不影响断言结论。
-        createdProfiles.forEach { BrowserProfileManager.deleteProfile(it) }
-        createdProfiles.clear()
+        // WebView ProfileStore 要求主线程调用，清理与销毁都放到 UI 线程。
+        instrumentation.runOnMainSync {
+            createdProfiles.forEach { BrowserProfileManager.deleteProfile(it) }
+            createdProfiles.clear()
+        }
     }
 
     @Test
@@ -55,21 +58,29 @@ class BrowserProfileIsolationTest {
         )
         val first = profile("isolation-first")
         val second = profile("isolation-second")
-        val store = ProfileStore.getInstance()
-        val cookiesA = store.getOrCreateProfile(first).cookieManager
-        val cookiesB = store.getOrCreateProfile(second).cookieManager
+        var cookieA: String? = null
+        var cookieB: String? = null
+        // WebView 的 ProfileStore 与 CookieManager 只允许在 UI 线程调用。
+        instrumentation.runOnMainSync {
+            val store = ProfileStore.getInstance()
+            val cookiesA = store.getOrCreateProfile(first).cookieManager
+            val cookiesB = store.getOrCreateProfile(second).cookieManager
 
-        cookiesA.setCookie("https://example.com", "session=alpha; Path=/")
-        cookiesB.setCookie("https://example.com", "session=beta; Path=/")
-        cookiesA.flush()
-        cookiesB.flush()
+            cookiesA.setCookie("https://example.com", "session=alpha; Path=/")
+            cookiesB.setCookie("https://example.com", "session=beta; Path=/")
+            cookiesA.flush()
+            cookiesB.flush()
 
-        assertEquals("session=alpha", cookiesA.getCookie("https://example.com"))
-        assertEquals("session=beta", cookiesB.getCookie("https://example.com"))
+            cookieA = cookiesA.getCookie("https://example.com")
+            cookieB = cookiesB.getCookie("https://example.com")
+        }
+
+        assertEquals("session=alpha", cookieA)
+        assertEquals("session=beta", cookieB)
         assertNotEquals(
             "两个 Profile 看到了同一份 Cookie，等于没有隔离",
-            cookiesA.getCookie("https://example.com"),
-            cookiesB.getCookie("https://example.com"),
+            cookieA,
+            cookieB,
         )
     }
 
@@ -81,27 +92,35 @@ class BrowserProfileIsolationTest {
         )
         val kept = profile("isolation-kept")
         val cleared = profile("isolation-cleared")
-        val store = ProfileStore.getInstance()
-        val keptCookies = store.getOrCreateProfile(kept).cookieManager
-        val clearedCookies = store.getOrCreateProfile(cleared).cookieManager
+        var keptCookie: String? = null
+        var clearedCookie: String? = null
+        var clearedHeaders: List<String> = emptyList()
+        instrumentation.runOnMainSync {
+            val store = ProfileStore.getInstance()
+            val keptCookies = store.getOrCreateProfile(kept).cookieManager
+            val clearedCookies = store.getOrCreateProfile(cleared).cookieManager
 
-        keptCookies.setCookie("https://example.com", "session=keep; Path=/")
-        clearedCookies.setCookie("https://example.com", "session=drop; Path=/")
-        keptCookies.flush()
-        clearedCookies.flush()
+            keptCookies.setCookie("https://example.com", "session=keep; Path=/")
+            clearedCookies.setCookie("https://example.com", "session=drop; Path=/")
+            keptCookies.flush()
+            clearedCookies.flush()
 
-        val headers = BrowserSessionPolicy.clearCookieHeaders(
-            "https://example.com",
-            clearedCookies.getCookie("https://example.com").orEmpty(),
-        )
-        assertTrue("前提：应能生成失效头", headers.isNotEmpty())
-        headers.forEach { clearedCookies.setCookie("https://example.com", it) }
-        clearedCookies.flush()
+            clearedHeaders = BrowserSessionPolicy.clearCookieHeaders(
+                "https://example.com",
+                clearedCookies.getCookie("https://example.com").orEmpty(),
+            )
+            clearedHeaders.forEach { clearedCookies.setCookie("https://example.com", it) }
+            clearedCookies.flush()
 
-        assertEquals("另一个 Profile 的登录态不能被清掉", "session=keep", keptCookies.getCookie("https://example.com"))
+            keptCookie = keptCookies.getCookie("https://example.com")
+            clearedCookie = clearedCookies.getCookie("https://example.com")
+        }
+
+        assertTrue("前提：应能生成失效头", clearedHeaders.isNotEmpty())
+        assertEquals("另一个 Profile 的登录态不能被清掉", "session=keep", keptCookie)
         assertTrue(
             "被清理的 Profile 不应再有该 Cookie",
-            clearedCookies.getCookie("https://example.com").orEmpty().contains("session=drop").not(),
+            clearedCookie.orEmpty().contains("session=drop").not(),
         )
     }
 
@@ -127,8 +146,13 @@ class BrowserProfileIsolationTest {
             BrowserProfileManager.isMultiProfileSupported(),
         )
         val name = profile("isolation-manager")
-        val fromStore = ProfileStore.getInstance().getOrCreateProfile(name).cookieManager
-        val fromManager = BrowserProfileManager.cookieManagerFor(name)
+        var fromStore: Any? = null
+        var fromManager: Any? = null
+        instrumentation.runOnMainSync {
+            fromStore = ProfileStore.getInstance().getOrCreateProfile(name).cookieManager
+            fromManager = BrowserProfileManager.cookieManagerFor(name)
+        }
+        assertTrue("前提：两个查询都应返回 CookieManager", fromStore != null && fromManager != null)
         assertEquals(
             "清理必须落到同一个 Profile 上，否则会清错会话",
             fromStore,
