@@ -99,7 +99,7 @@ class ResponseApiStreamDecoderTest {
 
     @Test
     fun `reasoning item without summary should preserve encrypted content`() {
-        val decoder = ResponseApiStreamDecoder()
+        val decoder = ResponseApiStreamDecoder(trustEncryptedReasoning = true)
         val chunks = buildList {
             addAll(decoder.decode(reasoningItemEvent("response.output_item.added")))
             addAll(decoder.decode(reasoningItemEvent("response.output_item.done", "encrypted")))
@@ -121,7 +121,10 @@ class ResponseApiStreamDecoderTest {
         assertFalse(messages.last().isValidToUpload())
 
         // ResponseAPI must still replay metadata-only reasoning even though generic providers consider it empty.
-        val reasoningItem = api.buildMessages(messages).last().jsonObject
+        val reasoningItem = api.buildMessages(
+            messages,
+            ResponseProviderCapabilities(trustsEncryptedReasoning = true),
+        ).last().jsonObject
         assertEquals("reasoning", reasoningItem["type"]?.jsonPrimitive?.content)
         assertEquals("rs_test", reasoningItem["id"]?.jsonPrimitive?.content)
         assertEquals("encrypted", reasoningItem["encrypted_content"]?.jsonPrimitive?.content)
@@ -333,10 +336,14 @@ class ResponseApiStreamDecoderTest {
         assertEquals("rs_test", reasoning.metadataAs<OpenAIReasoningMetadata>()?.reasoningId)
         assertEquals("encrypted", reasoning.metadataAs<OpenAIReasoningMetadata>()?.encryptedContent)
 
-        val reasoningItem = api.buildMessages(listOf(result.message)).single().jsonObject
+        val reasoningItem = api.buildMessages(
+            listOf(result.message),
+            ResponseProviderCapabilities(trustsEncryptedReasoning = true),
+        ).single().jsonObject
         assertEquals("reasoning", reasoningItem["type"]?.jsonPrimitive?.content)
         assertEquals("rs_test", reasoningItem["id"]?.jsonPrimitive?.content)
         assertEquals("encrypted", reasoningItem["encrypted_content"]?.jsonPrimitive?.content)
+        assertFalse("reasoning content must stay absent", reasoningItem.containsKey("content"))
     }
 
     @Test

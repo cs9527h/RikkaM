@@ -1,5 +1,7 @@
 package me.rerere.ai.provider.providers.chatgpt
 
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -14,16 +16,24 @@ import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.provider.UsageWindow
 import me.rerere.ai.provider.providers.openai.ResponseAPI
+import me.rerere.ai.provider.providers.openai.ResponsesRequestValidator
 import me.rerere.ai.provider.supportsBuiltInSearch
+import me.rerere.ai.ui.OpenAIReasoningMetadata
+import me.rerere.ai.ui.ReasoningType
 import me.rerere.ai.ui.UIMessage
+import me.rerere.ai.ui.UIMessagePart
+import me.rerere.ai.ui.toMetadata
 import me.rerere.ai.util.json
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Instant
@@ -114,6 +124,85 @@ class ChatGPTProviderTest {
         assertEquals(1, body["include"]!!.jsonArray.size)
         assertTrue("reasoning" in body)
         assertNull(body["prompt_cache_key"])
+    }
+
+    @Test
+    fun `captured chatgpt oauth request rewrites legacy reasoning without content array`() = runBlocking {
+        var capturedBody: String? = null
+        val sse = """
+            event: response.output_text.delta
+            data: {"type":"response.output_text.delta","item_id":"msg_1","content_index":0,"delta":"OK"}
+
+            event: response.completed
+            data: {"type":"response.completed","response":{"id":"resp_1","status":"completed","model":"gpt-6.2","output":[{"type":"message","id":"msg_1","role":"assistant","content":[{"type":"output_text","text":"OK"}]}],"usage":{"input_tokens":10,"output_tokens":8,"total_tokens":18}}}
+
+        """.trimIndent()
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            assertEquals("chatgpt.com", request.url.host)
+            assertEquals("/backend-api/codex/responses", request.url.encodedPath)
+            val buffer = Buffer()
+            request.body?.writeTo(buffer)
+            capturedBody = buffer.readUtf8()
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                .code(200).message("OK")
+                .header("Content-Type", "text/event-stream")
+                .body(sse.toResponseBody("text/event-stream".toMediaType()))
+                .build()
+        }.build()
+        val provider = ChatGPTProvider(client) { _, _ -> OAuthCredential(accessToken = "synthetic-test-token") }
+        val history = listOf(
+            UIMessage.system("Be helpful"),
+            UIMessage.user("第一轮"),
+            UIMessage(
+                role = me.rerere.ai.core.MessageRole.ASSISTANT,
+                parts = listOf(
+                    UIMessagePart.Reasoning(
+                        reasoning = "来自其他模型的旧推理",
+                        metadata = OpenAIReasoningMetadata(
+                            reasoningId = "foreign_rs_1",
+                            encryptedContent = "foreign-encrypted",
+                            trustedForReplay = false,
+                        ).toMetadata(),
+                        reasoningType = ReasoningType.REASONING_TEXT,
+                    ),
+                    UIMessagePart.Text("第一轮回答"),
+                ),
+            ),
+            UIMessage(
+                role = me.rerere.ai.core.MessageRole.USER,
+                parts = listOf(
+                    UIMessagePart.Text("第二轮带图"),
+                    UIMessagePart.Image(url = "data:image/png;base64,AAAA"),
+                ),
+            ),
+        )
+
+        val chunks = provider.streamText(
+            providerSetting = ProviderSetting.ChatGPT(),
+            messages = history,
+            params = TextGenerationParams(
+                model = Model(modelId = "gpt-6.2", abilities = listOf(ModelAbility.TOOL, ModelAbility.REASONING)),
+                privateRequest = true,
+            ),
+        ).toList()
+
+        val bodyText = capturedBody
+        assertNotNull("request body should be captured", bodyText)
+        val requestJson = json.parseToJsonElement(bodyText!!).jsonObject
+        assertTrue(ResponsesRequestValidator.validate(requestJson).toString(), ResponsesRequestValidator.validate(requestJson).isEmpty())
+        val input = requestJson["input"]!!.jsonArray
+        val reasoningItems = input.map { it.jsonObject }.filter { it["type"]?.jsonPrimitive?.content == "reasoning" }
+        assertEquals(1, reasoningItems.size)
+        val reasoning = reasoningItems.single()
+        assertFalse("legacy reasoning must not send content array", reasoning.containsKey("content"))
+        assertFalse("foreign encrypted content must not be sent to official codex", reasoning.containsKey("encrypted_content"))
+        assertFalse("foreign reasoning id must not be sent to official codex", reasoning.containsKey("id"))
+        assertEquals(
+            "来自其他模型的旧推理",
+            reasoning["summary"]!!.jsonArray.single().jsonObject["text"]!!.jsonPrimitive.content,
+        )
+        assertTrue(chunks.any { it is me.rerere.ai.ui.StreamChunk.TextDelta && it.text.contains("OK") })
     }
 
     @Test

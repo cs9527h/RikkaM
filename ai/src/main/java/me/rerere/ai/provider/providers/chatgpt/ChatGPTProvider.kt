@@ -60,6 +60,7 @@ internal val CODEX_CAPABILITIES = ResponseProviderCapabilities(
     supportsSamplingParams = false,
     alwaysIncludeEncryptedContent = true,
     supportsDocumentInput = false,
+    trustsEncryptedReasoning = true,
 )
 
 /**
