@@ -27,6 +27,12 @@ TEST_PATHS_PREFIXES = (
     "scripts/test_",
 )
 
+# 门禁脚本自身：必须写出旧品牌名作为检测字面量
+GATE_SELF_PATHS = (
+    "scripts/brand_whitelist.py",
+    "scripts/check_brand_consistency.py",
+)
+
 # 解释改名规则/兼容策略的文档：正文必然引用旧名与旧资产名
 POLICY_DOC_PATHS = (
     "docs/BRAND.md",
@@ -74,7 +80,7 @@ ALLOWED_LITERAL_PATTERNS = (
 
 
 def is_whitelisted(path: str) -> bool:
-    if path in COMPAT_CODE_PATHS or path in POLICY_DOC_PATHS or path in HISTORICAL_FILES:
+    if path in COMPAT_CODE_PATHS or path in GATE_SELF_PATHS or path in POLICY_DOC_PATHS or path in HISTORICAL_FILES:
         return True
     if path.startswith(HISTORICAL_PREFIXES):
         return True
