@@ -12,6 +12,16 @@
 - `Sync README release block` run `50709621339` 成功，README 提交 `d9d9e343b`；推送 CI `50706399949`（CI build）success；`Regression evidence` 仍为历史修复提交欠账，与本次文案改动无关。
 - 台账分布保持：**1 未开发 / 6 开发中 / 99 代码完成 / 14 自动化验证通过**。
 
+## 2026-12-21 DOCX 预览超时根因修复与 RM-072 收口
+
+- 用户要求全量收尾。已合并历史 PR #847/#848/#849/#850（#850 冲突手工解决：MemoryLexicon 词表、MemoryQueryProperties 属性、MemoryRecallEngine 融合签名），CI 全绿后推送。
+- DOCX 预览仪器化测试长期偶发超时（60s 仍 Loading、导出按钮 disabled）。canary 线程栈证据：**失败轮次没有任何线程在解析，30s 超时也从未触发** —— 推翻「阻塞解析」假设，根因是 `produceState` 的生产者协程不恢复时界面永远停在 Loading。
+- 修复提交 `c379ebd0a`：改用 `DisposableEffect` 启动独立 IO scope，`loadWithPreviewTimeout(scope, timeout)` 只等结果、超时立即给可导出 Failure 并取消解析；新增 `ManagedPreviewLoadTest`（快路径 / 阻塞解析不拖住超时 / 取消能传到解析）。app 单测补 `net.sf.kxml:kxml2`，修复 DOCX 在 JVM 上缺 XmlPullParser 实现导致的 2 个失败用例。
+- 验证：CI run `50743192201` 七项全绿（含 4 组仪器化）；flake-canary `50743301836` 对 `ManagedFilePreviewDialogTest` 连续 10 次 **10/10 PASSED**（修复前 3/10 失败）。
+- 向量召回补属性缺口约束（`6792c2284`），让 PR #850 带来的 `MemoryVectorFusionTest` 向量通道用例通过。
+- RM-072：豁免表新增可验证 evidence 列（路径必须真实存在且为测试文件），补齐 39 条人工复核记录，审计 `PASS — 68 个修复型提交均带测试或显式豁免`。
+- 已关闭 34 个已完成/过时 Issue；剩余 3 个：#352（本次实现）、#24（真机阻塞）、#695（人工确认）。
+
 ## 2026-12-20 3.5.1 已发布
 
 - 用户反馈点击「自动化」中心闪退：`AutomationCenterVM` 创建失败（Koin `InstanceCreationException`）。根因是 `RemoteNodeStore` 依赖接口 `RemoteTokenStore`，但 `repositoryModule` 只注册了具体类 `RemoteCredentialVault`。修复提交 `b543a98f1` 改为 `single<RemoteTokenStore>`，新增 `RepositoryModuleBindingsTest` 守卫接口绑定；CI `50654613431` 七项全绿（首轮守卫仪器化 `ManagedFilePreviewDialogTest` 超时，重跑通过）。
