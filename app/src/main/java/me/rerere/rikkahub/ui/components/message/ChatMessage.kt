@@ -88,6 +88,7 @@ import me.rerere.rikkahub.data.model.AssistantAffectScope
 import me.rerere.rikkahub.data.model.MessageNode
 import me.rerere.rikkahub.data.model.replaceRegexes
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
+import me.rerere.rikkahub.ui.components.rm4.Rm4MessageContent
 import me.rerere.rikkahub.ui.components.richtext.SelectableContent
 import me.rerere.rikkahub.ui.components.richtext.ZoomableAsyncImage
 import me.rerere.rikkahub.ui.components.richtext.buildMarkdownPreviewHtml
@@ -647,7 +648,11 @@ private fun MessagePartsBlock(
                             } else {
                                 if (settings.displaySetting.showAssistantBubble) {
                                     val content = assistantVisibleText
-                                    val splitByParagraph = settings.displaySetting.splitAssistantBubbleByParagraph
+                                    // RM4 富媒体协议块必须整体解析，不能按空行拆散 JSON。
+                                    val hasRichProtocol = remember(content) {
+                                        content.contains("```rm4-ui") || content.contains("~~~rm4-ui")
+                                    }
+                                    val splitByParagraph = settings.displaySetting.splitAssistantBubbleByParagraph && !hasRichProtocol
                                     // 拆成多个气泡只影响显示，消息本身还是一条
                                     val paragraphs = remember(content, splitByParagraph) {
                                         if (splitByParagraph) {
@@ -669,7 +674,7 @@ private fun MessagePartsBlock(
                                                     onLongPress = { onMessageLongPress(paragraph) },
                                                     modifier = if (streamingText) Modifier else Modifier.animateContentSize(),
                                                 ) {
-                                                    MarkdownBlock(
+                                                    Rm4MessageContent(
                                                         content = paragraph,
                                                         streaming = streamingText && index == paragraphs.lastIndex,
                                                         onClickCitation = handleClickCitation,
@@ -679,7 +684,7 @@ private fun MessagePartsBlock(
                                         }
                                     }
                                 } else {
-                                    MarkdownBlock(
+                                    Rm4MessageContent(
                                         content = assistantVisibleText,
                                         streaming = streamingText,
                                         onClickCitation = handleClickCitation,

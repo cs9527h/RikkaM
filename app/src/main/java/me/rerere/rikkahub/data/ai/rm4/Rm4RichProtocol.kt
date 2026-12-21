@@ -1,0 +1,378 @@
+package me.rerere.rikkahub.data.ai.rm4
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+/**
+ * RM4 富媒体消息协议 v1。
+ *
+ * 传输格式：聊天正文里的 Markdown 代码块 ```rm4-ui ... ```，块内为 JSON 文档。
+ * 协议不绑定任何模型或服务商；普通 Markdown 与历史消息原样保留。
+ * 所有解析都做大小/深度/数量/字符串长度校验，解析失败或流式未闭合时回退为原始文本。
+ */
+@Serializable
+data class Rm4RichDocument(
+    val version: Int = 1,
+    val title: String = "",
+    val blocks: List<Rm4RichBlock> = emptyList(),
+)
+
+@Serializable
+data class Rm4RichBlock(
+    val type: String,
+    val id: String = "",
+    val title: String = "",
+    val text: String = "",
+    val kind: String = "",
+    val labels: List<String> = emptyList(),
+    val values: List<Double> = emptyList(),
+    val series: List<Rm4Series> = emptyList(),
+    val columns: List<String> = emptyList(),
+    val rows: List<List<String>> = emptyList(),
+    val items: List<Rm4RichBlock> = emptyList(),
+    val options: List<String> = emptyList(),
+    val answer: Int? = null,
+    val status: String = "",
+    val url: String = "",
+    val caption: String = "",
+    val expression: String = "",
+    val parameters: List<Rm4Parameter> = emptyList(),
+    val xMin: Double? = null,
+    val xMax: Double? = null,
+    val details: String = "",
+) {
+    val normalizedType: String get() = type.trim().lowercase()
+}
+
+@Serializable
+data class Rm4Series(val name: String = "", val values: List<Double> = emptyList(), val x: List<Double> = emptyList())
+
+@Serializable
+data class Rm4Parameter(
+    val name: String,
+    val min: Double = -5.0,
+    val max: Double = 5.0,
+    val default: Double = 1.0,
+    val step: Double = 0.1,
+)
+
+sealed interface Rm4RichSegment {
+    data class Markdown(val text: String) : Rm4RichSegment
+    data class Component(val document: Rm4RichDocument) : Rm4RichSegment
+    data class Invalid(val raw: String, val reason: String) : Rm4RichSegment
+}
+
+data class Rm4RichParseResult(
+    val segments: List<Rm4RichSegment>,
+    val errors: List<String> = emptyList(),
+) {
+    val hasProtocol: Boolean get() = segments.any { it is Rm4RichSegment.Component || it is Rm4RichSegment.Invalid }
+}
+
+object Rm4RichProtocol {
+    const val FENCE_INFO = "rm4-ui"
+    const val VERSION = 1
+    const val MAX_BYTES = 128 * 1024
+    const val MAX_BLOCKS = 100
+    const val MAX_DEPTH = 4
+    const val MAX_STRING = 16 * 1024
+    const val MAX_CHART_POINTS = 2_000
+    const val MAX_EXPRESSION = 512
+
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true; encodeDefaults = false }
+
+    private val KNOWN_TYPES = setOf(
+        "heading", "text", "markdown", "math", "table", "chart", "timeline", "comparison",
+        "details", "quiz", "tool_status", "sources", "file", "function_plot", "callout",
+    )
+
+    fun parse(markdown: String): Rm4RichParseResult {
+        if (markdown.isBlank()) return Rm4RichParseResult(listOf(Rm4RichSegment.Markdown(markdown)))
+        val segments = mutableListOf<Rm4RichSegment>()
+        val errors = mutableListOf<String>()
+        val text = StringBuilder()
+        var inOtherFence: String? = null
+        var inRm4 = false
+        var inRm4FenceChar = ""
+        val block = StringBuilder()
+        var blockStartLine = ""
+
+        fun flushText() {
+            if (text.isNotEmpty()) {
+                segments += Rm4RichSegment.Markdown(text.toString())
+                text.clear()
+            }
+        }
+        val lines = markdown.split("\n")
+        for ((index, line) in lines.withIndex()) {
+            val trimmed = line.trim()
+            val newlineSuffix = if (index == lines.lastIndex) "" else "\n"
+            if (!inRm4) {
+                if (inOtherFence != null) {
+                    text.append(line).append(newlineSuffix)
+                    if (trimmed.startsWith(inOtherFence) && trimmed.all { it == inOtherFence[0] }) {
+                        inOtherFence = null
+                    }
+                    continue
+                }
+                val fence = fenceInfo(line)
+                if (fence != null && fence.second == FENCE_INFO) {
+                    flushText()
+                    inRm4 = true
+                    inRm4FenceChar = fence.first
+                    block.clear()
+                    blockStartLine = line
+                    block.append(line).append('\n')
+                } else {
+                    if (fence != null) inOtherFence = fence.first
+                    text.append(line).append(newlineSuffix)
+                }
+            } else {
+                block.append(line).append('\n')
+                if (trimmed.length >= inRm4FenceChar.length && trimmed.all { it == inRm4FenceChar[0] } &&
+                    trimmed.startsWith(inRm4FenceChar)
+                ) {
+                    val raw = block.toString().trimEnd('\n')
+                    val payload = raw.removePrefix(blockStartLine).trimStart('\n').removeSuffix(trimmed).trim()
+                    when (val parsed = parseDocument(payload)) {
+                        is ParseOutcome.Ok -> {
+                            flushText()
+                            segments += Rm4RichSegment.Component(parsed.document)
+                        }
+                        is ParseOutcome.Error -> {
+                            flushText()
+                            segments += Rm4RichSegment.Invalid(raw, parsed.reason)
+                            errors += parsed.reason
+                        }
+                    }
+                    block.clear()
+                    inRm4 = false
+                }
+            }
+        }
+        if (inRm4) {
+            // 流式阶段还没闭合：不要把半截 JSON 当组件，原样回退为文本，等闭合后下一帧再解析。
+            text.append(block)
+            errors += "未闭合的 $FENCE_INFO 代码块"
+        }
+        flushText()
+        return Rm4RichParseResult(segments.ifEmpty { listOf(Rm4RichSegment.Markdown(markdown)) }, errors)
+    }
+
+    fun encode(document: Rm4RichDocument): String =
+        "```$FENCE_INFO\n" + json.encodeToString(document) + "\n```"
+
+    private fun fenceInfo(line: String): Pair<String, String>? {
+        val trimmed = line.trimStart()
+        val match = Regex("^(```+|~~~+)([^`\\s]*)?.*$").find(trimmed) ?: return null
+        return match.groupValues[1] to match.groupValues[2].trim().lowercase()
+    }
+
+    private sealed interface ParseOutcome {
+        data class Ok(val document: Rm4RichDocument) : ParseOutcome
+        data class Error(val reason: String) : ParseOutcome
+    }
+
+    private fun parseDocument(payload: String): ParseOutcome {
+        if (payload.isEmpty()) return ParseOutcome.Error("空的富媒体文档")
+        if (payload.toByteArray(Charsets.UTF_8).size > MAX_BYTES) return ParseOutcome.Error("富媒体文档超过 ${MAX_BYTES / 1024}KB")
+        val document = try {
+            json.decodeFromString<Rm4RichDocument>(payload)
+        } catch (e: Exception) {
+            return ParseOutcome.Error("富媒体 JSON 解析失败：${e.message?.take(120) ?: "格式错误"}")
+        }
+        if (document.version != VERSION) return ParseOutcome.Error("不支持的富媒体协议版本 ${document.version}")
+        if (document.blocks.isEmpty()) return ParseOutcome.Error("富媒体文档没有组件")
+        val ids = mutableSetOf<String>()
+        var count = 0
+        fun validate(block: Rm4RichBlock, depth: Int): String? {
+            count++
+            if (count > MAX_BLOCKS) return "组件数量超过 $MAX_BLOCKS"
+            if (depth > MAX_DEPTH) return "组件嵌套超过 $MAX_DEPTH 层"
+            if (block.id.isNotBlank() && !ids.add(block.id)) return "组件 id 重复：${block.id}"
+            val strings = listOf(block.title, block.text, block.caption, block.url, block.status, block.details) +
+                block.labels + block.columns + block.options
+            if (strings.any { it.length > MAX_STRING }) return "组件 ${block.id.ifBlank { block.type }} 文本超过 $MAX_STRING 字符"
+            if (block.expression.length > MAX_EXPRESSION) return "函数表达式超过 $MAX_EXPRESSION 字符"
+            val type = block.normalizedType
+            when (type) {
+                "chart" -> {
+                    val chartKind = block.kind.ifBlank { "bar" }.lowercase()
+                    if (chartKind !in setOf("line", "bar", "pie", "scatter")) return "不支持的图表类型 $chartKind"
+                    if (chartKind == "scatter") {
+                        if (block.series.any { it.x.size != it.values.size }) return "散点图 x/y 数量不一致"
+                    } else {
+                        if (block.labels.isNotEmpty() && block.values.isNotEmpty() && block.labels.size != block.values.size) {
+                            return "图表 labels 与 values 数量不一致"
+                        }
+                        if (block.series.any { it.values.size > MAX_CHART_POINTS }) return "图表数据点超过 $MAX_CHART_POINTS"
+                    }
+                }
+                "table" -> {
+                    if (block.columns.isEmpty() && block.rows.isEmpty()) return "表格没有内容"
+                    if (block.rows.any { it.size != block.columns.size && block.columns.isNotEmpty() }) return "表格行列数量不一致"
+                    if (block.rows.size > MAX_BLOCKS) return "表格行数过多"
+                }
+                "quiz" -> {
+                    if (block.options.size !in 2..6) return "测验选项必须为 2-6 个"
+                    val answer = block.answer ?: return "测验缺少答案索引"
+                    if (answer !in block.options.indices) return "测验答案索引越界"
+                }
+                "function_plot" -> {
+                    if (block.expression.isBlank()) return "函数图像缺少表达式"
+                    if (block.parameters.size > 6) return "函数参数超过 6 个"
+                    if (block.parameters.any { it.name.isBlank() || it.min >= it.max || it.default < it.min || it.default > it.max }) {
+                        return "函数参数范围不合法"
+                    }
+                }
+                else -> Unit
+            }
+            for (child in block.items) validate(child, depth + 1)?.let { return it }
+            return null
+        }
+        for (block in document.blocks) validate(block, 1)?.let { return ParseOutcome.Error(it) }
+        return ParseOutcome.Ok(document)
+    }
+
+    fun isKnownType(type: String): Boolean = type.trim().lowercase() in KNOWN_TYPES
+}
+
+/**
+ * 安全数学表达式求值器：只支持数字、变量、四则、幂与白名单函数，不使用脚本引擎/反射。
+ * 任何语法错误、未知标识符、非有限结果都返回 null，由 UI 显示错误而不是崩溃。
+ */
+object Rm4Expression {
+    fun evaluate(expression: String, variables: Map<String, Double> = emptyMap()): Double? {
+        if (expression.isBlank() || expression.length > Rm4RichProtocol.MAX_EXPRESSION) return null
+        return try {
+            val parser = Parser(expression, variables + ("x" to (variables["x"] ?: 0.0)) + ("pi" to Math.PI) + ("e" to Math.E))
+            val value = parser.parseExpression(0)
+            parser.skipSpaces()
+            if (!parser.atEnd) null else value.takeIf { it.isFinite() }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private class Parser(private val source: String, private val variables: Map<String, Double>) {
+        private var pos = 0
+
+        val atEnd: Boolean get() = pos >= source.length
+
+        fun skipSpaces() {
+            while (pos < source.length && source[pos].isWhitespace()) pos++
+        }
+
+        fun parseExpression(minPrecedence: Int): Double {
+            var left = parseUnary()
+            while (true) {
+                skipSpaces()
+                if (atEnd) break
+                val op = source[pos]
+                val prec = when (op) {
+                    '+', '-' -> 1
+                    '*', '/' -> 2
+                    '^' -> 3
+                    else -> break
+                }
+                if (prec < minPrecedence) break
+                pos++
+                val right = parseExpression(if (op == '^') prec else prec + 1)
+                left = when (op) {
+                    '+' -> left + right
+                    '-' -> left - right
+                    '*' -> left * right
+                    '/' -> if (right == 0.0) Double.NaN else left / right
+                    '^' -> Math.pow(left, right)
+                    else -> Double.NaN
+                }
+            }
+            return left
+        }
+
+        private fun parseUnary(): Double {
+            skipSpaces()
+            if (pos < source.length && (source[pos] == '-' || source[pos] == '+')) {
+                val sign = source[pos++]
+                val value = parseUnary()
+                return if (sign == '-') -value else value
+            }
+            return parsePrimary()
+        }
+
+        private fun parsePrimary(): Double {
+            skipSpaces()
+            if (atEnd) error("unexpected end")
+            val ch = source[pos]
+            if (ch == '(') {
+                pos++
+                val value = parseExpression(0)
+                skipSpaces()
+                if (atEnd || source[pos] != ')') error("missing )")
+                pos++
+                return value
+            }
+            if (ch.isDigit() || ch == '.') {
+                val start = pos
+                while (pos < source.length && (source[pos].isDigit() || source[pos] == '.')) pos++
+                if (pos < source.length && (source[pos] == 'e' || source[pos] == 'E')) {
+                    val save = pos
+                    pos++
+                    if (pos < source.length && (source[pos] == '+' || source[pos] == '-')) pos++
+                    val expStart = pos
+                    while (pos < source.length && source[pos].isDigit()) pos++
+                    if (pos == expStart) pos = save
+                }
+                return source.substring(start, pos).toDouble()
+            }
+            if (ch.isLetter() || ch == '_') {
+                val start = pos
+                while (pos < source.length && (source[pos].isLetterOrDigit() || source[pos] == '_')) pos++
+                val name = source.substring(start, pos).lowercase()
+                skipSpaces()
+                if (!atEnd && source[pos] == '(') {
+                    pos++
+                    val args = mutableListOf<Double>()
+                    skipSpaces()
+                    if (!atEnd && source[pos] == ')') {
+                        pos++
+                    } else {
+                        while (true) {
+                            args += parseExpression(0)
+                            skipSpaces()
+                            if (atEnd) error("missing )")
+                            if (source[pos] == ',') { pos++; continue }
+                            if (source[pos] == ')') { pos++; break }
+                            error("bad function argument")
+                        }
+                    }
+                    return callFunction(name, args) ?: Double.NaN
+                }
+                return variables[name] ?: Double.NaN
+            }
+            error("unexpected char $ch")
+        }
+
+        private fun callFunction(name: String, args: List<Double>): Double? = when (name) {
+            "sin" -> args.singleOrNull()?.let(Math::sin)
+            "cos" -> args.singleOrNull()?.let(Math::cos)
+            "tan" -> args.singleOrNull()?.let(Math::tan)
+            "asin" -> args.singleOrNull()?.let(Math::asin)
+            "acos" -> args.singleOrNull()?.let(Math::acos)
+            "atan" -> args.singleOrNull()?.let(Math::atan)
+            "sqrt" -> args.singleOrNull()?.let(Math::sqrt)
+            "abs" -> args.singleOrNull()?.let(Math::abs)
+            "ln", "log" -> args.singleOrNull()?.let(Math::log)
+            "log10" -> args.singleOrNull()?.let(Math::log10)
+            "exp" -> args.singleOrNull()?.let(Math::exp)
+            "floor" -> args.singleOrNull()?.let(Math::floor)
+            "ceil" -> args.singleOrNull()?.let(Math::ceil)
+            "pow" -> if (args.size == 2) Math.pow(args[0], args[1]) else null
+            "min" -> if (args.size == 2) minOf(args[0], args[1]) else null
+            "max" -> if (args.size == 2) maxOf(args[0], args[1]) else null
+            else -> null
+        }
+    }
+}
