@@ -213,7 +213,7 @@ class UpdateDownloadService : Service(), KoinComponent {
 
     private fun titleFor(state: UpdateDownloadState): String = when (state) {
         is UpdateDownloadState.Preparing -> "正在准备更新包"
-        is UpdateDownloadState.Running -> "正在下载 Rikkahub-M ${state.version}"
+        is UpdateDownloadState.Running -> "正在下载 RikkaM ${state.version}"
         is UpdateDownloadState.Verifying -> "正在校验更新包"
         is UpdateDownloadState.Ready -> getString(R.string.update_notification_ready_title)
         is UpdateDownloadState.Failed -> "更新下载失败"

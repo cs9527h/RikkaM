@@ -936,7 +936,7 @@
   <string name="setting_page_web_server">เว็บเซิร์ฟเวอร์</string>
   <string name="setting_page_web_server_address_note">หมายเหตุเกี่ยวกับที่อยู่</string>
   <string name="setting_page_web_server_address_note_desc">ที่อยู่ LAN: ใช้ IP ของ WiFi บนอุปกรณ์ อุปกรณ์อื่นในเครือข่ายเดียวกันสามารถเข้าถึงได้ ไม่สามารถใช้ได้เมื่อเชื่อมต่อผ่านข้อมูลมือถือ\nที่อยู่ภายในเครื่อง: ใช้ localhost เข้าถึงได้เฉพาะบนอุปกรณ์นี้เท่านั้น\nที่อยู่ mDNS: ใช้ชื่อโฮสต์ .local อุปกรณ์อื่นในเครือข่ายเดียวกันสามารถเข้าถึงได้ด้วยชื่อ โดยไม่ต้องทราบ IP</string>
-  <string name="setting_page_web_server_desc">อนุญาตให้คุณเข้าถึง Rikkahub-M ผ่านเว็บ</string>
+  <string name="setting_page_web_server_desc">อนุญาตให้คุณเข้าถึง RikkaM ผ่านเว็บ</string>
   <string name="setting_page_web_server_error">ข้อผิดพลาด</string>
   <string name="setting_page_web_server_jwt_enable">เปิดใช้การยืนยันตัวตน</string>
   <string name="setting_page_web_server_jwt_enable_desc">ต้องยืนยันรหัสผ่านเมื่อเข้าถึงอินเทอร์เฟซเว็บ</string>
@@ -1854,9 +1854,9 @@
   <string name="assistant_page_local_tools_phone_use_title">Phone Use</string>
   <string name="assistant_page_local_tools_phone_use_desc">ให้ AI อ่านหน้าจอและควบคุมแอปอื่นบนโทรศัพท์นี้</string>
   <string name="assistant_page_local_tools_phone_use_service_off">บริการการช่วยเหลือพิเศษปิดอยู่ ปิดแล้วเปิดสวิตช์นี้อีกครั้งเพื่อเปิดการตั้งค่า หากระบบแสดงตัวเลือกนี้เป็นสีเทา ให้อนุญาตการตั้งค่าที่ถูกจำกัดสำหรับแอปนี้ในข้อมูลแอปก่อน</string>
-  <string name="assistant_page_local_tools_phone_use_enable_service">เปิด \&quot;Rikkahub-M Phone Use\&quot; ในการตั้งค่าการช่วยเหลือพิเศษ</string>
-  <string name="assistant_page_local_tools_phone_use_service_stopped">ระบบได้หยุดบริการการช่วยเหลือพิเศษแล้ว แม้ว่าการตั้งค่าระบบยังแสดงว่าเปิดอยู่ (โทรศัพท์บางรุ่นทำเช่นนี้หลังจากปัดแอปออกจากแอปที่ใช้ล่าสุด) ปิดแล้วเปิดสวิตช์นี้อีกครั้งเพื่อเปิดการตั้งค่า จากนั้นปิดและเปิด \&quot;Rikkahub-M Phone Use\&quot; ที่นั่น การล็อก Rikkahub-M ไว้ในแอปที่ใช้ล่าสุดและอนุญาตให้เริ่มทำงานอัตโนมัติจะช่วยป้องกันไม่ให้เกิดซ้ำ</string>
-  <string name="assistant_page_local_tools_phone_use_restart_service">ปิดและเปิด \&quot;Rikkahub-M Phone Use\&quot; อีกครั้งในการตั้งค่าการช่วยเหลือพิเศษ</string>
+  <string name="assistant_page_local_tools_phone_use_enable_service">เปิด \&quot;RikkaM Phone Use\&quot; ในการตั้งค่าการช่วยเหลือพิเศษ</string>
+  <string name="assistant_page_local_tools_phone_use_service_stopped">ระบบได้หยุดบริการการช่วยเหลือพิเศษแล้ว แม้ว่าการตั้งค่าระบบยังแสดงว่าเปิดอยู่ (โทรศัพท์บางรุ่นทำเช่นนี้หลังจากปัดแอปออกจากแอปที่ใช้ล่าสุด) ปิดแล้วเปิดสวิตช์นี้อีกครั้งเพื่อเปิดการตั้งค่า จากนั้นปิดและเปิด \&quot;RikkaM Phone Use\&quot; ที่นั่น การล็อก RikkaM ไว้ในแอปที่ใช้ล่าสุดและอนุญาตให้เริ่มทำงานอัตโนมัติจะช่วยป้องกันไม่ให้เกิดซ้ำ</string>
+  <string name="assistant_page_local_tools_phone_use_restart_service">ปิดและเปิด \&quot;RikkaM Phone Use\&quot; อีกครั้งในการตั้งค่าการช่วยเหลือพิเศษ</string>
   <string name="assistant_page_local_tools_phone_use_floating_window_required">เปิดหน้าต่างลอยเบื้องหลังก่อน</string>
   <string name="phone_use_accessibility_description">อนุญาตให้ผู้ช่วย AI อ่านหน้าจอและแตะ ปัด และป้อนข้อความแทนคุณเมื่อคุณเปิดใช้เครื่องมือ Phone Use โดยระบบจะไม่ดำเนินการใดๆ เว้นแต่ผู้ช่วยกำลังทำงานที่คุณขอ</string>
   <string name="setting_display_page_auto_compress_title">บีบอัดบริบทอัตโนมัติ</string>
@@ -1918,7 +1918,7 @@
   <string name="quick_start_page_ready_title">พร้อมแล้ว</string>
   <string name="quick_start_page_ready_desc">คุณสามารถเริ่มแชทได้แล้ว ฟีเจอร์เสริมด้านล่างนี้สามารถตั้งค่าได้ทุกเมื่อ</string>
   <string name="quick_start_page_setup_title">ตั้งค่าเสร็จในไม่กี่นาที</string>
-  <string name="quick_start_page_setup_desc">Rikkahub-M ไม่ได้ให้บริการโมเดลเอง ดังนั้นคุณต้องเชื่อมต่อผู้ให้บริการโมเดล ทำสองขั้นตอนที่จำเป็นด้านล่างให้เสร็จเพื่อเริ่มแชท</string>
+  <string name="quick_start_page_setup_desc">RikkaM ไม่ได้ให้บริการโมเดลเอง ดังนั้นคุณต้องเชื่อมต่อผู้ให้บริการโมเดล ทำสองขั้นตอนที่จำเป็นด้านล่างให้เสร็จเพื่อเริ่มแชท</string>
   <string name="quick_start_page_start_chat">เริ่มแชท</string>
   <string name="quick_start_page_required_steps">ขั้นตอนที่จำเป็น</string>
   <string name="quick_start_page_provider_title">ตั้งค่าผู้ให้บริการ</string>
@@ -1940,7 +1940,7 @@
   <string name="quick_start_page_not_selected">ยังไม่ได้เลือก</string>
   <string name="quick_start_page_unnamed">ไม่มีชื่อ</string>
   <string name="quick_start_page_deepseek_title">ย้ายข้อมูลจาก DeepSeek</string>
-  <string name="quick_start_page_deepseek_desc">นำเข้าประวัติการแชทของคุณจากเว็บไซต์หรือแอป DeepSeek มาที่ Rikkahub-M จากนั้นเชื่อมต่อ API ของ DeepSeek เพื่อแชทต่อ</string>
+  <string name="quick_start_page_deepseek_desc">นำเข้าประวัติการแชทของคุณจากเว็บไซต์หรือแอป DeepSeek มาที่ RikkaM จากนั้นเชื่อมต่อ API ของ DeepSeek เพื่อแชทต่อ</string>
   <string name="quick_start_page_deepseek_migrate_chats">ย้ายประวัติการแชท</string>
   <string name="quick_start_page_deepseek_export_title">ส่งออกข้อมูลจาก DeepSeek</string>
   <string name="quick_start_page_deepseek_export_desc">เปิดเว็บไซต์ DeepSeek ในเบราว์เซอร์และลงชื่อเข้าใช้ ไปที่ การตั้งค่า → การจัดการข้อมูล เลือกส่งออกแชททั้งหมด แล้วบันทึกไฟล์ ZIP ที่ดาวน์โหลดมา ไม่จำเป็นต้องแตกไฟล์</string>
@@ -1954,7 +1954,7 @@
   <string name="quick_start_page_deepseek_get_key">รับ API Key</string>
   <string name="quick_start_page_deepseek_configure">ตั้งค่า DeepSeek</string>
   <string name="setting_page_quick_start">เริ่มต้นอย่างรวดเร็ว</string>
-  <string name="setting_page_share_text">Rikkahub-M - ผู้ช่วย AI บน Android แบบโอเพนซอร์ส\n\nเว็บไซต์: https://rikka-ai.com/</string>
+  <string name="setting_page_share_text">RikkaM - ผู้ช่วย AI บน Android แบบโอเพนซอร์ส\n\nเว็บไซต์: https://rikka-ai.com/</string>
   <string name="setting_page_preferences_notification_battery_optimization">ยกเว้นการเพิ่มประสิทธิภาพแบตเตอรี่</string>
   <string name="setting_page_preferences_notification_battery_optimization_on">อนุญาตแล้ว ระบบมีโอกาสหยุดการสร้างคำตอบเบื้องหลังน้อยลง</string>
   <string name="setting_page_preferences_notification_battery_optimization_off">ไม่อนุญาต ระบบอาจหยุดการสร้างคำตอบเบื้องหลังเพื่อประหยัดแบตเตอรี่</string>
@@ -2149,7 +2149,7 @@
   <string name="chat_message_usage_panel_expand_notes">แสดงรายละเอียดการคำนวณ</string>
   <string name="chat_message_usage_panel_collapse_notes">ซ่อนรายละเอียดการคำนวณ</string>
   <string name="feedback_status_replied">ตอบแล้ว</string>
-  <string name="feedback_privacy_notice_days">วัตถุประสงค์: จัดการรายงานและปรับปรุงแอป ผู้รับ: นักพัฒนา Rikkahub-M เก็บ %1$d วัน โทเคนถูกเข้ารหัสในเครื่องนี้</string>
+  <string name="feedback_privacy_notice_days">วัตถุประสงค์: จัดการรายงานและปรับปรุงแอป ผู้รับ: นักพัฒนา RikkaM เก็บ %1$d วัน โทเคนถูกเข้ารหัสในเครื่องนี้</string>
   <string name="feedback_token_saved">เก็บเครื่องนี้ไว้ตรวจสอบสถานะ โทเคนเข้ารหัสและกู้คืนไม่ได้หากหาย เก็บ %1$d วัน</string>
   <string name="feedback_admin_stats_total">ข้อเสนอแนะทั้งหมด: %1$d</string>
   <string name="feedback_admin_oldest_open">ที่เก่าที่สุดที่ยังไม่แก้: %1$s</string>
@@ -2212,7 +2212,7 @@
   <string name="feedback_diagnostics_desc">เวอร์ชัน Android, ABI, ระดับอุปกรณ์ และตัวเลขประสิทธิภาพแบบรวม ไม่มีแชท พรอมต์ ความจำ คีย์ หรือไฟล์</string>
   <string name="feedback_diagnostics_preview">ดูตัวอย่างข้อมูลที่แนบ</string>
   <string name="feedback_diagnostics_preview_desc">เนื้อหาที่จะอัปโหลดจริง:</string>
-  <string name="feedback_privacy_notice">วัตถุประสงค์: แก้ไขปัญหาและปรับปรุงแอป ผู้รับ: นักพัฒนา Rikkahub-M ระยะเก็บ: 180 วัน โทเคนส่วนตัวถูกเข้ารหัสไว้ในเครื่องนี้</string>
+  <string name="feedback_privacy_notice">วัตถุประสงค์: แก้ไขปัญหาและปรับปรุงแอป ผู้รับ: นักพัฒนา RikkaM ระยะเก็บ: 180 วัน โทเคนส่วนตัวถูกเข้ารหัสไว้ในเครื่องนี้</string>
   <string name="feedback_form_incomplete">กรอกหัวข้อและรายละเอียด</string>
   <string name="feedback_submitted">ส่งแล้ว</string>
   <string name="feedback_submitted_id">หมายเลขข้อเสนอแนะ: %1$s</string>

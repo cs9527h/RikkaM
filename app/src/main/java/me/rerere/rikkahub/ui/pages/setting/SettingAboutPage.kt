@@ -243,7 +243,7 @@ fun SettingAboutPage() {
                         )
 
                         Text(
-                            text = "Rikkahub-M",
+                            text = "RikkaM",
                             style = MaterialTheme.typography.headlineLargeEmphasized.copy(
                                 fontWeight = FontWeight.Black,
                             ),
@@ -326,7 +326,7 @@ fun SettingAboutPage() {
                             onClick = { context.openUrl("https://github.com/cs9527h/Rikkahub-M") },
                             leadingContent = { CardGroupIcon(HugeIcons.Earth, containerColor = containerColor, contentColor = contentColor) },
                             supportingContent = { Text("github.com/cs9527h/Rikkahub-M") },
-                            headlineContent = { Text("Rikkahub-M") },
+                            headlineContent = { Text("RikkaM") },
                         )
                         item(
                             onClick = { context.openUrl("https://github.com/cs9527h/Rikkahub-M/blob/master/LICENSE") },
@@ -380,8 +380,8 @@ fun SettingAboutPage() {
                     title = { Text("需要允许安装应用") },
                     text = {
                         Text(
-                            "系统当前不允许 Rikkahub-M 安装应用，所以点击更新后没有弹出安装界面。\n\n" +
-                                "请在下一页里为 Rikkahub-M 打开「允许安装未知应用」，返回后会自动继续安装。"
+                            "系统当前不允许 RikkaM 安装应用，所以点击更新后没有弹出安装界面。\n\n" +
+                                "请在下一页里为 RikkaM 打开「允许安装未知应用」，返回后会自动继续安装。"
                         )
                     },
                     confirmButton = {

@@ -279,7 +279,7 @@ class SafeModeActivity : ComponentActivity() {
                             onClick = {
                                 val timestamp = LocalDateTime.now()
                                     .format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
-                                exportLauncher.launch("Rikkahub-M-backup-$timestamp.zip")
+                                exportLauncher.launch("RikkaM-backup-$timestamp.zip")
                             },
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth()

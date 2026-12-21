@@ -18,7 +18,8 @@ class FileManagerContractsTest(unittest.TestCase):
                 continue
             found += 1
             text = "".join(entry.itertext())
-            self.assertIn("Rikkahub-M", text, str(path))
+            self.assertIn("RikkaM", text, str(path))
+            self.assertNotIn("Rikkahub-M", text, str(path))
             self.assertNotIn("RikkaHub", text, str(path))
         self.assertGreaterEqual(found, 8)
 

@@ -946,7 +946,7 @@
   <string name="setting_page_web_server">Web Server</string>
   <string name="setting_page_web_server_address_note">Address Notes</string>
   <string name="setting_page_web_server_address_note_desc">LAN uses WiFi IP, localhost is device-only</string>
-  <string name="setting_page_web_server_desc">Allow you access Rikkahub-M via Web</string>
+  <string name="setting_page_web_server_desc">Allow you access RikkaM via Web</string>
   <string name="setting_page_web_server_error">Error</string>
   <string name="setting_page_web_server_jwt_enable">Enable authentication</string>
   <string name="setting_page_web_server_jwt_enable_desc">Require password to open the web UI</string>
@@ -1915,9 +1915,9 @@
   <string name="assistant_page_local_tools_phone_use_title">Phone Use</string>
   <string name="assistant_page_local_tools_phone_use_desc">Let the AI read the screen and operate other apps on this phone</string>
   <string name="assistant_page_local_tools_phone_use_service_off">The accessibility service is off. Turn this switch off and on again to open the settings. If the system greys the option out, allow restricted settings for this app in App info first.</string>
-  <string name="assistant_page_local_tools_phone_use_enable_service">Turn on \"Rikkahub-M Phone Use\" in the accessibility settings</string>
-  <string name="assistant_page_local_tools_phone_use_service_stopped">The system has stopped the accessibility service, although the system settings still show it as on (some phones do this after the app is swiped away from recent apps). Turn this switch off and on again to open the settings, then turn \"Rikkahub-M Phone Use\" off and on there. Locking Rikkahub-M in recent apps and allowing auto-start keeps it from happening again.</string>
-  <string name="assistant_page_local_tools_phone_use_restart_service">Turn \"Rikkahub-M Phone Use\" off and on again in the accessibility settings</string>
+  <string name="assistant_page_local_tools_phone_use_enable_service">Turn on \"RikkaM Phone Use\" in the accessibility settings</string>
+  <string name="assistant_page_local_tools_phone_use_service_stopped">The system has stopped the accessibility service, although the system settings still show it as on (some phones do this after the app is swiped away from recent apps). Turn this switch off and on again to open the settings, then turn \"RikkaM Phone Use\" off and on there. Locking RikkaM in recent apps and allowing auto-start keeps it from happening again.</string>
+  <string name="assistant_page_local_tools_phone_use_restart_service">Turn \"RikkaM Phone Use\" off and on again in the accessibility settings</string>
   <string name="assistant_page_local_tools_phone_use_floating_window_required">Turn on the background floating window first</string>
   <string name="phone_use_accessibility_description">Lets the AI assistant read the screen and perform taps, swipes and text input for you when you enable the Phone Use tool. Nothing is done unless the assistant is running a task you asked for.</string>
   <string name="setting_display_page_auto_compress_title">Auto-compress Context</string>
@@ -2001,7 +2001,7 @@
   <string name="quick_start_page_not_selected">Not selected</string>
   <string name="quick_start_page_unnamed">Unnamed</string>
   <string name="quick_start_page_deepseek_title">Move from DeepSeek</string>
-  <string name="quick_start_page_deepseek_desc">Import your chat history from the DeepSeek website or app into Rikkahub-M, then connect the DeepSeek API to keep chatting.</string>
+  <string name="quick_start_page_deepseek_desc">Import your chat history from the DeepSeek website or app into RikkaM, then connect the DeepSeek API to keep chatting.</string>
   <string name="quick_start_page_deepseek_migrate_chats">Migrate chat history</string>
   <string name="quick_start_page_deepseek_export_title">Export data from DeepSeek</string>
   <string name="quick_start_page_deepseek_export_desc">Open the DeepSeek website in a browser and sign in, go to Settings → Data management, choose to export all chats, and save the downloaded ZIP file. No need to unzip it.</string>
@@ -2018,7 +2018,7 @@
   <string name="quick_start_card_title">No models available yet</string>
   <string name="quick_start_card_desc">The default chat model is unavailable. Check the built-in provider and server connection, or add an independent AI model.</string>
   <string name="setting_page_quick_start">Quick Start</string>
-  <string name="setting_page_share_text">Rikkahub-M · Open-source Android AI client\nSource: https://github.com/cs9527h/Rikkahub-M</string>
+  <string name="setting_page_share_text">RikkaM · Open-source Android AI client\nSource: https://github.com/cs9527h/Rikkahub-M</string>
   <string name="backup_page_auto_backup">Automatic backups</string>
   <string name="backup_page_auto_settings_interval">Check settings, personas, local memory and essential assets</string>
   <string name="backup_page_auto_chats_interval">Check chat history</string>
@@ -2089,7 +2089,7 @@
   <string name="project_memory_recently_deleted">Recently deleted from this project</string>
   <string name="project_memory_edit_conflict">This memory changed or was deleted while you were editing. Close the editor and reopen the current memory.</string>
   <string name="feedback_status_replied">Replied</string>
-  <string name="feedback_privacy_notice_days">Purpose: handle your report and improve the app. Recipient: Rikkahub-M developers. Retention: %1$d days. A private token is stored encrypted on this device so you can view or delete your feedback.</string>
+  <string name="feedback_privacy_notice_days">Purpose: handle your report and improve the app. Recipient: RikkaM developers. Retention: %1$d days. A private token is stored encrypted on this device so you can view or delete your feedback.</string>
   <string name="feedback_token_saved">Keep this device to check status. The query token is stored encrypted here and cannot be recovered if lost; feedback is kept %1$d days.</string>
   <string name="feedback_admin_stats_total">Total feedback: %1$d</string>
   <string name="feedback_admin_oldest_open">Earliest unresolved: %1$s</string>
@@ -2151,7 +2151,7 @@
   <string name="feedback_diagnostics_desc">Android version, ABI, device tier and aggregated performance counters. No chats, prompts, memory, keys or files.</string>
   <string name="feedback_diagnostics_preview">Preview attached data</string>
   <string name="feedback_diagnostics_preview_desc">Exactly what will be uploaded:</string>
-  <string name="feedback_privacy_notice">Purpose: fix issues and improve the app. Recipient: Rikkahub-M developers. Retention: 180 days. A private token is stored encrypted on this device so you can view or delete your feedback.</string>
+  <string name="feedback_privacy_notice">Purpose: fix issues and improve the app. Recipient: RikkaM developers. Retention: 180 days. A private token is stored encrypted on this device so you can view or delete your feedback.</string>
   <string name="feedback_form_incomplete">Please fill in title and description.</string>
   <string name="feedback_submitted">Submitted</string>
   <string name="feedback_submitted_id">Feedback number: %1$s</string>

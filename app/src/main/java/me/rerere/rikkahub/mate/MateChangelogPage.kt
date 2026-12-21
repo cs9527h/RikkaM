@@ -72,7 +72,7 @@ fun MateChangelogPage() {
 
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text("Rikkahub-M 更新日志") },
+            title = { Text("RikkaM 更新日志") },
             navigationIcon = { BackButton() },
             actions = {
                 if (loading) {

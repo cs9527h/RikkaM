@@ -24,7 +24,7 @@ import java.security.MessageDigest
  * 全部校验通过后交给系统安装器，用户仍需在系统弹窗确认，绝不静默安装。
  */
 class InstallPermissionRequiredException(val apk: File) :
-    IllegalStateException("系统尚未允许 Rikkahub-M 安装应用")
+    IllegalStateException("系统尚未允许 RikkaM 安装应用")
 
 /** 用户主动取消下载：保留已下载部分，下次可续传。 */
 class UpdateCancelledException : IllegalStateException("已取消下载")

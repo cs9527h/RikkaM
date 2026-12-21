@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * RM-011：Rikkahub-M 的 Material 3 Expressive 令牌层。
+ * RM-011：RikkaM 的 Material 3 Expressive 令牌层。
  *
  * 这套东西解决的是「哪里都写死 12.dp、24.dp 圆角、spring(600f, 0.8f)」的问题：
  * 间距、形状、动效、排版都只有这一份定义，界面代码只取语义 token，不再自己发明数值。

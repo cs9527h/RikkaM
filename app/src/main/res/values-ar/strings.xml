@@ -1028,7 +1028,7 @@
   <string name="setting_page_web_server">خادم الويب</string>
   <string name="setting_page_web_server_address_note">ملاحظات العنوان</string>
   <string name="setting_page_web_server_address_note_desc">الشبكة عبر عنوان WiFi، والمحلي localhost</string>
-  <string name="setting_page_web_server_desc">يتيح لك الوصول إلى Rikkahub-M عبر الويب</string>
+  <string name="setting_page_web_server_desc">يتيح لك الوصول إلى RikkaM عبر الويب</string>
   <string name="setting_page_web_server_error">خطأ</string>
   <string name="setting_page_web_server_jwt_enable">تفعيل المصادقة</string>
   <string name="setting_page_web_server_jwt_enable_desc">كلمة المرور مطلوبة لفتح الواجهة</string>
@@ -1881,7 +1881,7 @@
   <string name="assistant_page_local_tools_phone_use_title">استخدام الهاتف</string>
   <string name="assistant_page_local_tools_phone_use_desc">اسمح للذكاء الاصطناعي بقراءة الشاشة والتحكم في التطبيقات الأخرى على هذا الهاتف</string>
   <string name="assistant_page_local_tools_phone_use_service_off">خدمة إمكانية الوصول متوقفة. أطفئ هذا المفتاح ثم أعد تشغيله لفتح الإعدادات. إذا جعل النظام هذا الخيار باهتًا، فاسمح بالإعدادات المقيّدة لهذا التطبيق من معلومات التطبيق أولًا.</string>
-  <string name="assistant_page_local_tools_phone_use_enable_service">فعّل \"Rikkahub-M Phone Use\" في إعدادات إمكانية الوصول</string>
+  <string name="assistant_page_local_tools_phone_use_enable_service">فعّل \"RikkaM Phone Use\" في إعدادات إمكانية الوصول</string>
   <string name="assistant_page_local_tools_phone_use_floating_window_required">فعّل النافذة العائمة في الخلفية أولًا</string>
   <string name="phone_use_accessibility_description">يتيح مساعد الذكاء الاصطناعي قراءة الشاشة وتنفيذ النقرات والسحب وإدخال النص نيابةً عنك عند تمكين أداة استخدام الهاتف. لن يُنفَّذ أي شيء ما لم يكن المساعد ينفّذ مهمة طلبتها.</string>
   <string name="permission_notification_card_desc">اسمح بالإشعارات لرؤية تقدم المهام في الخلفية مثل توليد الذكاء الاصطناعي وخادم الويب</string>
@@ -1947,7 +1947,7 @@
   <string name="backup_page_import_deepseek_summary">المحادثات المستوردة: %1$d\nالمحادثات الموجودة التي تم تخطيها: %2$d\nالمحادثات الفارغة التي تم تخطيها: %3$d\nالمرفقات المفقودة من التصدير أو التي تعذّر استيرادها: %4$d. تم الاحتفاظ بأسماء ملفاتها كعناصر نائبة.</string>
   <string name="backup_page_import_deepseek_missing_attachment">[مرفق مفقود من التصدير أو تعذّر استيراده: %1$s]</string>
   <string name="quick_start_page_deepseek_title">الانتقال من DeepSeek</string>
-  <string name="quick_start_page_deepseek_desc">استورد سجل محادثاتك من موقع DeepSeek أو تطبيقه إلى Rikkahub-M، ثم اتصل بAPI الخاص بـ DeepSeek لمواصلة المحادثة.</string>
+  <string name="quick_start_page_deepseek_desc">استورد سجل محادثاتك من موقع DeepSeek أو تطبيقه إلى RikkaM، ثم اتصل بAPI الخاص بـ DeepSeek لمواصلة المحادثة.</string>
   <string name="quick_start_page_deepseek_migrate_chats">ترحيل سجل المحادثات</string>
   <string name="quick_start_page_deepseek_export_title">تصدير البيانات من DeepSeek</string>
   <string name="quick_start_page_deepseek_export_desc">افتح موقع DeepSeek في متصفح وسجّل الدخول، ثم انتقل إلى الإعدادات ← إدارة البيانات، واختر تصدير جميع المحادثات، واحفظ ملف ZIP الذي تم تنزيله. لا حاجة لفك ضغطه.</string>
@@ -1994,7 +1994,7 @@
   <string name="quick_start_card_title">لا توجد نماذج متاحة بعد</string>
   <string name="quick_start_card_desc">Configure an independent AI provider to chat in Mate. Li Yu server chat is still in development.</string>
   <string name="setting_page_quick_start">البدء السريع</string>
-  <string name="setting_page_share_text">Rikkahub-M · Open-source Android AI client\nSource: https://github.com/cs9527h/Rikkahub-M</string>
+  <string name="setting_page_share_text">RikkaM · Open-source Android AI client\nSource: https://github.com/cs9527h/Rikkahub-M</string>
   <string name="backup_page_auto_backup">نسخ احتياطي تلقائي</string>
   <string name="backup_page_auto_chats_interval">فحص سجل الدردشة</string>
   <string name="backup_page_auto_retention">الاحتفاظ بالإصدارات التلقائية</string>
@@ -2012,8 +2012,8 @@
   <string name="about_page_check_latest">أنت على أحدث إصدار</string>
   <string name="about_page_check_failed">فشل فحص التحديثات: %1$s</string>
   <string name="about_page_checking_update">جارٍ فحص التحديثات…</string>
-  <string name="assistant_page_local_tools_phone_use_service_stopped">أوقفت خدمة إمكانية الوصول من جانب النظام رغم أنها ما زالت تظهر مفعّلة في الإعدادات (بعض الهواتف تفعل ذلك بعد إزالة التطبيق من قائمة التطبيقات الحديثة). أوقف هذا المفتاح ثم شغّله مرة أخرى لفتح الإعدادات، ثم أوقف \"Rikkahub-M Phone Use\" وأعد تشغيلها هناك. تثبيت Rikkahub-M في قائمة التطبيقات الحديثة والسماح بالتشغيل التلقائي يمنع تكرار ذلك.</string>
-  <string name="assistant_page_local_tools_phone_use_restart_service">أوقف \"Rikkahub-M Phone Use\" في إعدادات إمكانية الوصول ثم شغّلها مرة أخرى</string>
+  <string name="assistant_page_local_tools_phone_use_service_stopped">أوقفت خدمة إمكانية الوصول من جانب النظام رغم أنها ما زالت تظهر مفعّلة في الإعدادات (بعض الهواتف تفعل ذلك بعد إزالة التطبيق من قائمة التطبيقات الحديثة). أوقف هذا المفتاح ثم شغّله مرة أخرى لفتح الإعدادات، ثم أوقف \"RikkaM Phone Use\" وأعد تشغيلها هناك. تثبيت RikkaM في قائمة التطبيقات الحديثة والسماح بالتشغيل التلقائي يمنع تكرار ذلك.</string>
+  <string name="assistant_page_local_tools_phone_use_restart_service">أوقف \"RikkaM Phone Use\" في إعدادات إمكانية الوصول ثم شغّلها مرة أخرى</string>
   <string name="setting_page_preferences_notification_battery_optimization">تجاهل تحسين البطارية</string>
   <string name="setting_page_preferences_notification_battery_optimization_on">مسموح. من غير المرجح أن يوقف النظام عملية التوليد في الخلفية</string>
   <string name="setting_page_preferences_notification_battery_optimization_off">غير مسموح. قد يوقف النظام عملية التوليد في الخلفية لتوفير طاقة البطارية</string>
@@ -2150,7 +2150,7 @@
   <string name="chat_message_usage_panel_expand_notes">إظهار تفاصيل الحساب</string>
   <string name="chat_message_usage_panel_collapse_notes">إخفاء تفاصيل الحساب</string>
   <string name="feedback_status_replied">تم الرد</string>
-  <string name="feedback_privacy_notice_days">الغرض: معالجة البلاغ وتحسين التطبيق. المستلم: مطوّرو Rikkahub-M. الحفظ: %1$d يومًا. يُخزَّن رمز الاستعلام مشفّرًا على هذا الجهاز.</string>
+  <string name="feedback_privacy_notice_days">الغرض: معالجة البلاغ وتحسين التطبيق. المستلم: مطوّرو RikkaM. الحفظ: %1$d يومًا. يُخزَّن رمز الاستعلام مشفّرًا على هذا الجهاز.</string>
   <string name="feedback_token_saved">احتفظ بهذا الجهاز لمتابعة الحالة. الرمز مشفّر ولا يمكن استعادته عند فقدانه. الحفظ %1$d يومًا.</string>
   <string name="feedback_admin_stats_total">إجمالي الملاحظات: %1$d</string>
   <string name="feedback_admin_oldest_open">الأقدم غير المحلول: %1$s</string>
@@ -2213,7 +2213,7 @@
   <string name="feedback_diagnostics_desc">إصدار Android وABI وفئة الجهاز ومؤشرات أداء مجمّعة. دون محادثات أو توجيهات أو ذاكرة أو مفاتيح أو ملفات.</string>
   <string name="feedback_diagnostics_preview">معاينة البيانات المرفقة</string>
   <string name="feedback_diagnostics_preview_desc">هذا بالضبط ما سيُرفع:</string>
-  <string name="feedback_privacy_notice">الغرض: إصلاح المشكلات وتحسين التطبيق. المستلم: مطوّرو Rikkahub-M. مدة الحفظ: 180 يومًا. يُخزَّن رمز خاص مشفّرًا على هذا الجهاز.</string>
+  <string name="feedback_privacy_notice">الغرض: إصلاح المشكلات وتحسين التطبيق. المستلم: مطوّرو RikkaM. مدة الحفظ: 180 يومًا. يُخزَّن رمز خاص مشفّرًا على هذا الجهاز.</string>
   <string name="feedback_form_incomplete">يرجى إدخال العنوان والوصف.</string>
   <string name="feedback_submitted">تم الإرسال</string>
   <string name="feedback_submitted_id">رقم الملاحظة: %1$s</string>

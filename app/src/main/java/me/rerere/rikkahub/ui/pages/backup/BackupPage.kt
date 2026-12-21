@@ -254,7 +254,7 @@ fun BackupPage(vm: BackupVM = koinViewModel()) {
                         if (busy) return@Button
                         when (target) {
                             BackupTarget.LOCAL -> createLocalBackup.launch(
-                                "Rikkahub-M-backup-${System.currentTimeMillis()}.zip"
+                                "RikkaM-backup-${System.currentTimeMillis()}.zip"
                             )
                             else -> scope.launch {
                                 busy = true
