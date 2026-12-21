@@ -1,8 +1,8 @@
 {
-  "version": "3.5.2",
+  "version": "3.6.0",
   "measured": false,
-  "physicalDeviceStatus": "unmeasured_for_3.5.2",
-  "source": "3.5.2 文案统一版：仅替换应用内品牌文案、无启动/渲染主路径改动；未取得新的真机样本",
+  "physicalDeviceStatus": "unmeasured_for_3.6.0",
+  "source": "3.6.0 收口版：合入 2.4.0 四个专项并修复文档预览加载；未取得新的真机样本",
   "device": "Xiaomi 24129PN74C · Android API 37 · arm64-v8a · 8 核 · 120Hz · RAM 15113MB",
   "buildType": "release",
   "thresholdPercent": 10,
@@ -12,8 +12,13 @@
     "nativeHeapMb": 28,
     "ramAvailMb": 5453
   },
-  "note": "3.5.2 为文案统一版；未做真机复测，不能当作 3.5.2 性能结论。",
+  "note": "3.6.0 未做真机复测，不能当作 3.6.0 性能结论。",
   "versionHistory": [
+    {
+      "version": "3.5.2",
+      "measured": "unmeasured",
+      "source": "文案统一版：应用内 9 种语言与各处提示统一改用 RikkaM；真机未复测"
+    },
     {
       "version": "3.5.1",
       "measured": "unmeasured",
