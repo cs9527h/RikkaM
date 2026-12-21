@@ -36,6 +36,8 @@ import me.rerere.hugeicons.stroke.Calendar03
 import me.rerere.hugeicons.stroke.ChartLineData01
 import me.rerere.hugeicons.stroke.ClipboardPaste
 import me.rerere.hugeicons.stroke.Clock01
+import me.rerere.hugeicons.stroke.ImageAdd01
+import me.rerere.hugeicons.stroke.Image02
 import me.rerere.hugeicons.stroke.JavaScript
 import me.rerere.hugeicons.stroke.MessageQuestion
 import me.rerere.hugeicons.stroke.SmartPhone01
@@ -294,6 +296,18 @@ private fun AssistantLocalToolContent(
                 icon = HugeIcons.File02,
                 title = R.string.assistant_page_local_tools_document_export_title,
                 description = R.string.assistant_page_local_tools_document_export_desc,
+            )
+            toolItem(
+                option = LocalToolOption.ImageGeneration,
+                icon = HugeIcons.ImageAdd01,
+                title = R.string.assistant_page_local_tools_image_generation_title,
+                description = R.string.assistant_page_local_tools_image_generation_desc,
+            )
+            toolItem(
+                option = LocalToolOption.ImageEdit,
+                icon = HugeIcons.Image02,
+                title = R.string.assistant_page_local_tools_image_edit_title,
+                description = R.string.assistant_page_local_tools_image_edit_desc,
             )
             // 只有 github 渠道的 Android 11 及以上才有
             if (PhoneUseManager.isSupported) {

@@ -2423,4 +2423,9 @@
   <string name="common_hide_password">Hide password</string>
   <string name="assistant_page_sub_agents">Sub-agent delegation</string>
   <string name="assistant_page_sub_agents_desc">Let the model delegate a self-contained objective to a sub-agent. Sub-agents have no tools: they can only reason, never read, write or call external services.</string>
+
+    <string name="assistant_page_local_tools_image_generation_title">图像生成</string>
+    <string name="assistant_page_local_tools_image_generation_desc">通过「设置 → 媒体生成」中配置的提供商生成图片并直接嵌入聊天，仅按需调用。</string>
+    <string name="assistant_page_local_tools_image_edit_title">图像编辑</string>
+    <string name="assistant_page_local_tools_image_edit_desc">把聊天中的图片或公网图片交给已配置的图像模型进行参考改图，结果直接嵌入聊天。</string>
 </resources>

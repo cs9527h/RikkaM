@@ -180,6 +180,17 @@ enum class ConversationSortOrder {
     CREATE_TIME,
 }
 
+/** RM4 聊天排版模式：经典保留全部既有开关；简洁更紧凑；舒适放宽行高与字号。 */
+@Serializable
+enum class ChatLayoutMode(
+    val fontScale: Float,
+    val lineHeightScale: Float,
+) {
+    CLASSIC(1.0f, 1.0f),
+    COMPACT(0.94f, 0.96f),
+    COMFORTABLE(1.04f, 1.10f),
+}
+
 @Serializable
 data class DisplaySetting(
     val userAvatar: Avatar = Avatar.Dummy,
@@ -198,6 +209,8 @@ data class DisplaySetting(
     val showMessageJumper: Boolean = true,
     val messageJumperOnLeft: Boolean = false,
     val fontSizeRatio: Float = 1.0f,
+    /** RM4 三套聊天排版：经典/简洁/舒适。旧设置反序列化时默认经典，行为不变。 */
+    val chatLayoutMode: ChatLayoutMode = ChatLayoutMode.CLASSIC,
     val enableMessageGenerationHapticEffect: Boolean = false,
     val skipCropImage: Boolean = true,
     val enableNotificationOnMessageGeneration: Boolean = false,

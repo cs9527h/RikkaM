@@ -48,4 +48,14 @@ sealed class LocalToolOption {
     @Serializable
     @SerialName("document_export")
     data object DocumentExport : LocalToolOption()
+
+    /** RM4：通过用户配置的媒体生成提供商生成图片，并直接嵌入聊天。 */
+    @Serializable
+    @SerialName("image_generation")
+    data object ImageGeneration : LocalToolOption()
+
+    /** RM4：参考输入图片做图像编辑，并直接嵌入聊天。 */
+    @Serializable
+    @SerialName("image_edit")
+    data object ImageEdit : LocalToolOption()
 }

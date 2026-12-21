@@ -83,6 +83,7 @@ import me.rerere.hugeicons.stroke.MusicNote03
 import me.rerere.hugeicons.stroke.Video01
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
+import me.rerere.rikkahub.data.datastore.ChatLayoutMode
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.AssistantAffectScope
 import me.rerere.rikkahub.data.model.MessageNode
@@ -236,9 +237,11 @@ fun ChatMessage(
     val settings = LocalSettings.current.displaySetting
     val chatFontFamily = LocalChatFontFamily.current ?: rememberChatFontFamily(settings)
     // 与上游一致：按当前 LocalTextStyle 的字号/行高缩放，用户字号比例仍然生效。
+    val layoutMode = settings.chatLayoutMode
+    val layoutFontScale = settings.fontSizeRatio * layoutMode.fontScale
     val textStyle = LocalTextStyle.current.copy(
-        fontSize = LocalTextStyle.current.fontSize * settings.fontSizeRatio,
-        lineHeight = LocalTextStyle.current.lineHeight * settings.fontSizeRatio,
+        fontSize = LocalTextStyle.current.fontSize * layoutFontScale,
+        lineHeight = LocalTextStyle.current.lineHeight * layoutFontScale * layoutMode.lineHeightScale,
         fontFamily = chatFontFamily
     )
     var showActionsSheet by remember { mutableStateOf(false) }
@@ -646,7 +649,12 @@ private fun MessagePartsBlock(
                                     )
                                 }
                             } else {
-                                if (settings.displaySetting.showAssistantBubble) {
+                                val showAssistantBubble = if (settings.displaySetting.chatLayoutMode == ChatLayoutMode.CLASSIC) {
+                                    settings.displaySetting.showAssistantBubble
+                                } else {
+                                    false
+                                }
+                                if (showAssistantBubble) {
                                     val content = assistantVisibleText
                                     // RM4 富媒体协议块必须整体解析，不能按空行拆散 JSON。
                                     val hasRichProtocol = remember(content) {

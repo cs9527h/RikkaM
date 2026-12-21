@@ -9,6 +9,7 @@ import me.rerere.rikkahub.phoneuse.PhoneUseManager
 import me.rerere.rikkahub.phoneuse.isFloatingChatWindowOn
 import me.rerere.rikkahub.phoneuse.isPhoneUseCheckedInSystem
 import me.rerere.tts.provider.TTSManager
+import okhttp3.OkHttpClient
 
 class LocalTools(
     private val context: Context,
@@ -17,6 +18,7 @@ class LocalTools(
     private val settingsStore: SettingsStore,
     private val phoneUseManager: PhoneUseManager,
     private val filesManager: FilesManager,
+    private val okHttpClient: OkHttpClient,
 ) {
     val javascriptTool by lazy { buildJavascriptTool() }
 
@@ -39,6 +41,14 @@ class LocalTools(
     val sequentialThinkingTool by lazy { buildSequentialThinkingTool() }
 
     val documentExportTool by lazy { buildDocumentExportTool(filesManager) }
+
+    val generateImageTool by lazy {
+        buildGenerateImageTool(context, settingsStore, filesManager, okHttpClient)
+    }
+
+    val editImageTool by lazy {
+        buildEditImageTool(context, settingsStore, filesManager, okHttpClient)
+    }
 
     val phoneUseTool by lazy {
         buildPhoneUseTool(
@@ -88,6 +98,12 @@ class LocalTools(
         }
         if (options.contains(LocalToolOption.DocumentExport)) {
             tools.add(documentExportTool)
+        }
+        if (options.contains(LocalToolOption.ImageGeneration)) {
+            tools.add(generateImageTool)
+        }
+        if (options.contains(LocalToolOption.ImageEdit)) {
+            tools.add(editImageTool)
         }
         // 不支持的渠道和系统版本上，之前在别处开过（比如导入的备份）也不提供
         if (options.contains(LocalToolOption.PhoneUse) && PhoneUseManager.isSupported) {

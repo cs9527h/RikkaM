@@ -46,6 +46,7 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4RichSegment
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
 import me.rerere.rikkahub.ui.components.richtext.MathBlock
 import me.rerere.rikkahub.ui.theme.RmSpace
+import me.rerere.rikkahub.ui.theme.RmTheme
 import kotlin.math.max
 import kotlin.math.min
 
@@ -132,7 +133,7 @@ private fun Rm4BlockView(block: Rm4RichBlock) {
         "function_plot" -> InteractiveFunctionPlot(block)
         "callout" -> Surface(
             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(RmTheme.shapes.tiny.dp),
         ) {
             Column(Modifier.padding(RmSpace.Md.value), verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
                 if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
@@ -153,7 +154,7 @@ private fun RichTable(block: Rm4RichBlock) {
                 block.columns.forEach { header ->
                     Text(
                         text = header,
-                        modifier = Modifier.widthIn(min = 88.dp, max = 220.dp).padding(6.dp),
+                        modifier = Modifier.widthIn(min = 88.dp, max = 220.dp).padding(RmSpace.Tight.value),
                         fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.labelLarge,
                     )
@@ -166,7 +167,7 @@ private fun RichTable(block: Rm4RichBlock) {
                 row.forEach { cell ->
                     Text(
                         text = cell,
-                        modifier = Modifier.widthIn(min = 88.dp, max = 220.dp).padding(6.dp),
+                        modifier = Modifier.widthIn(min = 88.dp, max = 220.dp).padding(RmSpace.Tight.value),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -214,7 +215,10 @@ private fun RichChart(block: Rm4RichBlock) {
                 val xs = series.flatMap { it.x.ifEmpty { it.values.indices.map { i -> i.toDouble() } } }
                 val ys = series.flatMap { it.values }
                 if (xs.isEmpty() || ys.isEmpty()) return@Canvas
-                val xMin = xs.min(); val xMax = xs.max(); val yMin = min(0.0, ys.min()); val yMax = max(0.0, ys.max())
+                val xMin = xs.minOrNull() ?: return@Canvas
+                val xMax = xs.maxOrNull() ?: return@Canvas
+                val yMin = min(0.0, ys.minOrNull() ?: return@Canvas)
+                val yMax = max(0.0, ys.maxOrNull() ?: return@Canvas)
                 fun px(x: Double) = left + ((x - xMin) / (xMax - xMin).takeIf { it != 0.0 } ?: 1.0).toFloat() * chartW
                 fun py(y: Double) = top + chartH - ((y - yMin) / (yMax - yMin).takeIf { it != 0.0 } ?: 1.0).toFloat() * chartH
                 series.forEachIndexed { si, s ->
@@ -228,7 +232,8 @@ private fun RichChart(block: Rm4RichBlock) {
                 else -> block.values
             }
             if (values.isEmpty()) return@Canvas
-            val yMin = min(0.0, values.min()); val yMax = max(0.0, values.max())
+            val yMin = min(0.0, values.minOrNull() ?: return@Canvas)
+            val yMax = max(0.0, values.maxOrNull() ?: return@Canvas)
             val span = (yMax - yMin).takeIf { it != 0.0 } ?: 1.0
             fun yPx(y: Double) = top + chartH - ((y - yMin) / span).toFloat() * chartH
             drawLine(colors.outlineVariant, Offset(left, top + chartH), Offset(left + chartW, top + chartH), strokeWidth = 1.5f)
@@ -274,7 +279,7 @@ private fun RichTimeline(block: Rm4RichBlock) {
         val items = block.items.ifEmpty { listOf(Rm4RichBlock(type = "item", text = block.text)) }
         items.forEach { item ->
             Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Md.value)) {
-                Box(Modifier.padding(top = 6.dp).size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                Box(Modifier.padding(top = RmSpace.Tight.value).size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
                 Column(Modifier.weight(1f)) {
                     if (item.title.isNotBlank()) Text(item.title, fontWeight = FontWeight.SemiBold)
                     if (item.text.isNotBlank()) MarkdownBlock(content = item.text)
@@ -344,7 +349,7 @@ private fun RichQuiz(block: Rm4RichBlock) {
             val correct = block.answer == index
             OutlinedButton(
                 onClick = { selected = index },
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(RmTheme.shapes.sm.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("${'A' + index}. $option")
@@ -399,7 +404,7 @@ private fun RichFile(block: Rm4RichBlock) {
     val uriHandler = LocalUriHandler.current
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(RmTheme.shapes.tiny.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(RmSpace.Md.value), verticalAlignment = Alignment.CenterVertically) {
