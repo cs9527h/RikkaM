@@ -1323,7 +1323,7 @@
       "module": "性能、安全与交付",
       "requirement": "最终集成交付：120项证据矩阵、2.1.0无回退、签名候选APK、中文说明与用户批准。",
       "state": "开发中",
-      "implementation": "已生成 120 项证据矩阵 `docs/RM3_DELIVERY_MATRIX.md`/`docs/rm3-delivery-matrix.json`（`scripts/rm3_delivery_matrix.py`，3 例单测）；3.5.2 签名 APK 与中文发布说明已发布（release run 50706406360，国内镜像自动校验通过）；3.5.1 签名 APK 与中文发布说明已发布（release run 50657882054，国内镜像自动校验通过）；3.5.0 签名 APK 与中文发布说明已发布（release run 50645080507，国内镜像人工补传校验通过）；3.4.0/3.3.0 签名 APK 已发布；2.1.0 无回退证据见 RM3-118",
+      "implementation": "已生成 120 项证据矩阵 `docs/RM3_DELIVERY_MATRIX.md`/`docs/rm3-delivery-matrix.json`（`scripts/rm3_delivery_matrix.py`，3 例单测）；3.6.0 签名 APK 与中文发布说明已发布（release run 50749225137，国内镜像自动校验通过）；3.5.2 签名 APK 与中文发布说明已发布（release run 50706406360，国内镜像自动校验通过）；3.5.1 签名 APK 与中文发布说明已发布（release run 50657882054，国内镜像自动校验通过）；3.5.0 签名 APK 与中文发布说明已发布（release run 50645080507，国内镜像人工补传校验通过）；3.4.0/3.3.0 签名 APK 已发布；2.1.0 无回退证据见 RM3-118",
       "entry": "`docs/RM3_DELIVERY_MATRIX.md`、Release v3.5.0",
       "commit": "—",
       "evidence": "`scripts/test_rm3_delivery_matrix.py` 3 例；release run 50645080507 + 50630176929 + 50511842189",

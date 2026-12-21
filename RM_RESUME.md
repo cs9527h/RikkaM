@@ -12,6 +12,15 @@
 - `Sync README release block` run `50709621339` 成功，README 提交 `d9d9e343b`；推送 CI `50706399949`（CI build）success；`Regression evidence` 仍为历史修复提交欠账，与本次文案改动无关。
 - 台账分布保持：**1 未开发 / 6 开发中 / 99 代码完成 / 14 自动化验证通过**。
 
+## 2026-12-21 3.6.0 已发布
+
+- 收口版：合入历史 PR #847（性能与稳定性）、#848（数据安全与可靠性）、#849（提示词缓存）、#850（长期记忆与冻结盲测集），并修复文档预览长时间停在加载的根因。
+- Tag `v3.6.0` 指向 `170c7d9c0`；release run `50749225137`（workflow_dispatch；push 触发的重复 run `50749180609` 已取消）**Build + Upgrade + Publish + 国内镜像校验全部 success**。
+- APK：`Rikkahub-M-3.6.0.apk`，**19,145,381 B**；SHA-256 `46354ea17fec1824bf7f05c399336c3ca2c606afa01701f5b8c11094641b2f5a`；`mapping-3.6.0.zip` 15,294,970 B；versionCode 115 / versionName 3.6.0；包名与签名沿用。
+- 镜像 APK 实测 SHA-256 与 GitHub `SHA256SUMS.txt` 一致；镜像清单标题为 `RikkaM 3.6.0`。
+- 门禁：脚本单测 444 项 + 17 契约检查 + 8 Node 测试通过；RM-072 审计 PASS；多语言一致性 PASS；RM-011 盘点全 0；依赖漏洞 0；死代码基线外 0；工作流权限 OK；版本一致性通过；CI run `50749180569` 全绿。
+- 台账分布保持：**1 未开发 / 6 开发中 / 99 代码完成 / 14 自动化验证通过**。
+
 ## 2026-12-21 DOCX 预览超时根因修复与 RM-072 收口
 
 - 用户要求全量收尾。已合并历史 PR #847/#848/#849/#850（#850 冲突手工解决：MemoryLexicon 词表、MemoryQueryProperties 属性、MemoryRecallEngine 融合签名），CI 全绿后推送。
