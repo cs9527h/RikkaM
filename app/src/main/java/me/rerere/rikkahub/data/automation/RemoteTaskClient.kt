@@ -78,7 +78,7 @@ class RemoteTaskClient(
             connection.readTimeout = readTimeoutMs
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("Authorization", "Bearer $token")
-            connection.setRequestProperty("User-Agent", "Rikkahub-Mate-Remote/1")
+            connection.setRequestProperty("User-Agent", "RikkaM-Remote/1")
             idempotencyKey?.let { connection.setRequestProperty("Idempotency-Key", it) }
             if (body != null) {
                 connection.doOutput = true

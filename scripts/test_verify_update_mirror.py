@@ -19,7 +19,7 @@ class MirrorVerificationTest(unittest.TestCase):
         self.digest = hashlib.sha256(self.signed.read_bytes()).hexdigest()
         self.entry = {
             "version": self.version, "tag": "v2.1.2", "prerelease": False,
-            "apkUrl": "https://8.133.167.195/updates/Rikkahub-M-2.1.2.apk",
+            "apkUrl": "https://8.133.167.195/updates/RikkaM-2.1.2.apk",
             "apkSize": self.signed.stat().st_size, "sha256": self.digest,
         }
         self.manifest = {"releases": [self.entry]}
@@ -32,7 +32,7 @@ class MirrorVerificationTest(unittest.TestCase):
 
     def test_rejects_wrong_manifest_fields(self):
         for key, value in [("tag", "v2.1.1"), ("prerelease", True),
-                           ("apkUrl", "https://8.133.167.195/updates/Rikkahub-M-2.1.1.apk"),
+                           ("apkUrl", "https://8.133.167.195/updates/RikkaM-2.1.1.apk"),
                            ("apkSize", 0), ("sha256", "0" * 64)]:
             with self.subTest(key=key):
                 self.manifest = {"releases": [dict(self.entry, **{key: value})]}
@@ -51,6 +51,21 @@ class MirrorVerificationTest(unittest.TestCase):
         self.downloaded.write_bytes(b"x" * self.signed.stat().st_size)
         with self.assertRaises(ValueError):
             self.check()
+
+    def test_accepts_legacy_name_entry_for_history(self):
+        self.manifest = {"releases": [dict(self.entry, apkUrl="https://8.133.167.195/updates/Rikkahub-M-2.1.2.apk")]}
+        self.assertEqual(self.check(), (self.signed.stat().st_size, self.digest))
+
+    def test_legacy_alias_download_must_be_byte_identical(self):
+        legacy = pathlib.Path(self.tmp.name) / "legacy.apk"
+        legacy.write_bytes(self.signed.read_bytes())
+        self.assertEqual(
+            verify(self.version, self.manifest, self.signed, self.downloaded, legacy),
+            (self.signed.stat().st_size, self.digest),
+        )
+        legacy.write_bytes(b"tampered legacy alias")
+        with self.assertRaises(ValueError):
+            verify(self.version, self.manifest, self.signed, self.downloaded, legacy)
 
 
 if __name__ == "__main__":

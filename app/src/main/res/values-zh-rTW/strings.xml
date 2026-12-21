@@ -2008,7 +2008,7 @@
   <string name="quick_start_page_deepseek_import_desc">選擇上一步下載的 ZIP 檔案。每個聊天都會將目前顯示的分支匯入目前的助理，包括推理和附件。已匯入的聊天會被略過，因此再次匯入是安全的。</string>
   <string name="quick_start_page_deepseek_importing">匯入中…</string>
   <string name="quick_start_page_deepseek_import_another">匯入另一個 ZIP</string>
-  <string name="setting_page_share_text">RikkaM · 開源 Android AI 用戶端\n原始碼：https://github.com/cs9527h/Rikkahub-M</string>
+  <string name="setting_page_share_text">RikkaM · 開源 Android AI 用戶端\n原始碼：https://github.com/cs9527h/RikkaM</string>
   <string name="about_page_check_latest">已是最新版本</string>
   <string name="about_page_check_failed">檢查更新失敗：%1$s</string>
   <string name="about_page_checking_update">正在檢查更新…</string>

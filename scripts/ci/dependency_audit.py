@@ -209,7 +209,7 @@ def write_sbom(path: Path, deps: list[tuple[str, str]], app_version: str) -> Non
         "metadata": {
             "component": {
                 "type": "application",
-                "name": "RikkaHub-M",
+                "name": "RikkaM",
                 "version": app_version,
             },
             "tools": [{"name": "dependency_audit.py"}],

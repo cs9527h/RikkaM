@@ -295,7 +295,7 @@ class OAuthLoopbackCallbackServer(
         ),
         hint = localizedString(
             R.string.oauth_callback_success_hint,
-            "You can close this tab and return to RikkaHub.",
+            "You can close this tab and return to RikkaM.",
         ),
     )
 
@@ -309,7 +309,7 @@ class OAuthLoopbackCallbackServer(
         ),
         hint = localizedString(
             R.string.oauth_callback_error_hint,
-            "Close this tab and try again from RikkaHub.",
+            "Close this tab and try again from RikkaM.",
         ),
     )
 
@@ -326,7 +326,7 @@ class OAuthLoopbackCallbackServer(
         ),
         hint = localizedString(
             R.string.oauth_callback_invalid_hint,
-            "Return to RikkaHub and start the authorization again.",
+            "Return to RikkaM and start the authorization again.",
         ),
     )
 
@@ -343,7 +343,7 @@ class OAuthLoopbackCallbackServer(
         ),
         hint = localizedString(
             R.string.oauth_callback_handled_hint,
-            "You can safely close this tab and return to RikkaHub.",
+            "You can safely close this tab and return to RikkaM.",
         ),
     )
 
@@ -375,7 +375,7 @@ class OAuthLoopbackCallbackServer(
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
               <meta name="color-scheme" content="light dark">
-              <title>$safeTitle · RikkaHub</title>
+              <title>$safeTitle · RikkaM</title>
               <style>
                 :root {
                   color-scheme: light dark;
@@ -464,7 +464,7 @@ class OAuthLoopbackCallbackServer(
             </head>
             <body class="$tone">
               <main role="status" aria-live="polite">
-                <p class="brand">RikkaHub</p>
+                <p class="brand">RikkaM</p>
                 <div class="status">
                   <div class="icon" aria-hidden="true">$symbol</div>
                   <h1>$safeTitle</h1>

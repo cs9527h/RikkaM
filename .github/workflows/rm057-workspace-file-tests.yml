@@ -24,7 +24,7 @@ jobs:
   workspace-file-tests:
     name: Workspace file boundary JVM tests
     if: >-
-      github.repository == 'cs9527h/Rikkahub-M' &&
+      github.repository == 'cs9527h/RikkaM' &&
       (github.event_name == 'workflow_dispatch' ||
        github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest

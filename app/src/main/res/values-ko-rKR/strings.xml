@@ -1995,7 +1995,7 @@
   <string name="quick_start_page_deepseek_import_desc">이전 단계의 ZIP을 선택하세요. 각 채팅에 대해 현재 표시된 브랜치가 추론 및 첨부 파일을 포함하여 현재 어시스턴트로 가져와집니다. 이미 가져온 채팅은 건너뛰므로 다시 가져와도 안전합니다.</string>
   <string name="quick_start_page_deepseek_importing">가져오는 중…</string>
   <string name="quick_start_page_deepseek_import_another">다른 ZIP 가져오기</string>
-  <string name="setting_page_share_text">RikkaM · Open-source Android AI client\nSource: https://github.com/cs9527h/Rikkahub-M</string>
+  <string name="setting_page_share_text">RikkaM · Open-source Android AI client\nSource: https://github.com/cs9527h/RikkaM</string>
   <string name="backup_page_auto_backup">자동 백업</string>
   <string name="backup_page_auto_chats_interval">채팅 기록 확인</string>
   <string name="backup_page_auto_retention">자동 버전 보관</string>

@@ -93,7 +93,7 @@ class UpdateParsingTest {
         """.trimIndent()
         val notes = UpdateParsing.manifest(json, manifest, "https://8.133.167.195/updates")
         assertEquals(1, notes.size)
-        assertEquals("https://8.133.167.195/updates/Rikkahub-M-0.4.3.apk", notes[0].apkUrl)
+        assertEquals("https://8.133.167.195/updates/RikkaM-0.4.3.apk", notes[0].apkUrl)
         assertEquals("mirror", notes[0].source)
         assertEquals("ABC", notes[0].sha256)
     }
@@ -116,7 +116,7 @@ class UpdateParsingTest {
             }]}
         """.trimIndent()
         val note = UpdateParsing.manifest(json, manifest, "https://8.133.167.195/updates").single()
-        assertEquals("https://8.133.167.195/updates/Rikkahub-M-0.7.0.apk", note.apkUrl)
+        assertEquals("https://8.133.167.195/updates/RikkaM-0.7.0.apk", note.apkUrl)
         assertNull("地址被改写后原大小不可信", note.apkSize)
         assertEquals("19f6f5a1b1303436661f65ca4c3f8db8545d6c84defb2678a2baa03a8f8da050", note.sha256)
     }
@@ -151,6 +151,57 @@ class UpdateParsingTest {
         val notes = UpdateParsing.manifest(json, asset.readText(), "https://example.invalid")
         val current = me.rerere.rikkahub.BuildConfig.VERSION_NAME
         assertTrue("内置说明必须包含当前版本 $current", notes.any { it.version == current })
+    }
+
+    @Test
+    fun githubReleasePrefersRikkaMNameWhenLegacyAliasAlsoExists() {
+        val fixture = """
+            [{
+              "tag_name": "v3.6.1",
+              "name": "RikkaM 3.6.1",
+              "body": "",
+              "published_at": "2026-12-21T10:00:00Z",
+              "prerelease": false,
+              "draft": false,
+              "html_url": "https://github.com/cs9527h/RikkaM/releases/tag/v3.6.1",
+              "assets": [
+                {"name": "Rikkahub-M-3.6.1.apk", "size": 111, "browser_download_url": "https://github.com/cs9527h/RikkaM/releases/download/v3.6.1/Rikkahub-M-3.6.1.apk"},
+                {"name": "RikkaM-3.6.1.apk", "size": 222, "browser_download_url": "https://github.com/cs9527h/RikkaM/releases/download/v3.6.1/RikkaM-3.6.1.apk"}
+              ]
+            }]
+        """.trimIndent()
+        val note = UpdateParsing.githubReleases(json, fixture).single()
+        assertEquals("RikkaM-3.6.1.apk 是唯一优先下载名", "https://github.com/cs9527h/RikkaM/releases/download/v3.6.1/RikkaM-3.6.1.apk", note.apkUrl)
+        assertEquals(222L, note.apkSize)
+    }
+
+    @Test
+    fun mirrorManifestKeepsLegacyNameForSameVersionAndAcceptsNewAlias() {
+        val legacy = """
+            {"format":1,"releases":[{
+              "version":"3.6.0","tag":"v3.6.0",
+              "apkUrl":"https://8.133.167.195/updates/Rikkahub-M-3.6.0.apk",
+              "apkSize":19145381,"sha256":"aa"
+            }]}
+        """.trimIndent()
+        val legacyNote = UpdateParsing.manifest(json, legacy, "https://8.133.167.195/updates").single()
+        assertEquals("https://8.133.167.195/updates/Rikkahub-M-3.6.0.apk", legacyNote.apkUrl)
+        assertEquals(19145381L, legacyNote.apkSize)
+
+        val canonical = legacy.replace("Rikkahub-M-3.6.0.apk", "RikkaM-3.6.1.apk").replace("3.6.0", "3.6.1")
+        val canonicalNote = UpdateParsing.manifest(json, canonical, "https://8.133.167.195/updates").single()
+        assertEquals("https://8.133.167.195/updates/RikkaM-3.6.1.apk", canonicalNote.apkUrl)
+    }
+
+    @Test
+    fun apkNamesAndVersionParsingSupportBothBrandPrefixes() {
+        assertEquals("RikkaM-3.6.1.apk", UpdateParsing.apkName("v3.6.1"))
+        assertEquals("Rikkahub-M-3.6.1.apk", UpdateParsing.legacyApkName("3.6.1"))
+        assertTrue(UpdateParsing.isApkNameForVersion("Rikkahub-M-3.6.1.apk", "3.6.1"))
+        assertTrue(UpdateParsing.isApkNameForVersion("RikkaM-3.6.1.apk", "3.6.1"))
+        assertTrue(!UpdateParsing.isApkNameForVersion("Rikkahub-M-3.6.0.apk", "3.6.1"))
+        assertEquals("3.6.1", UpdateParsing.versionFromApkName("RikkaM-3.6.1.apk"))
+        assertEquals("3.6.1", UpdateParsing.versionFromApkName("https://x/y/Rikkahub-M-3.6.1.apk"))
     }
 
     @Test

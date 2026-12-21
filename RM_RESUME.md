@@ -2,6 +2,15 @@
 
 > 最后更新：2026-12-21，3.5.2 已发布；分支 `feat/rm-3.1-full`
 
+## 2026-12-21 3.6.1 品牌统一与无损兼容迁移（进行中，待仓库改名与发布）
+
+- 分支 `feat/brand-rikkam`（基于 master `2328b2165`，3.6.0 发布后状态）实施中，尚未合并/发布。
+- 已完成代码与脚本：`UpdateParsing`/`UpdateChecker`/`UpdateInstaller` 双名兼容（正式 `RikkaM-<版本>.apk`、过渡 `Rikkahub-M-<版本>.apk`，SHA256SUMS 双条目匹配）；`release.yml` 同时产出双名同字节资产并校验；`publish_update_mirror.sh` 本地/远端双名、远端硬链接同 inode、清单优先正式名并保留历史旧名条目；`verify_update_mirror.py`、`sync_readme_release.py`、CI 脚本默认仓库更新；应用内 9 语言资源/关于页/OAuth 回跳页/UA/保存文件名/预设来源/遥测配置地址统一 RikkaM；5 处工作流 `github.repository` 条件改为 `cs9527h/RikkaM`。
+- 新增门禁与测试：`scripts/check_brand_consistency.py` + `scripts/brand_whitelist.py` + `scripts/test_check_brand_consistency.py`（接入 daily-build 与 release），`scripts/test_publish_update_mirror_contract.py`、`scripts/test_chat_ux_contracts.py`；`UpdateParsingTest` 补双名兼容用例。
+- 交互改动：展开的悬浮面板标题区支持双击返回会话（收起悬浮球双击返回沿用既有实现）；删除消息保持 `ChatMessage` 内统一的一层确认，页面层不叠加第二层，并加契约测试防回归。
+- 版本：`app/build.gradle.kts` 3.6.1 / versionCode 116；`release.yml` VERSION=3.6.1、version-code 守卫下限 115；`updates.json` 3.6.1 用户版说明、`docs/releases/3.6.1.md`、`CHANGELOG_MATE.md`、`docs/perf/baseline.json` 已更新。
+- 未完成（不虚假勾选）：GitHub 仓库改名 `cs9527h/Rikkahub-M` → `cs9527h/RikkaM` 当前 PAT 返回 403（无 Administration 写权限）、浏览器未登录；`workflow_dispatch` 发布同样 403。3.6.1 尚未 CI 构建、未发布 APK、镜像未部署；20K/40K/50K 真实 API 缓存对照与真机验证仍未完成。
+
 ## 2026-12-21 3.5.2 已发布
 
 - 用户要求 GitHub 文案与应用内旧名称统一为 **RikkaM**：`40585652b` 更新仓库简介、4 个 README 标题、使用指南/贡献/品牌文档、Issue 模板、Actions 显示名与 Release 标题模板；`178f3e5f9` 替换应用内 9 种语言 `strings.xml` 82 处自身品牌名（保留 GitHub 仓库 URL），同步关于页、更新通知/安装提示、更新日志页、更新历史标题、备份默认文件名、浏览器 UA 与 Phone Use 提示，并更新契约测试禁止旧名回归。

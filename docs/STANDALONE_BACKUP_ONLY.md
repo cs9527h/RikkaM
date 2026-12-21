@@ -1,6 +1,6 @@
-# Rikkahub-M 独立客户端架构与迁移说明
+# RikkaM 独立客户端架构与迁移说明
 
-**状态：开发与验收中。** 本文件描述仓库中的架构迁移，并不代表已发布的 APK 已通过真机安全验收。参见[项目首页](../README.md)和[v0.4.0 风险警告](https://github.com/cs9527h/Rikkahub-M/releases/tag/v0.4.0)。
+**状态：开发与验收中。** 本文件描述仓库中的架构迁移，并不代表已发布的 APK 已通过真机安全验收。参见[项目首页](../README.md)和[v0.4.0 风险警告](https://github.com/cs9527h/RikkaM/releases/tag/v0.4.0)。
 
 ## 架构变化
 

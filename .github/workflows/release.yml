@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERSION: '3.6.0'
+  VERSION: '3.6.1'
   EXPECTED_CERT_SHA256: 'e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a'
 
 jobs:
@@ -87,7 +87,9 @@ jobs:
       - name: Verify release guard contracts
         run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
       - name: Check version consistency across artifacts
-        run: python3 scripts/check_version_consistency.py
+        run: |
+          python3 scripts/check_version_consistency.py
+          python3 scripts/check_brand_consistency.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -203,7 +205,7 @@ jobs:
           [ "$size" -le 25000000 ] || { echo "::error::Universal APK exceeds 25 MB"; exit 1; }
           test -x "$APKANALYZER"
           test "$("$APKANALYZER" manifest version-name "$apk")" = "$VERSION"
-          test "$("$APKANALYZER" manifest version-code "$apk")" -gt 114
+          test "$("$APKANALYZER" manifest version-code "$apk")" -gt 115
           base=$(basename "$apk")
           abis=$(unzip -l "$apk" | awk '{print $4}' | grep -o 'lib/[^/]*/' | cut -d/ -f2 | sort -u | tr '\n' ' ')
           echo "--- $base abis: $abis"
@@ -221,13 +223,18 @@ jobs:
           "$APKSIGNER" verify --print-certs "$apk" > /tmp/sig.txt
           cert=$(grep 'certificate SHA-256 digest' /tmp/sig.txt | head -1 | awk '{print $NF}' | tr -d ':' | tr 'A-F' 'a-f')
           [ "$cert" = "$EXPECTED_CERT_SHA256" ] || { echo "::error::$base cert=$cert != expected"; exit 1; }
-          out="dist/Rikkahub-M-${VERSION}.apk"
+          out="dist/RikkaM-${VERSION}.apk"
+          legacy="dist/Rikkahub-M-${VERSION}.apk"
           cp "$apk" "$out"
+          # 过渡期双名资产：≤3.6.0 的旧更新器按旧文件名拼 GitHub / 镜像地址并核对
+          # SHA256SUMS.txt 里的同名条目，所以两个名字必须同字节发布。
+          cp "$apk" "$legacy"
+          cmp "$out" "$legacy"
           test -s app/build/outputs/mapping/githubRelease/mapping.txt
           cp app/build/outputs/mapping/githubRelease/mapping.txt "$RUNNER_TEMP/mapping-${VERSION}.txt"
           zip -j "dist/mapping-${VERSION}.zip" "$RUNNER_TEMP/mapping-${VERSION}.txt"
-          (cd dist && sha256sum "$(basename "$out")" "mapping-${VERSION}.zip") > dist/SHA256SUMS.txt
-          { echo "== $(basename "$out")"; echo "package: $pkg"; echo "abis: $abis"; cat /tmp/sig.txt; echo; } >> dist/APK_SIGNING.txt
+          (cd dist && sha256sum "RikkaM-${VERSION}.apk" "Rikkahub-M-${VERSION}.apk" "mapping-${VERSION}.zip") > dist/SHA256SUMS.txt
+          { echo "== $(basename "$out")"; echo "alias: $(basename "$legacy") (byte-identical)"; echo "package: $pkg"; echo "abis: $abis"; cat /tmp/sig.txt; echo; } >> dist/APK_SIGNING.txt
           echo "== dist =="
           ls -lh dist
           cat dist/SHA256SUMS.txt
@@ -266,7 +273,7 @@ jobs:
         id: signed_apk_upload
         uses: actions/upload-artifact@v4
         with:
-          name: Rikkahub-M-signed-apk
+          name: RikkaM-signed-apk
           path: |
             dist/*.apk
             dist/mapping-*.zip
@@ -338,11 +345,11 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Rikkahub-M-signed-apk
+          name: RikkaM-signed-apk
           path: dist
       - name: Obtain pinned baseline
         run: |
-          curl --fail --location --retry 2 https://github.com/cs9527h/Rikkahub-M/releases/download/v0.2.4/Rikkahub-M-0.2.4.apk -o baseline.apk
+          curl --fail --location --retry 2 https://github.com/cs9527h/RikkaM/releases/download/v0.2.4/Rikkahub-M-0.2.4.apk -o baseline.apk
           echo 'a634efbdc42dedb37ca5507a65a0cc88b18ab7b33c65ca979a3d63b99f84f13f  baseline.apk' | sha256sum -c -
       - name: Enable KVM
         run: |
@@ -415,7 +422,7 @@ jobs:
       - uses: actions/download-artifact@v4
         if: steps.gate.outputs.publish == 'true'
         with:
-          name: Rikkahub-M-signed-apk
+          name: RikkaM-signed-apk
           path: dist
       - name: Render user-facing release notes
         if: steps.gate.outputs.publish == 'true'
@@ -505,9 +512,11 @@ jobs:
           if gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
             mkdir -p "$RUNNER_TEMP/existing-release"
             gh release download "$TAG" --repo "$GH_REPO" \
-              --pattern "SHA256SUMS.txt" --pattern "Rikkahub-M-${VERSION}.apk" --pattern "mapping-${VERSION}.zip" \
+              --pattern "SHA256SUMS.txt" --pattern "RikkaM-${VERSION}.apk" --pattern "Rikkahub-M-${VERSION}.apk" --pattern "mapping-${VERSION}.zip" \
               --dir "$RUNNER_TEMP/existing-release"
             (cd "$RUNNER_TEMP/existing-release" && sha256sum -c SHA256SUMS.txt)
+            cmp "dist/RikkaM-${VERSION}.apk" "$RUNNER_TEMP/existing-release/RikkaM-${VERSION}.apk"
+            cmp "dist/RikkaM-${VERSION}.apk" "$RUNNER_TEMP/existing-release/Rikkahub-M-${VERSION}.apk"
             cmp dist/SHA256SUMS.txt "$RUNNER_TEMP/existing-release/SHA256SUMS.txt" || {
               echo "::error::Existing Release APK differs from this build. Refusing to replace or relabel."
               exit 1
@@ -552,8 +561,9 @@ jobs:
           [[ "$VERSION" != *-* ]] || exit 0
           [ -n "${MIRROR_SSH_KEY:-}" ] || { echo "::error::Domestic mirror credentials missing"; exit 1; }
           mkdir -p "$RUNNER_TEMP/public-release"
-          gh release download "v${VERSION}" --repo "$GH_REPO" --pattern "Rikkahub-M-${VERSION}.apk" --dir "$RUNNER_TEMP/public-release"
-          cmp "dist/Rikkahub-M-${VERSION}.apk" "$RUNNER_TEMP/public-release/Rikkahub-M-${VERSION}.apk"
+          gh release download "v${VERSION}" --repo "$GH_REPO" --pattern "RikkaM-${VERSION}.apk" --pattern "Rikkahub-M-${VERSION}.apk" --dir "$RUNNER_TEMP/public-release"
+          cmp "dist/RikkaM-${VERSION}.apk" "$RUNNER_TEMP/public-release/RikkaM-${VERSION}.apk"
+          cmp "dist/RikkaM-${VERSION}.apk" "$RUNNER_TEMP/public-release/Rikkahub-M-${VERSION}.apk"
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$MIRROR_SSH_KEY" > ~/.ssh/id_mirror && chmod 600 ~/.ssh/id_mirror
           HOST="${MIRROR_HOST:-root@8.133.167.195}"
@@ -564,8 +574,9 @@ jobs:
             echo "  UserKnownHostsFile ~/.ssh/known_hosts_mirror"
             echo "  ConnectTimeout 20"
           } >> ~/.ssh/config
-          bash scripts/publish_update_mirror.sh "$VERSION" "dist/Rikkahub-M-${VERSION}.apk" --deploy
+          bash scripts/publish_update_mirror.sh "$VERSION" "dist/RikkaM-${VERSION}.apk" --deploy
           MIRROR_BASE=https://8.133.167.195/updates
           curl --fail --silent --show-error --retry 3 --connect-timeout 20 --max-time 120 "$MIRROR_BASE/manifest.json" -o "$RUNNER_TEMP/mirror-manifest.json"
-          curl --fail --silent --show-error --retry 3 --connect-timeout 20 --max-time 120 "$MIRROR_BASE/Rikkahub-M-${VERSION}.apk" -o "$RUNNER_TEMP/mirror.apk"
-          python3 scripts/verify_update_mirror.py "$VERSION" "$RUNNER_TEMP/mirror-manifest.json" "dist/Rikkahub-M-${VERSION}.apk" "$RUNNER_TEMP/mirror.apk"
+          curl --fail --silent --show-error --retry 3 --connect-timeout 20 --max-time 120 "$MIRROR_BASE/RikkaM-${VERSION}.apk" -o "$RUNNER_TEMP/mirror.apk"
+          curl --fail --silent --show-error --retry 3 --connect-timeout 20 --max-time 120 "$MIRROR_BASE/Rikkahub-M-${VERSION}.apk" -o "$RUNNER_TEMP/mirror-legacy.apk"
+          python3 scripts/verify_update_mirror.py "$VERSION" "$RUNNER_TEMP/mirror-manifest.json" "dist/RikkaM-${VERSION}.apk" "$RUNNER_TEMP/mirror.apk" "$RUNNER_TEMP/mirror-legacy.apk"

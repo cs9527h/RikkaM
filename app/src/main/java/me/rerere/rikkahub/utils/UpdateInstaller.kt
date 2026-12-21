@@ -35,7 +35,7 @@ data class UpdateSource(val label: String, val url: String)
 object UpdateInstaller {
 
     private const val UPDATE_DIR = "updates"
-    private const val UPDATE_FILE = "Rikkahub-M-update.apk"
+    internal const val UPDATE_FILE = "RikkaM-update.apk"
 
     /** 下载完成后的 APK 落点；下载通知点「立即安装」时也读这个路径。 */
     fun pendingUpdateApk(context: Context): File =

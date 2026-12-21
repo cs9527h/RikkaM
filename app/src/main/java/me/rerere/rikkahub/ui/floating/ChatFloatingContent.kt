@@ -313,7 +313,12 @@ private fun PanelHeader(
                 )
             }
         }
-        Column(modifier = Modifier.weight(1f)) {
+        // 标题区双击直接回到会话（与收起后的悬浮球双击一致）；单击不做事，避免误触跳走
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .combinedClickable(onClick = {}, onDoubleClick = onOpenConversation),
+        ) {
             Text(
                 text = state.title.ifBlank { stringResource(R.string.chat_page_new_chat) },
                 style = MaterialTheme.typography.titleSmallEmphasized,

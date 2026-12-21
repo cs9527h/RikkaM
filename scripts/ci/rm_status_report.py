@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 MANIFEST = ROOT / "docs" / "acceptance" / "rm85-manifest.json"
 PLAN = ROOT / "docs" / "OPTIMIZATION_PLAN.md"
-REPO = "cs9527h/Rikkahub-M"
+REPO = "cs9527h/RikkaM"
 ROW = re.compile(r"^- \[(?P<mark>[ xX])\] RM-(?P<id>\d{3}) ", re.M)
 
 

@@ -272,6 +272,11 @@ jobs:
         run: |
           python3 scripts/ci/check_strings_parity.py
           python3 scripts/test_check_strings_parity.py
+      - name: Brand consistency gate
+        # 3.6.1 品牌迁移：公开位置回退旧品牌名、盲改内部兼容标识、删掉上游署名或历史证据都会被拦下。
+        run: |
+          python3 scripts/check_brand_consistency.py
+          python3 -m unittest scripts.test_check_brand_consistency -v
       - name: Release guard contracts
         # 发布 workflow 的契约（版本门槛、签名/校验和/升级自检、发布门禁）历史上只在
         # release.yml 里跑：2.3.0 首次派发就因为 versionCode 门槛没跟着抬而白跑一轮

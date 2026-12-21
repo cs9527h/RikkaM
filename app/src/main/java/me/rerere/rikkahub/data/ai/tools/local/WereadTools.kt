@@ -282,7 +282,7 @@ internal fun buildWereadTools(keyProvider: () -> String): List<Tool> {
                             "keyword" to JsonPrimitive(keyword),
                             "scope" to JsonPrimitive(scope),
                             "count" to JsonPrimitive(count),
-                            "context" to JsonPrimitive("用户在 RikkaHub 中搜索书籍：$keyword"),
+                            "context" to JsonPrimitive("用户在 RikkaM 中搜索书籍：$keyword"),
                         ),
                     ),
                 ),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rikkahub-M 远程长期任务节点（RM3-089）。
+"""RikkaM 远程长期任务节点（RM3-089）。
 
 这是一个可以放在用户自己服务器上的最小常在线执行器：
 - 手机用 HTTPS + Bearer token 提交 job，PUT 幂等，断线重试不会重复跑；
@@ -386,7 +386,7 @@ def serve(service: NodeService, port: int, expected_hash: str, host: str = "0.0.
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Rikkahub-M remote long-task node")
+    parser = argparse.ArgumentParser(description="RikkaM remote long-task node")
     parser.add_argument("--state", default="./rm-node-data")
     parser.add_argument("--port", type=int, default=8787)
     parser.add_argument("--host", default="0.0.0.0")

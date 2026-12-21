@@ -8,7 +8,7 @@
 
 请**不要**开公开 Issue，也不要贴出 API Key、聊天正文、记忆内容或服务器地址。使用 GitHub 的私密渠道：
 
-1. 打开 <https://github.com/cs9527h/Rikkahub-M/security/advisories/new>（Private vulnerability reporting）。
+1. 打开 <https://github.com/cs9527h/RikkaM/security/advisories/new>（Private vulnerability reporting）。
 2. 若该入口不可用，在 Issue 里只写「需要私密渠道」并留下可联系的账号，不要包含细节。
 
 请在报告中给出：受影响版本、复现步骤、影响范围（数据泄露 / 本地文件 / 网络接口 / 权限）、是否有 PoC。我们会在 7 天内回复，修复前不会公开细节。

@@ -91,7 +91,7 @@ capture_theme() {
   sleep 1
 
   # 2) 输入态：输入框随文字变化的高度与工具行
-  adb shell input text "Hello%sRikkahub" >/dev/null 2>&1 || true
+  adb shell input text "Hello%sRikkaM" >/dev/null 2>&1 || true
   sleep 2
   if center_of "Chat History" >/dev/null || center_of "聊天记录" >/dev/null; then
     echo "note: drawer reopened while typing, retry after closing it"
@@ -99,7 +99,7 @@ capture_theme() {
     sleep 1
     adb shell input tap $((w / 2)) $((h * 92 / 100)) >/dev/null 2>&1 || true
     sleep 1
-    adb shell input text "Hello%sRikkahub" >/dev/null 2>&1 || true
+    adb shell input text "Hello%sRikkaM" >/dev/null 2>&1 || true
     sleep 2
   fi
   shot "$theme-2-typing" || return 1

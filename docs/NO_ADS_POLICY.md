@@ -1,4 +1,4 @@
-# Rikkahub-M — no sponsored promotions
+# RikkaM — no sponsored promotions
 
 This fork does not include in-app advertisements, affiliate registrations, sponsor lists or donation solicitations.
 

@@ -15,8 +15,8 @@
 ## 2. 首次准备
 
 ```bash
-git clone https://github.com/cs9527h/Rikkahub-M.git
-cd Rikkahub-M
+git clone https://github.com/cs9527h/RikkaM.git
+cd RikkaM
 echo "sdk.dir=$ANDROID_HOME" > local.properties     # 只在本机，不入库
 ```
 

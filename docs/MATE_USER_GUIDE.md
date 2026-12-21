@@ -6,7 +6,7 @@ RikkaM 是基于 [RikkaHub](https://github.com/rikkahub/rikkahub) 的非官方 A
 
 ## 安装与开始聊天
 
-1. 从 [GitHub Releases](https://github.com/cs9527h/Rikkahub-M/releases) 下载正式版 APK。更新或换机前先导出备份，保留旧设备的数据，直到确认恢复结果。
+1. 从 [GitHub Releases](https://github.com/cs9527h/RikkaM/releases) 下载正式版 APK。更新或换机前先导出备份，保留旧设备的数据，直到确认恢复结果。
 2. 在设置中添加模型供应商，填写自己的 API 地址与凭据，选择可用的聊天模型。RM 不提供模型额度，费用按供应商规则计算。
 3. 创建或编辑本地助手，选择模型并填写提示词；需要时可导入 Markdown、TXT 或 JSON 规则。
 4. 打开聊天开始对话。当前版本还可使用会话搜索、消息分支和附件管理。具体入口及支持范围见对应[版本说明](releases/)。
@@ -54,7 +54,7 @@ RikkaM 是基于 [RikkaHub](https://github.com/rikkahub/rikkahub) 的非官方 A
 3. 重启后检查聊天、助手、记忆和附件，必要时重新填写凭据，并试发一条消息。核对成功前保留旧数据和独立备份。遇到失败提示时保留原包，记录 App 版本和脱敏后的错误信息；不要先卸载或清空数据。
 4. 原版 RikkaHub、Chatbox、DeepSeek、Cherry Studio 使用**从其他应用导入**中的对应入口，不要把第三方导出当成 RM 的完整备份。DeepSeek 导出包未附带的文件无法恢复；RM 的完整备份也不保证能恢复到原版 RikkaHub。旧版加密备份不受支持；若仍能访问源版本和数据，先从源版本另存为兼容格式。
 
-> 历史版本提醒：[v0.4.0 测试预览版](https://github.com/cs9527h/Rikkahub-M/releases/tag/v0.4.0)曾有启动时误删旧聊天库及备份目录的风险。请勿用该测试包做升级或迁移。
+> 历史版本提醒：[v0.4.0 测试预览版](https://github.com/cs9527h/RikkaM/releases/tag/v0.4.0)曾有启动时误删旧聊天库及备份目录的风险。请勿用该测试包做升级或迁移。
 
 ## 从导入的聊天提取长期记忆
 

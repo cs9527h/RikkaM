@@ -9,7 +9,7 @@ import kotlinx.serialization.json.Json
  */
 object UpdateParsing {
 
-    private const val REPO = "cs9527h/Rikkahub-M"
+    private const val REPO = "cs9527h/RikkaM"
 
     private val atomEntry = Regex("<entry>([\\s\\S]*?)</entry>")
     private val atomTag = Regex("<link[^>]*href=\"[^\"]*/tag/([^\"]+)\"")
@@ -22,7 +22,9 @@ object UpdateParsing {
             .filterNot { it.draft }
             .map { release ->
                 val version = release.tag.removePrefix("v")
-                val apk = release.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
+                // 过渡期同一版本可能有 RikkaM-*.apk 与旧名 Rikkahub-M-*.apk 两个资产；
+                // 一律优先取新品牌名，只有历史版本才回退到旧名或任意 APK。
+                val apk = pickApk(release.assets, version)
                 ReleaseNote(
                     version = version,
                     tag = release.tag.ifEmpty { "v$version" },
@@ -65,7 +67,9 @@ object UpdateParsing {
         return manifest.releases.map { note ->
             val expected = apkName(note.version)
             val declared = note.directUrl?.takeIf { it.isNotBlank() } ?: note.apkUrl
-            val nameMatches = declared?.substringAfterLast('/')?.equals(expected, ignoreCase = true) == true
+            // 新名与过渡期兼容名都算匹配，避免把仍然有效的旧条目改写成不存在的地址
+            val declaredName = declared?.substringAfterLast('/')
+            val nameMatches = declaredName != null && isApkNameForVersion(declaredName, note.version)
             // 文件名和版本对不上：宁可自己拼一个正确地址，也不下载错版本
             val rewritten = declared != null && declared.startsWith("http") && !nameMatches
             val resolved = when {
@@ -89,7 +93,33 @@ object UpdateParsing {
             .maxByOrNull { Version(it.version) }
             ?.takeIf { Version(it.version) > Version(currentVersion) }
 
-    fun apkName(version: String): String = "Rikkahub-M-${version.removePrefix("v")}.apk"
+    /** 当前品牌的正式 APK 文件名。 */
+    fun apkName(version: String): String = "RikkaM-${version.removePrefix("v")}.apk"
+
+    /**
+     * 3.6.0 及更早版本使用的旧文件名。旧版更新器会按这个名字拼 GitHub / 镜像地址，
+     * 过渡期的 Release 与镜像必须同时提供同名同内容的兼容资产。
+     */
+    fun legacyApkName(version: String): String = "Rikkahub-M-${version.removePrefix("v")}.apk"
+
+    fun apkNames(version: String): List<String> = listOf(apkName(version), legacyApkName(version))
+
+    fun isApkNameForVersion(name: String, version: String): Boolean =
+        apkNames(version).any { it.equals(name, ignoreCase = true) }
+
+    /** 从下载文件名还原版本号；兼容新旧两种前缀。 */
+    fun versionFromApkName(fileName: String): String {
+        val file = fileName.substringAfterLast('/')
+        val prefix = listOf("RikkaM-", "Rikkahub-M-").firstOrNull { file.startsWith(it, ignoreCase = true) }
+        return (if (prefix != null) file.substring(prefix.length) else file).removeSuffix(".apk")
+    }
+
+    private fun pickApk(assets: List<ReleaseAsset>, version: String): ReleaseAsset? {
+        apkNames(version).forEach { expected ->
+            assets.firstOrNull { it.name.equals(expected, ignoreCase = true) }?.let { return it }
+        }
+        return assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
+    }
 
     fun htmlToText(html: String): String {
         // Atom 里的 content 是转义过的 HTML，要先还原再剥标签。
