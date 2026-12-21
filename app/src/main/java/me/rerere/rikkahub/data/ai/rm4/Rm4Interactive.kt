@@ -99,14 +99,16 @@ object Rm4SvgSanitizer {
             val attrName = (attr.localName ?: attr.nodeName).lowercase()
             val rawAttrName = attr.nodeName.lowercase()
             if (rawAttrName.startsWith("on") || attrName.startsWith("on")) return null
-            if (attrName !in ALLOWED_ATTRS && rawAttrName !in ALLOWED_ATTRS) return null
             val value = attr.nodeValue ?: ""
-            if (!safeAttributeValue(value)) return null
             if (rawAttrName == "xmlns" || rawAttrName.startsWith("xmlns:")) {
-                target.setAttribute(attr.nodeName, value)
-            } else {
-                target.setAttribute(attrName, value)
+                // 命名空间声明本身包含 http://，但只接受 SVG / XLink 两个固定命名空间。
+                if (value != "http://www.w3.org/2000/svg" && value != "http://www.w3.org/1999/xlink") return null
+                target.setAttributeNS("http://www.w3.org/2000/xmlns/", attr.nodeName, value)
+                continue
             }
+            if (attrName !in ALLOWED_ATTRS && rawAttrName !in ALLOWED_ATTRS) return null
+            if (!safeAttributeValue(value)) return null
+            target.setAttribute(attr.nodeName, value)
         }
         val children = source.childNodes
         for (index in 0 until children.length) {
