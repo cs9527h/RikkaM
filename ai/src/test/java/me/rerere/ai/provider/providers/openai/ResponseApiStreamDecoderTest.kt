@@ -332,7 +332,7 @@ class ResponseApiStreamDecoderTest {
                     put("content", buildJsonArray {})
                 })
             })
-        })
+        }, trustEncryptedReasoning = true)
 
         val reasoning = result.message.parts.single() as UIMessagePart.Reasoning
         assertEquals("", reasoning.reasoning)
