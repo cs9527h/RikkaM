@@ -275,7 +275,8 @@ class DependencyAuditTreeTest(unittest.TestCase):
                     +--- project :ai
                     +--- androidx.core:core-ktx:1.13.1
                     |    +--- androidx.annotation:annotation:1.7.0 -> 1.9.1
-                    |    \--- org.jetbrains.kotlin:kotlin-stdlib:2.1.0 (*)
+                    |    +--- org.jetbrains.kotlin:kotlin-stdlib:2.1.0 (*)
+                    |    \--- org.jetbrains.kotlin:kotlin-stdlib:{prefer 2.1.0} -> 2.4.21 (*)
                     \--- com.squareup.okhttp3:okhttp:4.12.0 FAILED
                     """
                 )
@@ -289,7 +290,8 @@ class DependencyAuditTreeTest(unittest.TestCase):
 
         self.assertEqual(deps["androidx.annotation:annotation"], "1.9.1")
         self.assertEqual(deps["androidx.core:core-ktx"], "1.13.1")
-        self.assertEqual(deps["org.jetbrains.kotlin:kotlin-stdlib"], "2.1.0")
+        self.assertEqual(deps["org.jetbrains.kotlin:kotlin-stdlib"], "2.4.21")
+        self.assertEqual([], [g for g in gaps if "kotlin-stdlib" in g])
         self.assertNotIn("project:ai", deps)
         self.assertNotIn("com.squareup.okhttp3:okhttp", deps)
         self.assertEqual(1, len(gaps))

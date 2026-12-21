@@ -323,13 +323,13 @@ fun SettingAboutPage() {
                             headlineContent = { Text("联系作者") },
                         )
                         item(
-                            onClick = { context.openUrl("https://github.com/cs9527h/Rikkahub-M") },
+                            onClick = { context.openUrl("https://github.com/cs9527h/RikkaM") },
                             leadingContent = { CardGroupIcon(HugeIcons.Earth, containerColor = containerColor, contentColor = contentColor) },
-                            supportingContent = { Text("github.com/cs9527h/Rikkahub-M") },
+                            supportingContent = { Text("github.com/cs9527h/RikkaM") },
                             headlineContent = { Text("RikkaM") },
                         )
                         item(
-                            onClick = { context.openUrl("https://github.com/cs9527h/Rikkahub-M/blob/master/LICENSE") },
+                            onClick = { context.openUrl("https://github.com/cs9527h/RikkaM/blob/master/LICENSE") },
                             leadingContent = { CardGroupIcon(HugeIcons.File02, containerColor = containerColor, contentColor = contentColor) },
                             supportingContent = { Text("AGPL-3.0 · 上游版权保留") },
                             headlineContent = { Text(stringResource(R.string.about_page_license)) },
@@ -406,7 +406,7 @@ fun SettingAboutPage() {
                     dismissButton = {
                         TextButton(onClick = {
                             installFailure = null
-                            runCatchingCancellable { context.openUrl("https://github.com/cs9527h/Rikkahub-M/releases") }
+                            runCatchingCancellable { context.openUrl("https://github.com/cs9527h/RikkaM/releases") }
                                 .onFailure { reportSettingsFailure("settings.update.release-page", it) }
                         }) { Text("打开发布页") }
                     },
@@ -507,7 +507,7 @@ fun SettingAboutPage() {
                             is UpdateDownloadState.Failed -> Row {
                                 TextButton(onClick = {
                                     val page = downloadState.let { (it as? UpdateDownloadState.Failed)?.pageUrl }
-                                        ?: "https://github.com/cs9527h/Rikkahub-M/releases"
+                                        ?: "https://github.com/cs9527h/RikkaM/releases"
                                     runCatchingCancellable { context.openUrl(page) }
                                         .onFailure { reportSettingsFailure("settings.update.browser", it) }
                                 }) { Text("浏览器下载") }

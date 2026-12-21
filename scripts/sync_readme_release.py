@@ -24,7 +24,7 @@ def api(url: str, token: str) -> dict:
     request = urllib.request.Request(url, headers={
         "Accept": "application/vnd.github+json",
         "Authorization": f"Bearer {token}",
-        "User-Agent": "Rikkahub-M-readme-sync",
+        "User-Agent": "RikkaM-readme-sync",
     })
     with urllib.request.urlopen(request, timeout=30) as response:
         return json.loads(response.read().decode("utf-8"))
@@ -36,7 +36,12 @@ def latest_stable(repo: str, token: str) -> dict | None:
         if release.get("draft") or release.get("prerelease"):
             continue
         assets = {a["name"]: a for a in release.get("assets", [])}
-        apk = next((name for name in assets if name.endswith(".apk")), None)
+        version = str(release.get("tag_name", "")).lstrip("v")
+        # 过渡期 Release 同时挂新名与旧名两个资产，首页一律展示正式名 RikkaM-<v>.apk
+        preferred = [f"RikkaM-{version}.apk", f"Rikkahub-M-{version}.apk"]
+        apk = next((name for name in preferred if name in assets), None)
+        if apk is None:
+            apk = next((name for name in assets if name.endswith(".apk")), None)
         sums = "SHA256SUMS.txt" if "SHA256SUMS.txt" in assets else None
         if not apk or not sums:
             continue
@@ -141,7 +146,7 @@ def replace_block(text: str, new_block: str) -> str:
 
 def main() -> int:
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    repo = os.environ.get("GITHUB_REPOSITORY", "cs9527h/Rikkahub-M")
+    repo = os.environ.get("GITHUB_REPOSITORY", "cs9527h/RikkaM")
     if not token:
         print("缺少 GH_TOKEN，保留现有内容", file=sys.stderr)
         return 0

@@ -39,7 +39,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 
-private const val REPO = "cs9527h/Rikkahub-M"
+private const val REPO = "cs9527h/RikkaM"
 private const val API_RELEASES = "https://api.github.com/repos/$REPO/releases"
 private const val ATOM_FEED = "https://github.com/$REPO/releases.atom"
 private const val CHECK_INTERVAL_MILLIS = 6L * 60 * 60 * 1000
@@ -205,7 +205,7 @@ class UpdateChecker(
         appScope.launch(Dispatchers.IO) {
             pruneStaleDownloads()
             partialBytes.value = runCatchingCancellable {
-                File(File(context.cacheDir, "updates"), "Rikkahub-M-update.apk")
+                File(File(context.cacheDir, "updates"), UpdateInstaller.UPDATE_FILE)
                     .takeIf { it.isFile }?.length() ?: 0L
             }.getOrDefault(0L)
             runCatchingCancellable { checkOnLaunch() }
@@ -422,10 +422,12 @@ class UpdateChecker(
         }}/SHA256SUMS.txt"
         return runCatchingCancellable {
             val body = httpGet(sumsUrl, accept = "text/plain")
-            val expected = apkName(note.version)
+            val expectedNames = UpdateParsing.apkNames(note.version)
             body.lineSequence()
                 .map { it.trim().split(Regex("\\s+")) }
-                .firstOrNull { it.size >= 2 && it.last().removePrefix("*").equals(expected, ignoreCase = true) }
+                .firstOrNull { parts ->
+                    parts.size >= 2 && expectedNames.any { it.equals(parts.last().removePrefix("*"), ignoreCase = true) }
+                }
                 ?.firstOrNull()
                 ?.lowercase()
                 ?.takeIf { it.length == 64 }
@@ -449,7 +451,11 @@ class UpdateChecker(
     }
 
     private fun downloadsOf(note: ReleaseNote): List<UpdateDownload> {
-        val name = apkName(note.version)
+        // 地址里是已知的新/旧品牌文件名就沿用，历史版本在镜像上只有旧名文件；
+        // 没有可用地址时才拼当前品牌名。
+        val urlName = note.apkUrl?.substringAfterLast('/')
+            ?.takeIf { UpdateParsing.isApkNameForVersion(it, note.version) }
+        val name = urlName ?: apkName(note.version)
         val url = note.apkUrl ?: "https://github.com/$REPO/releases/download/${note.tag}/$name"
         return listOf(
             UpdateDownload(
@@ -738,7 +744,7 @@ class UpdateChecker(
     /** 兼容旧入口：聊天页更新卡片点击下载时也走同一套下载与校验。 */
     fun downloadUpdate(context: Context, download: UpdateDownload) {
         val info = UpdateInfo(
-            version = download.name.removePrefix("Rikkahub-M-").removeSuffix(".apk"),
+            version = UpdateParsing.versionFromApkName(download.name),
             publishedAt = "",
             changelog = "",
             downloads = listOf(download),
@@ -762,7 +768,7 @@ class UpdateChecker(
             val request = Request.Builder()
                 .url(url)
                 .header("Accept", accept)
-                .header("User-Agent", "Rikkahub-M/${BuildConfig.VERSION_NAME}")
+                .header("User-Agent", "RikkaM/${BuildConfig.VERSION_NAME}")
                 .build()
             withCancellableHttpCall(client.newCall(request)) { call ->
                 call.execute().use { response ->

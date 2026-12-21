@@ -9,15 +9,35 @@
 # 关键约束（2026-11 真实事故）：manifest 里的 apkUrl 必须和 version 对得上。
 # 上一版把 0.7.0 指向了 0.6.1 的 apk，客户端因大小/哈希不符全部拒绝。
 # 这里按“目录里实际存在的 APK”重建清单，大小和 SHA-256 都现算，不手写。
+#
+# 3.6.1 品牌迁移：新版本同时以 RikkaM-<v>.apk（正式名）和 Rikkahub-M-<v>.apk（兼容名）
+# 两个名字发布。≤3.6.0 的旧更新器只认旧名，所以服务端用硬链接保证两者同 inode 同内容；
+# 历史版本镜像里只有旧名文件的条目继续沿用旧名 URL。
 set -euo pipefail
 VERSION=${1:?usage: publish_update_mirror.sh <version> [apk] [--deploy]}
-APK=${2:-dist/Rikkahub-M-${VERSION}.apk}
-if [[ "${2:-}" == "--deploy" ]]; then APK="dist/Rikkahub-M-${VERSION}.apk"; fi
+CANONICAL_NAME="RikkaM-${VERSION}.apk"
+LEGACY_NAME="Rikkahub-M-${VERSION}.apk"
+APK=${2:-dist/$CANONICAL_NAME}
+if [[ "${2:-}" == "--deploy" ]]; then APK="dist/$CANONICAL_NAME"; fi
 [[ -f "$APK" ]] || { echo "ERROR: $APK 不存在"; exit 1; }
 
 OUT_DIR=tools/update-mirror/out
 mkdir -p "$OUT_DIR"
-cp "$APK" "$OUT_DIR/Rikkahub-M-${VERSION}.apk"
+# 同版本产物只允许幂等重发：本地已有同名文件但内容不同，说明构建产物变了，拒绝覆盖。
+for existing in "$OUT_DIR/$CANONICAL_NAME" "$OUT_DIR/$LEGACY_NAME"; do
+  if [[ -f "$existing" && "$APK" != "$existing" ]] && ! cmp -s "$APK" "$existing"; then
+    echo "ERROR: $existing 已存在且内容不同，拒绝覆盖已生成的同版本产物"
+    exit 1
+  fi
+done
+if [[ "$APK" != "$OUT_DIR/$CANONICAL_NAME" ]]; then
+  cp "$APK" "$OUT_DIR/$CANONICAL_NAME"
+fi
+# 兼容名与正式名必须字节一致；本地用同内容副本，远端部署用硬链接。
+if [[ "$APK" != "$OUT_DIR/$LEGACY_NAME" ]]; then
+  cp "$APK" "$OUT_DIR/$LEGACY_NAME"
+fi
+cmp "$OUT_DIR/$CANONICAL_NAME" "$OUT_DIR/$LEGACY_NAME"
 
 # 把上一个 manifest 里已有的用户版说明保留下来，避免重建时丢失历史版本的更新日志
 if [[ -f "$OUT_DIR/manifest.json" ]]; then
@@ -37,9 +57,45 @@ if previous.exists():
     except Exception:
         old = {}
 
+CANONICAL = re.compile(r"^RikkaM-(\d[0-9A-Za-z.+\-]*)\.apk$")
+LEGACY = re.compile(r"^Rikkahub-M-(\d[0-9A-Za-z.+\-]*)\.apk$")
+
+
+def sha256_of(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def sort_key(v):
+    parts = v.split(".")
+    nums = [int(p) if p.isdigit() else -1 for p in parts]
+    while len(nums) < 4:
+        nums.append(0)
+    return nums
+
+
+# 按版本归并新旧两个文件名：有正式名就用正式名，只有旧名的历史版本继续沿用旧名 URL。
+by_version = {}
+for apk in out_dir.glob("*.apk"):
+    match = CANONICAL.match(apk.name)
+    brand = "canonical"
+    if not match:
+        match = LEGACY.match(apk.name)
+        brand = "legacy"
+    if not match:
+        continue
+    v = match.group(1)
+    entry = by_version.setdefault(v, {})
+    if brand in entry:
+        raise SystemExit(f"镜像目录里出现重复的 {brand} APK：{apk.name}")
+    entry[brand] = apk
+
 releases = []
-for apk in sorted(out_dir.glob("Rikkahub-M-*.apk")):
-    v = apk.stem.removeprefix("Rikkahub-M-")
+for v in sorted(by_version, key=sort_key):
+    pair = by_version[v]
+    if "canonical" in pair and "legacy" in pair:
+        if sha256_of(pair["canonical"]) != sha256_of(pair["legacy"]):
+            raise SystemExit(f"镜像目录里 RikkaM-{v}.apk 与 Rikkahub-M-{v}.apk 内容不一致，拒绝生成清单")
+    apk = pair.get("canonical") or pair["legacy"]
     notes = pathlib.Path(f"docs/releases/{v}.md")
     body = notes.read_text(encoding="utf-8") if notes.exists() else old.get(v, {}).get("body", "")
     prev = old.get(v, {})
@@ -54,16 +110,16 @@ for apk in sorted(out_dir.glob("Rikkahub-M-*.apk")):
         "source": "mirror",
         "apkUrl": f"https://8.133.167.195/updates/{apk.name}",
         "apkSize": apk.stat().st_size,
-        "sha256": hashlib.sha256(apk.read_bytes()).hexdigest(),
-        "pageUrl": f"https://github.com/cs9527h/Rikkahub-M/releases/tag/v{v}",
+        "sha256": sha256_of(apk),
+        "pageUrl": f"https://github.com/cs9527h/RikkaM/releases/tag/v{v}",
     })
 
-# 自检：清单里每个条目都必须自带同名 APK，且大小与哈希来自这个文件
+# 自检：清单里每个条目都必须自带同名 APK（正式名或兼容名），且大小与哈希来自这个文件
 for release in releases:
     name = release["apkUrl"].rsplit("/", 1)[-1]
-    expected = f"Rikkahub-M-{release['version']}.apk"
-    if name != expected:
-        raise SystemExit(f"manifest 自检失败：{release['version']} 指向 {name}")
+    v = release["version"]
+    if name not in (f"RikkaM-{v}.apk", f"Rikkahub-M-{v}.apk"):
+        raise SystemExit(f"manifest 自检失败：{v} 指向 {name}")
     if not (out_dir / name).is_file():
         raise SystemExit(f"manifest 自检失败：缺少 {name}")
 
@@ -90,10 +146,10 @@ NGINX
 
 if [[ "${3:-}" == "--deploy" || "${2:-}" == "--deploy" ]]; then
   HOST=${MIRROR_HOST:-root@8.133.167.195}
-  APK_NAME="Rikkahub-M-${VERSION}.apk"
+  APK_NAME="$CANONICAL_NAME"
   LOCAL_SHA=$(sha256sum "$OUT_DIR/$APK_NAME" | cut -d' ' -f1)
   LOCAL_SIZE=$(stat -c%s "$OUT_DIR/$APK_NAME")
-  echo "本地产物：$APK_NAME  ${LOCAL_SIZE} B  sha256=${LOCAL_SHA}"
+  echo "本地产物：$APK_NAME  ${LOCAL_SIZE} B  sha256=${LOCAL_SHA}（另发兼容名 $LEGACY_NAME）"
 
   # 2026-12-15 发布 3.1.0 时远程调用曾在 runner 上静默挂起 25 分钟；所有 ssh/scp 都加硬超时，
   # 超时按失败处理，已上传的临时文件不动，由下一次重试覆盖。
@@ -112,9 +168,9 @@ PYNOTES
   INCOMING=".incoming-${APK_NAME}"
   timeout 300 scp "$OUT_DIR/$APK_NAME" "$HOST:/var/www/updates/$INCOMING"
 
-  timeout 120 ssh "$HOST" "bash -s -- '$INCOMING' '$APK_NAME' '$LOCAL_SHA' '$LOCAL_SIZE' '$VERSION'" <<'PYREMOTE'
+  timeout 120 ssh "$HOST" "bash -s -- '$INCOMING' '$APK_NAME' '$LEGACY_NAME' '$LOCAL_SHA' '$LOCAL_SIZE' '$VERSION'" <<'PYREMOTE'
 set -euo pipefail
-INCOMING="$1"; FINAL="$2"; EXPECT="$3"; EXPECT_SIZE="$4"; VERSION="$5"
+INCOMING="$1"; FINAL="$2"; LEGACY="$3"; EXPECT="$4"; EXPECT_SIZE="$5"; VERSION="$6"
 cd /var/www/updates
 [ -f "$INCOMING" ] || { echo "ERROR: 临时 APK 不存在"; exit 1; }
 ACTUAL=$(sha256sum "$INCOMING" | cut -d' ' -f1)
@@ -140,6 +196,23 @@ else
   mv -f "$INCOMING" "$FINAL"   # 同目录 rename，原子
   echo "uploaded: $FINAL $ACTUAL"
 fi
+# 兼容旧更新器的旧文件名：与正式名必须同 inode 同内容（硬链接，不占双倍空间）
+if [ -f "$LEGACY" ]; then
+  LEGACY_SHA=$(sha256sum "$LEGACY" | cut -d' ' -f1)
+  if [ "$LEGACY_SHA" != "$ACTUAL" ]; then
+    echo "ERROR: 兼容名 $LEGACY 已存在且内容不同（已有 ${LEGACY_SHA:0:16}，本次 ${ACTUAL:0:16}）——拒绝覆盖"
+    exit 1
+  fi
+  if [ "$(stat -c%i "$FINAL")" != "$(stat -c%i "$LEGACY")" ]; then
+    ln -f "$FINAL" "$LEGACY"
+    echo "legacy-relinked: $LEGACY -> $FINAL"
+  else
+    echo "legacy-present: $LEGACY $LEGACY_SHA"
+  fi
+else
+  ln "$FINAL" "$LEGACY"
+  echo "legacy-linked: $LEGACY -> $FINAL"
+fi
 PYREMOTE
 
   # 2) 说明文件同样"同版本同内容才接受"，避免镜像更新日志和 GitHub 悄悄分叉。
@@ -161,7 +234,7 @@ PYREMOTE
 
   # 3) 远端重建清单用独立脚本文件，避免 heredoc 经 ssh 传输时被去引号
   cat > "$OUT_DIR/rebuild-manifest.py" <<'PYREMOTE'
-import datetime, hashlib, json, os, pathlib, tempfile
+import datetime, hashlib, json, os, pathlib, re, tempfile
 
 base = pathlib.Path('/var/www/updates')
 manifest_path = base / 'manifest.json'
@@ -172,16 +245,44 @@ if manifest_path.exists():
     except Exception:
         old = {}
 
-def sort_key(name):
-    parts = name.removeprefix('Rikkahub-M-').removesuffix('.apk').split('.')
+CANONICAL = re.compile(r'^RikkaM-(\d[0-9A-Za-z.+\-]*)\.apk$')
+LEGACY = re.compile(r'^Rikkahub-M-(\d[0-9A-Za-z.+\-]*)\.apk$')
+
+
+def sha256_of(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def sort_key(v):
+    parts = v.split('.')
     nums = [int(p) if p.isdigit() else -1 for p in parts]
     while len(nums) < 4:
         nums.append(0)
     return nums
 
+
+by_version = {}
+for apk in base.glob('*.apk'):
+    match = CANONICAL.match(apk.name)
+    brand = 'canonical'
+    if not match:
+        match = LEGACY.match(apk.name)
+        brand = 'legacy'
+    if not match:
+        continue
+    v = match.group(1)
+    entry = by_version.setdefault(v, {})
+    if brand in entry:
+        raise SystemExit(f'manifest 自检失败：重复的 {brand} APK {apk.name}')
+    entry[brand] = apk
+
 releases = []
-for apk in sorted(base.glob('Rikkahub-M-*.apk'), key=lambda p: sort_key(p.name)):
-    v = apk.stem.removeprefix('Rikkahub-M-')
+for v in sorted(by_version, key=sort_key):
+    pair = by_version[v]
+    if 'canonical' in pair and 'legacy' in pair:
+        if sha256_of(pair['canonical']) != sha256_of(pair['legacy']):
+            raise SystemExit(f'manifest 自检失败：RikkaM-{v}.apk 与 Rikkahub-M-{v}.apk 内容不一致')
+    apk = pair.get('canonical') or pair['legacy']
     notes = base / 'notes' / f'{v}.md'
     prev = old.get(v, {})
     body = notes.read_text(encoding='utf-8') if notes.exists() else prev.get('body', '')
@@ -197,16 +298,21 @@ for apk in sorted(base.glob('Rikkahub-M-*.apk'), key=lambda p: sort_key(p.name))
         'source': 'mirror',
         'apkUrl': f'https://8.133.167.195/updates/{apk.name}',
         'apkSize': apk.stat().st_size,
-        'sha256': hashlib.sha256(apk.read_bytes()).hexdigest(),
-        'pageUrl': f'https://github.com/cs9527h/Rikkahub-M/releases/tag/v{v}',
+        'sha256': sha256_of(apk),
+        'pageUrl': f'https://github.com/cs9527h/RikkaM/releases/tag/v{v}',
     })
 
 for release in releases:
-    expected = f"Rikkahub-M-{release['version']}.apk"
-    if release['apkUrl'].rsplit('/', 1)[-1] != expected:
-        raise SystemExit(f"manifest 自检失败：{release['version']} 指向 {release['apkUrl']}")
-    if not (base / expected).is_file():
-        raise SystemExit(f"manifest 自检失败：缺少 {expected}")
+    v = release['version']
+    name = release['apkUrl'].rsplit('/', 1)[-1]
+    if name not in (f'RikkaM-{v}.apk', f'Rikkahub-M-{v}.apk'):
+        raise SystemExit(f"manifest 自检失败：{v} 指向 {name}")
+    if not (base / name).is_file():
+        raise SystemExit(f'manifest 自检失败：缺少 {name}')
+    if name == f'RikkaM-{v}.apk':
+        legacy = base / f'Rikkahub-M-{v}.apk'
+        if legacy.is_file() and sha256_of(legacy) != release['sha256']:
+            raise SystemExit(f'manifest 自检失败：{v} 的兼容名文件内容不一致')
 
 payload = json.dumps({
     'format': 1,
@@ -241,5 +347,5 @@ PYREMOTE
 
   echo "已上传到 $HOST:/var/www/updates 并重建 manifest。"
 else
-  echo "生成完毕，未部署。部署：bash scripts/publish_update_mirror.sh $VERSION dist/Rikkahub-M-$VERSION.apk --deploy"
+  echo "生成完毕，未部署。部署：bash scripts/publish_update_mirror.sh $VERSION dist/$CANONICAL_NAME --deploy"
 fi

@@ -67,7 +67,7 @@ class TelemetryConfigUpdater(
         val DEFAULT_SOURCES = listOf(
             // 自建端点优先：国内直连 GitHub raw 基本拉不到，配置也就永远更新不了
             "https://8.133.167.195/updates/telemetry/config.json",
-            "https://raw.githubusercontent.com/cs9527h/Rikkahub-M/master/config/telemetry.json",
+            "https://raw.githubusercontent.com/cs9527h/RikkaM/master/config/telemetry.json",
         )
     }
 }

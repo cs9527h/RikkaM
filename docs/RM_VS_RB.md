@@ -1,10 +1,10 @@
-# Rikkahub-M（RM）与 RikkaHub（RB）差异说明
+# RikkaM（RM）与 RikkaHub（RB）差异说明
 
 核对时间：**2026-12-04 00:20 UTC**。本文比较两个固定的源码树，不代替已发布 APK、真机或服务端验证。
 
 | 仓库 | 目标提交 | 提交时间（UTC+08:00） | Android 版本（源码） |
 |---|---|---|---|
-| RM | [`23d2604e5a8e60cdd162a36f3a672ad6d257eccc`](https://github.com/cs9527h/Rikkahub-M/commit/23d2604e5a8e60cdd162a36f3a672ad6d257eccc) | 2026-12-04 01:24:00 | 1.2.22 / 89 |
+| RM | [`23d2604e5a8e60cdd162a36f3a672ad6d257eccc`](https://github.com/cs9527h/RikkaM/commit/23d2604e5a8e60cdd162a36f3a672ad6d257eccc) | 2026-12-04 01:24:00 | 1.2.22 / 89 |
 | RB | [`496c6311d395fefb21458535071ced6bbb694d2e`](https://github.com/rikkahub/rikkahub/commit/496c6311d395fefb21458535071ced6bbb694d2e) | 2026-12-03 11:52:00 | 3.3.4 / 201 |
 
 上游提交级取舍见[RM-053~055 全量差异矩阵](audit/2026-12-04-rm053-055-upstream-full-matrix.md)：
@@ -36,7 +36,7 @@
 ```sh
 rm_sha=23d2604e5a8e60cdd162a36f3a672ad6d257eccc
 rb_sha=496c6311d395fefb21458535071ced6bbb694d2e
-git fetch https://github.com/cs9527h/Rikkahub-M.git "$rm_sha"
+git fetch https://github.com/cs9527h/RikkaM.git "$rm_sha"
 git fetch https://github.com/rikkahub/rikkahub.git "$rb_sha"
 git diff --no-renames --name-status "$rb_sha" "$rm_sha"
 git diff --no-renames --name-status "$rb_sha" "$rm_sha" | cut -f1 | sort | uniq -c

@@ -1,13 +1,13 @@
-# Rikkahub-M 3.0 与 Kelivo 全量对标矩阵
+# RikkaM 3.0 与 Kelivo 全量对标矩阵
 
 > 性质：**只读对标调查**。本文件不修改生产代码、不创建分支、不发布 APK，也不构成任何 RM3 编号的验收证据。
 > 调查日期：2026-12-09（UTC+8）。判定口径为“固定源码树中的生产链路存在性”，未构建、未运行、未真机、未真实 API。
 
 ## 0. 固定快照与可比性
 
-| 项 | Rikkahub-M（RM） | Kelivo |
+| 项 | RikkaM（RM） | Kelivo |
 |---|---|---|
-| 仓库 | `cs9527h/Rikkahub-M` | `Chevey339/kelivo` |
+| 仓库 | `cs9527h/RikkaM` | `Chevey339/kelivo` |
 | 固定提交 | `feat/rm-3.1-full@1efb01428`（`master@1b1da22fc` 之上 13 个文件，集中在 ProjectArtifact） | `18c00a3cf6f36ff4e5bcefcd40ff2f5485abdfe5` |
 | 版本 | `versionName 3.0.0` / `versionCode 106`（`app/build.gradle.kts:34-35`） | `pubspec.yaml` `1.3.9+92` |
 | 技术栈 | Kotlin + Jetpack Compose + Material 3 Expressive；Room/DataStore；15 个 Gradle 模块（`settings.gradle.kts:37-52`） | Dart/Flutter + Provider + Drift(SQLite) + Hive；26 个 `lib/features` 域 |

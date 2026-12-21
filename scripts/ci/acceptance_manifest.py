@@ -34,7 +34,7 @@ ITEM_RE = re.compile(r"^- \[(?P<mark>[ xX])\] (?P<id>RM-\d{3})\s*(?P<body>.*)$")
 HEADER_COUNT_RE = re.compile(r"\*\*(\d+)\s*/\s*85")
 PR_RE = re.compile(r"\[#(\d+)\]|#(\d{3,5})")
 SHA_RE = re.compile(r"`([0-9a-f]{7,40})`")
-CI_RE = re.compile(r"https://github\.com/cs9527h/Rikkahub-M/actions/runs/(\d+)")
+CI_RE = re.compile(r"https://github\.com/cs9527h/(?:Rikkahub-M|RikkaM)/actions/runs/(\d+)")
 # 2.1.0 政策结项：生产代码完成 + 自动化通过，真机/基准证据转发布后跟踪。
 # 标记必须机器可读，矩阵据此把「已结项」与「真机已验」区分开。
 DEFER_RE = re.compile(r"〔2\.1\.0 政策结项：([a-z,]+)[；;]")

@@ -87,7 +87,7 @@ jobs:
     needs: scope
     if: >-
       always() &&
-      github.repository == 'cs9527h/Rikkahub-M' &&
+      github.repository == 'cs9527h/RikkaM' &&
       (github.event_name == 'push' ||
        github.event_name == 'workflow_dispatch' ||
        (needs.scope.outputs.relevant == 'true' &&

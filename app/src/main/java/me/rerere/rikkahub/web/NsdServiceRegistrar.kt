@@ -68,7 +68,7 @@ class NsdServiceRegistrar(
                 serviceType,
                 serviceName,
                 port,
-                "RikkaHub Web Server"
+                "RikkaM Web Server"
             )
             mdns.registerService(serviceInfo)
             currentCoroutineContext().ensureActive()

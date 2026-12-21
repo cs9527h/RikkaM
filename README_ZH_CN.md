@@ -5,7 +5,7 @@
 <!-- RELEASE-BLOCK:BEGIN -->
 > **最新正式版：v3.6.0**（2026-12-21，commit `170c7d9c`）
 >
-> 安装包：[Rikkahub-M-3.6.0.apk](https://github.com/cs9527h/Rikkahub-M/releases/download/v3.6.0/Rikkahub-M-3.6.0.apk) · 18.3 MB · universal（arm64-v8a + x86_64）
+> 安装包：[Rikkahub-M-3.6.0.apk](https://github.com/cs9527h/RikkaM/releases/download/v3.6.0/Rikkahub-M-3.6.0.apk) · 18.3 MB · universal（arm64-v8a + x86_64）
 >
 > SHA-256：`46354ea17fec1824bf7f05c399336c3ca2c606afa01701f5b8c11094641b2f5a`
 >
@@ -16,7 +16,7 @@
 
 语言：[简体中文（默认）](README.md) · [English](README_EN.md) · [繁體中文](README_ZH_TW.md)
 
-- [版本下载](https://github.com/cs9527h/Rikkahub-M/releases)
+- [版本下载](https://github.com/cs9527h/RikkaM/releases)
 - [更新日志](CHANGELOG_MATE.md)
 - [历史 0.4.0 构建风险说明](docs/releases/0.4.0.md)
 

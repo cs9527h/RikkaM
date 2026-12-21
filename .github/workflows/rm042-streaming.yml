@@ -26,7 +26,7 @@ jobs:
     name: RM-042 large backup (explicit opt-in)
     # 手动触发且显式打开 rm042_large_backup 才跑；默认 dispatching 一次不会白起模拟器。
     if: >-
-      github.repository == 'cs9527h/Rikkahub-M' &&
+      github.repository == 'cs9527h/RikkaM' &&
       github.event_name == 'workflow_dispatch' &&
       inputs.rm042_large_backup
     runs-on: ubuntu-latest

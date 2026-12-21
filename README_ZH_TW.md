@@ -6,12 +6,12 @@
 
 [简体中文](README.md) · [English](README_EN.md) · 繁體中文
 
-[下載安裝](https://github.com/cs9527h/Rikkahub-M/releases) · [更新日誌](CHANGELOG_MATE.md) · [使用指南](docs/MATE_USER_GUIDE.md) · [回報問題](https://github.com/cs9527h/Rikkahub-M/issues)
+[下載安裝](https://github.com/cs9527h/RikkaM/releases) · [更新日誌](CHANGELOG_MATE.md) · [使用指南](docs/MATE_USER_GUIDE.md) · [回報問題](https://github.com/cs9527h/RikkaM/issues)
 
 <!-- RELEASE-BLOCK:BEGIN -->
 > **最新正式版：v3.6.0**（2026-12-21，commit `170c7d9c`）
 >
-> 安裝包：[Rikkahub-M-3.6.0.apk](https://github.com/cs9527h/Rikkahub-M/releases/download/v3.6.0/Rikkahub-M-3.6.0.apk) · 18.3 MB · universal（arm64-v8a + x86_64）
+> 安裝包：[Rikkahub-M-3.6.0.apk](https://github.com/cs9527h/RikkaM/releases/download/v3.6.0/Rikkahub-M-3.6.0.apk) · 18.3 MB · universal（arm64-v8a + x86_64）
 >
 > SHA-256：`46354ea17fec1824bf7f05c399336c3ca2c606afa01701f5b8c11094641b2f5a`
 >

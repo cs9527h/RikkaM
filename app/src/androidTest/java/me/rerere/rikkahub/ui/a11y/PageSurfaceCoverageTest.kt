@@ -1,5 +1,10 @@
 package me.rerere.rikkahub.ui.a11y
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -7,7 +12,12 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
@@ -16,6 +26,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +36,7 @@ import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.ui.context.LocalASRState
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.context.LocalSettings
+import me.rerere.rikkahub.ui.context.LocalSharedTransitionScope
 import me.rerere.rikkahub.ui.context.LocalTTSState
 import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.context.Navigator
@@ -82,25 +94,53 @@ class PageSurfaceCoverageTest {
         override fun cleanup() = Unit
     }
 
-    private fun renderPage(dark: Boolean, fontScale: Float, page: @Composable () -> Unit) {
+    /**
+     * 同一个测试里只调用一次 setContent：ComposeTestRule 不允许重复 setContent。
+     * 主题与字号通过可变状态切换，既避免为四种组合重建 Activity，也覆盖真实的主题/字号重排。
+     * 页面里的 heroAnimation 依赖真实路由提供的作用域，这里用 SharedTransitionLayout +
+     * AnimatedContent 还原同一套 CompositionLocal，而不是给页面打测试专用分支。
+     */
+    private fun renderMatrix(name: String, page: @Composable () -> Unit) {
+        var dark by mutableStateOf(false)
+        var fontScale by mutableFloatStateOf(1f)
         compose.setContent {
             val base = LocalDensity.current
-            CompositionLocalProvider(
-                LocalDensity provides Density(base.density, fontScale = fontScale),
-                LocalSettings provides Settings.dummy(),
-                LocalNavController provides Navigator(mutableStateListOf<NavKey>(Screen.Setting)),
-                LocalToaster provides rememberToasterState(),
-                LocalASRState provides idleAsr,
-                LocalTTSState provides idleTts,
-            ) {
-                MaterialExpressiveTheme(
-                    colorScheme = if (dark) darkColorScheme() else lightColorScheme(),
-                ) {
-                    Box(Modifier.fillMaxSize()) { page() }
+            SharedTransitionLayout {
+                AnimatedContent(
+                    targetState = dark to fontScale,
+                    transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+                    label = "page-surface-matrix",
+                ) { (isDark, scale) ->
+                    CompositionLocalProvider(
+                        LocalDensity provides Density(base.density, fontScale = scale),
+                        LocalSettings provides Settings.dummy(),
+                        LocalNavController provides remember {
+                            Navigator(mutableStateListOf<NavKey>(Screen.Setting))
+                        },
+                        LocalToaster provides rememberToasterState(),
+                        LocalASRState provides idleAsr,
+                        LocalTTSState provides idleTts,
+                        LocalSharedTransitionScope provides this@SharedTransitionLayout,
+                        LocalNavAnimatedContentScope provides this,
+                    ) {
+                        MaterialExpressiveTheme(
+                            colorScheme = if (isDark) darkColorScheme() else lightColorScheme(),
+                        ) {
+                            Box(Modifier.fillMaxSize()) { page() }
+                        }
+                    }
                 }
             }
         }
         compose.waitForIdle()
+        listOf(false to 1f, true to 1f, false to 2f, true to 2f).forEach { (isDark, scale) ->
+            compose.runOnIdle {
+                dark = isDark
+                fontScale = scale
+            }
+            compose.waitForIdle()
+            assertRenderedSomething("$name（${if (isDark) "深色" else "浅色"} ${scale}x 字号）")
+        }
     }
 
     /** 渲染结果必须有内容：颜色种类太少说明整屏空白、主题没接上或内容被裁掉。 */
@@ -120,10 +160,7 @@ class PageSurfaceCoverageTest {
     }
 
     private fun assertMatrix(name: String, page: @Composable () -> Unit) {
-        listOf(false to 1f, true to 1f, false to 2f, true to 2f).forEach { (dark, scale) ->
-            renderPage(dark, scale, page)
-            assertRenderedSomething("$name（${if (dark) "深色" else "浅色"} ${scale}x 字号）")
-        }
+        renderMatrix(name, page)
     }
 
     @Test
