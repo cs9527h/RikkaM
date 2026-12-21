@@ -92,6 +92,19 @@ class MemoryFileTest {
     }
 
     @Test
+    fun `confidence and source are read from parsed frontmatter`() {
+        val parsed = file(
+            "---\nname: food\nconfidence: 0.85\nsource: user\n---\n\n- [stated] 不吃香菜\n"
+        )
+        assertEquals(0.85, parsed.confidence!!, 0.0001)
+        assertEquals("user", parsed.source)
+
+        val invalid = file("---\nname: food\nconfidence: 1.5\nsource:   \n---\n\nbody\n")
+        assertNull(invalid.confidence)
+        assertNull(invalid.source)
+    }
+
+    @Test
     fun `keys without an input field are kept`() {
         val edited = file("---\nname: food\ntitle: Food\nsource: import\n---\n\nbody\n").edited(title = "饮食")
 

@@ -94,6 +94,38 @@ class AutomationWorkspaceScopeTest {
     }
 
     @Test
+    fun repositoryRecordsRunLifecycleWithoutRevivingCancelledTasks() = runBlocking {
+        val dao = FakeDao(listOf(entity("manual", SOURCE_USER), entity("done", SOURCE_USER).copy(id = "done")))
+        val repository = AutomationTaskRepository(dao)
+
+        repository.markRunning("manual", now = 100)
+        repository.attachConversation("manual", "conv-1")
+        repository.markSuccess("manual", result = "ok", nextRunAt = 200, now = 150)
+        val running = dao.rows.value.first { it.id == "manual" }
+        assertEquals(AutomationTaskStatus.SCHEDULED.name, running.status)
+        assertEquals(100L, running.lastRunAt)
+        assertEquals(200L, running.nextRunAt)
+        assertEquals("ok", running.lastResult)
+        assertEquals("conv-1", running.conversationId)
+
+        repository.markFailure("done", "boom", now = 300)
+        val failed = dao.rows.value.first { it.id == "done" }
+        assertEquals(AutomationTaskStatus.FAILED.name, failed.status)
+        assertEquals("boom", failed.lastError)
+
+        repository.markInterrupted("done")
+        val interrupted = dao.rows.value.first { it.id == "done" }
+        assertEquals(AutomationTaskStatus.SCHEDULED.name, interrupted.status)
+        assertEquals("执行被系统中断", interrupted.lastError)
+
+        val cancelledDao = FakeDao(
+            listOf(entity("cancelled", SOURCE_USER, enabled = false, status = AutomationTaskStatus.CANCELLED))
+        )
+        AutomationTaskRepository(cancelledDao).markInterrupted("cancelled")
+        assertEquals(AutomationTaskStatus.CANCELLED.name, cancelledDao.rows.value.single().status)
+    }
+
+    @Test
     fun missingProjectPauseKeepsTaskRow() = runBlocking {
         val dao = FakeDao(listOf(entity("project-a", projectSource("ws-a"))))
         val repository = AutomationTaskRepository(dao)
