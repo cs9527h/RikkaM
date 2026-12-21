@@ -118,6 +118,24 @@ class ManagedFileActionsDocumentTest {
     }
 
     @Test
+    fun docxPreviewExtractsParagraphTextWithoutModifyingSource() = runBlocking {
+        val source = archive(
+            "word/document.xml" to
+                """<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">""" +
+                "<w:body><w:p><w:r><w:t>Synthetic managed DOCX paragraph</w:t></w:r></w:p></w:body></w:document>",
+        )
+        val before = source.readBytes()
+        val preview = readManagedFileDocumentPreview(
+            source,
+            "synthetic.docx",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        )
+        assertEquals("Synthetic managed DOCX paragraph", preview.text.trim())
+        assertFalse(preview.truncated)
+        assertTrue(before.contentEquals(source.readBytes()))
+    }
+
+    @Test
     fun unsupportedLegacyBinaryFailsWithoutTryingZipParser() = runBlocking {
         val source = temporaryFolder.newFile("report.doc").apply { writeBytes(byteArrayOf(1, 2, 3)) }
         val error = runCatching {
