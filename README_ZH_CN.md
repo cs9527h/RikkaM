@@ -1,4 +1,4 @@
-# Rikkahub-M · 简体中文
+# RikkaM · 简体中文
 
 简体中文是项目默认语言，完整介绍请看 [项目首页 README.md](README.md)。
 

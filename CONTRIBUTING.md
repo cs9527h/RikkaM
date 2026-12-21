@@ -1,6 +1,6 @@
 # 提交说明
 
-感谢为 Rikkahub-M 提交改动。这是一个基于 [RikkaHub](https://github.com/rikkahub/rikkahub) 的独立维护分支（AGPL-3.0），产品身份、包名 `com.rikkahub.mate`、签名与更新渠道都由本项目自己维护。
+感谢为 RikkaM 提交改动。这是一个基于 [RikkaHub](https://github.com/rikkahub/rikkahub) 的独立维护分支（AGPL-3.0），产品身份、包名 `com.rikkahub.mate`、签名与更新渠道都由本项目自己维护。
 
 ## 先看这些
 

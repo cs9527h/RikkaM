@@ -1,5 +1,5 @@
 name: "Bug report (English)"
-description: "Report a bug or crash in Rikkahub-M (English)"
+description: "Report a bug or crash in RikkaM (English)"
 title: "bug: "
 labels: ["bug"]
 body:

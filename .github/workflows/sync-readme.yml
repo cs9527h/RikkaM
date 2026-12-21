@@ -5,7 +5,7 @@ name: Sync README release block
 #
 # RM-074 权限隔离约定：
 # - 顶层 permissions 为空，contents: write 只给 sync job。
-# - workflow_run 只监听本仓库的「Rikkahub-M release」（它本身只由 master push /
+# - workflow_run 只监听本仓库的「RikkaM release」（它本身只由 master push /
 #   tag / 手动触发），因此不会因为外部 PR 而带写令牌跑起来。
 # - 检出的是 master 分支本身，不碰 github.event.workflow_run.head_sha，
 #   不可信提交不会进入这个持有写令牌的 job。
@@ -14,7 +14,7 @@ on:
   # Release 由 release.yml 用 GITHUB_TOKEN 创建，release 事件不会再触发工作流，
   # 因此改用 workflow_run：正式发布工作流成功结束后自动同步 README。
   workflow_run:
-    workflows: ["Rikkahub-M release"]
+    workflows: ["RikkaM release"]
     types: [completed]
   workflow_dispatch:
 

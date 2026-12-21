@@ -1,4 +1,4 @@
-# Rikkahub-M
+# RikkaM
 
 **為 Android 打造的開源 AI 工作空間。**
 

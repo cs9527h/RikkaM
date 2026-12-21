@@ -1,5 +1,5 @@
 name: "错误反馈（中文）"
-description: "报告 Rikkahub-M 的故障、异常或崩溃"
+description: "报告 RikkaM 的故障、异常或崩溃"
 title: "bug: "
 labels: ["bug"]
 body:

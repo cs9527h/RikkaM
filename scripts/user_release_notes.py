@@ -62,7 +62,7 @@ def main() -> int:
     if not sections:
         print(f"{version} 的用户版说明没有可显示的分类内容", file=sys.stderr)
         return 1
-    lines: list[str] = [f"Rikkahub-M {version} 正式版。", ""]
+    lines: list[str] = [f"RikkaM {version} 正式版。", ""]
     if summary:
         lines += [f"**{summary}**", ""]
     for name, items in sections:

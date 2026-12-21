@@ -1,4 +1,4 @@
-# Rikkahub-M
+# RikkaM
 
 **An open-source AI workspace for Android.**
 

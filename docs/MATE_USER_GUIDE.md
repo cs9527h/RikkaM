@@ -1,8 +1,8 @@
-# Rikkahub-M 使用指南
+# RikkaM 使用指南
 
 **语言：** [简体中文（默认）](../README.md) · [English](../README_EN.md)
 
-Rikkahub-M 是基于 [RikkaHub](https://github.com/rikkahub/rikkahub) 的非官方 Android AI 客户端。它直连你配置的模型 API，不需要 Mate/AstrBot 网关、服务器配对码或服务器长期记忆。
+RikkaM 是基于 [RikkaHub](https://github.com/rikkahub/rikkahub) 的非官方 Android AI 客户端。它直连你配置的模型 API，不需要 Mate/AstrBot 网关、服务器配对码或服务器长期记忆。
 
 ## 安装与开始聊天
 

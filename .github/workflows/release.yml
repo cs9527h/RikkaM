@@ -1,4 +1,4 @@
-name: Rikkahub-M release
+name: RikkaM release
 
 on:
   workflow_dispatch:
@@ -68,7 +68,7 @@ jobs:
           fi
 
   build:
-    name: Build signed Rikkahub-M APKs
+    name: Build signed RikkaM APKs
     needs: preflight
     # preflight 被跳过（workflow_dispatch / tag）时 outputs 为空，条件为真，照常构建。
     if: always() && needs.preflight.outputs.superseded != 'true'
@@ -514,10 +514,10 @@ jobs:
             }
             if [[ "${#flags[@]}" -eq 0 ]]; then
               gh release edit "$TAG" --repo "$GH_REPO" --latest \
-                --title "Rikkahub-M ${VERSION}" --notes-file "$RUNNER_TEMP/release-notes.md" --prerelease=false
+                --title "RikkaM ${VERSION}" --notes-file "$RUNNER_TEMP/release-notes.md" --prerelease=false
             else
               gh release edit "$TAG" --repo "$GH_REPO" \
-                --title "Rikkahub-M ${VERSION}" --notes-file "$RUNNER_TEMP/release-notes.md" --prerelease=true
+                --title "RikkaM ${VERSION}" --notes-file "$RUNNER_TEMP/release-notes.md" --prerelease=true
             fi
           else
             # 偶发 403（Resource not accessible by integration）时重试，最多 3 次。
@@ -527,7 +527,7 @@ jobs:
             for attempt in 1 2 3; do
               if gh release create "$TAG" dist/*.apk dist/mapping-*.zip dist/SHA256SUMS.txt dist/APK_SIGNING.txt \
               --repo "$GH_REPO" --target "$GITHUB_SHA" "${flags[@]}" \
-              --title "Rikkahub-M ${VERSION}" --notes-file "$RUNNER_TEMP/release-notes.md"; then
+              --title "RikkaM ${VERSION}" --notes-file "$RUNNER_TEMP/release-notes.md"; then
                 created=true
                 break
               fi
