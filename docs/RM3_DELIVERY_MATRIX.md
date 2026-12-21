@@ -1,4 +1,4 @@
-# Rikkahub-M RM3 120 项证据矩阵
+# RikkaM RM3 120 项证据矩阵
 
 > 由 `scripts/rm3_delivery_matrix.py` 从 `docs/RM3_DELIVERY_LEDGER.md` 生成；只反映台账记录，不替代真机/真实凭据验收。
 

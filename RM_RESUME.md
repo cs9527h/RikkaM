@@ -1,6 +1,16 @@
 # RM 3.1 恢复入口
 
-> 最后更新：2026-12-20，3.5.1 已发布；分支 `feat/rm-3.1-full`
+> 最后更新：2026-12-21，3.5.2 已发布；分支 `feat/rm-3.1-full`
+
+## 2026-12-21 3.5.2 已发布
+
+- 用户要求 GitHub 文案与应用内旧名称统一为 **RikkaM**：`40585652b` 更新仓库简介、4 个 README 标题、使用指南/贡献/品牌文档、Issue 模板、Actions 显示名与 Release 标题模板；`178f3e5f9` 替换应用内 9 种语言 `strings.xml` 82 处自身品牌名（保留 GitHub 仓库 URL），同步关于页、更新通知/安装提示、更新日志页、更新历史标题、备份默认文件名、浏览器 UA 与 Phone Use 提示，并更新契约测试禁止旧名回归。
+- 版本提交 `f1e400282`（versionCode 114 / versionName 3.5.2）推送后重复触发的 push 发布 run `50704924946` 已取消；首次手动发布 run `50704956923` 在发布守卫契约失败：工作流 `manifest version-code` 下限仍为 112（versionCode 已升 114，测试要求 ≥113）。修复提交 `dd3584c21` 后正式发布 run `50706406360` 成功。
+- Tag `v3.5.2` 指向 `dd3584c21454e9a41679000bb5fd70bba1f45be0`；GitHub Release 已发布（标题 `RikkaM 3.5.2`，stable，非 draft/pre-release），release run `50706406360` **Build + Upgrade + Publish + 国内镜像校验全部 success**。
+- APK：`Rikkahub-M-3.5.2.apk`，**19,134,497 B**；SHA-256 `80ac1e08b3671f1fa0647b52dae4afeee4d8bd0c62e89edac05b7f676d7b3352`；`mapping-3.5.2.zip` 15,287,685 B；versionCode 114 / versionName 3.5.2；包名与签名沿用。
+- 国内镜像已验证 3.5.2 清单与 APK 哈希一致；发现镜像脚本回退标题仍是 `Rikkahub-M x`，已把脚本默认值改为 `RikkaM x`（提交 `e2d2f2bb8`）并把线上清单 77 个旧标题前缀同步为 `RikkaM`。
+- `Sync README release block` run `50709621339` 成功，README 提交 `d9d9e343b`；推送 CI `50706399949`（CI build）success；`Regression evidence` 仍为历史修复提交欠账，与本次文案改动无关。
+- 台账分布保持：**1 未开发 / 6 开发中 / 99 代码完成 / 14 自动化验证通过**。
 
 ## 2026-12-20 3.5.1 已发布
 
