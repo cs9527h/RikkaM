@@ -671,7 +671,7 @@ private fun RichSvg(block: Rm4RichBlock) {
             }
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = RoundedCornerShape(RmTheme.shapes.small.dp),
+                shape = RoundedCornerShape(RmTheme.shapes.tiny.dp),
             ) {
                 AsyncImage(
                     model = model,
@@ -759,7 +759,7 @@ private fun RichCircuit(block: Rm4RichBlock) {
         )
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shape = RoundedCornerShape(RmTheme.shapes.small.dp),
+            shape = RoundedCornerShape(RmTheme.shapes.tiny.dp),
         ) {
             Canvas(
                 modifier = Modifier
