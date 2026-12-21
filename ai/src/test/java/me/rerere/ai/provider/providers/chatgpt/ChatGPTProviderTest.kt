@@ -279,7 +279,7 @@ class ChatGPTProviderTest {
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             val request = chain.request()
             assertEquals("chatgpt.com", request.url.host)
-            assertEquals("/backend-api/models", request.url.encodedPath)
+            assertEquals("/backend-api/codex/models", request.url.encodedPath)
             requestedVersion = request.url.queryParameter("client_version")
             val body = """{"models":[{"slug":"gpt-5.5","display_name":"GPT-5.5","visibility":"list"}]}"""
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
