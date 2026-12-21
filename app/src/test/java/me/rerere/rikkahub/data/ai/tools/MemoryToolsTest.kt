@@ -74,8 +74,7 @@ class MemoryToolsTest {
     @Test
     fun `chat memory_read budgets the final escaped json and continues without splitting surrogates`() = runBlocking {
         val path = "/topics/budget.md"
-        val content = "中文引号\"\\emoji😀
-".repeat(120)
+        val content = "中文引号\"\\emoji😀\n".repeat(120)
         repository.writeFile("assistant", path, content)
         val budget = 140
         val limited = buildMemoryTools(repository, "assistant", maxReadTokens = budget).associateBy { it.name }
