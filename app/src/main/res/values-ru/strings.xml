@@ -2421,4 +2421,6 @@
   <string name="workspace_detail_name_exists">Файл или папка с таким именем уже существует</string>
   <string name="workspace_detail_invalid_name">Имя не может быть пустым или содержать /, \\ или ..</string>
   <string name="workspace_detail_rename_failed">Не удалось переименовать</string>
+  <string name="common_show_password">Показать пароль</string>
+  <string name="common_hide_password">Скрыть пароль</string>
 </resources>

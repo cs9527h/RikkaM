@@ -335,7 +335,7 @@ private fun CardGroupScope.apiKeyItem(
                     IconButton(onClick = { visible = !visible }) {
                         Icon(
                             if (visible) HugeIcons.ViewOff else HugeIcons.View,
-                            contentDescription = if (visible) "隐藏 API Key" else "显示 API Key",
+                            contentDescription = stringResource(if (visible) R.string.common_hide_password else R.string.common_show_password),
                         )
                     }
                 }

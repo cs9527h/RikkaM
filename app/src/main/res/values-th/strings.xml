@@ -2420,4 +2420,6 @@
   <string name="workspace_detail_name_exists">มีไฟล์หรือโฟลเดอร์ชื่อนี้อยู่แล้ว</string>
   <string name="workspace_detail_invalid_name">ชื่อต้องไม่ว่างและต้องไม่มี /, \\ หรือ ..</string>
   <string name="workspace_detail_rename_failed">เปลี่ยนชื่อไม่สำเร็จ</string>
+  <string name="common_show_password">แสดงรหัสผ่าน</string>
+  <string name="common_hide_password">ซ่อนรหัสผ่าน</string>
 </resources>

@@ -2421,4 +2421,6 @@
   <string name="workspace_detail_name_exists">يوجد ملف أو مجلد بهذا الاسم بالفعل</string>
   <string name="workspace_detail_invalid_name">لا يمكن أن يكون الاسم فارغًا أو يحتوي على / أو \\ أو ..</string>
   <string name="workspace_detail_rename_failed">فشل إعادة التسمية</string>
+  <string name="common_show_password">إظهار كلمة المرور</string>
+  <string name="common_hide_password">إخفاء كلمة المرور</string>
 </resources>

@@ -2421,4 +2421,6 @@
   <string name="workspace_detail_name_exists">Eine Datei oder ein Ordner mit diesem Namen existiert bereits</string>
   <string name="workspace_detail_invalid_name">Namen dürfen nicht leer sein oder /, \\ oder .. enthalten</string>
   <string name="workspace_detail_rename_failed">Umbenennen fehlgeschlagen</string>
+  <string name="common_show_password">Passwort anzeigen</string>
+  <string name="common_hide_password">Passwort ausblenden</string>
 </resources>
