@@ -2423,4 +2423,6 @@
   <string name="workspace_detail_rename_failed">이름 변경 실패</string>
   <string name="common_show_password">비밀번호 표시</string>
   <string name="common_hide_password">비밀번호 숨기기</string>
+  <string name="assistant_page_sub_agents">서브 에이전트 위임</string>
+  <string name="assistant_page_sub_agents_desc">모델이 자체 완결된 목표를 서브 에이전트에게 위임하도록 허용합니다. 서브 에이전트에는 도구가 없으므로 추론만 할 수 있고 읽기, 쓰기, 외부 서비스 호출은 할 수 없습니다.</string>
 </resources>

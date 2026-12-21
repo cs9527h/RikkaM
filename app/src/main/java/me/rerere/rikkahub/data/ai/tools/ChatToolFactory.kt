@@ -7,8 +7,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import me.rerere.ai.core.Tool
 import me.rerere.ai.provider.BuiltInTools
+import me.rerere.ai.provider.ProviderManager
 import me.rerere.ai.provider.Model
 import me.rerere.ai.ui.UIMessagePart
+import me.rerere.rikkahub.data.ai.UsageRecorder
 import me.rerere.rikkahub.data.ai.mcp.McpManager
 import me.rerere.rikkahub.data.ai.agents.AgentPlanStore
 import me.rerere.rikkahub.data.ai.tools.local.LocalTools
@@ -103,6 +105,8 @@ class ChatToolFactory(
     private val workspaceRepository: WorkspaceRepository,
     private val projectArtifactRepository: ProjectArtifactRepository,
     private val backgroundShellManager: BackgroundShellManager,
+    private val providerManager: ProviderManager,
+    private val usageRecorder: UsageRecorder,
 ) {
     suspend fun createTools(
         settings: Settings,
@@ -129,6 +133,18 @@ class ChatToolFactory(
                 addAll(createConversationTools(conversationRepository, assistant.id))
             }
             addAll(workspaceTools)
+            // RM3-054/055/057：只有显式开启的助手才拿到委派工具；关闭时模型上下文里没有它。
+            if (assistant.enableSubAgents) {
+                addAll(
+                    createSubAgentTools(
+                        settings = settings,
+                        parentAssistant = assistant,
+                        parentConversationId = conversationId.toString(),
+                        providerManager = providerManager,
+                        usageRecorder = usageRecorder,
+                    )
+                )
+            }
             if (assistant.enabledSkills.isNotEmpty()) {
                 addAll(
                     createSkillTools(

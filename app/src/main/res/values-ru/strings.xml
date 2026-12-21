@@ -2423,4 +2423,6 @@
   <string name="workspace_detail_rename_failed">Не удалось переименовать</string>
   <string name="common_show_password">Показать пароль</string>
   <string name="common_hide_password">Скрыть пароль</string>
+  <string name="assistant_page_sub_agents">Делегирование субагенту</string>
+  <string name="assistant_page_sub_agents_desc">Позволяет модели делегировать самодостаточную цель субагенту. У субагентов нет инструментов: они могут только рассуждать, но не читать, не писать и не вызывать внешние сервисы.</string>
 </resources>

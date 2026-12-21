@@ -2423,4 +2423,6 @@
   <string name="workspace_detail_rename_failed">فشل إعادة التسمية</string>
   <string name="common_show_password">إظهار كلمة المرور</string>
   <string name="common_hide_password">إخفاء كلمة المرور</string>
+  <string name="assistant_page_sub_agents">تفويض الوكيل الفرعي</string>
+  <string name="assistant_page_sub_agents_desc">يتيح للنموذج تفويض هدف مستقل إلى وكيل فرعي. الوكلاء الفرعيون بلا أدوات: يمكنهم الاستنتاج فقط، ولا يمكنهم القراءة أو الكتابة أو استدعاء خدمات خارجية.</string>
 </resources>

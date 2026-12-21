@@ -2422,4 +2422,6 @@
   <string name="workspace_detail_rename_failed">重新命名失敗</string>
   <string name="common_show_password">顯示密碼</string>
   <string name="common_hide_password">隱藏密碼</string>
+  <string name="assistant_page_sub_agents">子 Agent 委派</string>
+  <string name="assistant_page_sub_agents_desc">允許模型把自包含的目標委派給子 Agent。子 Agent 沒有任何工具，只能推理，不能讀寫或呼叫外部服務。</string>
 </resources>

@@ -2423,4 +2423,6 @@
   <string name="workspace_detail_rename_failed">Umbenennen fehlgeschlagen</string>
   <string name="common_show_password">Passwort anzeigen</string>
   <string name="common_hide_password">Passwort ausblenden</string>
+  <string name="assistant_page_sub_agents">Unteragent-Delegierung</string>
+  <string name="assistant_page_sub_agents_desc">Erlaubt dem Modell, ein eigenständiges Ziel an einen Unteragenten zu delegieren. Unteragenten haben keine Werkzeuge: Sie können nur schlussfolgern, niemals lesen, schreiben oder externe Dienste aufrufen.</string>
 </resources>

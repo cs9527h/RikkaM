@@ -76,6 +76,13 @@ data class Assistant(
      * 一条真实记忆库，用于「允许本助手读取另一个助手的记忆」而无需复制一份内容。默认空。
      */
     val sharedMemoryScopeIds: List<String> = emptyList(),
+    /**
+     * RM3-054/055/057：允许模型把自包含的目标委派给子 Agent。
+     *
+     * 子 Agent 没有任何工具，只能推理，不能读写、不能发消息、不能调 MCP；
+     * 关闭时委派工具根本不进入模型上下文。
+     */
+    val enableSubAgents: Boolean = false,
 )
 
 @Serializable

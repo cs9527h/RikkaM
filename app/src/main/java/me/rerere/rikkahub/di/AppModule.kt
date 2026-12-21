@@ -118,6 +118,8 @@ val appModule = module {
             workspaceRepository = get(),
             projectArtifactRepository = get(),
             backgroundShellManager = get(),
+            providerManager = get(),
+            usageRecorder = get(),
         )
     }
 

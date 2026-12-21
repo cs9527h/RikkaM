@@ -2422,4 +2422,6 @@
   <string name="workspace_detail_rename_failed">เปลี่ยนชื่อไม่สำเร็จ</string>
   <string name="common_show_password">แสดงรหัสผ่าน</string>
   <string name="common_hide_password">ซ่อนรหัสผ่าน</string>
+  <string name="assistant_page_sub_agents">การมอบหมายให้เอเจนต์ย่อย</string>
+  <string name="assistant_page_sub_agents_desc">อนุญาตให้โมเดลมอบหมายเป้าหมายที่สมบูรณ์ในตัวเองให้เอเจนต์ย่อย เอเจนต์ย่อยไม่มีเครื่องมือ: ทำได้เพียงใช้เหตุผล อ่าน เขียน หรือเรียกบริการภายนอกไม่ได้</string>
 </resources>
