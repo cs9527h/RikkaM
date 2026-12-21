@@ -46,7 +46,7 @@ for apk in sorted(out_dir.glob("Rikkahub-M-*.apk")):
     releases.append({
         "version": v,
         "tag": f"v{v}",
-        "title": prev.get("title") or f"Rikkahub-M {v}",
+        "title": prev.get("title") or f"RikkaM {v}",
         "summary": prev.get("summary", ""),
         "body": body,
         "publishedAt": prev.get("publishedAt") or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -188,7 +188,7 @@ for apk in sorted(base.glob('Rikkahub-M-*.apk'), key=lambda p: sort_key(p.name))
     releases.append({
         'version': v,
         'tag': f'v{v}',
-        'title': prev.get('title') or f'Rikkahub-M {v}',
+        'title': prev.get('title') or f'RikkaM {v}',
         'summary': prev.get('summary', ''),
         'body': body,
         'publishedAt': prev.get('publishedAt') or datetime.datetime.fromtimestamp(
