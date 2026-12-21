@@ -103,7 +103,7 @@ class PageSurfaceCoverageTest {
         compose.setContent {
             val base = LocalDensity.current
             SharedTransitionLayout {
-                AnimatedContent(targetState = Unit, label = "page-surface-matrix") { animatedScope ->
+                AnimatedContent(targetState = Unit, label = "page-surface-matrix") { _ ->
                     CompositionLocalProvider(
                         LocalDensity provides Density(base.density, fontScale = fontScale),
                         LocalSettings provides Settings.dummy(),
@@ -114,7 +114,7 @@ class PageSurfaceCoverageTest {
                         LocalASRState provides idleAsr,
                         LocalTTSState provides idleTts,
                         LocalSharedTransitionScope provides this@SharedTransitionLayout,
-                        LocalNavAnimatedContentScope provides animatedScope,
+                        LocalNavAnimatedContentScope provides this,
                     ) {
                         MaterialExpressiveTheme(
                             colorScheme = if (dark) darkColorScheme() else lightColorScheme(),
