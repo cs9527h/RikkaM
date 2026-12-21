@@ -86,8 +86,25 @@ PY
 
 shopt -s nullglob
 apks=("$candidate_dir"/*.apk)
-if [ "${#apks[@]}" -ne 1 ]; then
-  echo "ERROR: expected one candidate apk in $candidate_dir, found ${#apks[@]}"
+candidate_apk=""
+if [ "${#apks[@]}" -eq 1 ]; then
+  candidate_apk="${apks[0]}"
+elif [ "${#apks[@]}" -eq 2 ]; then
+  # 3.6.1 过渡期同时发布正式名与旧更新器兼容名；两者必须同字节，升级验证安装正式名。
+  canonical_apk=""
+  legacy_apk=""
+  for apk in "${apks[@]}"; do
+    case "$(basename "$apk")" in
+      RikkaM-*.apk) canonical_apk="$apk" ;;
+      Rikkahub-M-*.apk) legacy_apk="$apk" ;;
+    esac
+  done
+  if [ -n "$canonical_apk" ] && [ -n "$legacy_apk" ] && cmp -s "$canonical_apk" "$legacy_apk"; then
+    candidate_apk="$canonical_apk"
+  fi
+fi
+if [ -z "$candidate_apk" ]; then
+  echo "ERROR: expected one candidate apk in $candidate_dir (or byte-identical RikkaM/Rikkahub-M pair), found ${#apks[@]}"
   exit 1
 fi
 test -s baseline.apk || { echo "ERROR: pinned baseline APK is missing"; exit 1; }
@@ -98,7 +115,7 @@ if [ "$mode" = signed ]; then
 else
   echo "PREVIEW_COMPARE_ONLY: different package; this is NOT an in-place upgrade test"
 fi
-adb install -r "${apks[0]}" || { echo "candidate install failed"; exit 1; }
+adb install -r "$candidate_apk" || { echo "candidate install failed"; exit 1; }
 capture "$candidate_package" candidate
 if [ "$mode" = signed ]; then
   # 版本号从构建脚本读取，避免每次改版本都要手改这里的常量。

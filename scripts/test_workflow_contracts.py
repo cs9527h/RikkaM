@@ -153,6 +153,12 @@ class WorkflowContractsTest(unittest.TestCase):
         self.assertIn('python3 scripts/upgrade_data_contract.py verify --version-code "$expected_code"', script)
         self.assertIn('capture "$candidate_package" candidate', script)
         self.assertNotIn('capture com.rikkahub.mate.debug candidate', script)
+        # 3.6.1 双名过渡：dist 允许正式名 + 同字节旧兼容名，必须校验同字节后安装正式名。
+        self.assertIn('canonical_apk=""', script)
+        self.assertIn('legacy_apk=""', script)
+        self.assertIn('cmp -s "$canonical_apk" "$legacy_apk"', script)
+        self.assertIn('adb install -r "$candidate_apk"', script)
+        self.assertNotIn('adb install -r "${apks[0]}"', script)
         self.assertIn('ERROR: $label($theme) window not confirmed', script)
         self.assertNotIn('WARN: $label($theme) window not confirmed', script)
 

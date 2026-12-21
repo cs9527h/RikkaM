@@ -15,6 +15,7 @@ COMPAT_CODE_PATHS = (
     ".github/workflows/release.yml",
     "scripts/publish_update_mirror.sh",
     "scripts/verify_update_mirror.py",
+    "scripts/compare-installed-screens.sh",  # 升级验证识别双名同字节资产，只安装正式名
     "scripts/sync_readme_release.py",
     "scripts/ci/acceptance_manifest.py",
     "scripts/ci/rm072_exceptions.tsv",
