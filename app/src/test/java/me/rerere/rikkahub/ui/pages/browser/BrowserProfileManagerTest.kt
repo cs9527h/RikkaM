@@ -38,13 +38,13 @@ class BrowserProfileManagerTest {
 
     @Test
     fun `default profile name can never be produced`() {
-        assertNull(BrowserProfileManager.profileNameFor("Default"))
-        assertNull(BrowserProfileManager.profileNameFor("default"))
-        // 加上前缀后不会与默认 Profile 撞名
-        assertNotEquals(
-            BrowserProfileManager.DEFAULT_PROFILE_NAME,
-            BrowserProfileManager.profileNameFor("Default"),
-        )
+        // 前缀保证即使会话键恰好叫 Default/DEFAULT，也不会撞上 WebView 不可删除的默认 Profile。
+        val fromDefault = BrowserProfileManager.profileNameFor("Default")
+        val fromLowerDefault = BrowserProfileManager.profileNameFor("default")
+        assertEquals("rm-Default", fromDefault)
+        assertEquals("rm-default", fromLowerDefault)
+        assertNotEquals(BrowserProfileManager.DEFAULT_PROFILE_NAME, fromDefault)
+        assertNotEquals(BrowserProfileManager.DEFAULT_PROFILE_NAME, fromLowerDefault)
     }
 
     @Test
