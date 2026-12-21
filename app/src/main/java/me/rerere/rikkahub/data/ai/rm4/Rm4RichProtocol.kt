@@ -21,7 +21,7 @@ data class Rm4RichDocument(
 
 @Serializable
 data class Rm4RichBlock(
-    val type: String,
+    val type: String = "",
     val id: String = "",
     val title: String = "",
     val text: String = "",
@@ -193,6 +193,7 @@ object Rm4RichProtocol {
             if (count > MAX_BLOCKS) return "组件数量超过 $MAX_BLOCKS"
             if (depth > MAX_DEPTH) return "组件嵌套超过 $MAX_DEPTH 层"
             if (block.id.isNotBlank() && !ids.add(block.id)) return "组件 id 重复：${block.id}"
+            if (depth == 1 && block.normalizedType.isBlank()) return "组件缺少 type"
             val strings = listOf(block.title, block.text, block.caption, block.url, block.status, block.details) +
                 block.labels + block.columns + block.options
             if (strings.any { it.length > MAX_STRING }) return "组件 ${block.id.ifBlank { block.type }} 文本超过 $MAX_STRING 字符"

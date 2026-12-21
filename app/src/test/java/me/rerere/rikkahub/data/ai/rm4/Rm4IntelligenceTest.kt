@@ -1,6 +1,7 @@
 package me.rerere.rikkahub.data.ai.rm4
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.async
@@ -173,7 +174,7 @@ class Rm4IntelligenceTest {
     @Test
     fun `route returns at most three fallbacks excluding selected`() {
         val many = (1..6).map { index ->
-            Rm4ModelEntry(textModel.copy(modelId = "m$index", displayName = "M$index"), provider)
+            Rm4ModelEntry(textModel.copy(id = kotlin.uuid.Uuid.random(), modelId = "m$index", displayName = "M$index"), provider)
         }
         val decision = Rm4IntelligenceRouter.route(many, Rm4RoutingMode.QUALITY, Rm4TaskRequest(kind = Rm4TaskKind.TEXT_CHAT))
         assertNotNull(decision.selected)
@@ -205,8 +206,16 @@ class Rm4IntelligenceTest {
         )
         val calls = AtomicInteger(0)
         val gate = CompletableDeferred<Unit>()
-        val results = (1..5).map {
-            async {
+        // UNDISPATCHED：让首个协程先进入 inFlight 并挂在 gate 上，再启动其余协程验证共享等待。
+        val first = async(start = CoroutineStart.UNDISPATCHED) {
+            coalescer.run("same") {
+                calls.incrementAndGet()
+                gate.await()
+                "value"
+            }
+        }
+        val results = (2..5).map {
+            async(start = CoroutineStart.UNDISPATCHED) {
                 coalescer.run("same") {
                     calls.incrementAndGet()
                     gate.await()
@@ -215,7 +224,7 @@ class Rm4IntelligenceTest {
             }
         }
         gate.complete(Unit)
-        val all = results.awaitAll()
+        val all = listOf(first).plus(results).awaitAll()
         assertEquals(1, calls.get())
         assertEquals(1, all.count { it is Rm4Coalesced.Fresh })
         assertEquals(4, all.count { it is Rm4Coalesced.Reused && it.fromInFlight })

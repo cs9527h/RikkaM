@@ -149,7 +149,7 @@ object Rm4CapabilityRegistry {
 /** 无模型调用启发式：根据用户输入与附件识别任务类型。宁可判为通用文本，不无意义地并发多个模型。 */
 object Rm4TaskDetector {
     private val imageEditPatterns = listOf(
-        "改图", "修改图片", "编辑图片", "修图", "抠图", "去掉背景", "去背景", "消除", "换背景",
+        "改图", "修改图片", "编辑图片", "修图", "抠图", "去掉背景", "去背景", "消除", "换背景", "换个背景", "换一下背景",
         "edit image", "edit this image", "inpaint", "remove background", "outpaint",
     )
     private val imageGenPatterns = listOf(

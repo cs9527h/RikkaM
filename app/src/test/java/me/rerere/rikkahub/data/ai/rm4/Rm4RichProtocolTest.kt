@@ -44,7 +44,8 @@ class Rm4RichProtocolTest {
         val streaming = "开始\n\n```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"text\",\"text\":\"半截"
         val parsed = Rm4RichProtocol.parse(streaming)
         assertFalse(parsed.hasProtocol)
-        assertTrue(parsed.segments.single() is Rm4RichSegment.Markdown)
+        assertTrue(parsed.segments.all { it is Rm4RichSegment.Markdown })
+        assertEquals(streaming, parsed.segments.joinToString("") { (it as Rm4RichSegment.Markdown).text })
         assertTrue(parsed.errors.any { it.contains("未闭合") })
     }
 
