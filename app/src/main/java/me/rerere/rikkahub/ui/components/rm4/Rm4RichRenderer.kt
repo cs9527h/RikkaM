@@ -223,10 +223,10 @@ private fun RichChart(block: Rm4RichBlock) {
                 val xs = series.flatMap { it.x.ifEmpty { it.values.indices.map { i -> i.toDouble() } } }
                 val ys = series.flatMap { it.values }
                 if (xs.isEmpty() || ys.isEmpty()) return@Canvas
-                val xMin = xs.minOrNull() ?: return@Canvas
-                val xMax = xs.maxOrNull() ?: return@Canvas
-                val yMin = min(0.0, ys.minOrNull() ?: return@Canvas)
-                val yMax = max(0.0, ys.maxOrNull() ?: return@Canvas)
+                val xMin: Double = xs.minOrNull() ?: 0.0
+                val xMax: Double = xs.maxOrNull() ?: 1.0
+                val yMin: Double = min(0.0, ys.minOrNull() ?: 0.0)
+                val yMax: Double = max(0.0, ys.maxOrNull() ?: 1.0)
                 fun px(x: Double) = left + ((x - xMin) / (xMax - xMin).takeIf { it != 0.0 } ?: 1.0).toFloat() * chartW
                 fun py(y: Double) = top + chartH - ((y - yMin) / (yMax - yMin).takeIf { it != 0.0 } ?: 1.0).toFloat() * chartH
                 series.forEachIndexed { si, s ->
@@ -240,8 +240,8 @@ private fun RichChart(block: Rm4RichBlock) {
                 else -> block.values
             }
             if (values.isEmpty()) return@Canvas
-            val yMin = min(0.0, values.minOrNull() ?: return@Canvas)
-            val yMax = max(0.0, values.maxOrNull() ?: return@Canvas)
+            val yMin: Double = min(0.0, values.minOrNull() ?: 0.0)
+            val yMax: Double = max(0.0, values.maxOrNull() ?: 1.0)
             val span = (yMax - yMin).takeIf { it != 0.0 } ?: 1.0
             fun yPx(y: Double) = top + chartH - ((y - yMin) / span).toFloat() * chartH
             drawLine(colors.outlineVariant, Offset(left, top + chartH), Offset(left + chartW, top + chartH), strokeWidth = 1.5f)

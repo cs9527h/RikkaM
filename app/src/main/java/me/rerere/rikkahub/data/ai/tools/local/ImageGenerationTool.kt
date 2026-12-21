@@ -84,7 +84,7 @@ private fun buildImageTool(
             "Returns generated image(s) directly embedded into the chat. Only call when the user explicitly asks " +
             "to create/draw an image; never use this for ordinary charts, circuit diagrams or math plots."
     }
-    val parameters: () -> JsonObject = {
+    val parameters = {
         InputSchema.Obj(
             properties = buildJsonObject {
                 put("prompt", buildJsonObject {

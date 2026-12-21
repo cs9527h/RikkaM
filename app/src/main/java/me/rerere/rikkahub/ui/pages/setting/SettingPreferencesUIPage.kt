@@ -171,16 +171,17 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                             headlineContent = { Text(stringResource(R.string.setting_display_page_show_assistant_bubble_title)) },
                         )
                     } else {
-                        Text(
-                            text = if (displaySetting.chatLayoutMode == ChatLayoutMode.COMPACT) {
-                                "简洁模式：助手消息不显示气泡，字号更紧凑，段落间距收紧。"
-                            } else {
-                                "舒适模式：助手消息不显示气泡，字号略大、行高更宽松。"
+                        formItem(
+                            headlineContent = {
+                                Text(
+                                    if (displaySetting.chatLayoutMode == ChatLayoutMode.COMPACT) {
+                                        "简洁模式：助手消息不显示气泡，字号更紧凑，段落间距收紧。"
+                                    } else {
+                                        "舒适模式：助手消息不显示气泡，字号略大、行高更宽松。"
+                                    }
+                                )
                             },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        )
+                        ) { }
                     }
                     if (displaySetting.showAssistantBubble && displaySetting.chatLayoutMode == ChatLayoutMode.CLASSIC) {
                         switchItem(
