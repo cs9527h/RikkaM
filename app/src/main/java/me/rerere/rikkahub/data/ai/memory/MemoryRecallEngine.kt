@@ -463,6 +463,17 @@ internal object MemoryRecallEngine {
             if (MemoryCategoryConflict.conflictReason(query.normalized, file.categoryText()) != null) continue
             if (MemoryEntityScope.conflictReason(query, file) != null) continue
             if (missingStrictProperty(file, query)) continue
+            // 向量补进的候选守与弱命中兜底同一条属性约束：问了属性而记忆里没有任何该类说法时，
+            // 只有标题能佐证「它讲的就是这个主题」才留下；严格属性（数值类与品牌）不给这个豁免。
+            if (!query.broad && query.properties.isNotEmpty()) {
+                val missing = MemoryQueryProperties.missing(file, query)
+                if (missing.isNotEmpty()) {
+                    val headingHits = query.allTerms.count { file.headingText.containsRecallLexeme(it) }
+                    if (headingHits < PROPERTY_HEADING_PROOF ||
+                        missing.any { it in MemoryQueryProperties.STRICT_PROOF_PROPERTIES }
+                    ) continue
+                }
+            }
             merged[path] = RecallCandidate(
                 file = file,
                 score = (similarity * MemoryVectorIndex.VECTOR_ONLY_SCALE).toInt(),
