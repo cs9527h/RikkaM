@@ -387,6 +387,8 @@ dependencies {
 
     // tests
     testImplementation(libs.junit)
+    // JVM 单元测试也需要 XmlPullParserFactory 实现（DocxParser 成功/取消路径）
+    testImplementation("net.sf.kxml:kxml2:2.3.0")
     // Real JSON parser for Mate protocol tests; Android SDK JSON is only a stub on the JVM.
     testImplementation("org.json:json:20240303")
     testImplementation(libs.kotlinx.coroutines.test)

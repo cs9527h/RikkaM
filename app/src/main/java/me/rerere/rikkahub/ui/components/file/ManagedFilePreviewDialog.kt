@@ -26,10 +26,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -97,6 +97,91 @@ private sealed interface ManagedPreviewState {
 
 private const val PREVIEW_TIMEOUT_MILLIS = 30_000L
 
+/**
+ * 超时结果：超时只停止等待，不等不可中断的阻塞解析返回。
+ *
+ * 用 [timedOut] / [valueOrNull] 两个属性表达结果，避免对泛型做 `is` 判定（擦除类型不允许）。
+ */
+internal sealed interface ManagedPreviewLoad<out T> {
+    val timedOut: Boolean
+    val valueOrNull: T?
+
+    data class Loaded<T>(val value: T) : ManagedPreviewLoad<T> {
+        override val timedOut: Boolean = false
+        override val valueOrNull: T? get() = value
+    }
+
+    data object TimedOut : ManagedPreviewLoad<Nothing> {
+        override val timedOut: Boolean = true
+        override val valueOrNull: Nothing? = null
+    }
+}
+
+private class PreviewLoadBox<T>(val value: T)
+
+/**
+ * 预览解析的统一超时封装。
+ *
+ * 解析跑在调用方给的独立 scope 上（[scope]），等待方只用 [withTimeoutOrNull] 等结果：
+ * 超时后立即返回 [ManagedPreviewLoad.TimedOut] 并取消解析任务，不会等不可中断的阻塞解析返回。
+ * 解析内部通过 checkCancellation / ensureActive 观察取消，因此取消后能真正停下来。
+ */
+internal suspend fun <T> loadWithPreviewTimeout(
+    scope: CoroutineScope,
+    timeoutMillis: Long,
+    load: suspend () -> T,
+): ManagedPreviewLoad<T> {
+    val deferred = scope.async { PreviewLoadBox(load()) }
+    return try {
+        val awaited = withTimeoutOrNull(timeoutMillis) { deferred.await() }
+        if (awaited == null) {
+            deferred.cancel()
+            ManagedPreviewLoad.TimedOut
+        } else {
+            ManagedPreviewLoad.Loaded(awaited.value)
+        }
+    } catch (cancelled: CancellationException) {
+        deferred.cancel()
+        // 只有调用方自己被取消（界面已销毁）才继续向上传播；解析任务自身被取消时不能把界面留在 Loading。
+        currentCoroutineContext().ensureActive()
+        throw IllegalStateException("预览解析被取消，可导出原文件。")
+    }
+}
+
+/** 解析预览内容；失败不阻止导出原文件，因此解码错误降级为可导出的错误文案。 */
+private suspend fun loadManagedPreviewContent(
+    file: ManagedFileEntity,
+    fileOnDisk: File,
+): ManagedPreviewContent {
+    requireReadableManagedFile(fileOnDisk)
+    val kind = managedFilePreviewKind(file.displayName, file.mimeType)
+    return try {
+        val text = when (kind) {
+            ManagedFilePreviewKind.TEXT, ManagedFilePreviewKind.CODE -> readManagedFileTextPreview(fileOnDisk)
+            ManagedFilePreviewKind.MARKDOWN -> readManagedFileTextPreview(
+                fileOnDisk, MANAGED_FILE_MARKDOWN_PREVIEW_BYTES
+            )
+            ManagedFilePreviewKind.DOCUMENT -> readManagedFileDocumentPreview(
+                fileOnDisk, file.displayName, file.mimeType
+            )
+            else -> null
+        }
+        currentCoroutineContext().ensureActive()
+        val markdown = if (kind == ManagedFilePreviewKind.MARKDOWN && text != null) {
+            parseMarkdown(text.text, softBreakAsLineBreak = true, streaming = false)
+        } else {
+            null
+        }
+        currentCoroutineContext().ensureActive()
+        ManagedPreviewContent(kind, text, text?.text?.chunked(2048).orEmpty(), markdown)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        // A preview decoder failure must not prevent exporting the intact source.
+        ManagedPreviewContent(kind, previewError = error.localizedMessage ?: "内容预览失败，可导出原文件。")
+    }
+}
+
 /** Full-screen native preview. [onExport] only delegates to the caller's SAF CreateDocument flow. */
 @Composable
 fun ManagedFilePreviewDialog(
@@ -121,56 +206,36 @@ private fun ManagedFilePreviewDialogContent(
     val scope = rememberCoroutineScope()
     var openError by remember { mutableStateOf<String?>(null) }
     var opening by remember { mutableStateOf(false) }
-    val state by produceState<ManagedPreviewState>(ManagedPreviewState.Loading, file, fileOnDisk) {
-        value = ManagedPreviewState.Loading
-        // 阻塞解析放在独立的 IO scope：withTimeout 是协作式取消，遇到不可中断的 ZIP/XML 解析会
-        // 一直等子任务返回，界面就会永远停在 Loading。这里超时只停止等待并立即给 Failure，
-        // 同时取消后台 scope 尽力停止解析；迟到结果不会再写回状态。
+    var state by remember(file, fileOnDisk) {
+        mutableStateOf<ManagedPreviewState>(ManagedPreviewState.Loading)
+    }
+
+    // 解析放在与合成协程无关的独立 scope：produceState 的生产者协程继承合成协程上下文，一旦该
+    // 上下文不恢复（重组被取消、调度器被接管等），界面就永远停在 Loading，内置超时也不会触发。
+    // 这里由 DisposableEffect 同步启动独立 IO scope，超时按真实时间计算，并在主线程写回状态。
+    DisposableEffect(file, fileOnDisk) {
         val loaderScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val loader = loaderScope.async {
-            requireReadableManagedFile(fileOnDisk)
-            val kind = managedFilePreviewKind(file.displayName, file.mimeType)
-            try {
-                val text = when (kind) {
-                    ManagedFilePreviewKind.TEXT, ManagedFilePreviewKind.CODE -> readManagedFileTextPreview(fileOnDisk)
-                    ManagedFilePreviewKind.MARKDOWN -> readManagedFileTextPreview(
-                        fileOnDisk, MANAGED_FILE_MARKDOWN_PREVIEW_BYTES
-                    )
-                    ManagedFilePreviewKind.DOCUMENT -> readManagedFileDocumentPreview(
-                        fileOnDisk, file.displayName, file.mimeType
-                    )
-                    else -> null
+        loaderScope.launch {
+            val next = try {
+                val loaded = loadWithPreviewTimeout(loaderScope, PREVIEW_TIMEOUT_MILLIS) {
+                    loadManagedPreviewContent(file, fileOnDisk)
                 }
-                currentCoroutineContext().ensureActive()
-                val markdown = if (kind == ManagedFilePreviewKind.MARKDOWN && text != null) {
-                    parseMarkdown(text.text, softBreakAsLineBreak = true, streaming = false)
+                val content = loaded.valueOrNull
+                if (loaded.timedOut || content == null) {
+                    ManagedPreviewState.Failure("预览解析超时，可导出原文件。")
                 } else {
-                    null
+                    ManagedPreviewState.Ready(content)
                 }
-                currentCoroutineContext().ensureActive()
-                ManagedPreviewContent(kind, text, text?.text?.chunked(2048).orEmpty(), markdown)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                // A preview decoder failure must not prevent exporting the intact source.
-                ManagedPreviewContent(kind, previewError = error.localizedMessage ?: "内容预览失败，可导出原文件。")
+                ManagedPreviewState.Failure(error.localizedMessage ?: "文件预览失败，请重试")
             }
+            withContext(Dispatchers.Main.immediate) { state = next }
         }
-        try {
-            val content = withTimeoutOrNull(PREVIEW_TIMEOUT_MILLIS) { loader.await() }
-            value = if (content != null) {
-                ManagedPreviewState.Ready(content)
-            } else {
-                ManagedPreviewState.Failure("预览解析超时，可导出原文件。")
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            value = ManagedPreviewState.Failure(error.localizedMessage ?: "文件预览失败，请重试")
-        } finally {
-            loaderScope.cancel()
-        }
+        onDispose { loaderScope.cancel() }
     }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
