@@ -25,6 +25,7 @@ internal enum class MemoryProperty(val label: String) {
     SPEED("速度"),
     DIMENSION("尺寸"),
     WEIGHT("重量"),
+    AGE("年龄"),
     MODEL("型号"),
     CONTACT("联系方式"),
     ADDRESS("地址"),
@@ -102,6 +103,7 @@ internal object MemoryQueryProperties {
             // 重量答案不一定带数字：健身房笔记写「深蹲从空杆练起」「徒手」「自重」都在回答重量问题。
             "空杆", "空杠", "徒手", "自重", "杠铃", "哑铃", "壶铃", "配重", "片重",
         ),
+        MemoryProperty.AGE to listOf("几岁", "年龄", "年纪"),
         MemoryProperty.MODEL to listOf("型号", "规格", "model"),
         MemoryProperty.CONTACT to listOf("电话", "手机号", "联系方式", "邮箱", "phone", "email"),
         MemoryProperty.ADDRESS to listOf("地址", "门牌", "哪个区", "在哪个区", "在哪儿", "什么地方", "address"),
@@ -110,7 +112,7 @@ internal object MemoryQueryProperties {
         MemoryProperty.DEADLINE to listOf(
             "截止", "期限", "到期", "保修期", "有效期", "等待期", "保质期", "deadline", "warranty",
         ),
-        MemoryProperty.AUTHOR to listOf("作者", "谁写", "谁画", "author"),
+        MemoryProperty.AUTHOR to listOf("作者", "谁写", "谁画", "教练", "老师", "导演", "指导", "author"),
         // 「办理渠道」的答案往往写成具体去处（大厅/窗口/柜台/小程序），不一定出现「渠道」二字。
         MemoryProperty.SOURCE to listOf(
             "来源", "出处", "渠道", "商店", "应用商店", "官网",
@@ -175,6 +177,9 @@ internal object MemoryQueryProperties {
         ),
         // 编号形态本身就是型号证据：玄关灯泡「E27 螺口」没有「型号」两个字，但答的就是规格。
         // 只认「字母+数字」或「数字+字母」的短编号，避免把普通数字当成型号。
+        MemoryProperty.AGE to Regex(
+            """(?:\d|[零一二两三四五六七八九十])[零一二两三四五六七八九十半\d]*\s*(?:岁|周岁|个月)""",
+        ),
         MemoryProperty.MODEL to Regex("""(?:[a-z]{1,4}[-_]?\d{2,4}\b|\b\d{2,4}[a-z]{1,3}\b)""", RegexOption.IGNORE_CASE),
         // 具体对象：实体名本身就是证据（社区医院、招商银行、官方渠道…）。
         // 「店/馆/院/楼」单字也要收：「轮胎店」「游泳馆」「万达三楼」都只写去处，不写「门店」「商场」。
@@ -258,6 +263,7 @@ internal object MemoryQueryProperties {
         MemoryProperty.SPEED,
         MemoryProperty.DIMENSION,
         MemoryProperty.WEIGHT,
+        MemoryProperty.AGE,
         MemoryProperty.CONSUMPTION,
         MemoryProperty.RETURN,
         MemoryProperty.SUM_INSURED,
