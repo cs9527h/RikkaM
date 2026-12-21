@@ -43,6 +43,7 @@ import me.rerere.ai.provider.ModelType
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.db.entity.WorkspaceEntity
 import me.rerere.rikkahub.data.model.Assistant
+import me.rerere.rikkahub.data.ai.rm4.Rm4RoutingMode
 import me.rerere.rikkahub.ui.components.ai.ModelField
 import me.rerere.rikkahub.ui.components.ai.ModelListSheet
 import me.rerere.rikkahub.ui.components.ai.ReasoningButton
@@ -487,6 +488,32 @@ internal fun AssistantBasicContent(
                 supportingContent = { Text(stringResource(R.string.assistant_page_model_routing_desc)) },
             )
             if (assistant.modelRouting.enabled) {
+                formItem(
+                    headlineContent = { Text("调度引擎") },
+                    supportingContent = { Text("传统：按成本/速度/质量加权；RM4 自动：主模型能胜任时保留主模型，否则按任务能力调度；RM4 手动：仅用下方指定模型。") },
+                ) {
+                    val routingModeOptions = listOf("LEGACY") + Rm4RoutingMode.entries.map { it.name }
+                    Select(
+                        options = routingModeOptions,
+                        selectedOption = assistant.modelRouting.rm4Mode?.name ?: "LEGACY",
+                        onOptionSelected = { value ->
+                            val mode = if (value == "LEGACY") null else runCatching { Rm4RoutingMode.valueOf(value) }.getOrNull()
+                            onUpdate(assistant.copy(modelRouting = assistant.modelRouting.copy(rm4Mode = mode)))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        optionToString = { value ->
+                            when (value) {
+                                "LEGACY" -> "传统加权路由"
+                                "AUTO" -> "RM4 自动（推荐）"
+                                "ECONOMY" -> "RM4 经济优先"
+                                "QUALITY" -> "RM4 质量优先"
+                                "PRIMARY_ONLY" -> "RM4 仅主模型"
+                                "MANUAL" -> "RM4 手动指定"
+                                else -> value
+                            }
+                        },
+                    )
+                }
                 formItem(
                     headlineContent = { Text(stringResource(R.string.assistant_page_routing_weights)) },
                     supportingContent = { Text(stringResource(R.string.assistant_page_routing_weights_desc)) },

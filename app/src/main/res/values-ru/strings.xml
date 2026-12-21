@@ -2425,4 +2425,9 @@
   <string name="common_hide_password">Скрыть пароль</string>
   <string name="assistant_page_sub_agents">Делегирование субагенту</string>
   <string name="assistant_page_sub_agents_desc">Позволяет модели делегировать самодостаточную цель субагенту. У субагентов нет инструментов: они могут только рассуждать, но не читать, не писать и не вызывать внешние сервисы.</string>
+
+    <string name="assistant_page_local_tools_image_generation_title">Генерация изображений</string>
+    <string name="assistant_page_local_tools_image_generation_desc">Создавайте изображения через настроенных в «Настройки → Медиагенерация» провайдеров и вставляйте их прямо в чат.</string>
+    <string name="assistant_page_local_tools_image_edit_title">Редактирование изображений</string>
+    <string name="assistant_page_local_tools_image_edit_desc">Редактируйте изображения из чата или публичные изображения с помощью настроенных моделей.</string>
 </resources>

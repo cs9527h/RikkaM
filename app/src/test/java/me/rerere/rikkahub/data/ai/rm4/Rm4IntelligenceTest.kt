@@ -1,6 +1,8 @@
 package me.rerere.rikkahub.data.ai.rm4
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
@@ -11,6 +13,8 @@ import me.rerere.ai.provider.ModelPricing
 import me.rerere.ai.provider.ModelType
 import me.rerere.ai.provider.Modality
 import me.rerere.ai.provider.ProviderSetting
+import me.rerere.rikkahub.data.datastore.ChatLayoutMode
+import me.rerere.rikkahub.data.model.ModelRoutingConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -236,5 +240,18 @@ class Rm4IntelligenceTest {
         assertTrue(failed)
         assertEquals("ok", (coalescer.run("fail") { failCount.incrementAndGet(); "ok" } as Rm4Coalesced.Fresh).value)
         assertEquals(2, failCount.get())
+    }
+
+    @Test
+    fun `model routing config keeps legacy default and roundtrips rm4 mode`() {
+        val json = Json { ignoreUnknownKeys = true }
+        val legacy = json.decodeFromString<ModelRoutingConfig>("""{"enabled":true}""")
+        assertNull(legacy.rm4Mode)
+        val configured = legacy.copy(rm4Mode = Rm4RoutingMode.AUTO)
+        val encoded = json.encodeToString(configured)
+        assertEquals(Rm4RoutingMode.AUTO, json.decodeFromString<ModelRoutingConfig>(encoded).rm4Mode)
+        assertEquals(1.0f, ChatLayoutMode.CLASSIC.fontScale)
+        assertTrue(ChatLayoutMode.COMPACT.fontScale < ChatLayoutMode.CLASSIC.fontScale)
+        assertTrue(ChatLayoutMode.COMFORTABLE.lineHeightScale > ChatLayoutMode.CLASSIC.lineHeightScale)
     }
 }

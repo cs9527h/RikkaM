@@ -2424,4 +2424,9 @@
   <string name="common_hide_password">ซ่อนรหัสผ่าน</string>
   <string name="assistant_page_sub_agents">การมอบหมายให้เอเจนต์ย่อย</string>
   <string name="assistant_page_sub_agents_desc">อนุญาตให้โมเดลมอบหมายเป้าหมายที่สมบูรณ์ในตัวเองให้เอเจนต์ย่อย เอเจนต์ย่อยไม่มีเครื่องมือ: ทำได้เพียงใช้เหตุผล อ่าน เขียน หรือเรียกบริการภายนอกไม่ได้</string>
+
+    <string name="assistant_page_local_tools_image_generation_title">สร้างภาพ</string>
+    <string name="assistant_page_local_tools_image_generation_desc">สร้างภาพผ่านผู้ให้บริการที่ตั้งค่าใน «ตั้งค่า → สร้างสื่อ» และแสดงในแชททันที</string>
+    <string name="assistant_page_local_tools_image_edit_title">แก้ไขภาพ</string>
+    <string name="assistant_page_local_tools_image_edit_desc">แก้ไขภาพในแชทหรือภาพสาธารณะด้วยโมเดลภาพที่กำหนดค่าไว้</string>
 </resources>

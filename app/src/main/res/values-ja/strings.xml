@@ -2425,4 +2425,9 @@
   <string name="common_hide_password">パスワードを隠す</string>
   <string name="assistant_page_sub_agents">サブエージェントへの委譲</string>
   <string name="assistant_page_sub_agents_desc">自己完結した目標をサブエージェントに委譲することをモデルに許可します。サブエージェントはツールを持たず、推論のみ可能です。読み書きや外部サービスの呼び出しはできません。</string>
+
+    <string name="assistant_page_local_tools_image_generation_title">画像生成</string>
+    <string name="assistant_page_local_tools_image_generation_desc">「設定 → メディア生成」で設定したプロバイダーで画像を生成し、チャットに直接埋め込みます。</string>
+    <string name="assistant_page_local_tools_image_edit_title">画像編集</string>
+    <string name="assistant_page_local_tools_image_edit_desc">チャット内の画像や公開画像を設定済みの画像モデルで編集します。</string>
 </resources>

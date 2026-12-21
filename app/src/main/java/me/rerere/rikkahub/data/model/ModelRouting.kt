@@ -2,6 +2,7 @@ package me.rerere.rikkahub.data.model
 
 import kotlinx.serialization.Serializable
 import me.rerere.ai.provider.Currency
+import me.rerere.rikkahub.data.ai.rm4.Rm4RoutingMode
 import kotlin.uuid.Uuid
 
 /**
@@ -26,6 +27,11 @@ data class ModelRoutingConfig(
     /** 质量/速度评分缺失时使用的兜底，0 表示按能力启发式 */
     val qualityFloor: Int = 3,
     val speedFloor: Int = 3,
+    /**
+     * RM4 任务能力调度模式。null 表示沿用 3.6.x 的加权路由，保证旧设置行为不变；
+     * 非 null 时按任务类型做能力硬门禁与自动调度。
+     */
+    val rm4Mode: Rm4RoutingMode? = null,
 ) {
     fun normalizedWeights(): Triple<Double, Double, Double> {
         val c = costWeight.coerceAtLeast(0f).toDouble()

@@ -86,6 +86,7 @@ object Rm4RichProtocol {
     private val KNOWN_TYPES = setOf(
         "heading", "text", "markdown", "math", "table", "chart", "timeline", "comparison",
         "details", "quiz", "tool_status", "sources", "file", "function_plot", "callout",
+        "image", "images", "image_carousel", "flow", "mindmap", "writing",
     )
 
     fun parse(markdown: String): Rm4RichParseResult {

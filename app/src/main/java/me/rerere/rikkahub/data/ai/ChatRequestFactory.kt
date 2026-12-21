@@ -23,6 +23,7 @@ import me.rerere.ai.core.Tool
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelAbility
 import me.rerere.ai.provider.ModelTaskRequirements
+import me.rerere.ai.provider.ModelType
 import me.rerere.ai.provider.Modality
 import me.rerere.ai.provider.ProviderManager
 import me.rerere.ai.provider.ProviderSetting
@@ -38,6 +39,12 @@ import me.rerere.rikkahub.data.ai.diagnostics.RequestDiagnosticsStore
 import me.rerere.rikkahub.data.ai.diagnostics.PromptPrefixAudit
 import me.rerere.rikkahub.data.ai.diagnostics.summarizeContextBudget
 import me.rerere.rikkahub.data.ai.routing.ModelRoutePlanner
+import me.rerere.rikkahub.data.ai.rm4.Rm4Budget
+import me.rerere.rikkahub.data.ai.rm4.Rm4IntelligenceRouter
+import me.rerere.rikkahub.data.ai.rm4.Rm4ModelEntry
+import me.rerere.rikkahub.data.ai.rm4.Rm4TaskDetector
+import me.rerere.rikkahub.data.ai.rm4.Rm4TaskKind
+import me.rerere.rikkahub.data.ai.rm4.Rm4TaskRequest
 import me.rerere.rikkahub.data.ai.routing.ModelRouter
 import me.rerere.rikkahub.data.ai.memory.MemoryRecallStore
 import me.rerere.rikkahub.data.ai.memory.RecallResult
@@ -242,19 +249,66 @@ class ChatRequestFactory internal constructor(
         val overrideModel = modelIdOverride?.let { settings.findModelById(it) }
         // RM3-106：开启路由后，用本轮真实消息模态/工具需求/上下文估算先挑模型；
         // 没有合格候选时回退到会话原本的模型，避免路由配置让对话直接不可用。
-        val routeDecision = if (overrideModel == null && assistant.modelRouting.enabled) {
-            ModelRouter.route(
-                settings = settings,
-                assistant = assistant,
-                requirements = ModelRoutePlanner.requirements(assistant, conversation),
-            ).also { RequestDiagnosticsStore.recordRouting(it.explanation) }
-        } else {
-            null
+        var routedModel: Model? = null
+        var routedProvider: ProviderSetting? = null
+        if (overrideModel == null && assistant.modelRouting.enabled) {
+            val requirements = ModelRoutePlanner.requirements(assistant, conversation)
+            val rm4Mode = assistant.modelRouting.rm4Mode
+            if (rm4Mode != null) {
+                val lastUser = conversation.currentMessages.lastOrNull { it.role == MessageRole.USER }
+                val hasImage = lastUser?.parts?.any { it is UIMessagePart.Image } == true
+                val hasDocument = lastUser?.parts?.any { it is UIMessagePart.Document } == true
+                val detectedKind = Rm4TaskDetector.detect(
+                    text = lastUser?.toText().orEmpty(),
+                    hasImageAttachment = hasImage,
+                    hasDocumentAttachment = hasDocument,
+                )
+                // 生图/改图/图片搜索由主聊天模型调用工具完成，聊天模型仍必须是 CHAT 类型；
+                // 否则会把 IMAGE 模型当成对话模型发送文本请求。
+                val taskKind = when (detectedKind) {
+                    Rm4TaskKind.IMAGE_GENERATION, Rm4TaskKind.IMAGE_EDIT,
+                    Rm4TaskKind.IMAGE_SEARCH, Rm4TaskKind.LOCAL_DRAWING -> Rm4TaskKind.TEXT_CHAT
+                    else -> detectedKind
+                }
+                val entries = settings.providers
+                    .filter { it.enabled }
+                    .flatMap { provider ->
+                        provider.models
+                            .filter { it.type == ModelType.CHAT }
+                            .map { model -> Rm4ModelEntry(model, provider) }
+                    }
+                val budget = assistant.modelRouting.budgetPerRequest?.let {
+                    Rm4Budget(it, assistant.modelRouting.budgetCurrency)
+                }
+                val decision = Rm4IntelligenceRouter.route(
+                    entries = entries,
+                    mode = rm4Mode,
+                    request = Rm4TaskRequest(
+                        kind = taskKind,
+                        estimatedInputTokens = requirements.estimatedInputTokens,
+                        estimatedOutputTokens = requirements.estimatedOutputTokens,
+                        budget = budget,
+                        primaryModelId = configuredModel.id,
+                        manualModelId = assistant.modelRouting.preferredModelId,
+                    ),
+                )
+                RequestDiagnosticsStore.recordRouting(decision.explanation)
+                routedModel = decision.selected?.model
+                routedProvider = decision.selected?.provider
+            } else {
+                val routeDecision = ModelRouter.route(
+                    settings = settings,
+                    assistant = assistant,
+                    requirements = requirements,
+                )
+                RequestDiagnosticsStore.recordRouting(routeDecision.explanation)
+                routedModel = routeDecision.selected?.model
+                routedProvider = routeDecision.selected?.provider
+            }
         }
-        val routed = routeDecision?.selected
-        val model = overrideModel ?: routed?.model ?: configuredModel
+        val model = overrideModel ?: routedModel ?: configuredModel
         val provider = overrideModel?.findProvider(settings.providers)
-            ?: routed?.provider
+            ?: routedProvider
             ?: model.findProvider(settings.providers)
             ?: error("Provider not found")
         return ChatTurnContext(

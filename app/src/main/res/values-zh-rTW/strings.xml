@@ -2424,4 +2424,9 @@
   <string name="common_hide_password">隱藏密碼</string>
   <string name="assistant_page_sub_agents">子 Agent 委派</string>
   <string name="assistant_page_sub_agents_desc">允許模型把自包含的目標委派給子 Agent。子 Agent 沒有任何工具，只能推理，不能讀寫或呼叫外部服務。</string>
+
+    <string name="assistant_page_local_tools_image_generation_title">圖像生成</string>
+    <string name="assistant_page_local_tools_image_generation_desc">透過「設定 → 媒體生成」中設定的提供者生成圖片並直接嵌入聊天，僅按需呼叫。</string>
+    <string name="assistant_page_local_tools_image_edit_title">圖像編輯</string>
+    <string name="assistant_page_local_tools_image_edit_desc">將聊天中的圖片或公開圖片交給已設定的圖像模型進行參考改圖，結果直接嵌入聊天。</string>
 </resources>

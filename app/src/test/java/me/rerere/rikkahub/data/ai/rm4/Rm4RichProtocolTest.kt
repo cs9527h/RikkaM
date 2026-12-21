@@ -128,4 +128,21 @@ class Rm4RichProtocolTest {
         assertNull(Rm4Expression.evaluate("x".repeat(600)))
         assertNotNull(Rm4Expression.evaluate("sqrt(abs(x))", mapOf("x" to -4.0)))
     }
+
+    @Test
+    fun `rm4 visual and writing block types are recognized and parsed`() {
+        val payload = """
+            {"version":1,"title":"图示","blocks":[
+              {"type":"images","title":"图片","items":[{"type":"image","url":"https://example.com/a.png","caption":"示意图"}]},
+              {"type":"flow","title":"流程","items":[{"title":"输入"},{"title":"处理"},{"title":"输出"}]},
+              {"type":"mindmap","title":"中心主题","items":[{"title":"分支一","text":"要点","items":[{"text":"叶子"}]}]},
+              {"type":"writing","title":"草稿","text":"可编辑文本"}
+            ]}
+        """.trimIndent()
+        val parsed = Rm4RichProtocol.parse("```rm4-ui\n$payload\n```")
+        assertTrue(parsed.errors.isEmpty())
+        val doc = (parsed.segments.single() as Rm4RichSegment.Component).document
+        assertEquals(listOf("images", "flow", "mindmap", "writing"), doc.blocks.map { it.type })
+        assertTrue(Rm4RichProtocol.isKnownType("writing"))
+    }
 }

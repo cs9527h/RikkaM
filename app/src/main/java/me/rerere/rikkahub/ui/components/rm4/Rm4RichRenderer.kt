@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -18,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -44,6 +47,7 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4RichParseResult
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichProtocol
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichSegment
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
+import me.rerere.rikkahub.ui.components.richtext.ZoomableAsyncImage
 import me.rerere.rikkahub.ui.components.richtext.MathBlock
 import me.rerere.rikkahub.ui.theme.RmSpace
 import me.rerere.rikkahub.ui.theme.RmTheme
@@ -131,6 +135,10 @@ private fun Rm4BlockView(block: Rm4RichBlock) {
         "sources" -> RichSources(block)
         "file" -> RichFile(block)
         "function_plot" -> InteractiveFunctionPlot(block)
+        "image", "images", "image_carousel" -> RichImages(block)
+        "flow" -> RichFlow(block)
+        "mindmap" -> RichMindMap(block)
+        "writing" -> RichWriting(block)
         "callout" -> Surface(
             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
             shape = RoundedCornerShape(RmTheme.shapes.tiny.dp),
@@ -484,6 +492,132 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
         }
         if (block.caption.isNotBlank()) {
             Text(block.caption, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+    }
+}
+
+
+@Composable
+private fun RichImages(block: Rm4RichBlock) {
+    val images = block.items.ifEmpty {
+        if (block.url.isNotBlank()) listOf(Rm4RichBlock(type = "image", url = block.url, caption = block.caption))
+        else emptyList()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+        if (block.title.isNotBlank()) Text(block.title, style = MaterialTheme.typography.titleSmall)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+        ) {
+            images.forEach { image ->
+                Column(Modifier.width(200.dp), verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+                    ZoomableAsyncImage(
+                        model = image.url,
+                        contentDescription = image.caption.ifBlank { image.title },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp)
+                            .clip(RoundedCornerShape(RmTheme.shapes.sm.dp)),
+                        decodeHeight = 140.dp,
+                    )
+                    val caption = image.caption.ifBlank { image.title }
+                    if (caption.isNotBlank()) {
+                        Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RichFlow(block: Rm4RichBlock) {
+    val nodes = block.items.ifEmpty { listOf(Rm4RichBlock(type = "step", title = block.title, text = block.text)) }
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+        if (block.title.isNotBlank()) Text(block.title, style = MaterialTheme.typography.titleSmall)
+        nodes.forEachIndexed { index, node ->
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = RoundedCornerShape(RmTheme.shapes.sm.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(RmSpace.Md.value), verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+                    Text(
+                        text = if (node.title.isNotBlank()) "${index + 1}. ${node.title}" else "步骤 ${index + 1}",
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (node.text.isNotBlank()) MarkdownBlock(content = node.text)
+                }
+            }
+            if (index < nodes.lastIndex) {
+                Text(
+                    text = "↓",
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RichMindMap(block: Rm4RichBlock) {
+    val branches = block.items
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.primaryContainer,
+            shape = RoundedCornerShape(RmTheme.shapes.sm.dp),
+        ) {
+            Text(
+                text = block.title.ifBlank { block.text.ifBlank { "思维导图" } },
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = RmSpace.Lg.value, vertical = RmSpace.Sm.value),
+            )
+        }
+        branches.forEach { branch ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Box(
+                    Modifier
+                        .padding(top = RmSpace.Tight.value)
+                        .size(8.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+                    if (branch.title.isNotBlank()) Text(branch.title, fontWeight = FontWeight.SemiBold)
+                    if (branch.text.isNotBlank()) MarkdownBlock(content = branch.text)
+                    branch.items.forEach { leaf ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+                            Text("•", color = MaterialTheme.colorScheme.primary)
+                            Text(leaf.text.ifBlank { leaf.title }, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RichWriting(block: Rm4RichBlock) {
+    var text by remember(block.id) { mutableStateOf(block.text) }
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 3,
+            label = { Text(block.title.ifBlank { "写作草稿（仅本地编辑，不会自动发送）" }) },
+        )
+        if (block.caption.isNotBlank()) {
+            Text(block.caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

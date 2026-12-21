@@ -2425,4 +2425,9 @@
   <string name="common_hide_password">إخفاء كلمة المرور</string>
   <string name="assistant_page_sub_agents">تفويض الوكيل الفرعي</string>
   <string name="assistant_page_sub_agents_desc">يتيح للنموذج تفويض هدف مستقل إلى وكيل فرعي. الوكلاء الفرعيون بلا أدوات: يمكنهم الاستنتاج فقط، ولا يمكنهم القراءة أو الكتابة أو استدعاء خدمات خارجية.</string>
+
+    <string name="assistant_page_local_tools_image_generation_title">إنشاء الصور</string>
+    <string name="assistant_page_local_tools_image_generation_desc">إنشاء صور عبر مزودي «الإعدادات ← إنشاء الوسائط» المكوّنين وتضمينها مباشرة في الدردشة.</string>
+    <string name="assistant_page_local_tools_image_edit_title">تحرير الصور</string>
+    <string name="assistant_page_local_tools_image_edit_desc">تعديل الصور في الدردشة أو الصور العامة باستخدام نماذج الصور المكوّنة.</string>
 </resources>

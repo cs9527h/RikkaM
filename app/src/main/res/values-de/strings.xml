@@ -2425,4 +2425,9 @@
   <string name="common_hide_password">Passwort ausblenden</string>
   <string name="assistant_page_sub_agents">Unteragent-Delegierung</string>
   <string name="assistant_page_sub_agents_desc">Erlaubt dem Modell, ein eigenständiges Ziel an einen Unteragenten zu delegieren. Unteragenten haben keine Werkzeuge: Sie können nur schlussfolgern, niemals lesen, schreiben oder externe Dienste aufrufen.</string>
+
+    <string name="assistant_page_local_tools_image_generation_title">Bilderzeugung</string>
+    <string name="assistant_page_local_tools_image_generation_desc">Bilder über die unter „Einstellungen → Medienerstellung“ konfigurierten Anbieter erzeugen und direkt im Chat einbetten.</string>
+    <string name="assistant_page_local_tools_image_edit_title">Bildbearbeitung</string>
+    <string name="assistant_page_local_tools_image_edit_desc">Bilder im Chat oder öffentliche Bilder mit konfigurierten Bildmodellen bearbeiten.</string>
 </resources>
