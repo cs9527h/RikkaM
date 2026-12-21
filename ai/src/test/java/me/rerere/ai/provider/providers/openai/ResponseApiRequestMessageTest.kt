@@ -13,6 +13,7 @@ import me.rerere.ai.core.MessageRole
 import me.rerere.ai.core.ReasoningLevel
 import me.rerere.ai.core.Tool
 import me.rerere.ai.provider.BuiltInTools
+import me.rerere.ai.provider.CustomBody
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelAbility
 import me.rerere.ai.provider.ProviderSetting
@@ -526,19 +527,22 @@ class ResponseApiRequestMessageTest {
     fun `request body validation blocks invalid custom input before sending`() {
         val params = TextGenerationParams(
             model = Model(modelId = "gpt-6.2"),
-            customBody = buildJsonObject {
-                put("input", kotlinx.serialization.json.buildJsonArray {
-                    add(buildJsonObject {
-                        put("type", "reasoning")
-                        put("content", kotlinx.serialization.json.buildJsonArray {
-                            add(buildJsonObject {
-                                put("type", "reasoning_text")
-                                put("text", "invalid")
+            customBody = listOf(
+                CustomBody(
+                    "input",
+                    kotlinx.serialization.json.buildJsonArray {
+                        add(buildJsonObject {
+                            put("type", "reasoning")
+                            put("content", kotlinx.serialization.json.buildJsonArray {
+                                add(buildJsonObject {
+                                    put("type", "reasoning_text")
+                                    put("text", "invalid")
+                                })
                             })
                         })
-                    })
-                })
-            },
+                    },
+                )
+            ),
         )
         val result = runCatching {
             api.buildRequestBody(CODEX_CAPABILITIES, emptyList(), params, stream = true)
