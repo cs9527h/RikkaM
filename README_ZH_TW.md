@@ -9,15 +9,15 @@
 [下載安裝](https://github.com/cs9527h/Rikkahub-M/releases) · [更新日誌](CHANGELOG_MATE.md) · [使用指南](docs/MATE_USER_GUIDE.md) · [回報問題](https://github.com/cs9527h/Rikkahub-M/issues)
 
 <!-- RELEASE-BLOCK:BEGIN -->
-> **最新正式版：v3.5.1**（2026-12-20，commit `91023bd3`）
+> **最新正式版：v3.5.2**（2026-12-21，commit `dd3584c2`）
 >
-> 安裝包：[Rikkahub-M-3.5.1.apk](https://github.com/cs9527h/Rikkahub-M/releases/download/v3.5.1/Rikkahub-M-3.5.1.apk) · 18.2 MB · universal（arm64-v8a + x86_64）
+> 安裝包：[Rikkahub-M-3.5.2.apk](https://github.com/cs9527h/Rikkahub-M/releases/download/v3.5.2/Rikkahub-M-3.5.2.apk) · 18.2 MB · universal（arm64-v8a + x86_64）
 >
-> SHA-256：`89c60d7856dcc23f5ed09093a56203ab1d2b4d38421289d8fe6dc361b1c561e9`
+> SHA-256：`80ac1e08b3671f1fa0647b52dae4afeee4d8bd0c62e89edac05b7f676d7b3352`
 >
-> 本版摘要：3.5.1：修复进入自动化中心时的依赖注入崩溃，新增回归测试守卫。
+> 本版摘要：3.5.2：应用内 9 种语言与各处提示文案统一改用新名称 RikkaM。
 >
-> 完整說明見 [v3.5.1 更新日誌](docs/releases/3.5.1.md)。
+> 完整說明見 [v3.5.2 更新日誌](docs/releases/3.5.2.md)。
 <!-- RELEASE-BLOCK:END -->
 
 ## 快速開始
