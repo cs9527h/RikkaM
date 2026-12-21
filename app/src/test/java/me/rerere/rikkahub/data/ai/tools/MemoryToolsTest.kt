@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import me.rerere.ai.ui.UIMessagePart
+import me.rerere.ai.ui.estimateTokenCount
 import me.rerere.rikkahub.data.repository.FakeMemoryDAO
 import me.rerere.rikkahub.data.repository.MemoryRepository
 import me.rerere.rikkahub.data.repository.MemoryWriteResult
@@ -68,6 +69,90 @@ class MemoryToolsTest {
         val read = call(MemoryToolNames.READ) { put("path", "/profile.md") }
 
         assertEquals("/profile.md", read.getValue("files").jsonArray.single().jsonObject.string("path"))
+    }
+
+    @Test
+    fun `chat memory_read budgets the final escaped json and continues without splitting surrogates`() = runBlocking {
+        val path = "/topics/budget.md"
+        val content = "中文引号\"\\emoji😀
+".repeat(120)
+        repository.writeFile("assistant", path, content)
+        val budget = 140
+        val limited = buildMemoryTools(repository, "assistant", maxReadTokens = budget).associateBy { it.name }
+        fun parse(output: List<UIMessagePart>): Pair<String, JsonObject> {
+            val text = (output.single() as UIMessagePart.Text).text
+            assertTrue("serialized response must fit budget", estimateTokenCount(text) <= budget)
+            return text to Json.parseToJsonElement(text).jsonObject
+        }
+
+        val collected = StringBuilder()
+        var offset = 0
+        var rounds = 0
+        var lastParsed: JsonObject? = null
+        while (rounds++ < 100) {
+            val args = buildJsonObject {
+                put("path", buildJsonArray { add(path) })
+                put("offset", offset)
+            }
+            val (_, parsed) = parse(limited.getValue(MemoryToolNames.READ).execute(args))
+            lastParsed = parsed
+            val entry = parsed.getValue("files").jsonArray.single().jsonObject
+            val chunk = entry.string("content").orEmpty()
+            assertFalse("must not return half of a surrogate pair at start", chunk.firstOrNull()?.isLowSurrogate() == true)
+            assertFalse("must not end with a high surrogate", chunk.lastOrNull()?.isHighSurrogate() == true)
+            collected.append(chunk)
+            val next = entry.string("next_offset")?.toIntOrNull()
+            if (next == null) break
+            assertTrue("next_offset must advance beyond current offset", next > offset)
+            offset = next
+        }
+        assertEquals(content, collected.toString())
+        assertNull(lastParsed?.get("not_found"))
+        assertEquals(null, lastParsed?.getValue("files")?.jsonArray?.single()?.jsonObject?.get("next_offset"))
+    }
+
+    @Test
+    fun `chat memory_read counts long missing paths and metadata in the token budget`() = runBlocking {
+        repository.writeFile("assistant", "/topics/a.md", "a".repeat(2000))
+        repository.writeFile("assistant", "/topics/b.md", "中文".repeat(600))
+        val longMissing = "/" + "missing-路径-\"quote\"".repeat(200) + ".md"
+        val budget = 160
+        val limited = buildMemoryTools(repository, "assistant", maxReadTokens = budget).associateBy { it.name }
+        val output = limited.getValue(MemoryToolNames.READ).execute(buildJsonObject {
+            put("path", buildJsonArray { add("/topics/a.md"); add(longMissing); add("/topics/b.md") })
+        })
+        val text = (output.single() as UIMessagePart.Text).text
+        assertTrue("response tokens ${estimateTokenCount(text)} exceed $budget", estimateTokenCount(text) <= budget)
+        val parsed = Json.parseToJsonElement(text).jsonObject
+        assertEquals(listOf("/topics/a.md", "/topics/b.md"), parsed.getValue("files").jsonArray.map { it.jsonObject.string("path") })
+        val notFound = parsed["not_found"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+        assertTrue(notFound.isEmpty() || notFound == listOf(longMissing))
+        if (notFound.isEmpty()) {
+            assertTrue(parsed["not_found_truncated"]?.jsonPrimitive?.content?.toIntOrNull() == 1)
+        }
+    }
+
+    @Test
+    fun `background memory_read keeps unbounded char behavior and offset inside surrogate pair is repaired`() = runBlocking {
+        val path = "/topics/full.md"
+        val content = "😀😀tail"
+        repository.writeFile("assistant", path, content)
+        val read = call(MemoryToolNames.READ) { put("path", path) }
+        val entry = read.getValue("files").jsonArray.single().jsonObject
+        assertEquals(content, entry.string("content"))
+        assertNull(entry["next_offset"])
+
+        assertEquals(0, safeMemoryReadOffset(content, 1))
+        assertEquals(2, safeMemoryReadOffset(content, 3))
+        val repaired = buildMemoryReadResponse(
+            mapOf(path to repository.getFile("assistant", path)),
+            requestedOffset = 1,
+            maxReadChars = 4,
+            maxReadTokens = 1_000,
+        )
+        val fixed = repaired.getValue("files").jsonArray.single().jsonObject
+        assertEquals("😀😀", fixed.string("content"))
+        assertEquals(4, fixed.string("next_offset")?.toIntOrNull())
     }
 
     @Test

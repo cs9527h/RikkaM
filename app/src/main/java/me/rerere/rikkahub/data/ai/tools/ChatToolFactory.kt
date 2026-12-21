@@ -52,13 +52,13 @@ internal suspend fun createChatMemoryTools(
     if (assistant.projectMemoryUnavailable) return emptyList()
     val assignedProject = assistant.workspaceId?.takeUnless { assistant.useGlobalMemory }
     val writeProject = assignedProject?.takeIf { assistant.writeToProjectMemory }?.toString()
-    val maxReadChars = 2 * assistant.memoryRecallTokenBudget.coerceIn(500, 4_000)
+    val maxReadTokens = assistant.memoryRecallTokenBudget.coerceIn(500, 4_000)
     return buildList {
         if (writeProject == null || projectMemoryAccess.isLive(writeProject)) {
             val tools = buildMemoryTools(
                 memoryRepository,
                 assistant.memoryId,
-                maxReadChars = maxReadChars,
+                maxReadTokens = maxReadTokens,
                 maxListedFiles = 40,
             )
             addAll(if (writeProject ==
@@ -72,7 +72,7 @@ internal suspend fun createChatMemoryTools(
             buildProjectMemoryReadToolIfAvailable(
                 repository = memoryRepository,
                 assistant = assistant,
-                maxReadChars = maxReadChars,
+                maxReadTokens = maxReadTokens,
                 workspaceExists = { projectMemoryAccess.isLive(it.toString()) },
             )?.let { add(it.whileProjectLive(assignedProject.toString(), projectMemoryAccess)) }
         }

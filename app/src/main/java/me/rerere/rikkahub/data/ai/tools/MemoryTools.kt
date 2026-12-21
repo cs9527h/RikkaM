@@ -15,6 +15,7 @@ import kotlinx.serialization.json.put
 import me.rerere.ai.core.InputSchema
 import me.rerere.ai.core.Tool
 import me.rerere.ai.ui.UIMessagePart
+import me.rerere.ai.ui.estimateTokenCount
 import me.rerere.rikkahub.data.ai.memory.MemoryConflictDetector
 import me.rerere.rikkahub.data.ai.memory.MemoryGateRejections
 import me.rerere.rikkahub.data.ai.memory.MemoryScopes
@@ -58,6 +59,7 @@ fun buildMemoryTools(
     repository: MemoryRepository,
     assistantId: String,
     maxReadChars: Int = Int.MAX_VALUE,
+    maxReadTokens: Int? = null,
     maxListedFiles: Int = Int.MAX_VALUE,
     valueGate: MemoryValueGate? = null,
 ): List<Tool> = listOf(
@@ -66,6 +68,7 @@ fun buildMemoryTools(
         description = "Read one or more memory files. Returns content and version. " +
             "If a result has next_offset, request that offset for the same path to read more.",
         maxReadChars = maxReadChars,
+        maxReadTokens = maxReadTokens,
     ) { paths -> readMemoryFiles(repository, assistantId, paths) },
     Tool(
         name = MemoryToolNames.WRITE,
@@ -299,7 +302,8 @@ fun buildMemoryTools(
 internal suspend fun buildProjectMemoryReadToolIfAvailable(
     repository: MemoryRepository,
     assistant: Assistant,
-    maxReadChars: Int,
+    maxReadChars: Int = Int.MAX_VALUE,
+    maxReadTokens: Int? = null,
     workspaceExists: suspend (Uuid) -> Boolean,
 ): Tool? {
     if (!assistant.enableMemory || assistant.useGlobalMemory) return null
@@ -312,6 +316,7 @@ internal suspend fun buildProjectMemoryReadToolIfAvailable(
             "Use a path from project recall or supplied by the user. This is read-only and separate from " +
             "memory_read, which reads private or global memory. Use next_offset to continue the same path.",
         maxReadChars = maxReadChars,
+        maxReadTokens = maxReadTokens,
     ) { paths ->
         if (!workspaceExists(workspaceId)) return@buildMemoryReadTool null
         val files = readMemoryFiles(repository, scope, paths)
@@ -331,6 +336,7 @@ private fun buildMemoryReadTool(
     name: String,
     description: String,
     maxReadChars: Int,
+    maxReadTokens: Int?,
     readFiles: suspend (List<String>) -> Map<String, MemoryFile?>?,
 ): Tool = Tool(
     name = name,
@@ -366,10 +372,29 @@ private fun buildMemoryReadTool(
         }
         val requestedOffset = (args.jsonObject["offset"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
             ?.takeIf { paths.size == 1 }?.coerceAtLeast(0) ?: 0
+        val response = buildMemoryReadResponse(files, requestedOffset, maxReadChars, maxReadTokens)
+        listOf(UIMessagePart.Text(response.toString()))
+    }
+)
+
+/**
+ * 组 memory_read 响应。旧的字符上限模式保持原行为；聊天路径传入 [maxReadTokens] 时，
+ * 以最终 JSON 序列化后的应用内 Token 估算为准（中文、JSON 转义、路径与 not_found 元数据都计入），
+ * 偏移量和续读点不会切开 UTF-16 代理对，且不会产生 next_offset 等于当前 offset 的空续读。
+ */
+internal fun buildMemoryReadResponse(
+    files: Map<String, MemoryFile?>,
+    requestedOffset: Int,
+    maxReadChars: Int = Int.MAX_VALUE,
+    maxReadTokens: Int? = null,
+): JsonObject {
+    val existing = files.values.filterNotNull()
+    val allNotFound = files.filterValues { it == null }.keys.toList()
+    if (maxReadTokens == null) {
         var remaining = maxReadChars
-        toolOutput {
+        return buildJsonObject {
             put("files", buildJsonArray {
-                files.values.filterNotNull().forEach { file ->
+                existing.forEach { file ->
                     val content = file.recallContent
                     val offset = requestedOffset.coerceAtMost(content.length)
                     val text = content.drop(offset).take(remaining).trimEnd { it.isHighSurrogate() }
@@ -382,13 +407,89 @@ private fun buildMemoryReadTool(
                     })
                 }
             })
-            val notFound = files.filterValues { it == null }.keys
-            if (notFound.isNotEmpty()) {
-                put("not_found", buildJsonArray { notFound.forEach { add(it) } })
-            }
+            if (allNotFound.isNotEmpty()) put("not_found", buildJsonArray { allNotFound.forEach { add(it) } })
         }
     }
-)
+
+    class Draft(val file: MemoryFile, val start: Int, var text: String = "", var nextOffset: Int? = null)
+
+    val drafts = existing.map { file ->
+        val content = file.recallContent
+        Draft(file, safeMemoryReadOffset(content, if (existing.size == 1) requestedOffset else 0))
+    }
+    var includedNotFound = allNotFound.toList()
+    var omittedNotFound = 0
+
+    fun render(): JsonObject = buildJsonObject {
+        put("files", buildJsonArray {
+            drafts.forEach { draft ->
+                add(buildJsonObject {
+                    put("path", draft.file.path)
+                    put("version", draft.file.version)
+                    put("content", draft.text)
+                    draft.nextOffset?.let { put("next_offset", it) }
+                })
+            }
+        })
+        if (includedNotFound.isNotEmpty()) put("not_found", buildJsonArray { includedNotFound.forEach { add(it) } })
+        if (omittedNotFound > 0) put("not_found_truncated", omittedNotFound)
+    }
+
+    fun tokens(): Int = estimateTokenCount(render().toString())
+
+    // 元数据本身超预算时优先丢弃尾部的 not_found 长路径，绝不静默返回空响应。
+    while (includedNotFound.isNotEmpty() && tokens() > maxReadTokens) {
+        includedNotFound = includedNotFound.dropLast(1)
+        omittedNotFound = allNotFound.size - includedNotFound.size
+    }
+    if (tokens() > maxReadTokens) {
+        val error = buildJsonObject { put("error", "memory_read response exceeds the token budget") }
+        if (estimateTokenCount(error.toString()) <= maxReadTokens) return error
+        return buildJsonObject {}
+    }
+
+    var remainingChars = maxReadChars
+    for (draft in drafts) {
+        if (remainingChars <= 0) break
+        val content = draft.file.recallContent
+        val available = (content.length - draft.start).coerceAtLeast(0)
+        val cap = minOf(available, remainingChars)
+        if (cap <= 0) continue
+
+        fun apply(kRaw: Int): Int {
+            var k = kRaw.coerceIn(0, cap)
+            while (k > 0 && content[draft.start + k - 1].isHighSurrogate()) k--
+            draft.text = if (k > 0) content.substring(draft.start, draft.start + k) else ""
+            draft.nextOffset = if (k > 0 && draft.start + k < content.length) draft.start + k else null
+            return k
+        }
+
+        var low = 0
+        var high = cap
+        while (low < high) {
+            val mid = (low + high + 1) / 2
+            apply(mid)
+            if (tokens() <= maxReadTokens) low = mid else high = mid - 1
+        }
+        var k = apply(low)
+        while (k > 0 && tokens() > maxReadTokens) {
+            k = apply(k - 1)
+        }
+        remainingChars -= k
+    }
+    return render()
+}
+
+/** 偏移落在 UTF-16 代理对中间时退回高代理项起点，避免 drop 出半个字符。 */
+internal fun safeMemoryReadOffset(content: String, requested: Int): Int {
+    var offset = requested.coerceIn(0, content.length)
+    if (offset in 1 until content.length &&
+        content[offset - 1].isHighSurrogate() && content[offset].isLowSurrogate()
+    ) {
+        offset -= 1
+    }
+    return offset
+}
 
 /** 这次工具调用成功改动的记忆文件路径；不是写工具、还没执行或写入被拒绝时返回 null */
 fun UIMessagePart.Tool.memoryWritePath(): String? {
