@@ -60,17 +60,23 @@ def load_declared() -> list[tuple[str, str]]:
 COORD = re.compile(r"([A-Za-z0-9_.\-]+):([A-Za-z0-9_.\-]+):([^\s()]+)(?:\s*->\s*([^\s()]+))?")
 
 
-def load_tree(path: Path) -> list[tuple[str, str]]:
+def load_tree(path: Path, unresolved: list[str] | None = None) -> list[tuple[str, str]]:
     """解析 `gradle dependencies` 的树。
 
     `a:b:1.0 -> 1.2` 取仲裁后的 1.2；`(*)`、`(c)`、`project :x` 都跳过。
     同一坐标出现多次只留一份。
+    行内出现 FAILED 或坐标缺版本时不再静默忽略，而是记入 `unresolved`
+    （RM-071/#187：无法解析的依赖必须作为扫描缺口暴露，不能折算成已检查）。
     """
     deps: set[tuple[str, str]] = set()
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         if "project :" in line or line.strip().startswith("Project"):
             continue
         match = COORD.search(line)
+        if "FAILED" in line:
+            if unresolved is not None:
+                unresolved.append(line.strip())
+            continue
         if not match:
             continue
         group, name, version, resolved = match.groups()
@@ -82,6 +88,8 @@ def load_tree(path: Path) -> list[tuple[str, str]]:
             inner = re.search(r"(?:strictly|require|prefer)\s+([^}\s]+)", version)
             version = inner.group(1) if inner else ""
         if not version or version in {"(*)", "(c)"} or version.startswith("FAILED"):
+            if unresolved is not None:
+                unresolved.append(line.strip())
             continue
         deps.add((f"{group}:{name}", version))
     return sorted(deps)
@@ -220,8 +228,9 @@ def main() -> int:
     args = parser.parse_args()
 
     declared = load_declared()
+    unresolved: list[str] = []
     if args.tree:
-        deps = load_tree(Path(args.tree))
+        deps = load_tree(Path(args.tree), unresolved)
         source = f"Gradle 实际解析树（{args.label or Path(args.tree).name}）"
         if not deps:
             print("### 依赖漏洞自查（OSV）\n\n解析树为空，无法扫描——这不算 0 漏洞。")
@@ -243,6 +252,11 @@ def main() -> int:
     if args.tree and len(deps) <= len(declared):
         print()
         print("> 解析树里的坐标数不多于声明数，传递依赖可能没解析出来，不能当作全覆盖。")
+    if unresolved:
+        print()
+        print(f"> 解析缺口 {len(unresolved)} 个（无法确定版本，未纳入漏洞扫描，不代表无漏洞）：")
+        for item in unresolved[:20]:
+            print(f"> - {item}")
     if unreachable:
         print()
         print(f"> 未检查成功 {len(unreachable)} 个（网络问题，不代表无漏洞）：")
@@ -273,6 +287,7 @@ def main() -> int:
                     "declared_count": len(declared),
                     "scanned": [f"{m}:{v}" for m, v in deps],
                     "findings": findings,
+                    "unresolved": unresolved,
                     "unreachable": unreachable,
                 },
                 ensure_ascii=False,
@@ -280,7 +295,7 @@ def main() -> int:
             ),
             encoding="utf-8",
         )
-    return 0 if not unreachable else 2
+    return 0 if not unreachable and not unresolved else 2
 
 
 def app_version() -> str:

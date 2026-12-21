@@ -281,8 +281,9 @@ class DependencyAuditTreeTest(unittest.TestCase):
                 )
             )
             path = Path(fh.name)
+        gaps: list[str] = []
         try:
-            deps = dict(module.load_tree(path))
+            deps = dict(module.load_tree(path, gaps))
         finally:
             path.unlink()
 
@@ -290,7 +291,10 @@ class DependencyAuditTreeTest(unittest.TestCase):
         self.assertEqual(deps["androidx.core:core-ktx"], "1.13.1")
         self.assertEqual(deps["org.jetbrains.kotlin:kotlin-stdlib"], "2.1.0")
         self.assertNotIn("project:ai", deps)
-        self.assertFalse(any(v.startswith("FAILED") for v in deps.values()))
+        self.assertNotIn("com.squareup.okhttp3:okhttp", deps)
+        self.assertEqual(1, len(gaps))
+        self.assertIn("okhttp", gaps[0])
+        self.assertIn("FAILED", gaps[0])
 
 
 class DestructiveMigrationGateTest(unittest.TestCase):
