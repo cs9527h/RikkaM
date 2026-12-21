@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,9 +38,22 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import androidx.compose.ui.layout.ContentScale
+import me.rerere.rikkahub.data.ai.rm4.Rm4CircuitEngine
+import me.rerere.rikkahub.data.ai.rm4.Rm4CircuitParams
+import me.rerere.rikkahub.data.ai.rm4.Rm4CircuitTopology
+import me.rerere.rikkahub.data.ai.rm4.Rm4Parameter
+import me.rerere.rikkahub.data.ai.rm4.Rm4SignalKind
+import me.rerere.rikkahub.data.ai.rm4.Rm4SimulatorEngine
+import me.rerere.rikkahub.data.ai.rm4.Rm4SvgSanitizer
+import me.rerere.rikkahub.data.ai.rm4.Rm4WaveParams
+import me.rerere.rikkahub.data.ai.rm4.Rm4WaveformEngine
 import me.rerere.rikkahub.data.ai.rm4.Rm4Expression
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichBlock
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichDocument
@@ -139,6 +153,10 @@ private fun Rm4BlockView(block: Rm4RichBlock) {
         "flow" -> RichFlow(block)
         "mindmap" -> RichMindMap(block)
         "writing" -> RichWriting(block)
+        "svg" -> RichSvg(block)
+        "circuit" -> RichCircuit(block)
+        "waveform" -> RichWaveform(block)
+        "simulator" -> RichSimulator(block)
         "callout" -> Surface(
             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
             shape = RoundedCornerShape(RmTheme.shapes.tiny.dp),
@@ -622,6 +640,380 @@ private fun RichWriting(block: Rm4RichBlock) {
         )
         if (block.caption.isNotBlank()) {
             Text(block.caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+
+@Composable
+private fun RichSvg(block: Rm4RichBlock) {
+    val raw = block.svg.ifBlank { block.text }
+    val sanitized = remember(raw) { Rm4SvgSanitizer.sanitize(raw) }
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+        if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
+        if (sanitized == null) {
+            Surface(
+                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
+                shape = RoundedCornerShape(RmTheme.shapes.tiny.dp),
+            ) {
+                Text(
+                    "SVG 未通过安全校验或无法解析，已降级为文本。",
+                    modifier = Modifier.padding(RmSpace.Md.value),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+        } else {
+            val context = LocalContext.current
+            val model = remember(sanitized) {
+                ImageRequest.Builder(context)
+                    .data(sanitized.toByteArray(Charsets.UTF_8))
+                    .build()
+            }
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = RoundedCornerShape(RmTheme.shapes.small.dp),
+            ) {
+                AsyncImage(
+                    model = model,
+                    contentDescription = block.caption.ifBlank { block.title.ifBlank { "SVG 示意图" } },
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 120.dp, max = 360.dp)
+                        .padding(RmSpace.Sm.value),
+                )
+            }
+            if (block.caption.isNotBlank()) {
+                Text(block.caption, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ParameterSliders(
+    specs: List<Rm4Parameter>,
+    values: Map<String, Double>,
+    onChange: (String, Double) -> Unit,
+    unitOf: (String) -> String = { "" },
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+        specs.forEach { spec ->
+            val value = values[spec.name] ?: spec.default
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${spec.name} = ${formatRm4Number(value)}${unitOf(spec.name)}", style = MaterialTheme.typography.labelMedium)
+            }
+            Slider(
+                value = value.toFloat().coerceIn(spec.min.toFloat(), spec.max.toFloat()),
+                onValueChange = { raw ->
+                    val stepped = if (spec.step > 0) {
+                        (Math.round(raw / spec.step) * spec.step).coerceIn(spec.min, spec.max)
+                    } else raw.toDouble().coerceIn(spec.min, spec.max)
+                    onChange(spec.name, stepped)
+                },
+                valueRange = spec.min.toFloat()..spec.max.toFloat(),
+            )
+        }
+    }
+}
+
+private fun formatRm4Number(value: Double): String = when {
+    !value.isFinite() -> "—"
+    abs(value) >= 1000 || (abs(value) in 0.0001..0.001) -> "%.3g".format(value)
+    abs(value) >= 100 -> "%.1f".format(value)
+    abs(value) >= 1 -> "%.2f".format(value)
+    else -> "%.4f".format(value)
+}
+
+private fun abs(value: Double): Double = kotlin.math.abs(value)
+
+@Composable
+private fun RichCircuit(block: Rm4RichBlock) {
+    val topology = remember(block.kind) { Rm4CircuitTopology.from(block.kind.ifBlank { "series_rlc" }) ?: Rm4CircuitTopology.SERIES_RLC }
+    val fallbackSpecs = remember(topology) {
+        buildList {
+            add(Rm4Parameter("R", 1.0, 10_000.0, 100.0, 1.0))
+            if (topology != Rm4CircuitTopology.SERIES_R) add(Rm4Parameter("L", 0.0, 10_000.0, 100.0, 1.0))
+            if (topology in setOf(Rm4CircuitTopology.SERIES_RC, Rm4CircuitTopology.SERIES_RLC, Rm4CircuitTopology.PARALLEL_RLC)) {
+                add(Rm4Parameter("C", 0.01, 10_000.0, 10.0, 0.1))
+            }
+            add(Rm4Parameter("V", 0.1, 1_000.0, 10.0, 0.1))
+            add(Rm4Parameter("f", 1.0, 10_000.0, 50.0, 1.0))
+        }
+    }
+    val specs = block.parameters.ifEmpty { fallbackSpecs }
+    var values by remember(block) { mutableStateOf(specs.associate { it.name to it.default }) }
+    val params = Rm4CircuitParams.fromMap(values)
+    val result = remember(topology, params) { Rm4CircuitEngine.evaluate(topology, params) }
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.tertiary
+    val grid = MaterialTheme.colorScheme.outlineVariant
+
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+        if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
+        ParameterSliders(
+            specs = specs,
+            values = values,
+            onChange = { name, value -> values = values + (name to value) },
+            unitOf = { name -> circuitUnit(name) },
+        )
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = RoundedCornerShape(RmTheme.shapes.small.dp),
+        ) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp)
+                    .padding(RmSpace.Sm.value),
+            ) {
+                val left = 12.dp.toPx()
+                val right = size.width - 12.dp.toPx()
+                val top = 18.dp.toPx()
+                val bottom = size.height - 18.dp.toPx()
+                val mid = (top + bottom) / 2f
+                val stroke = Stroke(width = 2.dp.toPx())
+                if (topology == Rm4CircuitTopology.PARALLEL_RLC) {
+                    val rows = 3
+                    for (row in 0 until rows) {
+                        val y = top + (bottom - top) * row / (rows - 1)
+                        drawLine(grid, Offset(left, y), Offset(right, y), strokeWidth = stroke.width)
+                    }
+                    drawLine(grid, Offset(left, top), Offset(left, bottom), strokeWidth = stroke.width)
+                    drawLine(grid, Offset(right, top), Offset(right, bottom), strokeWidth = stroke.width)
+                    drawLine(primary, Offset(left, top), Offset(left, bottom), strokeWidth = stroke.width)
+                } else {
+                    drawRect(color = grid, topLeft = Offset(left, top), size = Size(right - left, bottom - top), style = stroke)
+                    val elements = buildList {
+                        add("R")
+                        when (topology) {
+                            Rm4CircuitTopology.SERIES_RL, Rm4CircuitTopology.SERIES_RLC, Rm4CircuitTopology.PARALLEL_RLC -> add("L")
+                            else -> Unit
+                        }
+                        when (topology) {
+                            Rm4CircuitTopology.SERIES_RC, Rm4CircuitTopology.SERIES_RLC, Rm4CircuitTopology.PARALLEL_RLC -> add("C")
+                            else -> Unit
+                        }
+                    }
+                    val slot = (right - left) / (elements.size + 1)
+                    elements.forEachIndexed { index, element ->
+                        val cx = left + slot * (index + 1)
+                        when (element) {
+                            "R" -> {
+                                val path = Path()
+                                val width = 26.dp.toPx()
+                                val amp = 8.dp.toPx()
+                                path.moveTo(cx - width / 2, top)
+                                val steps = 6
+                                for (step in 0..steps) {
+                                    path.lineTo(cx - width / 2 + width * step / steps, top + if (step % 2 == 0) -amp else amp)
+                                }
+                                path.lineTo(cx + width / 2, top)
+                                drawPath(path, primary, style = stroke)
+                            }
+                            "L" -> {
+                                val radius = 5.dp.toPx()
+                                for (coil in 0 until 4) {
+                                    drawArc(
+                                        color = secondary,
+                                        startAngle = 180f,
+                                        sweepAngle = 180f,
+                                        useCenter = false,
+                                        topLeft = Offset(cx - 2 * radius + coil * 2 * radius, top - radius),
+                                        size = Size(2 * radius, 2 * radius),
+                                        style = stroke,
+                                    )
+                                }
+                            }
+                            "C" -> {
+                                drawLine(secondary, Offset(cx, top), Offset(cx, top - 12.dp.toPx()), strokeWidth = stroke.width)
+                                drawLine(secondary, Offset(cx, top + 12.dp.toPx()), Offset(cx, top), strokeWidth = stroke.width)
+                                drawLine(secondary, Offset(cx - 10.dp.toPx(), top - 4.dp.toPx()), Offset(cx + 10.dp.toPx(), top - 4.dp.toPx()), strokeWidth = stroke.width)
+                                drawLine(secondary, Offset(cx - 10.dp.toPx(), top + 4.dp.toPx()), Offset(cx + 10.dp.toPx(), top + 4.dp.toPx()), strokeWidth = stroke.width)
+                            }
+                        }
+                    }
+                    drawCircle(primary, radius = 9.dp.toPx(), center = Offset(left, mid), style = stroke)
+                    drawLine(primary, Offset(left - 4.dp.toPx(), mid), Offset(left + 4.dp.toPx(), mid), strokeWidth = stroke.width)
+                }
+            }
+        }
+        Rm4WaveCanvas(samples = result.samplesV, secondarySamples = result.samplesI, primary = primary, secondary = secondary, grid = grid)
+        Text(
+            "Z = ${formatRm4Number(result.impedance)} Ω · I = ${formatRm4Number(result.currentRms)} A · φ = ${formatRm4Number(result.phaseDeg)}°" +
+                (result.resonantHz?.let { " · f₀ = ${formatRm4Number(it)} Hz" } ?: ""),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text("蓝：电压波形  绿：电流波形（本地确定性计算，不调用模型）", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private fun circuitUnit(name: String): String = when (name) {
+    "R" -> " Ω"
+    "L" -> " mH"
+    "C" -> " µF"
+    "V" -> " V"
+    "f" -> " Hz"
+    else -> ""
+}
+
+@Composable
+private fun Rm4WaveCanvas(
+    samples: List<Double>,
+    modifier: Modifier = Modifier,
+    secondarySamples: List<Double>? = null,
+    primary: Color = MaterialTheme.colorScheme.primary,
+    secondary: Color = MaterialTheme.colorScheme.tertiary,
+    grid: Color = MaterialTheme.colorScheme.outlineVariant,
+) {
+    val resolvedPrimary = if (primary == Color.Unspecified) MaterialTheme.colorScheme.primary else primary
+    val resolvedSecondary = if (secondary == Color.Unspecified) MaterialTheme.colorScheme.tertiary else secondary
+    val resolvedGrid = if (grid == Color.Unspecified) MaterialTheme.colorScheme.outlineVariant else grid
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(110.dp)
+            .padding(vertical = RmSpace.Xs.value),
+    ) {
+        val top = 6.dp.toPx()
+        val bottom = size.height - 6.dp.toPx()
+        val pad = 8.dp.toPx()
+        val left = pad
+        val right = size.width - pad
+        drawLine(resolvedGrid, Offset(left, (top + bottom) / 2f), Offset(right, (top + bottom) / 2f), strokeWidth = 1.dp.toPx())
+        val maxAbs = max(0.0001, max(samples.maxOfOrNull { abs(it) } ?: 1.0, secondarySamples?.maxOfOrNull { abs(it) } ?: 1.0))
+        fun drawSamples(data: List<Double>, color: Color) {
+            if (data.size < 2) return
+            val path = Path()
+            data.forEachIndexed { index, value ->
+                val x = left + (right - left) * index / (data.size - 1)
+                val y = (top + bottom) / 2f - (value / maxAbs * (bottom - top) / 2f).toFloat()
+                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            drawPath(path, color, style = Stroke(width = 2.dp.toPx()))
+        }
+        drawSamples(samples, resolvedPrimary)
+        secondarySamples?.let { drawSamples(it, resolvedSecondary) }
+    }
+}
+
+@Composable
+private fun RichWaveform(block: Rm4RichBlock) {
+    val kind = remember(block.kind) { Rm4SignalKind.from(block.kind.ifBlank { "sine" }) ?: Rm4SignalKind.SINE }
+    val fallback = remember(kind) {
+        buildList {
+            add(Rm4Parameter("amplitude", 0.0, 10.0, 1.0, 0.1))
+            add(Rm4Parameter("frequency", 0.1, 100.0, 1.0, 0.1))
+            if (kind == Rm4SignalKind.PWM) add(Rm4Parameter("duty", 0.05, 0.95, 0.5, 0.05))
+            add(Rm4Parameter("phase", -180.0, 180.0, 0.0, 5.0))
+        }
+    }
+    val specs = block.parameters.ifEmpty { fallback }
+    var values by remember(block) { mutableStateOf(specs.associate { it.name to it.default }) }
+    val params = Rm4WaveParams(
+        amplitude = values["amplitude"] ?: values["A"] ?: 1.0,
+        frequencyHz = values["frequency"] ?: values["f"] ?: 1.0,
+        duty = values["duty"] ?: 0.5,
+        phaseDeg = values["phase"] ?: 0.0,
+    )
+    val result = remember(kind, params) { Rm4WaveformEngine.generate(kind, params) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+        if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
+        ParameterSliders(
+            specs = specs,
+            values = values,
+            onChange = { name, value -> values = values + (name to value) },
+            unitOf = { name ->
+                when (name) {
+                    "frequency", "f" -> " Hz"
+                    "phase" -> "°"
+                    "duty" -> ""
+                    else -> ""
+                }
+            },
+        )
+        Rm4WaveCanvas(samples = result.samples)
+        Text(
+            "${kind.wireName} · peak = ${formatRm4Number(result.peak)} · RMS = ${formatRm4Number(result.rms)} · T = ${formatRm4Number(result.periodSeconds * 1000.0)} ms",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun RichSimulator(block: Rm4RichBlock) {
+    val kind = remember(block.kind) { block.kind.ifBlank { "projectile" }.lowercase().replace('-', '_') }
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+        if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
+        when (kind) {
+            "ohm" -> {
+                val fallback = remember {
+                    listOf(
+                        Rm4Parameter("voltage", 1.0, 240.0, 12.0, 1.0),
+                        Rm4Parameter("resistance", 1.0, 10_000.0, 100.0, 1.0),
+                    )
+                }
+                val specs = block.parameters.ifEmpty { fallback }
+                var values by remember(block) { mutableStateOf(specs.associate { it.name to it.default }) }
+                val result = remember(values) {
+                    Rm4SimulatorEngine.ohm(values["voltage"] ?: values["V"] ?: 12.0, values["resistance"] ?: values["R"] ?: 100.0)
+                }
+                ParameterSliders(specs, values, { name, value -> values = values + (name to value) })
+                Text(
+                    "I = ${formatRm4Number(result.current)} A · P = ${formatRm4Number(result.power)} W（欧姆定律 P=UI=I²R）",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            "quadratic" -> {
+                val fallback = remember {
+                    listOf(
+                        Rm4Parameter("a", -5.0, 5.0, 1.0, 0.1),
+                        Rm4Parameter("b", -10.0, 10.0, 0.0, 0.5),
+                        Rm4Parameter("c", -10.0, 10.0, 0.0, 0.5),
+                    )
+                }
+                val specs = block.parameters.ifEmpty { fallback }
+                var values by remember(block) { mutableStateOf(specs.associate { it.name to it.default }) }
+                val points = remember(values) {
+                    Rm4SimulatorEngine.quadratic(values["a"] ?: 1.0, values["b"] ?: 0.0, values["c"] ?: 0.0)
+                }
+                ParameterSliders(specs, values, { name, value -> values = values + (name to value) })
+                Rm4WaveCanvas(samples = points.map { it.second })
+                Text("y = ax² + bx + c，拖动滑块实时更新图像。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            else -> {
+                val fallback = remember {
+                    listOf(
+                        Rm4Parameter("v0", 1.0, 80.0, 20.0, 0.5),
+                        Rm4Parameter("angle", 5.0, 85.0, 45.0, 1.0),
+                        Rm4Parameter("gravity", 1.0, 20.0, 9.8, 0.1),
+                    )
+                }
+                val specs = block.parameters.ifEmpty { fallback }
+                var values by remember(block) { mutableStateOf(specs.associate { it.name to it.default }) }
+                val result = remember(values) {
+                    Rm4SimulatorEngine.projectile(
+                        v0 = values["v0"] ?: values["speed"] ?: 20.0,
+                        angleDeg = values["angle"] ?: 45.0,
+                        gravity = values["gravity"] ?: values["g"] ?: 9.8,
+                    )
+                }
+                ParameterSliders(
+                    specs = specs,
+                    values = values,
+                    onChange = { name, value -> values = values + (name to value) },
+                    unitOf = { name -> when (name) { "v0", "speed" -> " m/s"; "angle" -> "°"; "gravity", "g" -> " m/s²"; else -> "" } },
+                )
+                Rm4WaveCanvas(samples = result.trajectory.map { it.second })
+                Text(
+                    "射程 = ${formatRm4Number(result.range)} m · 最大高度 = ${formatRm4Number(result.maxHeight)} m · 飞行时间 = ${formatRm4Number(result.flightTime)} s",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

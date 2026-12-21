@@ -1,0 +1,126 @@
+package me.rerere.rikkahub.data.ai.rm4
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.abs
+
+class Rm4InteractiveTest {
+    @Test
+    fun `svg sanitizer accepts static shapes and strips no unsafe content`() {
+        val raw = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60"><rect x="5" y="5" width="40" height="30" fill="#336699"/><path d="M0 0 L10 10" stroke="black"/><text x="10" y="50">ok</text></svg>"""
+        val cleaned = Rm4SvgSanitizer.sanitize(raw)
+        assertNotNull(cleaned)
+        assertTrue(cleaned!!.contains("<svg"))
+        assertTrue(cleaned.contains("viewBox=\"0 0 100 60\""))
+        assertTrue(cleaned.contains("#336699"))
+        assertFalse(cleaned.contains("javascript:", ignoreCase = true))
+    }
+
+    @Test
+    fun `svg sanitizer rejects scripts events foreignObject external images and doctype`() {
+        val unsafe = listOf(
+            """<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>""",
+            """<svg xmlns="http://www.w3.org/2000/svg"><rect onclick="alert(1)" width="10" height="10"/></svg>""",
+            """<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><body>hi</body></foreignObject></svg>""",
+            """<svg xmlns="http://www.w3.org/2000/svg"><image href="https://example.com/a.png"/></svg>""",
+            """<svg xmlns="http://www.w3.org/2000/svg"><rect fill="url(https://evil.example/x)"/></svg>""",
+            """<!DOCTYPE svg [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><svg xmlns="http://www.w3.org/2000/svg">&xxe;</svg>""",
+        )
+        unsafe.forEach { raw -> assertNull(raw, Rm4SvgSanitizer.sanitize(raw)) }
+        assertNull(Rm4SvgSanitizer.sanitize("""
+            <svg xmlns="http://www.w3.org/2000/svg"><rect fill="url(#grad)" width="10" height="10"/></svg>
+        """.trimIndent().replace("url(#grad)", "url(https://evil.example/g)")))
+    }
+
+    @Test
+    fun `series R and RLC circuits calculate impedance current and resonance`() {
+        val r = Rm4CircuitEngine.evaluate(
+            Rm4CircuitTopology.SERIES_R,
+            Rm4CircuitParams(resistance = 100.0, voltageRms = 10.0, frequencyHz = 50.0),
+        )
+        assertEquals(100.0, r.impedance, 1e-6)
+        assertEquals(0.1, r.currentRms, 1e-6)
+        assertEquals(0.0, r.phaseDeg, 1e-6)
+        assertEquals(r.samplesV.size, r.samplesI.size)
+
+        // 1kΩ、0.1H、10µF 的串联谐振频率约 159.15Hz。
+        val params = Rm4CircuitParams(resistance = 1000.0, inductanceH = 0.1, capacitanceF = 10e-6, voltageRms = 10.0, frequencyHz = 159.154943)
+        val resonant = Rm4CircuitEngine.evaluate(Rm4CircuitTopology.SERIES_RLC, params)
+        assertNotNull(resonant.resonantHz)
+        assertEquals(159.155, resonant.resonantHz!!, 0.5)
+        assertTrue(abs(resonant.phaseDeg) < 1.0)
+        assertEquals(0.01, resonant.currentRms, 1e-3)
+
+        val parallel = Rm4CircuitEngine.evaluate(Rm4CircuitTopology.PARALLEL_RLC, params)
+        assertTrue(parallel.impedance > 0.0 && parallel.impedance.isFinite())
+        assertTrue(parallel.currentRms.isFinite())
+        assertEquals(Rm4CircuitTopology.SERIES_RLC, Rm4CircuitTopology.from("series-rlc"))
+        assertNull(Rm4CircuitTopology.from("unknown"))
+    }
+
+    @Test
+    fun `waveform engine produces deterministic peak rms and duty cycles`() {
+        val p = Rm4WaveParams(amplitude = 2.0, frequencyHz = 50.0, duty = 0.25)
+        val sine = Rm4WaveformEngine.generate(Rm4SignalKind.SINE, p)
+        assertEquals(2.0, sine.peak, 1e-9)
+        assertEquals(2.0 / kotlin.math.sqrt(2.0), sine.rms, 1e-6)
+        assertEquals(0.02, sine.periodSeconds, 1e-9)
+        assertEquals(sine.samples, Rm4WaveformEngine.generate(Rm4SignalKind.SINE, p).samples)
+
+        val square = Rm4WaveformEngine.generate(Rm4SignalKind.SQUARE, p)
+        assertEquals(2.0, square.rms, 1e-9)
+        val pwm = Rm4WaveformEngine.generate(Rm4SignalKind.PWM, p, cycles = 1, points = 400)
+        val high = pwm.samples.dropLast(1).count { it > 0 } / 400.0
+        assertEquals(0.25, high, 0.02)
+        val triangle = Rm4WaveformEngine.generate(Rm4SignalKind.TRIANGLE, p)
+        assertEquals(2.0 / kotlin.math.sqrt(3.0), triangle.rms, 1e-6)
+    }
+
+    @Test
+    fun `learning simulators compute projectile ohms law and quadratic samples`() {
+        val projectile = Rm4SimulatorEngine.projectile(20.0, 45.0, 9.8)
+        assertEquals(40.82, projectile.range, 0.1)
+        assertEquals(10.20, projectile.maxHeight, 0.1)
+        assertEquals(2.89, projectile.flightTime, 0.05)
+        assertEquals(61, projectile.trajectory.size)
+
+        val ohm = Rm4SimulatorEngine.ohm(12.0, 100.0)
+        assertEquals(0.12, ohm.current, 1e-9)
+        assertEquals(1.44, ohm.power, 1e-9)
+
+        val points = Rm4SimulatorEngine.quadratic(1.0, 0.0, 0.0, -2.0, 2.0, 40)
+        assertEquals(41, points.size)
+        assertEquals(4.0, points.last().second, 1e-6)
+        assertTrue(points.any { abs(it.first) < 1e-9 && abs(it.second) < 1e-9 })
+    }
+
+    @Test
+    fun `protocol validates and parses interactive components`() {
+        val svg = """<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"4\"/></svg>"""
+        val payload = """
+            {"version":1,"blocks":[
+              {"type":"svg","title":"示意","svg":"$svg"},
+              {"type":"circuit","title":"串联 RLC","kind":"series_rlc","parameters":[{"name":"R","min":1,"max":1000,"default":100,"step":1},{"name":"L","min":0,"max":1000,"default":100,"step":1},{"name":"C","min":0.01,"max":1000,"default":10,"step":0.1},{"name":"V","min":0.1,"max":100,"default":10,"step":0.1},{"name":"f","min":1,"max":1000,"default":50,"step":1}]},
+              {"type":"waveform","title":"PWM","kind":"pwm","parameters":[{"name":"amplitude","min":0,"max":5,"default":1,"step":0.1},{"name":"frequency","min":0.1,"max":100,"default":1,"step":0.1},{"name":"duty","min":0.05,"max":0.95,"default":0.5,"step":0.05}]},
+              {"type":"simulator","title":"平抛","kind":"projectile"}
+            ]}
+        """.trimIndent()
+        val parsed = Rm4RichProtocol.parse("```rm4-ui\n$payload\n```")
+        assertTrue(parsed.errors.joinToString(), parsed.errors.isEmpty())
+        val doc = (parsed.segments.single() as Rm4RichSegment.Component).document
+        assertEquals(listOf("svg", "circuit", "waveform", "simulator"), doc.blocks.map { it.type })
+        assertTrue(Rm4RichProtocol.isKnownType("svg"))
+        assertTrue(Rm4RichProtocol.isKnownType("circuit"))
+        assertTrue(Rm4RichProtocol.isKnownType("waveform"))
+        assertTrue(Rm4RichProtocol.isKnownType("simulator"))
+
+        val badSvg = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"svg\",\"svg\":\"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>\"}]}\n```")
+        assertTrue(badSvg.errors.any { it.contains("SVG") })
+        val badCircuit = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"circuit\",\"kind\":\"transformer\"}]}\n```")
+        assertTrue(badCircuit.errors.any { it.contains("电路") })
+    }
+}

@@ -42,6 +42,7 @@ data class Rm4RichBlock(
     val xMin: Double? = null,
     val xMax: Double? = null,
     val details: String = "",
+    val svg: String = "",
 ) {
     val normalizedType: String get() = type.trim().lowercase()
 }
@@ -87,6 +88,7 @@ object Rm4RichProtocol {
         "heading", "text", "markdown", "math", "table", "chart", "timeline", "comparison",
         "details", "quiz", "tool_status", "sources", "file", "function_plot", "callout",
         "image", "images", "image_carousel", "flow", "mindmap", "writing",
+        "svg", "circuit", "waveform", "simulator",
     )
 
     fun parse(markdown: String): Rm4RichParseResult {
@@ -227,6 +229,36 @@ object Rm4RichProtocol {
                     if (block.parameters.size > 6) return "函数参数超过 6 个"
                     if (block.parameters.any { it.name.isBlank() || it.min >= it.max || it.default < it.min || it.default > it.max }) {
                         return "函数参数范围不合法"
+                    }
+                }
+                "svg" -> {
+                    val markup = block.svg.ifBlank { block.text }
+                    if (markup.length > Rm4SvgSanitizer.MAX_SVG_CHARS) return "SVG 超过 ${Rm4SvgSanitizer.MAX_SVG_CHARS / 1024}KB"
+                    if (Rm4SvgSanitizer.sanitize(markup) == null) return "SVG 未通过安全白名单校验"
+                }
+                "circuit" -> {
+                    val topology = Rm4CircuitTopology.from(block.kind.ifBlank { "series_rlc" })
+                        ?: return "不支持的电路拓扑 ${block.kind}"
+                    if (block.parameters.size > 8) return "电路参数超过 8 个"
+                    if (block.parameters.any { it.name.isBlank() || !it.min.isFinite() || !it.max.isFinite() || it.min >= it.max || !it.default.isFinite() || it.default < it.min || it.default > it.max }) {
+                        return "电路参数范围不合法"
+                    }
+                    // 仅做拓扑存在性校验，具体数值由引擎在安全边界内归一化。
+                    if (topology.wireName.isBlank()) return "不支持的电路拓扑"
+                }
+                "waveform" -> {
+                    if (Rm4SignalKind.from(block.kind.ifBlank { "sine" }) == null) return "不支持的波形类型 ${block.kind}"
+                    if (block.parameters.size > 6) return "波形参数超过 6 个"
+                    if (block.parameters.any { it.name.isBlank() || !it.min.isFinite() || !it.max.isFinite() || it.min >= it.max || !it.default.isFinite() || it.default < it.min || it.default > it.max }) {
+                        return "波形参数范围不合法"
+                    }
+                }
+                "simulator" -> {
+                    val simulatorKind = block.kind.ifBlank { "projectile" }.lowercase().replace('-', '_')
+                    if (simulatorKind !in setOf("projectile", "ohm", "quadratic")) return "不支持的模拟器类型 ${block.kind}"
+                    if (block.parameters.size > 6) return "模拟器参数超过 6 个"
+                    if (block.parameters.any { it.name.isBlank() || !it.min.isFinite() || !it.max.isFinite() || it.min >= it.max || !it.default.isFinite() || it.default < it.min || it.default > it.max }) {
+                        return "模拟器参数范围不合法"
                     }
                 }
                 else -> Unit
