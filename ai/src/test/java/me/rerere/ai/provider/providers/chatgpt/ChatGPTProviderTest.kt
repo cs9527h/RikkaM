@@ -273,6 +273,26 @@ class ChatGPTProviderTest {
         }
     }
 
+    @Test
+    fun `model list sends current client version so new models stay visible`() = runTest {
+        var requestedVersion: String? = null
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            assertEquals("chatgpt.com", request.url.host)
+            assertEquals("/backend-api/models", request.url.encodedPath)
+            requestedVersion = request.url.queryParameter("client_version")
+            val body = """{"models":[{"slug":"gpt-5.5","display_name":"GPT-5.5","visibility":"list"}]}"""
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                .code(200).message("").body(body.toResponseBody()).build()
+        }.build()
+        val provider = ChatGPTProvider(client) { _, _ -> OAuthCredential(accessToken = "synthetic-test-token") }
+
+        val models = provider.listModels(ProviderSetting.ChatGPT())
+
+        assertEquals("0.177.4", requestedVersion)
+        assertEquals(listOf("gpt-5.5"), models.map { it.modelId })
+    }
+
     private fun quotaProvider(body: String, code: Int = 200): ChatGPTProvider {
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             val request = chain.request()
