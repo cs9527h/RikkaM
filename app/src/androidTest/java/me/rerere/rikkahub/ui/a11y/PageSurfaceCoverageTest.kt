@@ -1,7 +1,10 @@
 package me.rerere.rikkahub.ui.a11y
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -103,9 +106,13 @@ class PageSurfaceCoverageTest {
         compose.setContent {
             val base = LocalDensity.current
             SharedTransitionLayout {
-                AnimatedContent(targetState = Unit, label = "page-surface-matrix") { _ ->
+                AnimatedContent(
+                    targetState = dark to fontScale,
+                    transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+                    label = "page-surface-matrix",
+                ) { (isDark, scale) ->
                     CompositionLocalProvider(
-                        LocalDensity provides Density(base.density, fontScale = fontScale),
+                        LocalDensity provides Density(base.density, fontScale = scale),
                         LocalSettings provides Settings.dummy(),
                         LocalNavController provides remember {
                             Navigator(mutableStateListOf<NavKey>(Screen.Setting))
@@ -117,7 +124,7 @@ class PageSurfaceCoverageTest {
                         LocalNavAnimatedContentScope provides this,
                     ) {
                         MaterialExpressiveTheme(
-                            colorScheme = if (dark) darkColorScheme() else lightColorScheme(),
+                            colorScheme = if (isDark) darkColorScheme() else lightColorScheme(),
                         ) {
                             Box(Modifier.fillMaxSize()) { page() }
                         }
