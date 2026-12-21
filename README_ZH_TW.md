@@ -9,15 +9,15 @@
 [下載安裝](https://github.com/cs9527h/RikkaM/releases) · [更新日誌](CHANGELOG_MATE.md) · [使用指南](docs/MATE_USER_GUIDE.md) · [回報問題](https://github.com/cs9527h/RikkaM/issues)
 
 <!-- RELEASE-BLOCK:BEGIN -->
-> **最新正式版：v3.6.0**（2026-12-21，commit `170c7d9c`）
+> **最新正式版：v3.6.1**（2026-12-21，commit `eeabb7cb`）
 >
-> 安裝包：[Rikkahub-M-3.6.0.apk](https://github.com/cs9527h/RikkaM/releases/download/v3.6.0/Rikkahub-M-3.6.0.apk) · 18.3 MB · universal（arm64-v8a + x86_64）
+> 安裝包：[RikkaM-3.6.1.apk](https://github.com/cs9527h/RikkaM/releases/download/v3.6.1/RikkaM-3.6.1.apk) · 18.3 MB · universal（arm64-v8a + x86_64）
 >
-> SHA-256：`46354ea17fec1824bf7f05c399336c3ca2c606afa01701f5b8c11094641b2f5a`
+> SHA-256：`8b416a90d9f7de95dab45201aa190a09f027d6fb41c902aae513c917aabb6601`
 >
-> 本版摘要：3.6.0：合入 2.4.0 四个专项（性能稳定性、数据安全、提示词缓存、长期记忆），修复文档预览长时间停在加载的问题。
+> 本版摘要：3.6.1：公开品牌统一为 RikkaM，同时保留内部兼容标识与旧版更新器升级通道，历史下载与签名证据不变。
 >
-> 完整說明見 [v3.6.0 更新日誌](docs/releases/3.6.0.md)。
+> 完整說明見 [v3.6.1 更新日誌](docs/releases/3.6.1.md)。
 <!-- RELEASE-BLOCK:END -->
 
 ## 快速開始
