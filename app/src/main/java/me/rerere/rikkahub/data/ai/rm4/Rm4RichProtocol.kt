@@ -125,13 +125,13 @@ object Rm4RichProtocol {
                     inRm4FenceChar = fence.first
                     block.clear()
                     blockStartLine = line
-                    block.append(line).append('\n')
+                    block.append(line).append(newlineSuffix)
                 } else {
                     if (fence != null) inOtherFence = fence.first
                     text.append(line).append(newlineSuffix)
                 }
             } else {
-                block.append(line).append('\n')
+                block.append(line).append(newlineSuffix)
                 if (trimmed.length >= inRm4FenceChar.length && trimmed.all { it == inRm4FenceChar[0] } &&
                     trimmed.startsWith(inRm4FenceChar)
                 ) {
