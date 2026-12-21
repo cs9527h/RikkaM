@@ -195,31 +195,7 @@ class McpManager(
                 maxOutputChars = REMOTE_MCP_MAX_OUTPUT_CHARS,
             ),
         )
-        when (outcome) {
-            is ExecutionOutcome.Success -> {
-                if (!outcome.truncated) return mappedParts.orEmpty()
-                return listOf(UIMessagePart.Text(outcome.output))
-            }
-
-            is ExecutionOutcome.Failure -> {
-                val failure = callFailure
-                if (failure is McpClientUnavailableException) {
-                    // 连接断了是可直接行动的失败，不把异常 message（含内部地址/状态）回显给模型。
-                    return listOf(UIMessagePart.Text(mcpUnavailableMessage(toolName)))
-                }
-                if (failure != null) throw failure
-                if (outcome.error.code == ExecutionErrorCode.CANCELLED) {
-                    throw CancellationException(outcome.error.message)
-                }
-                if (outcome.error.code == ExecutionErrorCode.NOT_AVAILABLE ||
-                    outcome.error.code == ExecutionErrorCode.PERMISSION_DENIED
-                ) {
-                    // 连接断开或待授权时不把内部地址/状态回显给模型。
-                    return listOf(UIMessagePart.Text(mcpUnavailableMessage(toolName)))
-                }
-                throw IllegalStateException(outcome.error.message)
-            }
-        }
+        return resolveMcpToolCallOutcome(outcome, mappedParts, callFailure, toolName)
     }
 
     suspend fun addClient(config: McpServerConfig) = sessionRegistry.addClient(config)
@@ -257,4 +233,40 @@ class McpManager(
         const val REMOTE_MCP_MAX_OUTPUT_CHARS = 200_000
     }
 
+}
+
+/**
+ * 把统一执行网关的 MCP 结果映射回模型可见内容。
+ *
+ * 成功但被网关截断时只返回截断后的文本；失败时优先重抛真实异常（取消原样传播），
+ * 连接不可用/未授权则返回稳定提示，避免把内部地址和状态回显给模型。
+ */
+internal fun resolveMcpToolCallOutcome(
+    outcome: ExecutionOutcome,
+    mappedParts: List<UIMessagePart>?,
+    callFailure: Throwable?,
+    toolName: String,
+): List<UIMessagePart> = when (outcome) {
+    is ExecutionOutcome.Success -> {
+        if (!outcome.truncated) mappedParts.orEmpty()
+        else listOf(UIMessagePart.Text(outcome.output))
+    }
+
+    is ExecutionOutcome.Failure -> {
+        if (callFailure is McpClientUnavailableException) {
+            // 连接断了是可直接行动的失败，不把异常 message（含内部地址/状态）回显给模型。
+            listOf(UIMessagePart.Text(mcpUnavailableMessage(toolName)))
+        } else if (callFailure != null) {
+            throw callFailure
+        } else if (outcome.error.code == ExecutionErrorCode.CANCELLED) {
+            throw CancellationException(outcome.error.message)
+        } else if (outcome.error.code == ExecutionErrorCode.NOT_AVAILABLE ||
+            outcome.error.code == ExecutionErrorCode.PERMISSION_DENIED
+        ) {
+            // 连接断开或待授权时不把内部地址/状态回显给模型。
+            listOf(UIMessagePart.Text(mcpUnavailableMessage(toolName)))
+        } else {
+            throw IllegalStateException(outcome.error.message)
+        }
+    }
 }
