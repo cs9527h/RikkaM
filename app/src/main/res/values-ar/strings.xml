@@ -503,6 +503,7 @@
   <string name="extensions_page_browser">المتصفح</string>
   <string name="browser_site_grant_title">تفويض المواقع</string>
   <string name="browser_site_grant_hint">اسم مضيف في كل سطر؛ `*.example.com` يطابق النطاقات الفرعية. اتركه فارغاً للسماح بالكل.</string>
+  <string name="browser_site_grant_isolation_notice">تتم مشاركة ملفات تعريف الارتباط وبيانات المواقع الخاصة بـ WebView بين جميع علامات التبويب في هذا التطبيق. تعتمد العزلة على أذونات المواقع ومسح بيانات الموقع، ولا تتوفر ملفات تعريف متصفح منفصلة لكل علامة تبويب.</string>
   <string name="browser_site_grant_button">تفويض المواقع</string>
   <string name="extensions_page_browser_desc">تصفح صفحات http/https في علامات تبويب مستقلة؛ يتم حظر الملفات المحلية وعناوين البرامج النصية</string>
   <string name="favorite_page_no_favorites">لا توجد مفضلات بعد</string>

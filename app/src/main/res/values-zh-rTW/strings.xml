@@ -1214,6 +1214,7 @@
   <string name="extensions_page_browser">瀏覽器</string>
   <string name="browser_site_grant_title">網站授權</string>
   <string name="browser_site_grant_hint">每行一個主機名稱；`*.example.com` 比對子網域。留空表示不限制。</string>
+  <string name="browser_site_grant_isolation_notice">WebView 的 Cookie 與站點儲存在本應用程式的所有分頁之間共用。隔離依賴站點授權與清理站點資料，暫不支援真正的分頁級瀏覽器設定檔隔離。</string>
   <string name="browser_site_grant_button">網站授權</string>
   <string name="extensions_page_browser_desc">以獨立分頁瀏覽 http/https 網頁，拒絕本機檔案與指令碼位址</string>
   <string name="workspace_select">選擇工作區</string>

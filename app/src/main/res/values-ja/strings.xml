@@ -1201,6 +1201,7 @@
   <string name="extensions_page_browser">ブラウザ</string>
   <string name="browser_site_grant_title">サイト許可</string>
   <string name="browser_site_grant_hint">1行に1ホスト名。`*.example.com` はサブドメインに一致。空欄ですべて許可。</string>
+  <string name="browser_site_grant_isolation_notice">WebView の Cookie とサイトデータは、このアプリのすべてのタブで共有されます。分離はサイト許可とサイトデータの消去で行い、タブごとのブラウザープロファイル分離には対応していません。</string>
   <string name="browser_site_grant_button">サイト許可</string>
   <string name="extensions_page_browser_desc">独立したタブで http/https ページを閲覧。ローカルファイルとスクリプト URL は拒否</string>
   <string name="workspace_select">ワークスペースを選択</string>

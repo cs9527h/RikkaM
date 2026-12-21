@@ -1210,6 +1210,7 @@
   <string name="extensions_page_browser">Browser</string>
   <string name="browser_site_grant_title">Website-Berechtigung</string>
   <string name="browser_site_grant_hint">Eine Domain pro Zeile; `*.example.com` trifft Subdomains. Leer lassen, um alle zu erlauben.</string>
+  <string name="browser_site_grant_isolation_notice">WebView-Cookies und Websitedaten werden von allen Tabs dieser App gemeinsam genutzt. Die Trennung erfolgt über Website-Berechtigungen und das Löschen von Websitedaten; separate Browserprofile pro Tab werden nicht unterstützt.</string>
   <string name="browser_site_grant_button">Website-Berechtigungen</string>
   <string name="extensions_page_browser_desc">http/https-Seiten in unabhängigen Tabs öffnen; lokale Dateien und Skript-URLs werden blockiert</string>
   <string name="workspace_select">Arbeitsbereich auswählen</string>

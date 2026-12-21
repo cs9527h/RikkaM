@@ -862,6 +862,12 @@ fun BrowserPage() {
                                 stringResource(R.string.browser_site_grant_hint),
                                 style = MaterialTheme.typography.bodySmall,
                             )
+                            Text(
+                                stringResource(R.string.browser_site_grant_isolation_notice),
+                                modifier = Modifier.padding(top = RmSpace.Xs.value),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                             OutlinedTextField(
                                 value = grantDraft,
                                 onValueChange = { grantDraft = it },

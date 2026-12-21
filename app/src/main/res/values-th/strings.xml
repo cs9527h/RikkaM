@@ -1258,6 +1258,7 @@
   <string name="extensions_page_browser">เบราว์เซอร์</string>
   <string name="browser_site_grant_title">การอนุญาตเว็บไซต์</string>
   <string name="browser_site_grant_hint">หนึ่งโฮสต์ต่อบรรทัด `*.example.com` จะจับคู่ซับโดเมน เว้นว่างเพื่ออนุญาตทั้งหมด</string>
+  <string name="browser_site_grant_isolation_notice">คุกกี้และข้อมูลไซต์ของ WebView ถูกแชร์ระหว่างทุกแท็บในแอปนี้ การแยกใช้การอนุญาตไซต์และการล้างข้อมูลไซต์ ไม่รองรับโปรไฟล์เบราว์เซอร์แยกต่อแท็บ</string>
   <string name="browser_site_grant_button">การอนุญาตเว็บไซต์</string>
   <string name="extensions_page_browser_desc">เรียกดูหน้า http/https ในแท็บแยก; บล็อกไฟล์ในเครื่องและ URL สคริปต์</string>
   <string name="workspace_select">เลือกพื้นที่ทำงาน</string>

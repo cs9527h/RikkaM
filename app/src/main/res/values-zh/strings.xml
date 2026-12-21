@@ -1246,6 +1246,7 @@
   <string name="extensions_page_browser">浏览器</string>
   <string name="browser_site_grant_title">站点授权</string>
   <string name="browser_site_grant_hint">每行一个主机名；`*.example.com` 匹配子域。留空表示不限制。</string>
+  <string name="browser_site_grant_isolation_notice">WebView 的 Cookie 与站点存储在本应用的所有标签页之间共享。隔离依赖站点授权与清理站点数据，暂不支持真正的标签级浏览器配置隔离。</string>
   <string name="browser_site_grant_button">站点授权</string>
   <string name="extensions_page_browser_desc">独立标签页浏览 http/https 网页，拒绝本机文件与脚本地址</string>
   <string name="workspace_select">选择工作区</string>

@@ -1284,6 +1284,7 @@
   <string name="extensions_page_browser">Browser</string>
   <string name="browser_site_grant_title">Site authorization</string>
   <string name="browser_site_grant_hint">One host per line; `*.example.com` matches subdomains. Leave empty to allow all sites.</string>
+  <string name="browser_site_grant_isolation_notice">WebView cookies and site storage are shared by all tabs in this app. Isolation relies on site authorization and clearing site data; separate per-tab browser profiles are not supported.</string>
   <string name="browser_site_grant_button">Site grants</string>
   <string name="extensions_page_browser_desc">Browse http/https pages in independent tabs; local files and script URLs are blocked</string>
   <string name="workspace_select">Select Workspace</string>
