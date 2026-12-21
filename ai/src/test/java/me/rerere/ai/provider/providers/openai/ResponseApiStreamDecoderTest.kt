@@ -166,7 +166,7 @@ class ResponseApiStreamDecoderTest {
 
     @Test
     fun `raw reasoning and summary with the same index should remain distinct without replaying plaintext`() {
-        val decoder = ResponseApiStreamDecoder()
+        val decoder = ResponseApiStreamDecoder(trustEncryptedReasoning = true)
         val chunks = buildList {
             addAll(decoder.decode(reasoningItemEvent("response.output_item.added")))
             addAll(decoder.decode(buildJsonObject {
@@ -194,7 +194,10 @@ class ResponseApiStreamDecoderTest {
         assertEquals("raw", reasoningParts.single { it.reasoningType == ReasoningType.REASONING_TEXT }.reasoning)
         assertEquals("summary", reasoningParts.single { it.reasoningType == ReasoningType.SUMMARY_TEXT }.reasoning)
 
-        val reasoningItem = api.buildMessages(messages).last().jsonObject
+        val reasoningItem = api.buildMessages(
+            messages,
+            ResponseProviderCapabilities(trustsEncryptedReasoning = true),
+        ).last().jsonObject
         assertEquals(
             "summary",
             reasoningItem["summary"]?.jsonArray?.single()?.jsonObject
