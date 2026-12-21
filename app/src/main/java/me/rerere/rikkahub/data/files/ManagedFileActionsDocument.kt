@@ -55,7 +55,7 @@ suspend fun readManagedFileDocumentPreview(
     checkManagedDocumentArchive(source, ManagedDocumentPreviewLimits()) { context.ensureActive() }
     context.ensureActive()
     val parsed = when (format) {
-        ManagedDocumentFormat.DOCX -> DocxParser.parse(source)
+        ManagedDocumentFormat.DOCX -> DocxParser.parse(source) { context.ensureActive() }
         ManagedDocumentFormat.PPTX -> PptxParser.parse(source)
         ManagedDocumentFormat.EPUB -> EpubParser.parse(source) { context.ensureActive() }
     }

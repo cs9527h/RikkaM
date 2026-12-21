@@ -2,6 +2,7 @@ package me.rerere.rikkahub.data.files
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
+import me.rerere.document.DocxParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -133,6 +134,22 @@ class ManagedFileActionsDocumentTest {
         assertEquals("Synthetic managed DOCX paragraph", preview.text.trim())
         assertFalse(preview.truncated)
         assertTrue(before.contentEquals(source.readBytes()))
+    }
+
+    @Test
+    fun docxParserHonorsCancellationCallback() {
+        val source = archive(
+            "word/document.xml" to
+                "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" +
+                "<w:body><w:p><w:r><w:t>hello</w:t></w:r></w:p></w:body></w:document>",
+        )
+        var checks = 0
+        val error = runCatching {
+            DocxParser.parse(source) {
+                if (++checks >= 2) throw CancellationException("cancelled")
+            }
+        }.exceptionOrNull()
+        assertTrue(error is CancellationException)
     }
 
     @Test

@@ -18,10 +18,12 @@ internal object DocumentLimits {
 internal class LimitedInputStream(
     private val delegate: InputStream,
     private val limit: Long,
+    private val checkCancellation: () -> Unit = {},
 ) : InputStream() {
     private var consumed = 0L
 
     override fun read(): Int {
+        checkCancellation()
         val value = delegate.read()
         if (value >= 0) {
             consumed += 1
@@ -31,6 +33,7 @@ internal class LimitedInputStream(
     }
 
     override fun read(b: ByteArray, off: Int, len: Int): Int {
+        checkCancellation()
         val read = delegate.read(b, off, len)
         if (read > 0) {
             consumed += read

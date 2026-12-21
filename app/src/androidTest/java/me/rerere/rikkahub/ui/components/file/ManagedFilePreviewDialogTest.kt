@@ -159,15 +159,29 @@ class ManagedFilePreviewDialogTest {
      * 这里给 60s 只影响等待上限，断言本身仍然是逐字匹配 + 原文件字节不变。
      */
     private fun waitForText(text: String) {
+        val startedAt = android.os.SystemClock.elapsedRealtime()
         try {
             compose.waitUntil(timeoutMillis = 60_000) {
                 compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
             }
         } catch (timeout: ComposeTimeoutException) {
+            val elapsed = android.os.SystemClock.elapsedRealtime() - startedAt
             throw AssertionError(
-                "等待文本超时: $text\n可见语义树:\n" + compose.describeSemanticsTrees(),
+                "等待文本超时: $text（等待 ${elapsed}ms）\n可见语义树:\n" + compose.describeSemanticsTrees() +
+                    "\n线程栈:\n" + threadDump(),
                 timeout,
             )
+        }
+    }
+
+    private fun threadDump(): String = buildString {
+        Thread.getAllStackTraces().forEach { (thread, stack) ->
+            if (thread.name.contains("DefaultDispatcher") || thread.name == "main" ||
+                thread.name.contains("Instr") || thread.name.contains("Test")
+            ) {
+                appendLine("thread ${thread.name} (${thread.state})")
+                stack.take(18).forEach { frame -> appendLine("  at $frame") }
+            }
         }
     }
 

@@ -48,9 +48,12 @@ import coil3.request.ImageRequest
 import com.jvziyaoyao.scale.image.pager.ImagePager
 import com.jvziyaoyao.scale.zoomable.pager.rememberZoomablePagerState
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -120,45 +123,52 @@ private fun ManagedFilePreviewDialogContent(
     var opening by remember { mutableStateOf(false) }
     val state by produceState<ManagedPreviewState>(ManagedPreviewState.Loading, file, fileOnDisk) {
         value = ManagedPreviewState.Loading
-        value = try {
-            // 解析必须有上限：坏文件或异常解压器不能把预览永远停在转圈上，
-            // 超时按普通失败处理，原文件仍然可以导出。
-            ManagedPreviewState.Ready(withTimeout(PREVIEW_TIMEOUT_MILLIS) { withContext(Dispatchers.IO) {
-                requireReadableManagedFile(fileOnDisk)
-                val kind = managedFilePreviewKind(file.displayName, file.mimeType)
-                try {
-                    val text = when (kind) {
-                        ManagedFilePreviewKind.TEXT, ManagedFilePreviewKind.CODE -> readManagedFileTextPreview(fileOnDisk)
-                        ManagedFilePreviewKind.MARKDOWN -> readManagedFileTextPreview(
-                            fileOnDisk, MANAGED_FILE_MARKDOWN_PREVIEW_BYTES
-                        )
-                        ManagedFilePreviewKind.DOCUMENT -> readManagedFileDocumentPreview(
-                            fileOnDisk, file.displayName, file.mimeType
-                        )
-                        else -> null
-                    }
-                    currentCoroutineContext().ensureActive()
-                    val markdown = if (kind == ManagedFilePreviewKind.MARKDOWN && text != null) {
-                        parseMarkdown(text.text, softBreakAsLineBreak = true, streaming = false)
-                    } else {
-                        null
-                    }
-                    currentCoroutineContext().ensureActive()
-                    ManagedPreviewContent(kind, text, text?.text?.chunked(2048).orEmpty(), markdown)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: Exception) {
-                    // A preview decoder failure must not prevent exporting the intact source.
-                    ManagedPreviewContent(kind, previewError = error.localizedMessage ?: "内容预览失败，可导出原文件。")
+        // 阻塞解析放在独立的 IO scope：withTimeout 是协作式取消，遇到不可中断的 ZIP/XML 解析会
+        // 一直等子任务返回，界面就会永远停在 Loading。这里超时只停止等待并立即给 Failure，
+        // 同时取消后台 scope 尽力停止解析；迟到结果不会再写回状态。
+        val loaderScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val loader = loaderScope.async {
+            requireReadableManagedFile(fileOnDisk)
+            val kind = managedFilePreviewKind(file.displayName, file.mimeType)
+            try {
+                val text = when (kind) {
+                    ManagedFilePreviewKind.TEXT, ManagedFilePreviewKind.CODE -> readManagedFileTextPreview(fileOnDisk)
+                    ManagedFilePreviewKind.MARKDOWN -> readManagedFileTextPreview(
+                        fileOnDisk, MANAGED_FILE_MARKDOWN_PREVIEW_BYTES
+                    )
+                    ManagedFilePreviewKind.DOCUMENT -> readManagedFileDocumentPreview(
+                        fileOnDisk, file.displayName, file.mimeType
+                    )
+                    else -> null
                 }
-            } })
-        } catch (timeout: TimeoutCancellationException) {
-            // withTimeout 抛的也是 CancellationException，必须单独接住，否则界面会永远停在加载态。
-            ManagedPreviewState.Failure("预览解析超时，可导出原文件。")
+                currentCoroutineContext().ensureActive()
+                val markdown = if (kind == ManagedFilePreviewKind.MARKDOWN && text != null) {
+                    parseMarkdown(text.text, softBreakAsLineBreak = true, streaming = false)
+                } else {
+                    null
+                }
+                currentCoroutineContext().ensureActive()
+                ManagedPreviewContent(kind, text, text?.text?.chunked(2048).orEmpty(), markdown)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                // A preview decoder failure must not prevent exporting the intact source.
+                ManagedPreviewContent(kind, previewError = error.localizedMessage ?: "内容预览失败，可导出原文件。")
+            }
+        }
+        try {
+            val content = withTimeoutOrNull(PREVIEW_TIMEOUT_MILLIS) { loader.await() }
+            value = if (content != null) {
+                ManagedPreviewState.Ready(content)
+            } else {
+                ManagedPreviewState.Failure("预览解析超时，可导出原文件。")
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            ManagedPreviewState.Failure(error.localizedMessage ?: "文件预览失败，请重试")
+            value = ManagedPreviewState.Failure(error.localizedMessage ?: "文件预览失败，请重试")
+        } finally {
+            loaderScope.cancel()
         }
     }
     Dialog(
