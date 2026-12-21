@@ -23,6 +23,13 @@ class FileManagerContractsTest(unittest.TestCase):
             self.assertNotIn("RikkaHub", text, str(path))
         self.assertGreaterEqual(found, 8)
 
+    def test_locale_filters_keep_closed_chinese_library_resources(self):
+        gradle = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+        match = re.search(r"localeFilters \+= listOf\(([^)]*)\)", gradle)
+        self.assertIsNotNone(match)
+        for code in ("en", "ar", "de", "ja", "ko", "ko-rKR", "ru", "th", "zh", "zh-rCN", "zh-rTW"):
+            self.assertIn(f'"{code}"', match.group(1))
+
     def test_deepseek_import_keeps_the_action_without_the_redundant_title(self):
         page = (QUICKSTART / "QuickStartDeepSeekTab.kt").read_text()
         self.assertNotIn("quick_start_page_deepseek_import_title", page)

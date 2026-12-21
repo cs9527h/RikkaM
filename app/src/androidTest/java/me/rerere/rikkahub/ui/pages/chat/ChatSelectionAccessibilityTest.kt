@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -57,6 +59,17 @@ class ChatSelectionAccessibilityTest {
             assertTrue(state.selectedItems.isEmpty())
             assertEquals(0, confirmations)
         }
+    }
+
+    @Test
+    fun toolbarExposesPaneTitleForTalkBackAtTwoHundredPercentFontScale() {
+        show()
+        val matcher = SemanticsMatcher.expectValue(
+            SemanticsProperties.PaneTitle,
+            context.getString(R.string.chat_page_select_messages_to_export),
+        )
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test
