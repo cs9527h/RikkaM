@@ -1,6 +1,8 @@
 """RM-072 修复覆盖审计的纯函数用例（不依赖 git 仓库）。"""
 
+import tempfile
 import unittest
+from pathlib import Path
 
 import scripts.ci.audit_fix_coverage as audit
 
@@ -84,6 +86,59 @@ class EvaluateTest(unittest.TestCase):
         )
         self.assertTrue(verdict.ok)
         self.assertEqual([sha], verdict.exemptions)
+
+
+class ExceptionsFileTest(unittest.TestCase):
+    def _write(self, root: Path, content: str) -> Path:
+        path = root / "exceptions.tsv"
+        path.write_text(content, encoding="utf-8")
+        return path
+
+    def test_evidence_column_requires_existing_test_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            test_file = root / "app/src/test/java/x/RealTest.kt"
+            test_file.parent.mkdir(parents=True)
+            test_file.write_text("class RealTest", encoding="utf-8")
+            sha = "c" * 9
+            path = self._write(
+                root,
+                f"{sha}\t2026-12-21\t行为由后补回归测试覆盖，修复提交先于测试落地，测试文件与用例已复核\tapp/src/test/java/x/RealTest.kt\n",
+            )
+            loaded = audit.load_exceptions(str(path), str(root))
+            self.assertIn(sha, loaded)
+
+    def test_missing_or_non_test_evidence_invalidates_waiver(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sha = "d" * 9
+            path = self._write(
+                root,
+                f"{sha}\t2026-12-21\t声称有后补测试但证据文件不存在，属于不可采信的历史豁免理由，应继续判违规\tapp/src/test/java/x/MissingTest.kt\n",
+            )
+            self.assertEqual({}, audit.load_exceptions(str(path), str(root)))
+
+            production = root / "app/src/main/java/x/Prod.kt"
+            production.parent.mkdir(parents=True)
+            production.write_text("class Prod", encoding="utf-8")
+            path = self._write(
+                root,
+                f"{sha}\t2026-12-21\t证据指向生产源码而不是测试文件，不满足后补回归测试的可核对要求，必须拒绝\tapp/src/main/java/x/Prod.kt\n",
+            )
+            self.assertEqual({}, audit.load_exceptions(str(path), str(root)))
+
+    def test_python_contract_test_can_be_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            test_file = root / "scripts/test_brand_contract.py"
+            test_file.parent.mkdir(parents=True)
+            test_file.write_text("", encoding="utf-8")
+            sha = "e" * 9
+            path = self._write(
+                root,
+                f"{sha}\t2026-12-21\t品牌文案契约测试已同步更新并断言禁止旧名称回归，且该测试文件真实存在于当前工作树中\tscripts/test_brand_contract.py\n",
+            )
+            self.assertIn(sha, audit.load_exceptions(str(path), str(root)))
 
 
 if __name__ == "__main__":

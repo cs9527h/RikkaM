@@ -33,6 +33,7 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 
 PRODUCTION_RE = re.compile(r"^(?:[A-Za-z0-9._-]+/)+src/main/(?:java|kotlin)/.*\.(?:kt|java)$")
 TEST_RE = re.compile(r"^(?:[A-Za-z0-9._-]+/)+src/(?:test|androidTest)/")
@@ -42,6 +43,11 @@ WAIVER_TOKEN = "[no-test]"
 MIN_WAIVER_CHARS = 30
 SEPARATOR = "\x1f"
 EXCEPTIONS_FILE = "scripts/ci/rm072_exceptions.tsv"
+# 第四列可选 evidence：逗号分隔的测试文件路径（Kotlin 测试或 Python 契约测试），
+# 必须真实存在于当前工作树；用于登记「后续补了可靠回归测试」的提交，避免只靠口头理由。
+EVIDENCE_RE = re.compile(
+    r"^(?:(?:[A-Za-z0-9._-]+/)+src/(?:test|androidTest)/.+|scripts/(?:[A-Za-z0-9._-]+/)?test_[^/]+\.py)$"
+)
 
 
 @dataclass
@@ -74,8 +80,13 @@ class Verdict:
     exemptions: list[str] = field(default_factory=list)
 
 
-def load_exceptions(path: str) -> dict[str, str]:
-    """读取人工复核过的历史豁免：`<sha>\t<date>\t<reason>`，理由必须 ≥30 字符。"""
+def load_exceptions(path: str, root: str = ".") -> dict[str, str]:
+    """读取人工复核过的历史豁免：`<sha>\t<date>\t<reason>[\t<evidence>]`。
+
+    理由必须 ≥30 字符。可选的第四列 evidence 是逗号分隔的测试文件路径：
+    每个路径都必须匹配测试文件命名规则且真实存在于当前工作树，否则整条豁免视为无效，
+    仍然按违规处理。这样后补回归测试有可核对的文件证据，不能只写一句理由。
+    """
     result: dict[str, str] = {}
     try:
         with open(path, encoding="utf-8") as handle:
@@ -87,8 +98,17 @@ def load_exceptions(path: str) -> dict[str, str]:
                 if len(parts) < 3:
                     continue
                 sha, _, reason = parts[0].strip(), parts[1], parts[2].strip()
-                if len(reason) >= MIN_WAIVER_CHARS:
-                    result[sha] = reason
+                if len(reason) < MIN_WAIVER_CHARS:
+                    continue
+                evidence = [item.strip() for item in parts[3].split(",") if item.strip()] if len(parts) >= 4 else []
+                if evidence:
+                    invalid = [
+                        item for item in evidence
+                        if not EVIDENCE_RE.match(item) or not Path(root, item).is_file()
+                    ]
+                    if invalid:
+                        continue
+                result[sha] = reason
     except FileNotFoundError:
         return result
     return result
@@ -203,7 +223,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"::error::git 读取失败：{exc}", file=sys.stderr)
         return 2
 
-    verdict = evaluate(commits, load_exceptions(args.exceptions))
+    verdict = evaluate(commits, load_exceptions(args.exceptions, args.root))
     if args.format == "json":
         print(
             json.dumps(
