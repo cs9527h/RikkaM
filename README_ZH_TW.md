@@ -9,15 +9,15 @@
 [下載安裝](https://github.com/cs9527h/Rikkahub-M/releases) · [更新日誌](CHANGELOG_MATE.md) · [使用指南](docs/MATE_USER_GUIDE.md) · [回報問題](https://github.com/cs9527h/Rikkahub-M/issues)
 
 <!-- RELEASE-BLOCK:BEGIN -->
-> **最新正式版：v3.5.2**（2026-12-21，commit `dd3584c2`）
+> **最新正式版：v3.6.0**（2026-12-21，commit `170c7d9c`）
 >
-> 安裝包：[Rikkahub-M-3.5.2.apk](https://github.com/cs9527h/Rikkahub-M/releases/download/v3.5.2/Rikkahub-M-3.5.2.apk) · 18.2 MB · universal（arm64-v8a + x86_64）
+> 安裝包：[Rikkahub-M-3.6.0.apk](https://github.com/cs9527h/Rikkahub-M/releases/download/v3.6.0/Rikkahub-M-3.6.0.apk) · 18.3 MB · universal（arm64-v8a + x86_64）
 >
-> SHA-256：`80ac1e08b3671f1fa0647b52dae4afeee4d8bd0c62e89edac05b7f676d7b3352`
+> SHA-256：`46354ea17fec1824bf7f05c399336c3ca2c606afa01701f5b8c11094641b2f5a`
 >
-> 本版摘要：3.5.2：应用内 9 种语言与各处提示文案统一改用新名称 RikkaM。
+> 本版摘要：3.6.0：合入 2.4.0 四个专项（性能稳定性、数据安全、提示词缓存、长期记忆），修复文档预览长时间停在加载的问题。
 >
-> 完整說明見 [v3.5.2 更新日誌](docs/releases/3.5.2.md)。
+> 完整說明見 [v3.6.0 更新日誌](docs/releases/3.6.0.md)。
 <!-- RELEASE-BLOCK:END -->
 
 ## 快速開始
