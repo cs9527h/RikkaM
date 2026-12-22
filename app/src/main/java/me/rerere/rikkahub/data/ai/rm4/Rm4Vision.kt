@@ -139,6 +139,28 @@ object Rm4VisionPlanner {
         return Rm4ImageRegion(0, x, y, w, h)
     }
 
+
+    /**
+     * 多图 / 长截图的上下文标注：只在本次请求的图片副本前插入，不改数据库原始消息。
+     * index 从 1 开始，与模型看到的图片出现顺序一致。
+     */
+    fun imageContextLabel(
+        index: Int,
+        total: Int,
+        width: Int? = null,
+        height: Int? = null,
+        longScreenshot: Boolean = false,
+    ): String {
+        val position = if (total > 1) "图片 ${index.coerceAtLeast(1)}/$total" else "图片"
+        val size = if (width != null && height != null && width > 0 && height > 0) " ${width}x$height" else ""
+        val kind = if (longScreenshot) "长截图，已按阅读顺序分段并保留重叠" else "按对话顺序编号"
+        return "[$position$size：$kind；可用“第 ${index.coerceAtLeast(1)} 张图”指代。]"
+    }
+
+    /** 只为最近的有界数量图片注入局部检查工具，避免长对话把工具提示词无限放大。 */
+    fun boundedImageRefs(urls: List<String>, max: Int = 8): List<String> =
+        urls.distinct().takeLast(max.coerceAtLeast(1))
+
     /** OCR 置信度文案：模型提示词要求对不确定文本标记低/中置信度，这里统一映射给 UI/诊断。 */
     fun confidenceLabel(confidence: String): String = when (confidence.trim().lowercase()) {
         "high", "高", "0.9", "0.95", "1.0" -> "高置信度"

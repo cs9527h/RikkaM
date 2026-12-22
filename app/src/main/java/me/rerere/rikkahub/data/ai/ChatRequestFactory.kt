@@ -59,6 +59,8 @@ import me.rerere.rikkahub.data.ai.memory.isRecallUser
 import me.rerere.rikkahub.data.ai.memory.recalledFiles
 import me.rerere.rikkahub.data.ai.memory.withContinuityInjection
 import me.rerere.rikkahub.data.ai.prompts.buildMemoryToolRules
+import me.rerere.rikkahub.data.ai.tools.local.buildInspectImageRegionTool
+import me.rerere.rikkahub.data.ai.tools.local.collectLocalImageUrlsForInspection
 import me.rerere.rikkahub.data.ai.transformers.Base64ImageToLocalFileTransformer
 import me.rerere.rikkahub.data.ai.transformers.DocumentAsPromptTransformer
 import me.rerere.rikkahub.data.ai.transformers.InputMessageTransformer
@@ -82,6 +84,7 @@ import me.rerere.rikkahub.data.datastore.findProvider
 import me.rerere.rikkahub.data.db.AppDatabase
 import me.rerere.rikkahub.data.db.entity.MemoryRecallRecord
 import me.rerere.rikkahub.data.model.Assistant
+import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.model.Conversation
 import me.rerere.rikkahub.data.model.getAssistantOf
 import me.rerere.rikkahub.data.model.getChatModelOf
@@ -109,6 +112,9 @@ class ChatTurnContext(
     val tools: List<Tool>,
 ) {
     internal var recall: TurnRecall? = null
+
+    /** 本轮按消息内容动态挂载的只读工具（例如有本地图片时的高分辨率局部检查）。 */
+    internal var dynamicTools: List<Tool> = emptyList()
 }
 
 /**
@@ -125,6 +131,7 @@ internal class TurnRecall(
 /** 把会话变成发给模型的请求：系统提示词、上下文裁剪、输入输出转换都在这里 */
 class ChatRequestFactory internal constructor(
     private val context: Context,
+    private val filesManager: FilesManager,
     private val providerManager: ProviderManager,
     private val usageRecorder: UsageRecorder,
     /**
@@ -348,6 +355,20 @@ class ChatRequestFactory internal constructor(
     ): Pair<AgentRequest, AgentHooks> {
         // 备用模型只在用户显式选过、并且与主模型不同时才生效；模型被删除或提供商不可用时静默关闭。
         // 用量仍记在同一条 CHAT 账上：失败的请求没有 usage，成功的那次只记一次。
+        val localImageUrls = if (
+            Modality.IMAGE in turn.model.inputModalities && ModelAbility.TOOL in turn.model.abilities
+        ) {
+            collectLocalImageUrlsForInspection(messages)
+        } else {
+            emptyList()
+        }
+        turn.dynamicTools = if (localImageUrls.isNotEmpty()) {
+            listOf(buildInspectImageRegionTool(filesManager, localImageUrls))
+        } else {
+            emptyList()
+        }
+        val effectiveTools = turn.tools + turn.dynamicTools
+
         val fallbackModel = turn.assistant.fallbackModelId
             ?.takeIf { it != turn.model.id }
             ?.let { turn.settings.findModelById(it) }
@@ -360,7 +381,7 @@ class ChatRequestFactory internal constructor(
                 .filterIsInstance<UIMessagePart.Image>()
                 .map { Modality.IMAGE }
                 .toSet(),
-            requiresTools = turn.tools.isNotEmpty() && ModelAbility.TOOL in turn.model.abilities,
+            requiresTools = effectiveTools.isNotEmpty() && ModelAbility.TOOL in turn.model.abilities,
         )
         val fallbackSuitability = fallbackModel?.suitabilityFor(fallbackRequirements)
         if (fallbackModel != null && fallbackSuitability?.eligible == false) {
@@ -385,7 +406,7 @@ class ChatRequestFactory internal constructor(
             ),
             providerSetting = turn.providerSetting,
             messages = messages,
-            tools = turn.tools,
+            tools = effectiveTools,
             stream = turn.assistant.streamOutput,
             retry = turn.settings.retryPolicy(),
             failover = failover,
@@ -508,11 +529,12 @@ class ChatRequestFactory internal constructor(
         recordRecall: Boolean = false,
     ): StepRequest {
         val assistant = turn.assistant
+        val effectiveTools = turn.tools + turn.dynamicTools
         val hasTools = ModelAbility.TOOL in turn.model.abilities
         val system = buildSystemPrompt(
             assistant = assistant,
             conversationSystemPrompt = turn.conversationSystemPrompt,
-            tools = turn.tools,
+            tools = effectiveTools,
             model = turn.model,
             messages = messages,
             enableRichUi = turn.settings.displaySetting.enableRichUi,
@@ -592,7 +614,7 @@ class ChatRequestFactory internal constructor(
             temperature = assistant.temperature,
             topP = assistant.topP,
             maxTokens = assistant.maxTokens,
-            tools = turn.tools,
+            tools = effectiveTools,
             reasoningLevel = assistant.reasoningLevel,
             customHeaders = buildList {
                 addAll(assistant.customHeaders)

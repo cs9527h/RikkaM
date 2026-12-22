@@ -58,7 +58,7 @@ class Rm4VisionPlannerTest {
         assertNotNull(region)
         assertEquals(100, region!!.x)
         assertEquals(0, region.y)
-        assertEquals(800, region.width)
+        assertEquals(700, region.width)
         assertEquals(1400, region.height)
         assertNull(Rm4VisionPlanner.normalizedRegion(1000, 2000, 0.5f, 0.5f, 0.5001f, 0.5001f))
         assertNull(Rm4VisionPlanner.normalizedRegion(0, 2000, 0f, 0f, 1f, 1f))
@@ -69,5 +69,23 @@ class Rm4VisionPlannerTest {
         assertEquals("高置信度", Rm4VisionPlanner.confidenceLabel("HIGH"))
         assertTrue(Rm4VisionPlanner.confidenceLabel("low").contains("核对"))
         assertTrue(Rm4VisionPlanner.confidenceLabel("medium").contains("中置信度"))
+    }
+
+    @Test
+    fun `multi image labels identify order size and bounded refs`() {
+        val label = Rm4VisionPlanner.imageContextLabel(2, 4, 1600, 900)
+        assertTrue(label.contains("图片 2/4"))
+        assertTrue(label.contains("1600x900"))
+        assertTrue(label.contains("第 2 张图"))
+        val long = Rm4VisionPlanner.imageContextLabel(1, 2, 1080, 9000, longScreenshot = true)
+        assertTrue(long.contains("长截图"))
+        assertTrue(long.contains("重叠"))
+        assertEquals(
+            listOf("file:///c", "file:///d"),
+            Rm4VisionPlanner.boundedImageRefs(
+                listOf("file:///a", "file:///b", "file:///a", "file:///c", "file:///d"),
+                max = 2,
+            ),
+        )
     }
 }

@@ -45,14 +45,16 @@ object Rm4ImagePrepareTransformer : InputMessageTransformer {
         return withContext(Dispatchers.IO) {
             ctx.processingStatus.value = "正在优化图片..."
             try {
-            var changed = false
             val result = messages.mapIndexed { messageIndex, message ->
                 val newParts = mutableListOf<UIMessagePart>()
+                val totalImages = message.parts.count { it is UIMessagePart.Image && it.url.startsWith("file://") }
+                var imageOrdinal = 0
                 message.parts.forEach { part ->
                     if (part !is UIMessagePart.Image || !part.url.startsWith("file://")) {
                         newParts += part
                         return@forEach
                     }
+                    imageOrdinal += 1
                     val prepared = runCatching {
                         prepareImage(
                             context = ctx,
@@ -63,10 +65,25 @@ object Rm4ImagePrepareTransformer : InputMessageTransformer {
                         Log.w(TAG, formatExceptionForLog("Rm4ImagePrepare.prepareImage", error))
                         null
                     }
+                    if (totalImages > 1) {
+                        val size = runCatching {
+                            Uri.parse(part.url).path?.let(::File)?.let(::readImageBounds)
+                        }.getOrNull()
+                        val longScreenshot = size != null &&
+                            Rm4VisionPlanner.shouldSegment(size.width, size.height)
+                        newParts += UIMessagePart.Text(
+                            Rm4VisionPlanner.imageContextLabel(
+                                index = imageOrdinal,
+                                total = totalImages,
+                                width = size?.width,
+                                height = size?.height,
+                                longScreenshot = longScreenshot,
+                            )
+                        )
+                    }
                     if (prepared == null) {
                         newParts += part
                     } else {
-                        changed = true
                         newParts += prepared
                     }
                 }
@@ -119,6 +136,18 @@ object Rm4ImagePrepareTransformer : InputMessageTransformer {
         if (target.width == width && target.height == height) return null
         val file = resizeToCache(context.context.cacheDir, source, width, height, target) ?: return null
         return listOf(part.copy(url = Uri.fromFile(file).toString()))
+    }
+
+
+    private fun readImageBounds(file: File): Rm4ImageSize? {
+        if (!file.isFile) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        return if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+            Rm4ImageSize(bounds.outWidth, bounds.outHeight)
+        } else {
+            null
+        }
     }
 
     private fun hasNonIdentityRotation(file: File): Boolean = runCatching {

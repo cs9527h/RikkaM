@@ -156,6 +156,7 @@ val appModule = module {
     single {
         ChatRequestFactory(
             context = get(),
+            filesManager = get(),
             providerManager = get(),
             usageRecorder = get(),
             createTools = get<ChatToolFactory>()::createTools,
