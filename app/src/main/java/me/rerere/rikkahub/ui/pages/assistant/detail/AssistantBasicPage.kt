@@ -488,6 +488,22 @@ internal fun AssistantBasicContent(
                 supportingContent = { Text(stringResource(R.string.assistant_page_model_routing_desc)) },
             )
             if (assistant.modelRouting.enabled) {
+                switchItem(
+                    checked = assistant.modelRouting.allowCrossProviderVision,
+                    onCheckedChange = { allow ->
+                        onUpdate(assistant.copy(modelRouting = assistant.modelRouting.copy(allowCrossProviderVision = allow)))
+                    },
+                    headlineContent = { Text("允许跨服务商视觉/OCR 辅助模型") },
+                    supportingContent = { Text("默认关闭：图片只发送给主模型所在服务商；手动指定的 OCR 模型视为已授权。开启后 RM4 才可按能力选择其他服务商的视觉模型。") },
+                )
+                switchItem(
+                    checked = assistant.modelRouting.allowCrossProviderImageGeneration,
+                    onCheckedChange = { allow ->
+                        onUpdate(assistant.copy(modelRouting = assistant.modelRouting.copy(allowCrossProviderImageGeneration = allow)))
+                    },
+                    headlineContent = { Text("允许生图/改图免确认发送") },
+                    supportingContent = { Text("默认关闭：每次付费生图或携带参考图的改图调用都会先请求确认；开启后由助手自动发往您配置的图像服务商，仍受单请求费用预算约束。") },
+                )
                 formItem(
                     headlineContent = { Text("调度引擎") },
                     supportingContent = { Text("传统：按成本/速度/质量加权；RM4 自动：主模型能胜任时保留主模型，否则按任务能力调度；RM4 手动：仅用下方指定模型。") },

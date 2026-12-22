@@ -39,6 +39,8 @@ import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.db.AppDatabase
 import me.rerere.rikkahub.data.db.AppDatabaseFactory
 import me.rerere.rikkahub.data.db.entity.WorkspaceEntity
+import me.rerere.rikkahub.data.files.FilesManager
+import me.rerere.rikkahub.data.files.FilesRepository
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.Conversation
 import me.rerere.rikkahub.data.model.ConversationConfig
@@ -111,6 +113,7 @@ class PromptPrefixRequestTest {
         )
         factory = ChatRequestFactory(
             context = context,
+            filesManager = FilesManager(context, FilesRepository(database.managedFileDao()), scope),
             providerManager = providers,
             usageRecorder = UsageRecorder(database.usageRecordDao(), scope),
             createTools = { _, current, _, _, _ -> toolsFor(current) },

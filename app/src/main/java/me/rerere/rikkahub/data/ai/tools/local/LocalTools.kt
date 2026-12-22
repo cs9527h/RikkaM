@@ -2,6 +2,7 @@ package me.rerere.rikkahub.data.ai.tools.local
 
 import android.content.Context
 import me.rerere.ai.core.Tool
+import me.rerere.rikkahub.data.ai.UsageTag
 import me.rerere.rikkahub.data.ai.rm4.Rm4Budget
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.event.AppEventBus
@@ -63,7 +64,12 @@ class LocalTools(
         )
     }
 
-    fun getTools(options: List<LocalToolOption>, mediaBudget: Rm4Budget? = null): List<Tool> {
+    fun getTools(
+        options: List<LocalToolOption>,
+        mediaBudget: Rm4Budget? = null,
+        requireImageApproval: Boolean = true,
+        imageUsageTag: UsageTag? = null,
+    ): List<Tool> {
         val tools = mutableListOf<Tool>()
         if (options.contains(LocalToolOption.JavascriptEngine)) {
             tools.add(javascriptTool)
@@ -101,6 +107,8 @@ class LocalTools(
                 buildGenerateImageTool(
                     context, settingsStore, filesManager, okHttpClient,
                     mediaCreationService, mediaCreationRepository, mediaBudget,
+                    requireApproval = requireImageApproval,
+                    usageTag = imageUsageTag,
                 )
             )
         }
@@ -109,6 +117,8 @@ class LocalTools(
                 buildEditImageTool(
                     context, settingsStore, filesManager, okHttpClient,
                     mediaCreationService, mediaCreationRepository, mediaBudget,
+                    requireApproval = requireImageApproval,
+                    usageTag = imageUsageTag,
                 )
             )
         }

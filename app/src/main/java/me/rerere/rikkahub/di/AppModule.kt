@@ -197,6 +197,7 @@ val appModule = module {
             manager = get(),
             remoteFileStore = get(),
             okHttpClient = get(),
+            usageRecorder = get(),
         )
     }
 

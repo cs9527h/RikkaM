@@ -1,6 +1,7 @@
 package me.rerere.rikkahub.data.ai.transformers
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -28,6 +29,8 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4ModelEntry
 import me.rerere.rikkahub.data.ai.rm4.Rm4RoutingMode
 import me.rerere.rikkahub.data.ai.rm4.Rm4TaskKind
 import me.rerere.rikkahub.data.ai.rm4.Rm4TaskRequest
+import me.rerere.rikkahub.data.ai.rm4.ocr.Rm4LocalOcrEngine
+import me.rerere.rikkahub.data.ai.rm4.ocr.Rm4OcrPackManager
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.datastore.findModelById
@@ -102,6 +105,12 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
             return cachedResult
         }
 
+        // 已安装离线 OCR 资源包时优先本地识别：不联网、不消耗服务商额度；失败再回退远程模型。
+        tryLocalOcr(part)?.let { localResult ->
+            cache.put(part.url, localResult)
+            return localResult
+        }
+
         val settings = get<SettingsStore>().settingsFlow.value
         val selection = resolveOcrModel(settings, ctx) ?: return "[Image]"
         val model = selection.first
@@ -127,12 +136,7 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
         )
         val content = result.message.toText().ifBlank { "[ERROR, OCR failed]" }
         Log.i(TAG, "performOcr: completed")
-        val ocrResult = """
-            <image_file_ocr>
-               $content
-            </image_file_ocr>
-            * The image_file_ocr tag contains a description of an image that the user uploaded to you, not the user's prompt.
-        """.trimIndent()
+        val ocrResult = wrapOcrResult(content)
 
         // Cache the result
         cache.put(part.url, ocrResult)
@@ -140,6 +144,34 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
     }.getOrElse {
         Log.w(TAG, formatExceptionForLog("ocr.generate", it))
         "[ERROR, OCR failed]"
+    }
+
+    private fun wrapOcrResult(content: String): String = """
+        <image_file_ocr>
+           $content
+        </image_file_ocr>
+        * The image_file_ocr tag contains a description of an image that the user uploaded to you, not the user's prompt.
+    """.trimIndent()
+
+    private suspend fun tryLocalOcr(part: UIMessagePart.Image): String? {
+        if (!part.url.startsWith("file:")) return null
+        val context = get<Context>()
+        if (!Rm4OcrPackManager.isInstalled(context)) return null
+        val file = Uri.parse(part.url).path?.let(::File) ?: return null
+        if (!file.isFile) return null
+        return Rm4LocalOcrEngine.recognize(context, file).fold(
+            onSuccess = { result ->
+                Log.i(TAG, "performOcr: local offline pack succeeded")
+                wrapOcrResult(
+                    "【本地 OCR · 离线】识别置信度 ${result.confidence}%（未调用云端模型）
+${result.text}"
+                )
+            },
+            onFailure = { error ->
+                Log.w(TAG, formatExceptionForLog("ocr.local", error))
+                null
+            },
+        )
     }
 
     /**
@@ -155,10 +187,15 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
         if (configured != null && Rm4CapabilityRegistry.capabilities(configured).let { it.ocr || it.vision }) {
             configured.findProvider(settings.providers)?.let { return configured to it }
         }
-        val mode = ctx?.assistant?.modelRouting?.rm4Mode
+        val routing = ctx?.assistant?.modelRouting
+        val mode = routing?.rm4Mode
         if (mode == Rm4RoutingMode.PRIMARY_ONLY || mode == Rm4RoutingMode.MANUAL) return null
+        // 没有主请求上下文时无法确认隐私授权与主服务商，宁可不调用辅助模型。
+        if (ctx == null) return null
+        val mainProviderId = ctx.model.findProvider(settings.providers)?.id
+        val allowCrossProvider = routing?.allowCrossProviderVision == true
         val entries = settings.providers
-            .filter { it.enabled }
+            .filter { it.enabled && (allowCrossProvider || it.id == mainProviderId) }
             .flatMap { provider ->
                 provider.models
                     .filter { it.type == ModelType.CHAT }

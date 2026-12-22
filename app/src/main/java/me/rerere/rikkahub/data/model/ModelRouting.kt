@@ -32,6 +32,16 @@ data class ModelRoutingConfig(
      * 非 null 时按任务类型做能力硬门禁与自动调度。
      */
     val rm4Mode: Rm4RoutingMode? = null,
+    /**
+     * 允许 RM4 为 OCR/视觉辅助任务自动选择与主模型不同服务商的模型。
+     * 默认关闭：图片只发往主模型所在服务商；显式配置的 OCR 模型仍视为用户授权。
+     */
+    val allowCrossProviderVision: Boolean = false,
+    /**
+     * 允许图片生成/编辑工具在免确认的情况下发往配置的生图服务商。
+     * 默认关闭时，每次付费生图/改图工具调用都会进入工具审批，确认后才会发送提示词/参考图。
+     */
+    val allowCrossProviderImageGeneration: Boolean = false,
 ) {
     fun normalizedWeights(): Triple<Double, Double, Double> {
         val c = costWeight.coerceAtLeast(0f).toDouble()

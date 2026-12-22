@@ -26,6 +26,7 @@ import me.rerere.mediagen.model.ImageRole
 import me.rerere.mediagen.model.MediaKind
 import me.rerere.mediagen.provider.MediaGenerationParameter
 import me.rerere.mediagen.provider.capabilities
+import me.rerere.rikkahub.data.ai.UsageTag
 import me.rerere.rikkahub.data.ai.rm4.Rm4Budget
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.files.FilesManager
@@ -59,6 +60,8 @@ internal fun buildGenerateImageTool(
     mediaService: MediaCreationService,
     mediaRepository: MediaCreationRepository,
     budget: Rm4Budget? = null,
+    requireApproval: Boolean = true,
+    usageTag: UsageTag? = null,
 ): Tool = buildImageTool(
     context = context,
     settingsStore = settingsStore,
@@ -67,6 +70,8 @@ internal fun buildGenerateImageTool(
     mediaService = mediaService,
     mediaRepository = mediaRepository,
     budget = budget,
+    requireApproval = requireApproval,
+    usageTag = usageTag,
     edit = false,
 )
 
@@ -78,6 +83,8 @@ internal fun buildEditImageTool(
     mediaService: MediaCreationService,
     mediaRepository: MediaCreationRepository,
     budget: Rm4Budget? = null,
+    requireApproval: Boolean = true,
+    usageTag: UsageTag? = null,
 ): Tool = buildImageTool(
     context = context,
     settingsStore = settingsStore,
@@ -86,6 +93,8 @@ internal fun buildEditImageTool(
     mediaService = mediaService,
     mediaRepository = mediaRepository,
     budget = budget,
+    requireApproval = requireApproval,
+    usageTag = usageTag,
     edit = true,
 )
 
@@ -97,6 +106,8 @@ private fun buildImageTool(
     mediaService: MediaCreationService,
     mediaRepository: MediaCreationRepository,
     budget: Rm4Budget?,
+    requireApproval: Boolean,
+    usageTag: UsageTag?,
     edit: Boolean,
 ): Tool {
     val name = if (edit) "edit_image" else "generate_image"
@@ -148,6 +159,7 @@ private fun buildImageTool(
         name = name,
         description = description,
         parameters = parameters,
+        needsApproval = { requireApproval },
         sideEffects = true,
         execute = { args ->
             runImageTool(
@@ -159,6 +171,7 @@ private fun buildImageTool(
                 mediaRepository = mediaRepository,
                 budget = budget,
                 edit = edit,
+                usageTag = usageTag,
                 params = args.jsonObject,
             )
         },
@@ -174,6 +187,7 @@ private suspend fun runImageTool(
     mediaRepository: MediaCreationRepository,
     budget: Rm4Budget?,
     edit: Boolean,
+    usageTag: UsageTag?,
     params: JsonObject,
 ): List<UIMessagePart> {
     fun fail(code: String, message: String, extra: JsonObject? = null): List<UIMessagePart> = listOf(
@@ -271,6 +285,7 @@ private suspend fun runImageTool(
                 prompt = prompt,
                 params = paramsModel,
                 assets = assets,
+                usageTag = usageTag,
             )
         )
     } catch (e: CancellationException) {

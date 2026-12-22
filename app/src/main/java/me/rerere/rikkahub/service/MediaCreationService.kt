@@ -37,6 +37,9 @@ import me.rerere.mediagen.provider.providers.MediaGenerationApiException
 import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.MEDIA_CREATION_NOTIFICATION_CHANNEL_ID
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.ai.UsageRecorder
+import me.rerere.rikkahub.data.ai.UsageSource
+import me.rerere.rikkahub.data.ai.UsageTag
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.files.MediaCreationFiles
 import me.rerere.rikkahub.data.model.MediaCreationAsset
@@ -81,6 +84,8 @@ data class MediaCreationSubmission(
     val prompt: String,
     val params: MediaCreationParams,
     val assets: List<MediaCreationAsset>,
+    /** 助手内工具调用时传入归属；手动媒体创作页提交时为 null，仍按 IMAGE_GENERATION 记账。 */
+    val usageTag: UsageTag? = null,
 )
 
 /**
@@ -98,8 +103,10 @@ class MediaCreationService(
     private val manager: MediaGenerationManager,
     private val remoteFileStore: RemoteFileStore,
     private val okHttpClient: OkHttpClient,
+    private val usageRecorder: UsageRecorder,
 ) {
     private val jobs = ConcurrentHashMap<Uuid, Job>()
+    private val usageTags = ConcurrentHashMap<Uuid, UsageTag>()
     private val transitions = MediaCreationTransitions()
 
     /**
@@ -149,6 +156,7 @@ class MediaCreationService(
                 job.cancel()
                 throw e
             }
+            submission.usageTag?.let { usageTags[record.id] = it }
             progressTracker.report(record.id, MediaTaskProgress(MediaCreationStatus.PREPARING))
             job.start()
             record
@@ -323,6 +331,9 @@ class MediaCreationService(
             }
         } finally {
             progressTracker.clear(recordId)
+            if (repository.getRecord(recordId)?.status?.isActive != true) {
+                usageTags.remove(recordId)
+            }
         }
         repository.getRecord(recordId)?.let(::notifyFinished)
     }
@@ -388,6 +399,16 @@ class MediaCreationService(
                     failureKind = null,
                 )
             }
+        }
+        if (outputs.isNotEmpty()) {
+            task.usage?.let { usage ->
+                usageRecorder.recordMediaUsage(
+                    tag = usageTags.remove(record.id) ?: UsageTag(UsageSource.IMAGE_GENERATION),
+                    providerId = record.providerId,
+                    modelName = record.modelId,
+                    usage = usage,
+                )
+            } ?: usageTags.remove(record.id)
         }
     }
 

@@ -64,6 +64,8 @@ data class MediaGenerationError(
 
 @Serializable
 data class MediaGenerationUsage(
+    val inputTokens: Long? = null,
+    val outputTokens: Long? = null,
     val inputSeconds: Double? = null,
     val outputSeconds: Double? = null,
     val totalSeconds: Double? = null,
