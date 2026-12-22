@@ -1,3 +1,15 @@
+# RikkaM 4.0 Resume / Codex 接管说明（2026-12-22）
+
+- 仓库：`https://github.com/cs9527h/RikkaM`，分支：`feat/rm4-multimodal-workspace`，PR #868（Draft）。
+- 最近已完成且 CI 全绿：`9f3325d09`（ChatGPT OAuth / Codex Responses 历史消息兼容修复）。
+- 本轮已落盘但**尚未完成本地编译/测试与推送**：富媒体提示词注入与流式未闭合块处理；RM4 Vision 预处理/长截图分段/高分辨率区域规划与 OCR 自动路由；生图工具接入 `MediaCreationService` 持久任务/进度/取消/重试/预算/历史及聊天内嵌图片。
+- 关键待办：推送本轮改动并跑 CI 修复编译/测试；真实 API Key 验收保持待验收；本地离线 OCR 受 25MB APK 门禁限制仍待方案；高分辨率局部分析的生产工具入口、OCR 坐标 overlay、RM3 历史欠账与独立验收待补。
+- 本地环境：JDK17 `/home/user/jdk17`、`/home/user/android-sdk`；4GB 内存需 `--no-parallel --max-workers=2`、Gradle 堆 1536m、Kotlin daemon 1024m；单测任务 `:app:testGithubDebugUnitTest`，可 `-x :web:buildWebUi`；陈旧 `.lock` 需定点清理。
+
+---
+
+# 以下为历史 RM 3.x 恢复记录
+
 # RM 3.1 恢复入口
 
 > 最后更新：2026-12-21，3.5.2 已发布；分支 `feat/rm-3.1-full`

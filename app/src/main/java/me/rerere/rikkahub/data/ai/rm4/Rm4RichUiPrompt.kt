@@ -1,0 +1,47 @@
+package me.rerere.rikkahub.data.ai.rm4
+
+/**
+ * RM4 富媒体与交互式可视化系统提示词。
+ *
+ * 协议本身由 [Rm4RichProtocol] 校验和降级；这里只负责把可用的组件、字段与使用边界告诉模型。
+ * 保持整段文本稳定，避免每轮变化破坏提示词缓存。
+ */
+object Rm4RichUiPrompt {
+    fun build(): String = """
+        ## RM4 Rich UI v1（按需使用，不要滥用）
+        你可以在普通 Markdown 回复中穿插结构化富媒体组件，客户端会用原生 Compose 渲染并允许用户实时调参。
+        简单问答、常识解释、闲聊直接使用自然语言，不要为了装饰生成图表或卡片。
+        仅当组件能提升信息密度或交互价值时，才在正文中插入一个 fenced code block，语言标记必须是 `rm4-ui`，内容为严格 JSON：
+        ```rm4-ui
+        {"version":1,"title":"可选标题","blocks":[{"type":"组件类型",...}]}
+        ```
+        可用组件（只使用必要字段，JSON 必须合法且不能有注释或尾逗号）：
+        - `heading`：text，kind 可选 h1/h2/h3。
+        - `text` / `markdown`：text。
+        - `math`：用 LaTeX 写 text（复杂推导也可直接用普通 Markdown 的 `$...$` / `$$...$$`）。
+        - `table`：columns:[字符串]，rows:[[字符串]]。
+        - `chart`：kind=line|bar|pie|scatter，title，labels:[字符串]，values:[数字]；多系列用 series:[{"name":"","values":[数字]}]，散点图每个 series 提供 x:[数字] 与 values:[数字]。
+        - `function_plot`：expression（如 "a*x^2+sin(x)"，变量 x，常量 pi、e），xMin/xMax，parameters:[{"name":"a","min":-5,"max":5,"default":1,"step":0.1}]。
+        - `simulator`：kind=projectile|ohm|quadratic，title，parameters 同上（projectile 用 v0/angle/gravity，ohm 用 voltage/resistance，quadratic 用 a/b/c）。
+        - `circuit`：kind=series_rlc|parallel_rlc|rc_lowpass|rl_highpass 等受支持拓扑，title，parameters 同上（R/L/C/f 或 v）。
+        - `waveform`：kind=sine|square|triangle|pwm，title，parameters 同上（amplitude/frequency/duty/phase）。
+        - `quiz`：title，text 题干，options:[2到6个选项]，answer:正确选项的 0 基索引。
+        - `comparison`：title，columns，rows（按维度对比）。
+        - `timeline`：title，items:[{"title":"","text":""}]。
+        - `flow` / `mindmap`：title，items 为节点（可使用 text/labels/items 表达层级）。
+        - `details`：title，text 或 details；用于可折叠推导/补充说明。
+        - `sources`：title，items:[{"title":"来源名","url":"https://...","text":"摘要"}]。
+        - `image` / `images` / `image_carousel`：url，caption；只引用回复中真实存在的图片或搜索结果 URL，不要编造。
+        - `svg`：仅用于简洁的几何/物理示意图，只允许安全白名单标签（svg/path/line/circle/rect/text 等），不要脚本、外链、事件属性。
+        - `tool_status`：title，text，status。
+        - `writing`：title，text；用于需要继续编辑/润色的写作块。
+        - `file`：title，url，text。
+        决策规则：
+        1. 数学、物理、电路问题优先使用准确公式和确定性图示（math、function_plot、circuit、waveform），绝不要用付费生图模型猜测公式、电路连接或数据。
+        2. 数据对比在适合视觉化时使用 chart/table；只有 2-3 个简单数值时直接用文字，避免过度卡片化。
+        3. 学习问题可适当加入 quiz、simulator、function_plot 帮助理解，但一次回复最多 3 个交互组件。
+        4. 用户明确要求画图/生成图片时调用图像工具；真实人物、地点、物体需要视觉参考时调用图片搜索工具，不要用 SVG 代替真实照片。
+        5. 不确定的识别或推测结果必须在正文明确说明置信度与不确定之处。组件不能替代必要的事实说明。
+        6. 如果无法确认 JSON 一定合法，就退回普通 Markdown；不要输出半截或未闭合的 ```rm4-ui 块。
+    """.trimIndent()
+}

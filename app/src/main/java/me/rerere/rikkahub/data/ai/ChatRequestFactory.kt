@@ -41,6 +41,7 @@ import me.rerere.rikkahub.data.ai.diagnostics.summarizeContextBudget
 import me.rerere.rikkahub.data.ai.routing.ModelRoutePlanner
 import me.rerere.rikkahub.data.ai.rm4.Rm4Budget
 import me.rerere.rikkahub.data.ai.rm4.Rm4IntelligenceRouter
+import me.rerere.rikkahub.data.ai.rm4.Rm4RichUiPrompt
 import me.rerere.rikkahub.data.ai.rm4.Rm4ModelEntry
 import me.rerere.rikkahub.data.ai.rm4.Rm4TaskDetector
 import me.rerere.rikkahub.data.ai.rm4.Rm4TaskKind
@@ -62,6 +63,7 @@ import me.rerere.rikkahub.data.ai.transformers.Base64ImageToLocalFileTransformer
 import me.rerere.rikkahub.data.ai.transformers.DocumentAsPromptTransformer
 import me.rerere.rikkahub.data.ai.transformers.InputMessageTransformer
 import me.rerere.rikkahub.data.ai.transformers.OcrTransformer
+import me.rerere.rikkahub.data.ai.transformers.Rm4ImagePrepareTransformer
 import me.rerere.rikkahub.data.ai.transformers.OutputMessageTransformer
 import me.rerere.rikkahub.data.ai.transformers.PlaceholderTransformer
 import me.rerere.rikkahub.data.ai.transformers.PromptInjectionTransformer
@@ -513,6 +515,7 @@ class ChatRequestFactory internal constructor(
             tools = turn.tools,
             model = turn.model,
             messages = messages,
+            enableRichUi = turn.settings.displaySetting.enableRichUi,
         )
         val baseMessages = buildBaseMessages(
             systemPrompt = system,
@@ -618,6 +621,7 @@ internal fun buildSystemPrompt(
     tools: List<Tool>,
     model: Model,
     messages: List<UIMessage>,
+    enableRichUi: Boolean = false,
 ): String = buildString {
     val effectiveSystemPrompt =
         if (assistant.allowConversationSystemPrompt && !conversationSystemPrompt.isNullOrBlank()) {
@@ -633,6 +637,12 @@ internal fun buildSystemPrompt(
     tools.forEach { tool ->
         appendLine()
         append(tool.systemPrompt(model, messages))
+    }
+
+    // RM4 富媒体协议属于请求前缀的一部分，开关只影响是否附加这段稳定说明。
+    if (enableRichUi && ModelType.CHAT == model.type) {
+        appendLine()
+        append(Rm4RichUiPrompt.build())
     }
 
     // 记忆写入规则与具体问题无关：放在系统消息里保持逐字稳定，
@@ -666,6 +676,7 @@ internal fun defaultInputTransformers(
     add(PlaceholderTransformer)
     add(DocumentAsPromptTransformer)
     add(OcrTransformer)
+    add(Rm4ImagePrepareTransformer)
     templateTransformer?.let(::add)
     workspaceRepository?.let { add(WorkspaceReminderTransformer(it)) }
 }

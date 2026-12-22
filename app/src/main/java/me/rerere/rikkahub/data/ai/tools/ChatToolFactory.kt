@@ -123,7 +123,10 @@ class ChatToolFactory(
             if (shouldUseExternalWebSearch(assistant, model)) {
                 addAll(createSearchTools(settings))
             }
-            addAll(localTools.getTools(assistant.localTools))
+            val mediaBudget = assistant.modelRouting.budgetPerRequest?.let {
+                me.rerere.rikkahub.data.ai.rm4.Rm4Budget(it, assistant.modelRouting.budgetCurrency)
+            }
+            addAll(localTools.getTools(assistant.localTools, mediaBudget))
             // 微信读书：只有在该助手的技能列表里启用了 weread、且用户已填 API Key 才装配。
             // 未授权时 buildWereadTools 返回空列表——未授权工具不进入模型上下文（不白占前缀 token）。
             if ("weread" in assistant.enabledSkills) {

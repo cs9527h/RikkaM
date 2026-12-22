@@ -211,6 +211,8 @@ data class DisplaySetting(
     val fontSizeRatio: Float = 1.0f,
     /** RM4 三套聊天排版：经典/简洁/舒适。旧设置反序列化时默认经典，行为不变。 */
     val chatLayoutMode: ChatLayoutMode = ChatLayoutMode.CLASSIC,
+    /** 是否允许模型按需输出 RM4 富媒体与交互组件；简单问题仍应直接自然语言回答。 */
+    val enableRichUi: Boolean = true,
     val enableMessageGenerationHapticEffect: Boolean = false,
     val skipCropImage: Boolean = true,
     val enableNotificationOnMessageGeneration: Boolean = false,

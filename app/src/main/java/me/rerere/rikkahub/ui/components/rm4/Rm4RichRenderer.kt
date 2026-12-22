@@ -77,16 +77,44 @@ fun Rm4MessageContent(
     onClickCitation: (String) -> Unit = {},
 ) {
     val parsed = remember(content) { Rm4RichProtocol.parse(content) }
-    if (!parsed.hasProtocol) {
-        MarkdownBlock(content = content, modifier = modifier, streaming = streaming, onClickCitation = onClickCitation)
+    val pendingRichBlock = streaming && parsed.errors.any { it.startsWith("未闭合的 rm4-ui") }
+    val visibleParsed = if (pendingRichBlock) {
+        remember(content, pendingRichBlock) {
+            Rm4RichProtocol.parse(Rm4RichProtocol.dropUnclosedRichBlock(content))
+        }
+    } else {
+        parsed
+    }
+    if (!visibleParsed.hasProtocol) {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+            val visibleText = if (pendingRichBlock) Rm4RichProtocol.dropUnclosedRichBlock(content) else content
+            if (visibleText.isNotBlank()) {
+                MarkdownBlock(content = visibleText, streaming = streaming, onClickCitation = onClickCitation)
+            }
+            if (pendingRichBlock) {
+                Text(
+                    text = "正在生成交互内容…",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         return
     }
-    Rm4ParsedContent(
-        parsed = parsed,
-        modifier = modifier,
-        streaming = streaming,
-        onClickCitation = onClickCitation,
-    )
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+        Rm4ParsedContent(
+            parsed = visibleParsed,
+            streaming = streaming,
+            onClickCitation = onClickCitation,
+        )
+        if (pendingRichBlock) {
+            Text(
+                text = "正在生成交互内容…",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 @Composable

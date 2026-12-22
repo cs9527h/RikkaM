@@ -2,12 +2,15 @@ package me.rerere.rikkahub.data.ai.tools.local
 
 import android.content.Context
 import me.rerere.ai.core.Tool
+import me.rerere.rikkahub.data.ai.rm4.Rm4Budget
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.event.AppEventBus
 import me.rerere.rikkahub.data.files.FilesManager
+import me.rerere.rikkahub.data.repository.MediaCreationRepository
 import me.rerere.rikkahub.phoneuse.PhoneUseManager
 import me.rerere.rikkahub.phoneuse.isFloatingChatWindowOn
 import me.rerere.rikkahub.phoneuse.isPhoneUseCheckedInSystem
+import me.rerere.rikkahub.service.MediaCreationService
 import me.rerere.tts.provider.TTSManager
 import okhttp3.OkHttpClient
 
@@ -19,6 +22,8 @@ class LocalTools(
     private val phoneUseManager: PhoneUseManager,
     private val filesManager: FilesManager,
     private val okHttpClient: OkHttpClient,
+    private val mediaCreationService: MediaCreationService,
+    private val mediaCreationRepository: MediaCreationRepository,
 ) {
     val javascriptTool by lazy { buildJavascriptTool() }
 
@@ -42,14 +47,6 @@ class LocalTools(
 
     val documentExportTool by lazy { buildDocumentExportTool(filesManager) }
 
-    val generateImageTool by lazy {
-        buildGenerateImageTool(context, settingsStore, filesManager, okHttpClient)
-    }
-
-    val editImageTool by lazy {
-        buildEditImageTool(context, settingsStore, filesManager, okHttpClient)
-    }
-
     val phoneUseTool by lazy {
         buildPhoneUseTool(
             ownPackageName = context.packageName,
@@ -66,7 +63,7 @@ class LocalTools(
         )
     }
 
-    fun getTools(options: List<LocalToolOption>): List<Tool> {
+    fun getTools(options: List<LocalToolOption>, mediaBudget: Rm4Budget? = null): List<Tool> {
         val tools = mutableListOf<Tool>()
         if (options.contains(LocalToolOption.JavascriptEngine)) {
             tools.add(javascriptTool)
@@ -100,10 +97,20 @@ class LocalTools(
             tools.add(documentExportTool)
         }
         if (options.contains(LocalToolOption.ImageGeneration)) {
-            tools.add(generateImageTool)
+            tools.add(
+                buildGenerateImageTool(
+                    context, settingsStore, filesManager, okHttpClient,
+                    mediaCreationService, mediaCreationRepository, mediaBudget,
+                )
+            )
         }
         if (options.contains(LocalToolOption.ImageEdit)) {
-            tools.add(editImageTool)
+            tools.add(
+                buildEditImageTool(
+                    context, settingsStore, filesManager, okHttpClient,
+                    mediaCreationService, mediaCreationRepository, mediaBudget,
+                )
+            )
         }
         // 不支持的渠道和系统版本上，之前在别处开过（比如导入的备份）也不提供
         if (options.contains(LocalToolOption.PhoneUse) && PhoneUseManager.isSupported) {

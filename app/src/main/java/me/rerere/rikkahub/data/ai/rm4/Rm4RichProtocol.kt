@@ -167,6 +167,49 @@ object Rm4RichProtocol {
     fun encode(document: Rm4RichDocument): String =
         "```$FENCE_INFO\n" + json.encodeToString(document) + "\n```"
 
+    /**
+     * 仅用于流式展示：把末尾尚未闭合的 rm4-ui 代码块从可见文本中摘掉，避免用户看到半截 JSON。
+     * 原始消息内容不受影响；闭合后 [parse] 会正常渲染为组件。
+     */
+    fun dropUnclosedRichBlock(markdown: String): String {
+        if (markdown.isBlank()) return markdown
+        var inOtherFence: String? = null
+        var inRm4 = false
+        var inRm4FenceChar = ""
+        var prefixEnd = markdown.length
+        var offset = 0
+        val lines = markdown.split("\n")
+        for ((index, line) in lines.withIndex()) {
+            val trimmed = line.trim()
+            val newlineLength = if (index == lines.lastIndex) 0 else 1
+            if (!inRm4) {
+                if (inOtherFence != null) {
+                    if (trimmed.startsWith(inOtherFence) && trimmed.all { it == inOtherFence[0] }) {
+                        inOtherFence = null
+                    }
+                    offset += line.length + newlineLength
+                    continue
+                }
+                val fence = fenceInfo(line)
+                if (fence != null && fence.second == FENCE_INFO) {
+                    inRm4 = true
+                    inRm4FenceChar = fence.first
+                    prefixEnd = offset
+                } else if (fence != null) {
+                    inOtherFence = fence.first
+                }
+            } else if (trimmed.length >= inRm4FenceChar.length &&
+                trimmed.startsWith(inRm4FenceChar) && trimmed.all { it == inRm4FenceChar[0] }
+            ) {
+                inRm4 = false
+                prefixEnd = markdown.length
+            }
+            offset += line.length + newlineLength
+        }
+        if (!inRm4) return markdown
+        return markdown.substring(0, prefixEnd).trimEnd()
+    }
+
     private fun fenceInfo(line: String): Pair<String, String>? {
         val trimmed = line.trimStart()
         val match = Regex("^(```+|~~~+)([^`\\s]*)?.*$").find(trimmed) ?: return null

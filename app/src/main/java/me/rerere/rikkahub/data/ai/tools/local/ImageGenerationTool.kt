@@ -2,7 +2,12 @@ package me.rerere.rikkahub.data.ai.tools.local
 
 import android.content.Context
 import android.net.Uri
-import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -11,7 +16,6 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -19,38 +23,50 @@ import me.rerere.ai.core.InputSchema
 import me.rerere.ai.core.Tool
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.mediagen.model.ImageRole
-import me.rerere.mediagen.model.MediaGenerationInput
-import me.rerere.mediagen.model.MediaGenerationModel
-import me.rerere.mediagen.model.MediaGenerationOutput
-import me.rerere.mediagen.model.MediaGenerationRequest
-import me.rerere.mediagen.model.MediaGenerationStatus
-import me.rerere.mediagen.model.MediaGenerationTask
 import me.rerere.mediagen.model.MediaKind
-import me.rerere.mediagen.provider.MediaGenerationManager
 import me.rerere.mediagen.provider.MediaGenerationParameter
-import me.rerere.mediagen.provider.MediaGenerationProviderSetting
 import me.rerere.mediagen.provider.capabilities
+import me.rerere.rikkahub.data.ai.rm4.Rm4Budget
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.files.FilesManager
+import me.rerere.rikkahub.data.model.MediaCreationAsset
+import me.rerere.rikkahub.data.model.MediaCreationAssetType
+import me.rerere.rikkahub.data.model.MediaCreationParams
+import me.rerere.rikkahub.data.model.MediaCreationRecord
+import me.rerere.rikkahub.data.model.MediaCreationStatus
+import me.rerere.rikkahub.data.model.canRetry
+import me.rerere.rikkahub.data.repository.MediaCreationRepository
+import me.rerere.rikkahub.service.MediaCreationService
+import me.rerere.rikkahub.service.MediaCreationSubmission
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
-import kotlin.time.Duration.Companion.seconds
+import java.util.UUID
+import kotlin.uuid.Uuid
 
 private const val MAX_PROMPT_CHARS = 4_000
 private const val MAX_INPUT_IMAGES = 4
 private const val MAX_OUTPUT_COUNT = 4
+private const val MAX_INPUT_BYTES = 20L * 1024 * 1024
+private const val POLL_INTERVAL_MS = 600L
+private const val MAX_WAIT_MS = 5 * 60 * 1000L
 
 internal fun buildGenerateImageTool(
     context: Context,
     settingsStore: SettingsStore,
     filesManager: FilesManager,
     client: OkHttpClient,
+    mediaService: MediaCreationService,
+    mediaRepository: MediaCreationRepository,
+    budget: Rm4Budget? = null,
 ): Tool = buildImageTool(
     context = context,
     settingsStore = settingsStore,
     filesManager = filesManager,
     client = client,
+    mediaService = mediaService,
+    mediaRepository = mediaRepository,
+    budget = budget,
     edit = false,
 )
 
@@ -59,11 +75,17 @@ internal fun buildEditImageTool(
     settingsStore: SettingsStore,
     filesManager: FilesManager,
     client: OkHttpClient,
+    mediaService: MediaCreationService,
+    mediaRepository: MediaCreationRepository,
+    budget: Rm4Budget? = null,
 ): Tool = buildImageTool(
     context = context,
     settingsStore = settingsStore,
     filesManager = filesManager,
     client = client,
+    mediaService = mediaService,
+    mediaRepository = mediaRepository,
+    budget = budget,
     edit = true,
 )
 
@@ -72,15 +94,20 @@ private fun buildImageTool(
     settingsStore: SettingsStore,
     filesManager: FilesManager,
     client: OkHttpClient,
+    mediaService: MediaCreationService,
+    mediaRepository: MediaCreationRepository,
+    budget: Rm4Budget?,
     edit: Boolean,
 ): Tool {
     val name = if (edit) "edit_image" else "generate_image"
     val description = if (edit) {
         "Edit or transform existing image(s) according to a natural-language instruction using the user's configured " +
-            "image generation provider. Returns generated image(s) directly embedded into the chat. " +
-            "Paid calls respect configured providers; do not call unless the user asks to modify an image."
+            "image generation provider. The task is saved in Media Creation history, with progress, cancellation, " +
+            "retry and re-editing. Returns generated image(s) directly embedded into the chat. " +
+            "Paid calls respect the configured per-request budget; do not call unless the user asks to modify an image."
     } else {
         "Generate image(s) from a text prompt using the user's configured image generation provider. " +
+            "The task is saved in Media Creation history, with progress, cancellation, retry and follow-up editing. " +
             "Returns generated image(s) directly embedded into the chat. Only call when the user explicitly asks " +
             "to create/draw an image; never use this for ordinary charts, circuit diagrams or math plots."
     }
@@ -121,17 +148,19 @@ private fun buildImageTool(
         name = name,
         description = description,
         parameters = parameters,
+        sideEffects = true,
         execute = { args ->
-            val params = args.jsonObject
-            val result = runImageTool(
+            runImageTool(
                 context = context,
                 settingsStore = settingsStore,
                 filesManager = filesManager,
                 client = client,
+                mediaService = mediaService,
+                mediaRepository = mediaRepository,
+                budget = budget,
                 edit = edit,
-                params = params,
+                params = args.jsonObject,
             )
-            result
         },
     )
 }
@@ -141,14 +170,18 @@ private suspend fun runImageTool(
     settingsStore: SettingsStore,
     filesManager: FilesManager,
     client: OkHttpClient,
+    mediaService: MediaCreationService,
+    mediaRepository: MediaCreationRepository,
+    budget: Rm4Budget?,
     edit: Boolean,
     params: JsonObject,
 ): List<UIMessagePart> {
-    fun fail(code: String, message: String): List<UIMessagePart> = listOf(
+    fun fail(code: String, message: String, extra: JsonObject? = null): List<UIMessagePart> = listOf(
         UIMessagePart.Text(buildJsonObject {
             put("success", false)
             put("error", code)
             put("message", message)
+            extra?.forEach { (key, value) -> put(key, value) }
         }.toString())
     )
     val prompt = params["prompt"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
@@ -171,9 +204,19 @@ private suspend fun runImageTool(
     if (configured.isEmpty()) {
         return fail("NO_IMAGE_PROVIDER", "未配置可用的图像生成提供商，请先在「设置 → 媒体生成」中填写 API Key。")
     }
-    val selection = selectImageModel(configured, requestedModel, edit)
-        ?: return fail("NO_IMAGE_MODEL", "没有找到符合当前操作（${if (edit) "改图" else "生图"}）的可用图像模型。")
-    val (provider, model) = selection
+    val candidates = imageCandidates(configured, requestedModel, edit)
+    if (candidates.isEmpty()) {
+        return fail("NO_IMAGE_MODEL", "没有找到符合当前操作（${if (edit) "改图" else "生图"}）的可用图像模型。")
+    }
+    val budgetRejected = candidates.mapNotNull { candidate -> imageBudgetRejection(candidate, count, budget) }
+    val selection = candidates.firstOrNull { imageBudgetRejection(it, count, budget) == null }
+    if (selection == null) {
+        val reason = budgetRejected.firstOrNull() ?: "没有可用模型"
+        val code = if (reason.startsWith("BUDGET_EXCEEDED")) "BUDGET_EXCEEDED" else "BUDGET_COST_UNKNOWN"
+        return fail(code, reason.substringAfter("：", reason))
+    }
+    val provider = selection.provider
+    val model = selection.model
     val capabilities = provider.capabilities(MediaKind.IMAGE)
         ?: return fail("UNSUPPORTED_PROVIDER", "${provider.name} 不支持图像生成")
     if (edit && capabilities.imageRoles.isEmpty()) {
@@ -188,117 +231,238 @@ private suspend fun runImageTool(
     if (count > 1 && MediaGenerationParameter.COUNT !in capabilities.parameters) {
         return fail("UNSUPPORTED_PARAMETER", "${provider.name} 当前图像接口不支持一次生成多张图片。")
     }
-    val normalizedInputs = rawUrls.map { url ->
-        when {
-            url.startsWith("http://") || url.startsWith("https://") -> url
-            url.startsWith("file://") -> Uri.parse(url).path ?: url
-            url.startsWith("content://") -> {
-                val name = "rm4_input_${System.nanoTime()}.png"
-                val target = File(context.cacheDir, name)
-                runCatching {
-                    context.contentResolver.openInputStream(Uri.parse(url))?.use { input ->
-                        target.outputStream().use { output -> input.copyTo(output) }
-                    }
-                }.getOrNull() ?: return fail("INVALID_IMAGE_INPUT", "无法读取输入图片")
-                target.absolutePath
+
+    // 1) 把输入 URL 复制/下载到 filesDir 下的受控临时目录；MediaCreationService 再复制进记录目录。
+    val tempDir = File(context.filesDir, "tool_inputs").apply { mkdirs() }
+    val tempFiles = mutableListOf<File>()
+    val assets: List<MediaCreationAsset>
+    try {
+        assets = withContext(Dispatchers.IO) {
+            rawUrls.map { url ->
+                val temp = importInputFile(context, client, tempDir, url)
+                tempFiles += temp
+                MediaCreationAsset(
+                    path = temp.relativeTo(context.filesDir).path.replace(File.separatorChar, '/'),
+                    type = MediaCreationAssetType.IMAGE,
+                    role = ImageRole.REFERENCE,
+                )
             }
-            else -> url
         }
+    } catch (e: CancellationException) {
+        tempFiles.forEach { it.delete() }
+        throw e
+    } catch (e: Exception) {
+        tempFiles.forEach { it.delete() }
+        return fail("INVALID_IMAGE_INPUT", e.message ?: "无法读取输入图片")
     }
-    if (capabilities.requiresRemoteInputs) {
-        val local = normalizedInputs.firstOrNull { !it.startsWith("https://") && !it.startsWith("http://") }
-        if (local != null) {
-            return fail("REMOTE_INPUT_REQUIRED", "${provider.name} 要求输入图片为公网 URL，当前图片是本地路径：$local")
-        }
-    }
-    val inputs = normalizedInputs.map { MediaGenerationInput.Image(url = it, role = ImageRole.REFERENCE) }
-    val request = MediaGenerationRequest(
-        prompt = prompt,
-        inputs = inputs,
-        count = count,
+
+    val session = mediaRepository.newSession()
+    val paramsModel = MediaCreationParams(
+        count = count.takeIf { it > 1 },
         resolution = resolution,
         aspectRatio = aspectRatio,
     )
-    val manager = MediaGenerationManager(client)
-    val task = try {
-        manager.generate(provider, model, request, interval = 2.seconds).last()
+    val record: MediaCreationRecord = try {
+        mediaService.submit(
+            MediaCreationSubmission(
+                sessionId = session.id,
+                provider = provider,
+                model = model,
+                prompt = prompt,
+                params = paramsModel,
+                assets = assets,
+            )
+        )
+    } catch (e: CancellationException) {
+        tempFiles.forEach { it.delete() }
+        throw e
     } catch (e: Exception) {
-        return fail("GENERATION_FAILED", e.message?.take(300) ?: "图像生成请求失败")
+        tempFiles.forEach { it.delete() }
+        return fail("SUBMIT_FAILED", e.message?.take(300) ?: "提交图像生成任务失败")
+    } finally {
+        // submit 已经同步复制素材到记录目录，临时文件可以立即清理。
+        tempFiles.forEach { it.delete() }
     }
-    if (task.status != MediaGenerationStatus.SUCCEEDED) {
-        return fail("GENERATION_${task.status.name}", task.error?.message ?: "图像生成未成功（${task.status.name}）")
+
+    val recordMeta = buildJsonObject {
+        put("record_id", record.id.toString())
+        put("session_id", record.sessionId.toString())
     }
-    val saved = mutableListOf<UIMessagePart>()
-    val warnings = mutableListOf<String>()
-    task.outputs.forEachIndexed { index, output ->
-        val bytes = downloadOutput(client, provider, output)
-        if (bytes == null || bytes.isEmpty()) {
-            warnings += "第 ${index + 1} 张图片下载失败"
-            return@forEachIndexed
+    var terminal: MediaCreationRecord? = try {
+        awaitTerminal(mediaRepository, record.id)
+    } catch (e: CancellationException) {
+        withContext(NonCancellable) { runCatching { mediaService.cancel(record.id) } }
+        throw e
+    }
+    if (terminal == null) {
+        withContext(NonCancellable) { runCatching { mediaService.cancel(record.id) } }
+        return fail("GENERATION_TIMEOUT", "图像生成超时，任务已取消；可在媒体生成历史中查看。", recordMeta)
+    }
+    if (terminal.status == MediaCreationStatus.FAILED && terminal.canRetry) {
+        // 临时性失败自动重试一次；仍失败则保留记录与可重试状态。
+        runCatching { mediaService.retry(record.id) }
+        terminal = try {
+            awaitTerminal(mediaRepository, record.id)
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) { runCatching { mediaService.cancel(record.id) } }
+            throw e
         }
-        val mime = output.mimeType.ifBlank { "image/png" }
-        val ext = when {
-            mime.contains("jpeg") || mime.contains("jpg") -> "jpg"
-            mime.contains("webp") -> "webp"
-            else -> "png"
+    }
+    val finalRecord = terminal ?: record
+    if (finalRecord.status != MediaCreationStatus.SUCCEEDED) {
+        val code = when (finalRecord.status) {
+            MediaCreationStatus.CANCELLED -> "GENERATION_CANCELLED"
+            else -> "GENERATION_FAILED"
+        }
+        return fail(
+            code,
+            finalRecord.error?.take(300) ?: "图像生成未成功（${finalRecord.status.name}）",
+            buildJsonObject {
+                put("record_id", finalRecord.id.toString())
+                put("session_id", finalRecord.sessionId.toString())
+                put("retryable", finalRecord.canRetry)
+            },
+        )
+    }
+
+    val saved = mutableListOf<UIMessagePart>()
+    val imageUrls = mutableListOf<String>()
+    val warnings = mutableListOf<String>()
+    finalRecord.outputs.forEachIndexed { index, output ->
+        if (!output.mimeType.startsWith("image/")) return@forEachIndexed
+        val file = mediaRepository.resolve(output.path)
+        val bytes = runCatching { withContext(Dispatchers.IO) { file.readBytes() } }.getOrNull()
+        if (bytes == null || bytes.isEmpty()) {
+            warnings += "第 ${index + 1} 张图片读取失败"
+            return@forEachIndexed
         }
         val uris = filesManager.createChatFilesByByteArrays(
             byteArrays = listOf(bytes),
-            displayName = "rm4_generated_${System.currentTimeMillis()}_${index + 1}.$ext",
-            mimeType = mime,
+            displayName = "rm4_image_${finalRecord.id}_${index + 1}.${extensionFor(output.mimeType)}",
+            mimeType = output.mimeType,
         )
-        uris.firstOrNull()?.let { saved += UIMessagePart.Image(url = it.toString()) }
+        uris.firstOrNull()?.let { uri ->
+            val imagePart = UIMessagePart.Image(url = uri.toString())
+            saved += imagePart
+            imageUrls += uri.toString()
+        }
     }
     if (saved.isEmpty()) {
-        return fail("EMPTY_RESULT", warnings.joinToString("；").ifBlank { "提供商没有返回可保存的图片" })
+        return fail(
+            "EMPTY_RESULT",
+            warnings.joinToString("；").ifBlank { "提供商没有返回可保存的图片" },
+            recordMeta,
+        )
     }
     val summary = buildJsonObject {
         put("success", true)
         put("provider", provider.name)
         put("model", model.modelId)
         put("count", saved.size)
+        put("record_id", finalRecord.id.toString())
+        put("session_id", finalRecord.sessionId.toString())
+        put("images", buildJsonArray {
+            imageUrls.forEach { url ->
+                add(buildJsonObject { put("url", url) })
+            }
+        })
         put("warnings", buildJsonArray { warnings.forEach { add(it) } })
-        put("message", "已生成 ${saved.size} 张图片并嵌入聊天。")
+        put("message", "已生成 ${saved.size} 张图片并嵌入聊天，任务已保存到媒体生成历史，可继续编辑。")
     }
     return saved + UIMessagePart.Text(summary.toString())
 }
 
-private fun selectImageModel(
-    providers: List<MediaGenerationProviderSetting>,
-    requestedModel: String?,
-    edit: Boolean,
-): Pair<MediaGenerationProviderSetting, MediaGenerationModel>? {
-    val editHints = listOf("edit", "inpaint", "kontext", "qwen-image-edit", "seededit", "gpt-image-1", "flux-kontext")
-    val candidates = providers.flatMap { provider ->
-        provider.models.filter { it.kind == MediaKind.IMAGE }.map { provider to it }
-    }.filter { (provider, model) ->
-        if (requestedModel != null) {
-            model.modelId == requestedModel
-        } else {
-            provider.capabilities(MediaKind.IMAGE)?.let { caps ->
-                if (edit) caps.imageRoles.isNotEmpty() && editHints.any { model.modelId.lowercase().contains(it) }
-                else true
-            } ?: false
-        }
+/** 等待记录进入终态；超时返回 null（由调用方取消任务）。 */
+private suspend fun awaitTerminal(
+    repository: MediaCreationRepository,
+    recordId: Uuid,
+): MediaCreationRecord? = withTimeoutOrNull(MAX_WAIT_MS) {
+    var record = repository.getRecord(recordId)
+    while (record != null && record.status.isActive) {
+        delay(POLL_INTERVAL_MS)
+        record = repository.getRecord(recordId)
     }
-    return candidates.firstOrNull { (_, model) ->
-        !edit || editHints.any { model.modelId.lowercase().contains(it) }
-    } ?: candidates.firstOrNull()
+    record
 }
 
-private fun downloadOutput(
+private suspend fun importInputFile(
+    context: Context,
     client: OkHttpClient,
-    provider: MediaGenerationProviderSetting,
-    output: MediaGenerationOutput,
-): ByteArray? {
-    output.data?.let { return it }
-    val url = output.url?.takeIf { it.startsWith("http://") || it.startsWith("https://") } ?: return null
-    return runCatching {
-        val builder = Request.Builder().url(url)
-        provider.downloadHeaders(url).forEach { (name, value) -> builder.header(name, value) }
-        client.newCall(builder.build()).execute().use { response ->
-            if (!response.isSuccessful) return null
-            response.body?.bytes()
+    tempDir: File,
+    raw: String,
+): File {
+    val targetName = "rm4_in_${UUID.randomUUID()}.${guessExtension(raw)}"
+    val target = File(tempDir, targetName)
+    when {
+        raw.startsWith("http://") || raw.startsWith("https://") -> {
+            val request = Request.Builder().url(raw).build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) error("下载参考图失败：HTTP ${response.code}")
+                val body = response.body ?: error("参考图响应为空")
+                val length = body.contentLength()
+                if (length > MAX_INPUT_BYTES) error("参考图超过 20MB 限制")
+                val out = target.outputStream().buffered()
+                try {
+                    val source = body.source()
+                    var total = 0L
+                    val buffer = ByteArray(16 * 1024)
+                    while (true) {
+                        val read = source.read(buffer)
+                        if (read == -1) break
+                        total += read
+                        if (total > MAX_INPUT_BYTES) error("参考图超过 20MB 限制")
+                        out.write(buffer, 0, read)
+                    }
+                } finally {
+                    out.close()
+                }
+            }
         }
-    }.getOrNull()
+
+        raw.startsWith("file://") || raw.startsWith("content://") || raw.startsWith("/") -> {
+            val uri = Uri.parse(raw)
+            val input = when {
+                raw.startsWith("content://") -> context.contentResolver.openInputStream(uri)
+                    ?: error("无法读取输入图片")
+                else -> {
+                    val path = if (raw.startsWith("file://")) uri.path else raw
+                    val sourceFile = path?.let(::File) ?: error("无效的图片路径")
+                    if (!sourceFile.isFile) error("输入图片不存在：$raw")
+                    if (sourceFile.length() > MAX_INPUT_BYTES) error("输入图片超过 20MB 限制")
+                    sourceFile.inputStream()
+                }
+            }
+            input.use { source ->
+                val out = target.outputStream().buffered()
+                try {
+                    val buffer = ByteArray(16 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val read = source.read(buffer)
+                        if (read == -1) break
+                        total += read
+                        if (total > MAX_INPUT_BYTES) error("输入图片超过 20MB 限制")
+                        out.write(buffer, 0, read)
+                    }
+                } finally {
+                    out.close()
+                }
+            }
+        }
+
+        else -> error("不支持的图片地址：$raw")
+    }
+    return target
+}
+
+private fun guessExtension(raw: String): String {
+    val path = runCatching { Uri.parse(raw).path }.getOrNull().orEmpty()
+    val ext = path.substringAfterLast('.', "").lowercase()
+    return if (Regex("[a-z0-9]{1,5}").matches(ext)) ext else "png"
+}
+
+private fun extensionFor(mimeType: String): String = when {
+    mimeType.contains("jpeg") || mimeType.contains("jpg") -> "jpg"
+    mimeType.contains("webp") -> "webp"
+    else -> "png"
 }

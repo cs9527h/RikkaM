@@ -9,6 +9,7 @@ import kotlinx.serialization.json.Json
 import me.rerere.ai.core.MessageRole
 import me.rerere.ai.provider.Modality
 import me.rerere.ai.provider.Model
+import me.rerere.ai.provider.ModelType
 import me.rerere.ai.provider.ProviderManager
 import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.ui.UIMessage
@@ -20,6 +21,14 @@ import me.rerere.common.util.runCatchingCancellable
 import me.rerere.rikkahub.data.ai.UsageRecorder
 import me.rerere.rikkahub.data.ai.UsageSource
 import me.rerere.rikkahub.data.ai.UsageTag
+import me.rerere.rikkahub.data.ai.rm4.Rm4Budget
+import me.rerere.rikkahub.data.ai.rm4.Rm4CapabilityRegistry
+import me.rerere.rikkahub.data.ai.rm4.Rm4IntelligenceRouter
+import me.rerere.rikkahub.data.ai.rm4.Rm4ModelEntry
+import me.rerere.rikkahub.data.ai.rm4.Rm4RoutingMode
+import me.rerere.rikkahub.data.ai.rm4.Rm4TaskKind
+import me.rerere.rikkahub.data.ai.rm4.Rm4TaskRequest
+import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.datastore.findModelById
 import me.rerere.rikkahub.data.datastore.findProvider
@@ -70,7 +79,7 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
                         parts = message.parts.map { part ->
                             when {
                                 part is UIMessagePart.Image && part.url.startsWith("file:") -> {
-                                    UIMessagePart.Text(performOcr(part))
+                                    UIMessagePart.Text(performOcr(part, ctx))
                                 }
 
                                 else -> part
@@ -84,7 +93,9 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
         }
     }
 
-    suspend fun performOcr(part: UIMessagePart.Image): String = runCatchingCancellable {
+    suspend fun performOcr(part: UIMessagePart.Image): String = performOcr(part, null)
+
+    private suspend fun performOcr(part: UIMessagePart.Image, ctx: TransformerContext?): String = runCatchingCancellable {
         // Check cache first
         cache.get(part.url)?.let { cachedResult ->
             Log.i(TAG, "performOcr: using cached result")
@@ -92,8 +103,9 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
         }
 
         val settings = get<SettingsStore>().settingsFlow.value
-        val model = settings.findModelById(settings.ocrModelId) ?: return "[Image]"
-        val providerSetting = model.findProvider(settings.providers) ?: return "[Image]"
+        val selection = resolveOcrModel(settings, ctx) ?: return "[Image]"
+        val model = selection.first
+        val providerSetting = selection.second
         val provider = get<UsageRecorder>().wrap(
             get<ProviderManager>().getProviderByType(providerSetting),
             UsageTag(UsageSource.OCR),
@@ -101,7 +113,7 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
         val result = provider.generateText(
             providerSetting = providerSetting,
             messages = listOf(
-                UIMessage.system(settings.ocrPrompt),
+                UIMessage.system(settings.ocrPrompt.ifBlank { me.rerere.rikkahub.data.ai.prompts.DEFAULT_OCR_PROMPT }),
                 UIMessage(
                     role = MessageRole.USER,
                     parts = listOf(UIMessagePart.Image(part.url))
@@ -128,5 +140,45 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
     }.getOrElse {
         Log.w(TAG, formatExceptionForLog("ocr.generate", it))
         "[ERROR, OCR failed]"
+    }
+
+    /**
+     * 优先使用设置中显式指定的 OCR 模型；未指定或该模型已删除/不支持图片时，
+     * 按 RM4 能力路由从已启用提供商里挑选一个具备 OCR/视觉能力的辅助模型。
+     * PRIMARY_ONLY / MANUAL 模式不擅自调用辅助模型，保持用户的严格模型选择。
+     */
+    private fun resolveOcrModel(
+        settings: Settings,
+        ctx: TransformerContext?,
+    ): Pair<Model, me.rerere.ai.provider.ProviderSetting>? {
+        val configured = settings.findModelById(settings.ocrModelId)
+        if (configured != null && Rm4CapabilityRegistry.capabilities(configured).let { it.ocr || it.vision }) {
+            configured.findProvider(settings.providers)?.let { return configured to it }
+        }
+        val mode = ctx?.assistant?.modelRouting?.rm4Mode
+        if (mode == Rm4RoutingMode.PRIMARY_ONLY || mode == Rm4RoutingMode.MANUAL) return null
+        val entries = settings.providers
+            .filter { it.enabled }
+            .flatMap { provider ->
+                provider.models
+                    .filter { it.type == ModelType.CHAT }
+                    .map { model -> Rm4ModelEntry(model, provider) }
+            }
+        if (entries.isEmpty()) return null
+        val budget = ctx?.assistant?.modelRouting?.budgetPerRequest?.let {
+            Rm4Budget(it, ctx.assistant.modelRouting.budgetCurrency)
+        }
+        val decision = Rm4IntelligenceRouter.route(
+            entries = entries,
+            mode = Rm4RoutingMode.AUTO,
+            request = Rm4TaskRequest(
+                kind = Rm4TaskKind.OCR,
+                budget = budget,
+                primaryModelId = ctx?.model?.id,
+            ),
+        )
+        val selected = decision.selected ?: return null
+        Log.i(TAG, "OCR model auto selection: ${decision.explanation}")
+        return selected.model to selected.provider
     }
 }

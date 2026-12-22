@@ -193,6 +193,12 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                             headlineContent = { Text(stringResource(R.string.setting_display_page_split_assistant_bubble_title)) },
                         )
                     }
+                    switchItem(
+                        checked = displaySetting.enableRichUi,
+                        onCheckedChange = { updateDisplaySetting(displaySetting.copy(enableRichUi = it)) },
+                        supportingContent = { Text("允许模型在确有帮助时生成图表、公式图示、电路/波形与交互式学习组件；简单问答仍使用普通文字。") },
+                        headlineContent = { Text("智能富媒体组件") },
+                    )
                     formItem(
                         headlineContent = { Text(stringResource(R.string.setting_display_page_bubble_opacity_title)) },
                         trailingContent = { CardGroupValue("${(displaySetting.bubbleOpacity * 100).roundToInt()}%") },

@@ -131,6 +131,33 @@ class Rm4RichProtocolTest {
     }
 
     @Test
+    fun `streaming helper hides only trailing unclosed rich block`() {
+        val content = """
+            先看结论
+
+            ```rm4-ui
+            {"version":1,"blocks":[{"type":"text","text":"完整"}]}
+            ```
+
+            接着生成
+
+            ```rm4-ui
+            {"version":1,"blocks":[{"type":"chart","kind":"ba
+        """.trimIndent()
+        val visible = Rm4RichProtocol.dropUnclosedRichBlock(content)
+        assertTrue(visible.contains("先看结论"))
+        assertTrue(visible.contains("接着生成"))
+        assertTrue(visible.contains("\"text\":\"完整\""))
+        assertFalse(visible.contains("\"type\":\"chart\""))
+        val parsed = Rm4RichProtocol.parse(visible)
+        assertTrue(parsed.hasProtocol)
+        assertEquals(1, parsed.segments.filterIsInstance<Rm4RichSegment.Component>().size)
+
+        val normalCode = "```kotlin\nval x = 1\n```"
+        assertEquals(normalCode, Rm4RichProtocol.dropUnclosedRichBlock(normalCode))
+    }
+
+    @Test
     fun `rm4 visual and writing block types are recognized and parsed`() {
         val payload = """
             {"version":1,"title":"图示","blocks":[

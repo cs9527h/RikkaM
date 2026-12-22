@@ -178,15 +178,34 @@ fun MediaGenerationProviderModelsConfigure(
                         horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        OutlinedTextField(
-                            value = model.modelId,
-                            onValueChange = { value ->
-                                updateModels(models.map { if (it.id == model.id) model.copy(modelId = value.trim()) else it })
-                            },
-                            modifier = Modifier.weight(1f),
-                            placeholder = { Text(stringResource(R.string.setting_media_page_model_id)) },
-                            singleLine = true
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            OutlinedTextField(
+                                value = model.modelId,
+                                onValueChange = { value ->
+                                    updateModels(models.map { if (it.id == model.id) model.copy(modelId = value.trim()) else it })
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text(stringResource(R.string.setting_media_page_model_id)) },
+                                singleLine = true
+                            )
+                            if (model.kind == MediaKind.IMAGE) {
+                                OutlinedTextField(
+                                    value = model.estimatedCostPerImage?.toString().orEmpty(),
+                                    onValueChange = { raw ->
+                                        val text = raw.trim()
+                                        if (text.isEmpty() || text.matches(Regex("^\\d{0,6}(\\.\\d{0,4})?$"))) {
+                                            val cost = text.toDoubleOrNull()?.takeIf { it >= 0.0 }
+                                            updateModels(models.map {
+                                                if (it.id == model.id) it.copy(estimatedCostPerImage = cost) else it
+                                            })
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = { Text("预计单张费用（可选，币种同模型路由预算）") },
+                                    singleLine = true
+                                )
+                            }
+                        }
                         IconButton(onClick = { updateModels(models.filter { it.id != model.id }) }) {
                             Icon(HugeIcons.Delete01, stringResource(R.string.delete))
                         }
