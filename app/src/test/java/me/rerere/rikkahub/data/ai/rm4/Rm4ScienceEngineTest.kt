@@ -9,6 +9,8 @@ import org.junit.Test
 import kotlin.math.abs
 
 class Rm4ScienceEngineTest {
+    private fun rich(json: String): String = "```rm4-ui\n$json\n```"
+
     private fun assertClose(expected: Double, actual: Double?, tolerance: Double = 1e-6) {
         assertNotNull(actual)
         assertTrue("expected $expected got $actual", abs(expected - actual!!) <= tolerance)
@@ -163,7 +165,7 @@ class Rm4ScienceEngineTest {
     @Test
     fun `protocol accepts valid science calc and plot and rejects malformed`() {
         val valid = """{"version":1,"blocks":[{"type":"science_calc","title":"欧姆定律","expression":"I = U/R","variables":[{"name":"U","min":1,"max":24,"default":12,"control":"slider"},{"name":"mode","min":0,"max":1,"default":0,"control":"switch"},{"name":"pick","min":0,"max":2,"default":1,"control":"select","options":["a","b","c"]}],"outputs":[{"name":"I","expression":"U/R","unit":"A"}],"dependencies":{"R":"12"},"assumptions":["R > 0"],"plotExpressions":["U/x"]},{"type":"science_plot","kind":"function","plotExpressions":["x^2","sin(x)"],"xMin":-3,"xMax":3}]}"""
-        val parsed = Rm4RichProtocol.parse(valid)
+        val parsed = Rm4RichProtocol.parse(rich(valid))
         assertTrue(parsed.hasProtocol)
         val documents = parsed.segments.filterIsInstance<Rm4RichSegment.Component>().map { it.document }
         assertEquals(1, documents.size)
@@ -173,16 +175,16 @@ class Rm4ScienceEngineTest {
         assertEquals(2, documents[0].blocks[1].plotExpressions.size)
 
         val duplicate = """{"version":1,"blocks":[{"type":"science_calc","variables":[{"name":"a"},{"name":"a"}],"outputs":[{"name":"o","expression":"a"}]}]}"""
-        assertFalse(Rm4RichProtocol.parse(duplicate).errors.isEmpty())
+        assertFalse(Rm4RichProtocol.parse(rich(duplicate)).errors.isEmpty())
         val badControl = """{"version":1,"blocks":[{"type":"science_calc","variables":[{"name":"a","control":"magic"}],"outputs":[{"name":"o","expression":"a"}]}]}"""
-        assertFalse(Rm4RichProtocol.parse(badControl).errors.isEmpty())
+        assertFalse(Rm4RichProtocol.parse(rich(badControl)).errors.isEmpty())
         val badSelect = """{"version":1,"blocks":[{"type":"science_calc","variables":[{"name":"a","control":"select","options":["only"]}],"outputs":[{"name":"o","expression":"a"}]}]}"""
-        assertFalse(Rm4RichProtocol.parse(badSelect).errors.isEmpty())
+        assertFalse(Rm4RichProtocol.parse(rich(badSelect)).errors.isEmpty())
         val badPlot = """{"version":1,"blocks":[{"type":"science_plot","kind":"unknown","plotExpressions":["x"]}]}"""
-        assertFalse(Rm4RichProtocol.parse(badPlot).errors.isEmpty())
+        assertFalse(Rm4RichProtocol.parse(rich(badPlot)).errors.isEmpty())
         val badOutput = """{"version":1,"blocks":[{"type":"science_calc","outputs":[{"name":"o","expression":""}]}]}"""
-        assertFalse(Rm4RichProtocol.parse(badOutput).errors.isEmpty())
+        assertFalse(Rm4RichProtocol.parse(rich(badOutput)).errors.isEmpty())
         val noOutput = """{"version":1,"blocks":[{"type":"science_calc","variables":[{"name":"a"}]}]}"""
-        assertFalse(Rm4RichProtocol.parse(noOutput).errors.isEmpty())
+        assertFalse(Rm4RichProtocol.parse(rich(noOutput)).errors.isEmpty())
     }
 }

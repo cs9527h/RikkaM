@@ -33,7 +33,7 @@ data class Rm4Complex(val re: Double, val im: Double = 0.0) {
         return Rm4Complex((re * other.re + im * other.im) / denom, (im * other.re - re * other.im) / denom)
     }
     fun abs(): Double = hypot(re, im)
-    fun arg(): Double = atan2(im, re)
+    fun arg(): Double = atan2(if (im == 0.0) 0.0 else im, re)
     fun conj() = Rm4Complex(re, -im)
     fun exp() = Rm4Complex(exp(re) * cos(im), exp(re) * sin(im))
     fun sqrt(): Rm4Complex {
@@ -140,11 +140,17 @@ data class Rm4Polynomial(val coeffs: Map<Int, Double>) {
     }
     fun derivative(): Rm4Polynomial = Rm4Polynomial(coeffs.mapNotNull { (k, v) -> if (k > 0) k - 1 to v * k else null }.toMap()).simplified()
     fun integral(): Rm4Polynomial = Rm4Polynomial(coeffs.mapValues { (k, v) -> v / (k + 1) }).simplified()
+    private fun formatCoefficient(value: Double): String {
+        val raw = String.format(java.util.Locale.US, "%.6g", value)
+        return if (raw.contains('.') && !raw.contains('e', ignoreCase = true)) raw.trimEnd('0').trimEnd('.') else raw
+    }
+
     fun format(variable: String = "x"): String = simplified().coeffs.entries.sortedByDescending { it.key }.joinToString(" + ") { (k, v) ->
+        val coefficient = formatCoefficient(v)
         when (k) {
-            0 -> "%.6g".format(v)
-            1 -> "%.6g*$variable".format(v)
-            else -> "%.6g*$variable^$k".format(v)
+            0 -> coefficient
+            1 -> "${coefficient}*$variable"
+            else -> "${coefficient}*$variable^$k"
         }
     }.ifBlank { "0" }
 }
@@ -244,7 +250,7 @@ object Rm4ScienceEngine {
             return left
         }
         private fun parseUnary(): Rm4Complex {
-            skip(); if (pos < s.length && (s[pos] == '-' || s[pos] == '+')) { val sign = s[pos++]; val v = parseUnary(); return if (sign == '-') Rm4Complex(-v.re, -v.im) else v }
+            skip(); if (pos < s.length && (s[pos] == '-' || s[pos] == '+')) { val sign = s[pos++]; val v = parseUnary(); return if (sign == '-') Rm4Complex(-v.re, if (v.im == 0.0) 0.0 else -v.im) else v }
             return parsePrimary()
         }
         private fun parsePrimary(): Rm4Complex {
