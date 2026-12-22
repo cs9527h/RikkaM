@@ -1,10 +1,18 @@
 # RikkaM 4.0 Resume / Codex 接管说明（2026-12-22）
 
-- 仓库：`https://github.com/cs9527h/RikkaM`，分支：`feat/rm4-multimodal-workspace`，PR #868（Draft）。
-- 最近已完成且 CI 全绿：`9f3325d09`（ChatGPT OAuth / Codex Responses 历史消息兼容修复）。
-- 本轮已落盘但**尚未完成本地编译/测试与推送**：富媒体提示词注入与流式未闭合块处理；RM4 Vision 预处理/长截图分段/高分辨率区域规划与 OCR 自动路由；生图工具接入 `MediaCreationService` 持久任务/进度/取消/重试/预算/历史及聊天内嵌图片。
-- 关键待办：推送本轮改动并跑 CI 修复编译/测试；真实 API Key 验收保持待验收；本地离线 OCR 受 25MB APK 门禁限制仍待方案；高分辨率局部分析的生产工具入口、OCR 坐标 overlay、RM3 历史欠账与独立验收待补。
-- 本地环境：JDK17 `/home/user/jdk17`、`/home/user/android-sdk`；4GB 内存需 `--no-parallel --max-workers=2`、Gradle 堆 1536m、Kotlin daemon 1024m；单测任务 `:app:testGithubDebugUnitTest`，可 `-x :web:buildWebUi`；陈旧 `.lock` 需定点清理。
+- 仓库：`https://github.com/cs9527h/RikkaM`，分支：`feat/rm4-multimodal-workspace`，PR #868（Draft，不发布 4.0）。
+- 远端最新已推送：`f5f3027c0`（其后本地提交以 `git log -1` 为准）。该提交 CI run：CI build `50972905370`、RM Android 8 `50972905345`、RM-011 `50972905134` 等，推送后需用 `gh run list/view` 核对并修至全绿。
+- 近期已落地：
+  - `b1a7ba2d1` 修复 `Rm4ImagePrepareTransformer` 作用域/导入、异常日志脱敏（`formatExceptionForLog`）与提示词编译错误。
+  - `fd15c0df0` 修复视觉断言，新增高分辨率 `inspect_image_region`、多图编号标签与长截图上下文。
+  - `7853b4e7d` 离线 OCR 可选资源包（固定 SHA-256、WebView 白名单引擎、设置 UI）、跨服务商视觉隐私开关、生图默认审批、真实媒体 Usage 记账；修复 AndroidTest `PromptPrefixRequestTest` 构造参数。
+  - `f5f3027c0` 电力电子 Buck/Boost/Buck-Boost 拓扑与波形组件、三套排版块间距缩放、公告长文折叠、RM3-020 基准脚本及 Python 测试；修复 OCR 字符串换行与统计页 `IMAGE_GENERATION` 分支。
+  - 本地补丁：`Rm4LocalOcrEngine` 暴露内部 `buildLocalOcrHtml` 并新增 HTML 安全单测；统一更新 RM4 台账（104 项）、路线图、架构、用户指南。
+- 当前真实进度：104 项台账中绝大多数代码/单测完成；`部分` 项为 OCR 坐标定位、OCR+辅助视觉融合、视觉缓存/超时、复制分支回归、样式截图、长会话与无障碍压力；`外部阻塞` 为真实 DeepSeek 视觉/生图/OCR 接口（无 API Key，严禁伪造通过）；`待实现` 为独立终审/4.0 发布门禁。
+- RM3 欠账：`RM3-075` 站点授权/清理/恢复代码与测试已存在但台账仍记“开发中”；`RM3-020` 新增 `scripts/rm3_context_benchmark.py`（缺 Key 退出 2 不写报告）仍待真实 Key 运行；RM3-114 启动基准/115 API26 workflow 存在；RM3-120 缺用户批准与跨设备复跑。
+- 本地环境：JDK17 `/home/user/jdk17`、`/home/user/android-sdk`；4GB 内存避免全量 Gradle，优先静态门禁 + Python 单测 + 轻量 Kotlin 单测，正式构建用 GitHub Actions。提交前运行：`check_diagnostic_redaction.py --check`、`check_module_boundaries.py`、`check_strings_parity.py`、`check_db_schemas.py`、`check_brand_consistency.py`、`check_polymorphic_serial_names.py`，以及 `python3 -m unittest scripts.test_rm011_inventory scripts.test_rm011_expressive_inventory scripts.test_rm3_context_benchmark`。
+- CI 查询：`gh run list --repo cs9527h/RikkaM --branch feat/rm4-multimodal-workspace --limit 12 --json databaseId,workflowName,headSha,status,conclusion`；失败用 `gh run view <id> --json jobs` + `gh api repos/cs9527h/RikkaM/actions/jobs/<job>/logs`。推送使用 GitHub OAuth/PAT，勿在回复或日志中泄露。
+- 下一步：确认最新 CI 全绿；需要时补 OCR WebView 仪器化、截图/长会话/无障碍证据；不得降低门禁、不得提前发布 4.0。
 
 ---
 

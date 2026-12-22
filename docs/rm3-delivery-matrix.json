@@ -1,11 +1,11 @@
 {
   "total": 120,
   "counts": {
-    "未开发": 1,
+    "未开发": 0,
     "开发中": 6,
     "代码完成": 99,
     "自动化验证通过": 14,
-    "待真实环境验收": 0,
+    "待真实环境验收": 1,
     "最终验收完成": 0
   },
   "items": [
@@ -222,12 +222,12 @@
       "id": "RM3-020",
       "module": "上下文与缓存",
       "requirement": "真实API基准：20K/50K/100K/200K及模型允许范围，记录冷/热请求、5/11分钟间隔、实际cached tokens与费用。",
-      "state": "未开发",
-      "implementation": "无 20K/50K/100K/200K 真实 API 基准",
-      "entry": "未接入",
-      "commit": "—",
-      "evidence": "—",
-      "gap": "需真实凭据与费用记录"
+      "state": "待真实环境验收",
+      "implementation": "新增 `scripts/rm3_context_benchmark.py`：支持 DeepSeek/OpenAI/OpenAI-compatible、20K/50K/100K/200K、重复与间隔、usage 与费用估算；缺 API Key 退出码 2 且不写报告，服务失败记 failed 并退出 1；`scripts/test_rm3_context_benchmark.py` 6 例以本地 HTTP 服务验证",
+      "entry": "命令行（环境变量提供 Key/单价）",
+      "commit": "本分支",
+      "evidence": "`python3 -m unittest scripts.test_rm3_context_benchmark` 6 例本地通过",
+      "gap": "无可用真实 API Key，真实模型 20K/50K/100K/200K 基准与费用记录尚未执行，待真实凭据验收"
     },
     {
       "id": "RM3-021",

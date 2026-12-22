@@ -194,7 +194,7 @@ object Rm4LocalOcrEngine {
                         runCatching { webView.destroy() }
                     }
                 }
-                val html = buildHtml(imageDataUrl)
+                val html = buildLocalOcrHtml(imageDataUrl)
                 webView.loadDataWithBaseURL("$LOCAL_ORIGIN/", html, "text/html", "utf-8", null)
             }
         }
@@ -220,7 +220,7 @@ object Rm4LocalOcrEngine {
         ByteArrayInputStream(ByteArray(0)),
     )
 
-    private fun buildHtml(imageDataUrl: String): String {
+    internal fun buildLocalOcrHtml(imageDataUrl: String): String {
         val escapedData = imageDataUrl.replace("'", "\\'")
         return """
             <!doctype html>

@@ -1,69 +1,63 @@
 # RikkaM 4.0 架构说明（实现现状）
 
-> 本文只描述已经落盘的真实代码；未实现或被标记为“待验收”的能力不会写成已完成。
+> 只描述已落盘的真实代码；外部验收状态见 `DEV_LEDGER.md` 与 `RM_RESUME.md`。
 
-## 1. 总体分层
+## 1. 总分层
 
 ```
-聊天消息 (Markdown + ```rm4-ui 富媒体块)
-        │
-        ├── Rm4RichProtocol ──► Rm4RichParseResult ──► Rm4RichRenderer (Compose 原生)
-        │        （版本化 JSON、限额校验、流式回退、纯文本降级）
-        │
 ChatRequestFactory.createContext
-        ├── Assistant.modelRouting.rm4Mode == null ──► ModelRouter（3.6.x 成本/速度/质量加权）
-        └── Assistant.modelRouting.rm4Mode != null ──► Rm4IntelligenceRouter
-                 ├── Rm4TaskDetector（文本/图片/文档 → 任务类型）
-                 ├── Rm4CapabilityRegistry（确定性能力探测 + fingerprint 缓存）
-                 ├── 五模式选择 + 预算/币种/上下文硬门禁 + 最多 3 个回退候选
-                 └── 只筛选 CHAT 模型，避免把 IMAGE 模型当聊天模型发送
-        │
-ChatToolFactory ──► LocalTools
-        ├── generate_image / edit_image ──► MediaGenerationManager ──► mediagen 各厂商适配器
-        └── 既有记忆/搜索/工作区/MCP/子代理工具保持不变
+ ├─ 历史/附件转换与请求校验
+ ├─ Assistant.modelRouting.rm4Mode == null → ModelRouter（3.6.x）
+ └─ rm4Mode != null → Rm4IntelligenceRouter
+      ├─ Rm4TaskDetector（文本/推理/视觉/OCR/生图/改图/文档/检索/图片/本地绘图/结构化 UI）
+      ├─ Rm4CapabilityRegistry（能力推导 + fingerprint 缓存）
+      ├─ 五模式 + 预算/币种/上下文硬门禁 + 回退链
+      └─ 只筛 CHAT 模型进入对话请求
+ ├─ Rm4ImagePrepareTransformer / Rm4VisionPlanner（本地图预处理、分段、编号标签、预算）
+ ├─ dynamic tools：inspect_image_region（高分辨率局部裁剪，每轮上限 4）
+ └─ ChatToolFactory → LocalTools
+      ├─ generate_image / edit_image → MediaCreationService → mediagen 厂商适配器
+      └─ 记忆/搜索/工作区/MCP/子代理工具（保留）
+
+消息内容（历史仍为文本 Markdown，不迁移数据库）
+ └─ ```rm4-ui v1 JSON 围栏 → Rm4RichProtocol → Rm4RichRenderer（Compose 原生）
+      ├─ 图表/函数图/RLC/电力电子/模拟器/测验/波形：确定性本地计算
+      ├─ SVG：Rm4SvgSanitizer 白名单清洗
+      └─ 图片：既有 ZoomableAsyncImage 全屏预览
 ```
 
-## 2. RM Intelligence（`data/ai/rm4/Rm4Intelligence.kt`）
+## 2. RM Intelligence
 
-- **能力注册表**：`Rm4CapabilityRegistry` 依据 `Model` 的模态、能力、内置工具、类型与已知型号命名推导 11 类任务能力；缓存 fingerprint 包含型号、显示名、类型、模态、能力、工具、上下文长度，模型修改后自动重算。
-- **任务识别**：`Rm4TaskDetector` 纯本地关键词与附件判断，不额外调用模型。
-- **路由模式**：`AUTO`（主模型能力满足则保留主模型）、`ECONOMY`、`QUALITY`、`PRIMARY_ONLY`、`MANUAL`。
-- **硬门禁**：能力不支持、上下文不足、预算未配价/币种不一致/超预算均直接淘汰；不会为了“调度”重复调用多个模型。
-- **费用与合并**：`Rm4CostLedger` 内存按币种汇总估算；`Rm4RequestCoalescer` 合并相同 key 的并发请求并在成功时按 TTL/LRU 缓存，失败与取消不缓存。
-- **旧行为兼容**：`ModelRoutingConfig.rm4Mode` 默认 `null`，旧助手继续走原有 `ModelRouter`；用户可在助手基础设置里选择调度引擎。
+- `Rm4CapabilityRegistry` 依据模型类型/模态/能力/工具/命名推导能力，fingerprint 变化自动失效。
+- `Rm4IntelligenceRouter` 五模式：AUTO / ECONOMY / QUALITY / PRIMARY_ONLY / MANUAL；未配价或币种不一致直接淘汰，候选数有上限。
+- `Rm4RequestCoalescer` 合并同 key 并发请求，成功结果 TTL/LRU 缓存，失败/取消不缓存；`Rm4CostLedger` 记录估算费用。
+- `ModelRouting.allowCrossProviderVision=false` / `allowCrossProviderImageGeneration=false` 控制跨服务商授权；`OcrTransformer.resolveOcrModel` 与 `ImageGenerationTool.needsApproval` 消费该开关。
+- `UsageRecorder.recordMediaUsage` 仅当厂商回报真实 token usage 时写入 `UsageSource.IMAGE_GENERATION`。
 
-## 3. RM Rich UI 协议（`data/ai/rm4/Rm4RichProtocol.kt`）
+## 3. RM Vision / 离线 OCR
 
-- 传输载体是普通 Markdown 中的 ` ```rm4-ui ` 围栏块；块外文本仍是 Markdown，历史消息无需迁移。
-- 已支持组件类型：`heading`、`text`、`markdown`、`math`、`table`、`chart`（line/bar/pie/scatter）、`timeline`、`comparison`、`details`、`quiz`、`tool_status`、`sources`、`file`、`function_plot`、`callout`、`image`、`images`、`image_carousel`、`flow`、`mindmap`、`writing`。
-- 安全与容错：文档 128KB、100 个组件、嵌套 4 层、字符串 16KB、图表点数 2000、表达式 512 字符；`id` 重复、表格行列不一致、测验越界、函数参数非法等直接拒绝并回退原始文本；流式未闭合围栏按普通 Markdown 展示，闭合后下一帧再解析。
-- `Rm4Expression` 是白名单递归下降求值器：数字、变量、`+ - * / ^`、括号、`sin/cos/tan/asin/acos/atan/sqrt/abs/ln/log/log10/exp/floor/ceil/pow/min/max/pi/e`；拒绝未知标识符、除零与非有限结果，不使用脚本引擎或反射。
+- `Rm4VisionPlanner`：自适应目标像素、长截图 1:2 重叠最多 8 段、图片编号引用上限；`Rm4ImagePrepareTransformer` 只修改请求副本（cacheDir JPEG），不改历史消息。
+- `Rm4ImageRegionTool` 基于 `ImageRegionCropper` 对 `file://` 原图裁剪并缓存，错误码映射到模型可读消息。
+- `Rm4OcrPackManager`：固定 SHA-256/大小清单（tesseract.min.js、worker.min.js、core simd-lstm、chi_sim fast 4.0.0）；支持默认源/镜像 URL、流式下载进度、取消、重试、staging 原子替换、校验与删除。
+- `Rm4LocalOcrEngine`：Android WebView 拦截 `https://appassets.androidplatform.net/pack/` 白名单，其余请求 403；加载本地 tesseract.js 识别并返回文本/置信度。`OcrTransformer` 本地优先，失败回退远程 OCR 模型（受跨服务商开关约束）。
 
-## 4. 渲染与交互（`ui/components/rm4/Rm4RichRenderer.kt`）
+## 4. RM Image
 
-- 全部为原生 Jetpack Compose / Canvas 渲染，普通 Markdown 仍走既有 `MarkdownBlock`。
-- 图表使用 Canvas 确定性绘制；`function_plot` 提供参数滑块，在本地即时重算并重绘，不再次请求模型、不调用付费生图。
-- 图片轮播复用 `ZoomableAsyncImage` 全屏预览；写作块为本地 `OutlinedTextField`，不自动发送。
-- 新增文件遵守现有主题 token（`RmSpace` / `RmTheme.shapes`），通过 RM-011 收敛度门禁。
-- 助手气泡拆分逻辑遇到 `rm4-ui` 时不再按空行拆散 JSON。
+- `MediaCreationService` 统一管理生图/改图任务：持久化任务与版本、进度快照、取消（OkHttp `cancelOnCancellation` + 半成品清理）、重试门禁、`resumePending` 重启恢复（`mediaResumeDisposition` 可测）、输出文件落盘并嵌入 `UIMessagePart.Image`、真实 usage 记账。
+- `ImageGenerationTool`：校验尺寸/宽高比/数量/参考图能力；按预算拦截；默认需要工具审批；支持公网 URL、应用文件、`content://`。
+- 重试/进度/历史/恢复已有单测和既有仪器化覆盖；真实厂商调用无 Key 待验收。
 
-## 5. 图像生成与编辑工具（`data/ai/tools/local/ImageGenerationTool.kt`）
+## 5. RM Rich UI 与 RM Interactive
 
-- `generate_image` / `edit_image` 作为本地工具选项按助手开启，仅在用户明确要求时由模型调用。
-- 复用 `settings.mediaGenerationProviders` 与 `MediaGenerationManager`：选择已配置 Key 的 IMAGE 模型，改图过滤支持参考图的模型；不硬编码 Key，不绕过已配置提供商。
-- 支持公网 URL、应用文件 URI 与 `content://` 输入；`requiresRemoteInputs` 的厂商拒绝本地路径并明确提示。
-- 根据 `capabilities(kind)` 校验 `resolution` / `aspect_ratio` / `count` 是否受支持；轮询至终态后下载结果并保存到应用聊天文件目录，作为 `UIMessagePart.Image` 嵌入消息。
-- 当前限制：尚未接入统一的费用预算/审批前置校验、后台任务进度通知与跨进程历史管理；这些不勾选完成。
+- 协议 v1：`heading/text/markdown/math/table/chart/timeline/comparison/details/quiz/tool_status/sources/file/function_plot/callout/image/images/image_carousel/flow/mindmap/writing/circuit/waveform/simulator/answer` 等；限额 128KB/100 组件/4 层/16KB 字符串/2000 点/512 表达式。
+- `Rm4Expression` 白名单递归下降求值器；`Rm4CircuitEngine`、`Rm4PowerConverterEngine`（BUCK/BOOST/BUCK_BOOST 理想 CCM 计算、纹波、CCM 判定、电感/开关波形）、`Rm4WaveformEngine`、`Rm4SimulatorEngine` 全部本地确定性计算。
+- `Rm4SvgSanitizer` 拒绝脚本/事件/外链/DOCTYPE；无 WebView/JS/网络/文件权限的模型代码执行，不调用付费生图生成普通图表。
 
-## 6. 聊天体验
+## 6. 聊天体验与通知
 
-- 新增 `ChatLayoutMode`：`CLASSIC`（经典，保留原气泡开关）、`COMPACT`（简洁，无气泡、更紧凑）、`COMFORTABLE`（舒适，无气泡、字号略大、行高更宽松）。
-- 设置页「偏好设置 → 界面」可选三档，旧设置反序列化默认经典，不影响旧备份。
+- `ChatLayoutMode`：CLASSIC/COMPACT/COMFORTABLE 携带字号/行高/块间距比例；`ChatMessageVisualHierarchy.specFor(..., layoutMode)` 将间距吸附到 `RmSpace` 令牌。
+- 设置「字体大小」区三模式文案与富媒体开关 9 套 strings；公告卡长文 240 字折叠为 4 行可展开。
 
-## 7. 明确未实现 / 待验收
+## 7. 明确未验收 / 缺口
 
-- DeepSeek Flash 官方视觉接口真实调用验证、多图预处理、长截图分段、本地 OCR 与视觉联合分析。
-- 独立 `search_images` 工具（当前依赖既有 `search_web` 返回的 `images[]` 并让模型用 Markdown 嵌入）。
-- SVG 内联安全渲染、交互式电路/电力电子拓扑与波形、学习模拟器、数据对比工具。
-- 记忆系统/API Prompt Cache 专项的 20K/40K/50K 真实 API 对照（无可用 Key，未执行）。
-- 真实接口、截图基线、Android 8.0 真机兼容与长对话压测的完整证据。
+- 真实 DeepSeek Flash/视觉/OCR/生图/联网 API 调用（无 Key）；离线 OCR WebView 真机端到端；OCR 坐标 overlay 与 OCR+辅助视觉融合；RM4 新组件截图基线、无障碍与长会话压力；独立终审；4.0 发布。
