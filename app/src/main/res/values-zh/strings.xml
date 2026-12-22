@@ -2331,6 +2331,9 @@
   <string name="assistant_page_routing_budget">单次请求预算</string>
   <string name="assistant_page_routing_budget_desc">按输入+输出估算费用；留空表示不限。未配置价格的模型不会被当成免费。</string>
   <string name="assistant_page_routing_budget_none">不限预算</string>
+  <string name="assistant_page_vision_timeout">视觉/OCR 超时（秒）</string>
+  <string name="assistant_page_vision_timeout_desc">辅助视觉与 OCR 调用的超时时间（生效范围 5–300 秒），不影响本地离线 OCR。</string>
+  <string name="assistant_page_vision_timeout_default">默认（90）</string>
   <string name="assistant_page_routing_preferred">指定模型</string>
   <string name="assistant_page_routing_preferred_desc">只要仍然满足能力和预算，就优先使用它。</string>
   <string name="assistant_page_routing_preferred_none">不指定</string>

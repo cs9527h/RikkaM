@@ -2332,6 +2332,9 @@
   <string name="assistant_page_routing_budget">Budget per request</string>
   <string name="assistant_page_routing_budget_desc">Estimated input + output cost. Empty means no cap. Unknown prices are never treated as free.</string>
   <string name="assistant_page_routing_budget_none">No budget</string>
+  <string name="assistant_page_vision_timeout">مهلة تحليل الصورة/التعرف الضوئي (بالثواني)</string>
+  <string name="assistant_page_vision_timeout_desc">مهلة استدعاءات الرؤية المساعدة والتعرف الضوئي (النطاق الفعال 5–300 ثانية). لا يؤثر على التعرف الضوئي المحلي دون اتصال.</string>
+  <string name="assistant_page_vision_timeout_default">الافتراضي (90)</string>
   <string name="assistant_page_routing_preferred">Preferred model</string>
   <string name="assistant_page_routing_preferred_desc">If it still meets capability and budget, it always wins.</string>
   <string name="assistant_page_routing_preferred_none">No preferred model</string>

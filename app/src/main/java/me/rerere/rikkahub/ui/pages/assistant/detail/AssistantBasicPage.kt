@@ -496,6 +496,32 @@ internal fun AssistantBasicContent(
                     headlineContent = { Text("允许跨服务商视觉/OCR 辅助模型") },
                     supportingContent = { Text("默认关闭：图片只发送给主模型所在服务商；手动指定的 OCR 模型视为已授权。开启后 RM4 才可按能力选择其他服务商的视觉模型。") },
                 )
+                formItem(
+                    headlineContent = { Text(stringResource(R.string.assistant_page_vision_timeout)) },
+                    supportingContent = { Text(stringResource(R.string.assistant_page_vision_timeout_desc)) },
+                ) {
+                    var timeoutText by remember(assistant.id) {
+                        mutableStateOf(assistant.modelRouting.visionTimeoutSeconds?.toString() ?: "")
+                    }
+                    OutlinedTextField(
+                        value = timeoutText,
+                        onValueChange = { text ->
+                            val normalized = text.filter { it.isDigit() }.take(4)
+                            timeoutText = normalized
+                            onUpdate(
+                                assistant.copy(
+                                    modelRouting = assistant.modelRouting.copy(
+                                        visionTimeoutSeconds = normalized.toIntOrNull()?.takeIf { it > 0 }
+                                    )
+                                )
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text(stringResource(R.string.assistant_page_vision_timeout_default)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                    )
+                }
                 switchItem(
                     checked = assistant.modelRouting.allowCrossProviderImageGeneration,
                     onCheckedChange = { allow ->

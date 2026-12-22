@@ -2331,6 +2331,9 @@
   <string name="assistant_page_routing_budget">單次請求預算</string>
   <string name="assistant_page_routing_budget_desc">按輸入+輸出估算費用；留空表示不限。未配置價格的模型不會被當成免費。</string>
   <string name="assistant_page_routing_budget_none">不限預算</string>
+  <string name="assistant_page_vision_timeout">視覺/OCR 逾時（秒）</string>
+  <string name="assistant_page_vision_timeout_desc">輔助視覺與 OCR 呼叫的逾時時間（有效範圍 5–300 秒），不影響本機離線 OCR。</string>
+  <string name="assistant_page_vision_timeout_default">預設（90）</string>
   <string name="assistant_page_routing_preferred">指定模型</string>
   <string name="assistant_page_routing_preferred_desc">只要仍然滿足能力和預算，就優先使用它。</string>
   <string name="assistant_page_routing_preferred_none">不指定</string>

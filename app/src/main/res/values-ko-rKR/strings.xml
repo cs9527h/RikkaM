@@ -2332,6 +2332,9 @@
   <string name="assistant_page_routing_budget">Budget per request</string>
   <string name="assistant_page_routing_budget_desc">Estimated input + output cost. Empty means no cap. Unknown prices are never treated as free.</string>
   <string name="assistant_page_routing_budget_none">No budget</string>
+  <string name="assistant_page_vision_timeout">비전/OCR 제한 시간(초)</string>
+  <string name="assistant_page_vision_timeout_desc">보조 비전 및 OCR 호출의 제한 시간입니다(적용 범위 5~300초). 로컬 오프라인 OCR에는 영향을 주지 않습니다.</string>
+  <string name="assistant_page_vision_timeout_default">기본값(90)</string>
   <string name="assistant_page_routing_preferred">Preferred model</string>
   <string name="assistant_page_routing_preferred_desc">If it still meets capability and budget, it always wins.</string>
   <string name="assistant_page_routing_preferred_none">No preferred model</string>

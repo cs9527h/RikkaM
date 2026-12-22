@@ -47,6 +47,39 @@ import kotlin.time.Duration.Companion.days
 private const val TAG = "OcrTransformer"
 private const val OCR_REMOTE_TIMEOUT_MS = 90_000L
 
+/**
+ * 视觉/OCR 辅助调用的有效超时时间。配置缺省为 90 秒，限制在 5..300 秒，防止误配导致长时间挂起或立即取消。
+ */
+internal fun effectiveVisionTimeoutMs(routing: me.rerere.rikkahub.data.model.ModelRoutingConfig?): Long =
+    routing?.visionTimeoutMillis() ?: OCR_REMOTE_TIMEOUT_MS
+
+/**
+ * 视觉/OCR 辅助模型调用前的费用预算硬门禁（含手动指定 OCR 模型，不能绕过单请求预算）。
+ * 返回 null 表示允许调用，否则返回拒绝原因。
+ */
+internal fun ocrBudgetRejection(
+    model: me.rerere.ai.provider.Model,
+    provider: me.rerere.ai.provider.ProviderSetting,
+    routing: me.rerere.rikkahub.data.model.ModelRoutingConfig?,
+    primaryModelId: kotlin.uuid.Uuid?,
+): String? {
+    val limit = routing?.budgetPerRequest ?: return null
+    val decision = Rm4IntelligenceRouter.route(
+        entries = listOf(Rm4ModelEntry(model, provider)),
+        mode = Rm4RoutingMode.AUTO,
+        request = Rm4TaskRequest(
+            kind = Rm4TaskKind.OCR,
+            estimatedInputTokens = 1_024,
+            estimatedOutputTokens = 1_024,
+            budget = Rm4Budget(limit, routing.budgetCurrency),
+            primaryModelId = primaryModelId,
+        ),
+    )
+    if (decision.selected != null) return null
+    val reasons = decision.candidates.firstOrNull()?.reasons?.joinToString("；").orEmpty()
+    return if (reasons.isNotBlank()) reasons else decision.explanation
+}
+
 object OcrTransformer : InputMessageTransformer, KoinComponent {
     private val cache by lazy {
         val context = get<Context>()
@@ -144,6 +177,13 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
         val selection = resolveOcrModel(settings, ctx) ?: return if (localText == null) "[Image]" else null
         val model = selection.first
         val providerSetting = selection.second
+        val routing = ctx?.assistant?.modelRouting
+        val rejection = ocrBudgetRejection(model, providerSetting, routing, ctx?.model?.id)
+        if (rejection != null) {
+            Log.w(TAG, "ocr.remote blocked by budget: $rejection")
+            return if (localText == null) "[Image]" else null
+        }
+        val timeoutMs = effectiveVisionTimeoutMs(routing)
         val provider = get<UsageRecorder>().wrap(
             get<ProviderManager>().getProviderByType(providerSetting),
             UsageTag(UsageSource.OCR),
@@ -155,7 +195,7 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
             basePrompt
         }
         val response = try {
-            withTimeoutOrNull(OCR_REMOTE_TIMEOUT_MS) {
+            withTimeoutOrNull(timeoutMs) {
                 provider.generateText(
                     providerSetting = providerSetting,
                     messages = listOf(
@@ -179,7 +219,7 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
             null
         }
         if (response == null) {
-            Log.w(TAG, "ocr.remote timeout after ${OCR_REMOTE_TIMEOUT_MS}ms")
+            Log.w(TAG, "ocr.remote timeout after ${timeoutMs}ms")
             return null
         }
         val content = response.message.toText().trim()
