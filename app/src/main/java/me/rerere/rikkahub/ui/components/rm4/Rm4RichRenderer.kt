@@ -1,5 +1,8 @@
 package me.rerere.rikkahub.ui.components.rm4
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -177,7 +180,7 @@ private fun Rm4BlockView(block: Rm4RichBlock) {
             fontWeight = FontWeight.SemiBold,
         )
         "text", "markdown" -> MarkdownBlock(content = block.text)
-        "math" -> MathBlock(latex = block.text.ifBlank { block.expression })
+        "math" -> RichMathBlock(block)
         "table" -> RichTable(block)
         "chart" -> RichChart(block)
         "timeline" -> RichTimeline(block)
@@ -210,6 +213,25 @@ private fun Rm4BlockView(block: Rm4RichBlock) {
         else -> MarkdownBlock(
             content = block.text.ifBlank { block.title }.ifBlank { "（暂不支持组件：${block.type}）" },
         )
+    }
+}
+
+@Composable
+private fun RichMathBlock(block: Rm4RichBlock) {
+    val context = LocalContext.current
+    val latex = block.text.ifBlank { block.expression }
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+        if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
+        MathBlock(latex = latex, modifier = Modifier.fillMaxWidth())
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+            if (block.id.isNotBlank()) {
+                Text("编号：${block.id}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(onClick = {
+                val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                manager?.setPrimaryClip(ClipData.newPlainText("LaTeX", latex))
+            }) { Text("复制 LaTeX") }
+        }
     }
 }
 

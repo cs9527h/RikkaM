@@ -61,6 +61,10 @@ class Rm4ScienceEngineTest {
         assertEquals(listOf(listOf(2.0, 1.0), listOf(1.0, 3.0)), m.transpose().rows)
         assertNull(Rm4Matrix.parse("[[1,2],[3,4],[5,6]]")!!.inverse())
         assertNull(Rm4Matrix.parse("[[1,2],[2,4]]")!!.inverse())
+        val solved = m.solve(listOf(5.0, 10.0))
+        assertEquals(listOf(1.0, 3.0), solved)
+        assertNull(m.solve(listOf(1.0)))
+        assertNull(Rm4Matrix.parse("[[1,2],[2,4]]")!!.solve(listOf(1.0, 2.0)))
     }
 
     @Test
@@ -98,6 +102,15 @@ class Rm4ScienceEngineTest {
         assertEquals(Rm4ScienceStatus.ERROR, Rm4ScienceEngine.solveOde("y", 0.0, 1.0, 0.0).status)
         val singular = Rm4ScienceEngine.numericalIntegral("1/(x-1)", "x", 0.0, 2.0, 100)
         assertFalse(singular.ok)
+        val adaptive = Rm4ScienceEngine.adaptiveIntegral("sin(x)", "x", 0.0, Math.PI)
+        assertEquals(Rm4ScienceStatus.APPROXIMATE, adaptive.status)
+        assertClose(2.0, adaptive.value, 1e-5)
+        val reversed = Rm4ScienceEngine.adaptiveIntegral("x^2", "x", 3.0, 0.0)
+        assertClose(-9.0, reversed.value, 1e-4)
+        val partial = Rm4ScienceEngine.partialDerivative("2*x+3*y", "y", 4.0, mapOf("x" to 5.0))
+        assertClose(3.0, partial.value, 1e-5)
+        val adaptiveSingular = Rm4ScienceEngine.adaptiveIntegral("1/(x-1)", "x", 0.0, 2.0)
+        assertFalse(adaptiveSingular.ok)
     }
 
     @Test

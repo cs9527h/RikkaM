@@ -63,8 +63,8 @@ ChatRequestFactory.createContext
 - 真实 DeepSeek Flash/视觉/OCR/生图/联网 API 调用（无 Key）；离线 OCR WebView 真机端到端；OCR 坐标 overlay 与 OCR+辅助视觉融合；RM4 新组件截图基线、无障碍与长会话压力；独立终审；4.0 发布。
 
 ## 8. RM Science Engine（新增，通用科学计算）
-- `data/ai/rm4/Rm4Science.kt`：不依赖 Android/网络的纯 Kotlin 确定性引擎。提供 `Rm4ScienceResult<T>`（VERIFIED / APPROXIMATE / UNSUPPORTED / ERROR）、`Rm4Complex`、`Rm4Matrix`、`Rm4Polynomial`、`Rm4ScienceEngine`（实数/高精度/复数/矩阵/方程/符号多项式/数值微积分/RK4 ODE/统计/回归/插值/单位量纲/奇异点/依赖变量解析/绘图采样）。超出能力时返回 UNSUPPORTED，不编造结果。
+- `data/ai/rm4/Rm4Science.kt`：不依赖 Android/网络的纯 Kotlin 确定性引擎。提供 `Rm4ScienceResult<T>`（VERIFIED / APPROXIMATE / UNSUPPORTED / ERROR）、`Rm4Complex`、`Rm4Matrix`、`Rm4Polynomial`、`Rm4ScienceEngine`（实数/高精度/复数/矩阵含线性方程组求解/方程/符号多项式/数值微分与偏导/Simpson 与自适应 Simpson 积分（含估计误差及求值预算）/RK4 ODE/统计/回归/插值/单位量纲/奇异点/依赖变量解析/绘图采样）。超出能力时返回 UNSUPPORTED，不编造结果。
 - 表达式复用并修正 `Rm4Expression`（变量键小写归一、白名单函数、长度/非有限值拦截），不执行任意代码。
 - `Rm4RichProtocol`：`science_calc`（variables 含 name/label/unit/min/max/default/step/control/options/description；outputs；dependencies；assumptions；plotExpressions；expression 主公式；text 说明）与 `science_plot`（function/implicit/parametric/polar/vector_field/contour/surface3d，xMin/xMax/yMin/yMax 可选）；沿用 128KB/100 块/4 层/512 字符表达式限额并增加参数/输出/控件校验。
-- `Rm4RichRenderer`：原生 Compose 动态渲染滑块/选择器/输入框/开关，参数或依赖变化本地即时重算输出并展示状态与适用条件；`science_plot` 用 Compose Canvas 按实际表达式采样绘制，不使用生成式图片。
+- `Rm4RichRenderer`：math 富媒体块显示编号并可复制 LaTeX；原生 Compose 动态渲染滑块/选择器/输入框/开关，参数或依赖变化本地即时重算输出并展示状态与适用条件；`science_plot` 用 Compose Canvas 按实际表达式采样绘制，不使用生成式图片。
 - 边界：复杂符号运算、可选计算后端、相量/几何/矩阵变换/动画/表图联动与完整公式编号导出仍是待实现缺口。

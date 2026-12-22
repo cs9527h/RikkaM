@@ -99,6 +99,34 @@ data class Rm4Matrix(val rows: List<List<Double>>) {
         }
         return Rm4Matrix(inv.map { it.toList() })
     }
+    /** 高斯消元求解方阵线性方程组 A*x=b；奇异或维度不匹配返回 null。 */
+    fun solve(rhs: List<Double>): List<Double>? {
+        if (rowCount != colCount || rowCount == 0 || rhs.size != rowCount) return null
+        val n = rowCount
+        val a = rows.map { it.toMutableList() }.toMutableList()
+        val b = rhs.toMutableList()
+        for (col in 0 until n) {
+            var pivot = col
+            while (pivot < n && abs(a[pivot][col]) < 1e-12) pivot++
+            if (pivot == n) return null
+            if (pivot != col) {
+                val t = a[pivot]; a[pivot] = a[col]; a[col] = t
+                val tb = b[pivot]; b[pivot] = b[col]; b[col] = tb
+            }
+            val pv = a[col][col]
+            for (c in col until n) a[col][c] /= pv
+            b[col] /= pv
+            for (r in 0 until n) if (r != col) {
+                val factor = a[r][col]
+                if (factor != 0.0) {
+                    for (c in col until n) a[r][c] -= factor * a[col][c]
+                    b[r] -= factor * b[col]
+                }
+            }
+        }
+        return b.takeIf { values -> values.all { it.isFinite() } }
+    }
+
     companion object {
         fun parse(raw: String): Rm4Matrix? {
             val rawRows = Regex("\\[([^\\[\\]]*)]").findAll(raw).map { it.groupValues[1].trim() }.toList()
@@ -374,7 +402,68 @@ object Rm4ScienceEngine {
         return if (value.isFinite()) Rm4ScienceResult(value, Rm4ScienceStatus.APPROXIMATE, "Simpson 数值积分（n=$n）") else Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "积分结果非有限")
     }
 
-    /** 一阶 ODE y' = f(t,y) 的经典 RK4 数值解。 */
+    /** 偏导数：固定其它变量，对指定变量做中心差分。 */
+    fun partialDerivative(
+        expression: String,
+        variable: String,
+        at: Double,
+        base: Map<String, Double> = emptyMap(),
+    ): Rm4ScienceResult<Double> = numericalDerivative(expression, variable, at, base)
+
+    /** 自适应 Simpson 数值积分，返回结果与估计误差；端点或采样点不可求值时如实返回不支持。 */
+    fun adaptiveIntegral(
+        expression: String,
+        variable: String = "x",
+        a: Double,
+        b: Double,
+        tolerance: Double = 1e-7,
+        maxDepth: Int = 12,
+        base: Map<String, Double> = emptyMap(),
+    ): Rm4ScienceResult<Double> {
+        if (!a.isFinite() || !b.isFinite() || a == b) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "积分区间不合法")
+        val eps = tolerance.takeIf { it.isFinite() && it > 0 }?.coerceIn(1e-12, 1.0) ?: 1e-7
+        val depthLimit = maxDepth.coerceIn(1, 20)
+        val sign = if (b < a) -1.0 else 1.0
+        val lo = minOf(a, b); val hi = maxOf(a, b)
+        val maxEvaluations = 8192
+        var evaluations = 0
+        fun f(x: Double): Double? {
+            if (evaluations >= maxEvaluations) return null
+            evaluations++
+            return Rm4Expression.evaluate(expression, base + (variable to x))?.takeIf { it.isFinite() }
+        }
+        fun simpson(x0: Double, x2: Double, f0: Double, f1: Double, f2: Double): Double = (x2 - x0) * (f0 + 4.0 * f1 + f2) / 6.0
+        val fa = f(lo) ?: return Rm4ScienceResult(status = Rm4ScienceStatus.UNSUPPORTED, message = "积分端点不可求值")
+        val fb = f(hi) ?: return Rm4ScienceResult(status = Rm4ScienceStatus.UNSUPPORTED, message = "积分端点不可求值")
+        val mid = (lo + hi) / 2.0
+        val fm = f(mid) ?: return Rm4ScienceResult(status = Rm4ScienceStatus.UNSUPPORTED, message = "积分中点不可求值")
+        val whole = simpson(lo, hi, fa, fm, fb)
+        fun recurse(x0: Double, x2: Double, f0: Double, f2: Double, fmPrev: Double, wholeSeg: Double, epsSeg: Double, depth: Int): Pair<Double, Double>? {
+            val m = (x0 + x2) / 2.0
+            val lm = (x0 + m) / 2.0; val rm = (m + x2) / 2.0
+            val flm = f(lm) ?: return null; val frm = f(rm) ?: return null
+            val leftWhole = simpson(x0, m, f0, flm, fmPrev)
+            val rightWhole = simpson(m, x2, fmPrev, frm, f2)
+            val refined = leftWhole + rightWhole
+            val delta = refined - wholeSeg
+            if (depth <= 0 || abs(delta) <= 15.0 * epsSeg) {
+                return (refined + delta / 15.0) to abs(delta) / 15.0
+            }
+            val left = recurse(x0, m, f0, fmPrev, flm, leftWhole, epsSeg / 2.0, depth - 1) ?: return null
+            val right = recurse(m, x2, fmPrev, f2, frm, rightWhole, epsSeg / 2.0, depth - 1) ?: return null
+            return (left.first + right.first) to (left.second + right.second)
+        }
+        val result = recurse(lo, hi, fa, fb, fm, whole, eps, depthLimit)
+            ?: return Rm4ScienceResult(status = Rm4ScienceStatus.UNSUPPORTED, message = "积分区间内存在不可求值点或达到求值预算")
+        if (!result.first.isFinite()) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "积分结果非有限")
+        return Rm4ScienceResult(
+            value = sign * result.first,
+            status = Rm4ScienceStatus.APPROXIMATE,
+            message = "自适应 Simpson 数值积分，估计误差 ${result.second}，求值 $evaluations 次",
+        )
+    }
+
+    /** 一阶 ODE y' = f(t,y) 的经典 RK4 数值解。 */    /** 一阶 ODE y' = f(t,y) 的经典 RK4 数值解。 */
     fun solveOde(expression: String, t0: Double, y0: Double, t1: Double, steps: Int = 200): Rm4ScienceResult<List<Pair<Double, Double>>> {
         if (!t0.isFinite() || !t1.isFinite() || t1 <= t0 || !y0.isFinite()) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "ODE 初值或区间不合法")
         val n = steps.coerceIn(1, 5000)

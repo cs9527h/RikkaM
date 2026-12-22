@@ -7,6 +7,7 @@
 - 新增 RM Science Engine：`Rm4Science.kt`（实数/高精度 BigDecimal/复数/矩阵/多项式符号求解与微积分/数值微分积分与 RK4 ODE/统计回归插值/单位量纲/奇异点提示/函数、隐式、参数、极坐标、向量场、等高线与三维曲面采样）、`Rm4RichProtocol` 的 `science_calc`/`science_plot` 动态协议与校验、`Rm4RichRenderer` 的滑块/选择器/输入框/开关控件与动态本地重算/绘图；新增 `Rm4ScienceEngineTest` 独立参考值测试。
 - 同步修复既有计算缺陷：`Rm4Expression` 变量键大小写不一致、并联 RLC 等效电阻/电抗与阻抗不一致、抛体 90° 边界被错误截断到 89°；补充 `Rm4InteractiveTest` 独立解析值断言。
 - 104 项原有台账状态不变；新增 105-114 后统计：完成 95、部分 14、外部阻塞 4、待实现 1。高级公式排版/符号后端/完整学科扩展/全领域随机性质审查等仍如实标为部分。
+- 验证记录：科学引擎初版及修复（含多项式积分幂次、复数负零分支、协议测试包裹）在提交 `b367bd811` 的 GitHub Actions 全绿：CI build `51008734712`（Build/test/lint 与 4 组仪器化作业全部 success）、Android 8 `51008734618`、RM-011 `51008734629`、Dead code `51008734650`、Regression `51008734606`、Chat scroll `51008734743`、RM-007 `51008734709`、PR path labels `51008734594`。后续自适应积分/公式复制/矩阵求解提交以最新 CI 为准。
 - `b1a7ba2d1` 修复原始编译/静态门禁错误；`fd15c0df0` 修复视觉断言并加入高分辨率局部裁剪与多图上下文标签。
 - `7853b4e7d` 交付离线 OCR 资源包、跨服务商隐私审批与真实媒体 Usage 记账，并修复 Kotlin 字符串/统计来源分支错误。
 - `f5f3027c0` 交付电力电子 Buck/Boost/Buck-Boost 组件、三套排版间距缩放、公告优化与 RM3-020 基准脚本。
@@ -121,8 +122,8 @@
 | RM4-103 | 06 体验与质量 | 统一 RM4 台账、路线图、架构文档与用户指南 | **完成** | docs/rm4/* + RM_RESUME.md | 随提交更新 |
 | RM4-104 | 06 体验与质量 | 独立测试/审查与 4.0 发布门禁 | **待实现** | CI build/Lint/单测/Android8/截图/回归工作流存在 | 未独立终审与用户批准前不发布 4.0，PR #868 Draft |
 | RM4-105 | 07 RM Science Engine | 通用交互式公式协议（AI 动态定义变量/单位/范围/依赖/控件/输出/绘图表达式/适用条件/说明） | **完成** | Rm4RichProtocol 新增 science_calc/science_plot 与 Rm4ScienceVariable/Rm4ScienceOutput；渲染器支持滑块/选择器/输入框/开关、依赖变量刷新、本地即时重算与结果状态 | 未做真实模型遵循度抽样（无 Key） |
-| RM4-106 | 07 RM Science Engine | 通用公式系统（LaTeX/行内块级/分段/多行推导/方程组/矩阵行列式/极限导数积分级数/向量张量复数/化学式/编号引用/复制导出/流式恢复/长公式滚动） | **部分** | 既有 MarkdownBlock + LatexInline + MathBlock 支持行内/块级/复杂 LaTeX；协议 math/science_calc 可声明公式 | 编号引用、复制/导出、分段与多行模板、流式错误专项、长公式横向滚动与移动端验收仍缺 |
-| RM4-107 | 07 RM Science Engine | 通用计算引擎扩展（高精度/复数/矩阵/多项式符号/方程/导数偏导/符号与数值积分/ODE/概率统计/插值拟合/单位量纲/误差控制/奇异点） | **部分** | Rm4Science.kt：BigDecimal DECIMAL128、复数运算、矩阵乘/转置/行列式/逆、一次二次方程、多项式符号求导/不定积分、中心差分、Simpson 积分、RK4 ODE、统计/正态 CDF/线性回归/Lagrange 插值/单位换算与量纲、奇异点采样；Rm4ScienceEngineTest 独立参考值 | 任意符号化简、偏导数、非多项式符号积分、系数误差估计/自适应步长、后端能力包未完成，不支持时如实返回 UNSUPPORTED |
+| RM4-106 | 07 RM Science Engine | 通用公式系统（LaTeX/行内块级/分段/多行推导/方程组/矩阵行列式/极限导数积分级数/向量张量复数/化学式/编号引用/复制导出/流式恢复/长公式滚动） | **部分** | 既有 MarkdownBlock + LatexInline + MathBlock 支持行内/块级/复杂 LaTeX；协议 math/science_calc 可声明公式；rich math 块展示 id 编号并提供“复制 LaTeX”到系统剪贴板 | 引用语法、导出文件、分段与多行模板、流式错误专项、长公式横向滚动与移动端验收仍缺 |
+| RM4-107 | 07 RM Science Engine | 通用计算引擎扩展（高精度/复数/矩阵/多项式符号/方程/导数偏导/符号与数值积分/ODE/概率统计/插值拟合/单位量纲/误差控制/奇异点） | **部分** | Rm4Science.kt：BigDecimal DECIMAL128、复数运算、矩阵乘/转置/行列式/逆/线性方程组求解、一次二次方程、多项式符号求导/不定积分、中心差分与偏导、Simpson 与自适应 Simpson（估计误差/8192 求值预算）、RK4 ODE、统计/正态 CDF/线性回归/Lagrange 插值/单位换算与量纲、奇异点采样；Rm4ScienceEngineTest 独立参考值 | 任意符号化简、非多项式符号积分、严格误差认证、后端能力包未完成，不支持时如实返回 UNSUPPORTED |
 | RM4-108 | 07 RM Science Engine | 可选计算后端、取消与复杂度/内存/采样限制 | **部分** | 表达式上限 512、绘图采样上限 2000、协议数量/深度/字节限额；无脚本引擎/反射执行 | 可选后端与大计算取消未实现；复杂计算能力包方案待补 |
 | RM4-109 | 07 RM Science Engine | 通用可视化扩展（2D多函数/隐函数/参数/极坐标/三维曲面/等高线/向量场/相量/统计分布/动态波形/几何/矩阵变换/时间序列/动画/表图联动） | **部分** | science_plot 支持 function/implicit/parametric/polar/vector_field/contour/surface3d 本地采样；既有 chart/waveform/circuit/power 组件 | 相量图、几何画板、矩阵变换、交互式动画、时间序列与表图联动未实现 |
 | RM4-110 | 07 RM Science Engine | 学科扩展架构与专业模块统一接入 | **部分** | 通用 ScienceEngine 与既有电路/RLC/电力电子/波形/抛体统一在 RM4 交互组件层；提示词支持通用公式与跨学科组合 | 尚无正式学科模块注册表与按学科可选包；禁止只服务电力电子 |
