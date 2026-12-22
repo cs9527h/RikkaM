@@ -139,7 +139,7 @@ data class Rm4Polynomial(val coeffs: Map<Int, Double>) {
         return result
     }
     fun derivative(): Rm4Polynomial = Rm4Polynomial(coeffs.mapNotNull { (k, v) -> if (k > 0) k - 1 to v * k else null }.toMap()).simplified()
-    fun integral(): Rm4Polynomial = Rm4Polynomial(coeffs.mapValues { (k, v) -> v / (k + 1) }).simplified()
+    fun integral(): Rm4Polynomial = Rm4Polynomial(coeffs.entries.associate { (k, v) -> (k + 1) to v / (k + 1) }).simplified()
     private fun formatCoefficient(value: Double): String {
         val raw = String.format(java.util.Locale.US, "%.6g", value)
         return if (raw.contains('.') && !raw.contains('e', ignoreCase = true)) raw.trimEnd('0').trimEnd('.') else raw
