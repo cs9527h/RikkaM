@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -40,6 +41,7 @@ import me.rerere.rikkahub.ui.theme.RmSpace
 @Composable
 fun Rm4OcrPackDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf<Rm4OcrPackStatus?>(null) }
     var mirrorInput by remember { mutableStateOf("") }
@@ -145,7 +147,7 @@ fun Rm4OcrPackDialog(onDismiss: () -> Unit) {
                             installJob = null
                             installing = false
                             progress = null
-                            message = context.getString(R.string.ocr_pack_cancelled)
+                            message = resources.getString(R.string.ocr_pack_cancelled)
                         },
                         modifier = Modifier.weight(1f),
                     ) {
@@ -161,9 +163,9 @@ fun Rm4OcrPackDialog(onDismiss: () -> Unit) {
                                 try {
                                     val result = Rm4OcrPackManager.install(context) { progress = it }
                                     message = if (result.isSuccess) {
-                                        context.getString(R.string.ocr_pack_download_success)
+                                        resources.getString(R.string.ocr_pack_download_success)
                                     } else {
-                                        context.getString(R.string.ocr_pack_download_failed)
+                                        resources.getString(R.string.ocr_pack_download_failed)
                                     }
                                 } catch (e: CancellationException) {
                                     throw e
@@ -189,7 +191,7 @@ fun Rm4OcrPackDialog(onDismiss: () -> Unit) {
                             scope.launch {
                                 Rm4OcrPackManager.delete(context)
                                 status = Rm4OcrPackManager.status(context)
-                                message = context.getString(R.string.ocr_pack_deleted)
+                                message = resources.getString(R.string.ocr_pack_deleted)
                             }
                         },
                         modifier = Modifier.weight(1f),
@@ -205,7 +207,7 @@ fun Rm4OcrPackDialog(onDismiss: () -> Unit) {
                         scope.launch {
                             val verified = Rm4OcrPackManager.verifyInstalled(context)
                             status = Rm4OcrPackManager.status(context)
-                            message = context.getString(
+                            message = resources.getString(
                                 if (verified) R.string.ocr_pack_verified else R.string.ocr_pack_verify_failed
                             )
                         }
@@ -228,7 +230,7 @@ fun Rm4OcrPackDialog(onDismiss: () -> Unit) {
                 onClick = {
                     Rm4OcrPackManager.setMirrorBase(context, mirrorInput)
                     mirrorInput = Rm4OcrPackManager.mirrorBase(context).orEmpty()
-                    message = context.getString(R.string.ocr_pack_mirror_saved)
+                    message = resources.getString(R.string.ocr_pack_mirror_saved)
                 },
                 enabled = !installing,
             ) {
