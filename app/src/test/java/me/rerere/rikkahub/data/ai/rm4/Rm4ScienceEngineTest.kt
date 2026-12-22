@@ -172,7 +172,7 @@ class Rm4ScienceEngineTest {
         assertEquals(25, vectors.size)
         val surface = Rm4ScienceEngine.sampleSurface("x^2+y^2", -1.0, 1.0, -1.0, 1.0, 4)
         assertEquals(5, surface.size)
-        assertClose(3.0, surface.first().first())
+        assertClose(2.0, surface.first().first())
         assertTrue(Rm4ScienceEngine.detectSingularities("1/x", "x", -1.0, 1.0, 20).isNotEmpty())
     }
 
