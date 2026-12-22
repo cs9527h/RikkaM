@@ -157,7 +157,43 @@ class Rm4InteractiveTest {
         assertEquals(2.4, inverting.inductorCurrentAvg, 1e-9)
         assertTrue(inverting.samplesOutputVoltage.all { it.isFinite() })
         assertEquals(Rm4PowerTopology.BUCK_BOOST, Rm4PowerTopology.from("buck-boost"))
-        assertNull(Rm4PowerTopology.from("flyback"))
+        assertEquals(Rm4PowerTopology.FLYBACK, Rm4PowerTopology.from("flyback"))
+        assertNull(Rm4PowerTopology.from("cuk"))
+    }
+
+    @Test
+    fun `isolated converters compute forward flyback half bridge and full bridge with staged current paths`() {
+        val base = Rm4PowerParams(
+            inputVoltage = 24.0,
+            duty = 0.4,
+            loadOhm = 12.0,
+            inductanceH = 1e-3,
+            capacitanceF = 100e-6,
+            switchingHz = 50_000.0,
+            turnsRatio = 0.5,
+        )
+        val forward = Rm4PowerConverterEngine.evaluate(Rm4PowerTopology.FORWARD, base)
+        assertEquals(4.8, forward.outputVoltage, 1e-9)
+        assertEquals(0.4, forward.outputCurrent, 1e-9)
+        assertEquals(2, forward.stages.size)
+
+        val flyback = Rm4PowerConverterEngine.evaluate(Rm4PowerTopology.FLYBACK, base)
+        assertEquals(8.0, flyback.outputVoltage, 1e-9)
+        assertTrue(flyback.outputCurrent > 0.0)
+        assertTrue(flyback.stages.any { it.currentPath.contains("磁芯储能") })
+
+        val half = Rm4PowerConverterEngine.evaluate(Rm4PowerTopology.HALF_BRIDGE, base)
+        assertEquals(4.8, half.outputVoltage, 1e-9)
+        assertEquals(2, half.stages.size)
+        assertEquals(12.0, half.samplesSwitchNode.maxOrNull()!!, 1e-9)
+
+        val full = Rm4PowerConverterEngine.evaluate(Rm4PowerTopology.FULL_BRIDGE, base)
+        assertEquals(9.6, full.outputVoltage, 1e-9)
+        assertTrue(full.stages.any { it.phase.contains("S1/S4") })
+        assertTrue(full.samplesInductorCurrent.all { it.isFinite() })
+        // 半桥/全桥占空比硬限制在 0.45，避免直通。
+        val highD = Rm4PowerConverterEngine.evaluate(Rm4PowerTopology.FULL_BRIDGE, base.copy(duty = 0.95))
+        assertEquals(0.45, highD.duty, 1e-9)
     }
 
     @Test
@@ -177,11 +213,11 @@ class Rm4InteractiveTest {
 
     @Test
     fun `protocol accepts power electronics circuit topologies and keeps rejecting unknown`() {
-        listOf("buck", "boost", "buck_boost").forEach { kind ->
+        listOf("buck", "boost", "buck_boost", "forward", "flyback", "half_bridge", "full_bridge").forEach { kind ->
             val parsed = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"circuit\",\"kind\":\"$kind\"}]}\n```")
             assertTrue(kind + ": " + parsed.errors.joinToString(), parsed.errors.isEmpty())
         }
-        val bad = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"circuit\",\"kind\":\"flyback\"}]}\n```")
+        val bad = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"circuit\",\"kind\":\"cuk\"}]}\n```")
         assertTrue(bad.errors.any { it.contains("电路") })
     }
 }

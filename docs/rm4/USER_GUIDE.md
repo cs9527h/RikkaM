@@ -47,7 +47,7 @@
 
 ## 电力电子与交互式学习
 
-在 `rm4-ui` 中使用 `power_converter` 组件（BUCK / BOOST / BUCK_BOOST），拖动 Vin、占空比 D、电感 L(mH)、电容 C(µF)、频率 f(kHz) 即时查看理想 CCM 下电压/电流、纹波、CCM 判定及电感/开关节点波形；`circuit` 仍支持串联/并联 RLC。`function_plot`、`waveform`、`simulator`（抛体/欧姆定律/二次函数）、`quiz` 都可本地交互重算，不额外请求模型。
+在 `rm4-ui` 中使用 `circuit` 组件（kind 为 `buck` / `boost` / `buck_boost` / `forward` / `flyback` / `half_bridge` / `full_bridge`），拖动 Vin、占空比 D（半桥/全桥自动限制 ≤0.45 防直通）、电感 L(mH)、电容 C(µF)、频率 f(kHz) 与隔离拓扑匝比 n=Ns/Np，即时查看理想 CCM 下电压/电流、纹波、CCM 判定、电感/开关节点波形以及导通/关断阶段电流路径；`circuit` 同时支持串联/并联 RLC。`function_plot`、`waveform`、`simulator`（抛体/欧姆定律/二次函数）、`quiz` 都可本地交互重算，不额外请求模型。
 
 ## 公告与排版
 

@@ -391,11 +391,15 @@ object Rm4SimulatorEngine {
         }
     }
 }
-/** 电力电子基础直流变换器拓扑：Buck、Boost、Buck-Boost（理想 CCM 稳态模型）。 */
+/** 电力电子直流变换器拓扑：基础非隔离与正激/反激/半桥/全桥隔离拓扑（理想 CCM 稳态模型）。 */
 enum class Rm4PowerTopology(val wireName: String) {
     BUCK("buck"),
     BOOST("boost"),
-    BUCK_BOOST("buck_boost");
+    BUCK_BOOST("buck_boost"),
+    FORWARD("forward"),
+    FLYBACK("flyback"),
+    HALF_BRIDGE("half_bridge"),
+    FULL_BRIDGE("full_bridge");
 
     companion object {
         fun from(raw: String): Rm4PowerTopology? = entries.firstOrNull {
@@ -412,6 +416,8 @@ data class Rm4PowerParams(
     val inductanceH: Double = 100e-6,
     val capacitanceF: Double = 100e-6,
     val switchingHz: Double = 50_000.0,
+    /** 隔离变压器副边/原边匝比 Ns/Np；非隔离拓扑忽略。 */
+    val turnsRatio: Double = 1.0,
 ) {
     companion object {
         /** UI 参数：Vin(V)、D、R(Ω)、L(mH)、C(µF)、f(kHz)。越界或非数值回落到安全默认值。 */
@@ -428,6 +434,7 @@ data class Rm4PowerParams(
                 inductanceH = read("L", 0.1, 0.001, 1_000.0) / 1000.0,
                 capacitanceF = read("C", 100.0, 0.01, 100_000.0) * 1e-6,
                 switchingHz = read("f", 50.0, 0.1, 2_000.0) * 1000.0,
+                turnsRatio = read("n", 1.0, 0.1, 10.0),
             )
         }
     }
@@ -445,6 +452,13 @@ data class Rm4PowerResult(
     val samplesInductorCurrent: List<Double>,
     val samplesOutputVoltage: List<Double>,
     val samplesSwitchNode: List<Double>,
+    val stages: List<Rm4PowerStage> = emptyList(),
+)
+
+data class Rm4PowerStage(
+    val phase: String,
+    val currentPath: String,
+    val durationFraction: Double,
 )
 
 object Rm4PowerConverterEngine {
@@ -454,7 +468,13 @@ object Rm4PowerConverterEngine {
      */
     fun evaluate(topology: Rm4PowerTopology, input: Rm4PowerParams, points: Int = 160): Rm4PowerResult {
         val vin = input.inputVoltage.coerceIn(0.1, 1_000.0)
-        val d = input.duty.coerceIn(0.05, 0.95)
+        val maxDuty = when (topology) {
+            Rm4PowerTopology.HALF_BRIDGE, Rm4PowerTopology.FULL_BRIDGE -> 0.45
+            Rm4PowerTopology.FORWARD, Rm4PowerTopology.FLYBACK -> 0.80
+            else -> 0.95
+        }
+        val d = input.duty.coerceIn(0.05, maxDuty)
+        val n = input.turnsRatio.coerceIn(0.1, 10.0)
         val r = input.loadOhm.coerceAtLeast(0.1)
         val l = input.inductanceH.coerceAtLeast(1e-9)
         val c = input.capacitanceF.coerceAtLeast(1e-12)
@@ -465,7 +485,7 @@ object Rm4PowerConverterEngine {
                 val iout = vout / r
                 val ripple = (vin - vout) * d / (l * f)
                 val vRipple = ripple / (8.0 * c * f)
-                PowerCalc(vout, iout / 1.0, ripple, vRipple)
+                PowerCalc(vout, iout, ripple, vRipple)
             }
             Rm4PowerTopology.BOOST -> {
                 val vout = vin / (1.0 - d)
@@ -483,8 +503,41 @@ object Rm4PowerConverterEngine {
                 val vRipple = iout * d / (c * f)
                 PowerCalc(vout, il, ripple, vRipple)
             }
+            Rm4PowerTopology.FORWARD -> {
+                val vout = vin * d * n
+                val iout = vout / r
+                val ripple = (vin * n - vout) * d / (l * f)
+                val vRipple = ripple / (8.0 * c * f)
+                PowerCalc(vout, iout, ripple, vRipple)
+            }
+            Rm4PowerTopology.FLYBACK -> {
+                val vout = vin * d / (1.0 - d) * n
+                val iout = vout / r
+                // 反激变压器原边等效平均电流（能量储存阶段）。
+                val il = iout * d / (1.0 - d) * n
+                val ripple = vin * d / (l * f)
+                val vRipple = iout * d / (c * f)
+                PowerCalc(vout, il, ripple, vRipple)
+            }
+            Rm4PowerTopology.HALF_BRIDGE -> {
+                val vout = vin * d * n
+                val iout = vout / r
+                val ripple = (vin * n / 2.0 - vout) * d / (l * f)
+                val vRipple = ripple / (8.0 * c * f)
+                PowerCalc(vout, iout, ripple, vRipple)
+            }
+            Rm4PowerTopology.FULL_BRIDGE -> {
+                val vout = 2.0 * vin * d * n
+                val iout = vout / r
+                val ripple = (vin * n - vout) * d / (l * f)
+                val vRipple = ripple / (8.0 * c * f)
+                PowerCalc(vout, iout, ripple, vRipple)
+            }
         }
-        val iout = if (topology == Rm4PowerTopology.BUCK) ilAvg else abs(out) / r
+        val iout = when (topology) {
+            Rm4PowerTopology.BOOST, Rm4PowerTopology.BUCK_BOOST, Rm4PowerTopology.FLYBACK -> abs(out) / r
+            else -> ilAvg
+        }
         val ilMin = ilAvg - deltaIl / 2.0
         val ilMax = ilAvg + deltaIl / 2.0
         val ccm = ilMin > 0.0
@@ -508,9 +561,42 @@ object Rm4PowerConverterEngine {
             val rippleWave = if (on) deltaV * (0.5 - 0.5 * phase / d) else deltaV * (-0.5 + 0.5 * (phase - d) / (1.0 - d))
             samplesVout += out + rippleWave
             samplesSwitch += when (topology) {
-                Rm4PowerTopology.BUCK -> if (on) vin else 0.0
+                Rm4PowerTopology.BUCK, Rm4PowerTopology.FULL_BRIDGE -> if (on) vin else 0.0
                 Rm4PowerTopology.BOOST, Rm4PowerTopology.BUCK_BOOST -> if (on) 0.0 else abs(out) + vin
+                Rm4PowerTopology.FORWARD -> if (on) vin * n else 0.0
+                Rm4PowerTopology.FLYBACK -> if (on) 0.0 else vin + abs(out) / n
+                Rm4PowerTopology.HALF_BRIDGE -> if (on) vin / 2.0 else 0.0
             }
+        }
+        val stages = when (topology) {
+            Rm4PowerTopology.BUCK -> listOf(
+                Rm4PowerStage("开关导通", "Vin → S → L → C∥R → GND", d),
+                Rm4PowerStage("开关关断", "L → C∥R → D → L（续流）", 1.0 - d),
+            )
+            Rm4PowerTopology.BOOST -> listOf(
+                Rm4PowerStage("开关导通", "Vin → L → S → GND（电感储能）", d),
+                Rm4PowerStage("开关关断", "Vin → L → D → C∥R", 1.0 - d),
+            )
+            Rm4PowerTopology.BUCK_BOOST -> listOf(
+                Rm4PowerStage("开关导通", "Vin → L → S → GND（电感储能）", d),
+                Rm4PowerStage("开关关断", "L → D → C∥R（反相输出）", 1.0 - d),
+            )
+            Rm4PowerTopology.FORWARD -> listOf(
+                Rm4PowerStage("开关导通", "Vin → S → Tp → Ns → D → L → C∥R", d),
+                Rm4PowerStage("开关关断", "L → C∥R → D → L；Tp 复位回馈 Vin", 1.0 - d),
+            )
+            Rm4PowerTopology.FLYBACK -> listOf(
+                Rm4PowerStage("开关导通", "Vin → Tp → S → GND（磁芯储能，副边 D 截止）", d),
+                Rm4PowerStage("开关关断", "Ns → D → C∥R（磁芯释能）", 1.0 - d),
+            )
+            Rm4PowerTopology.HALF_BRIDGE -> listOf(
+                Rm4PowerStage("S1 导通", "C1 → S1 → Tp → C2；Ns → D1 → L → C∥R", d),
+                Rm4PowerStage("死区/续流", "L → C∥R → D → L；下一半周 S2 对称导通", 1.0 - d),
+            )
+            Rm4PowerTopology.FULL_BRIDGE -> listOf(
+                Rm4PowerStage("S1/S4 导通", "Vin → S1 → Tp → S4 → GND；Ns → D → L → C∥R", d),
+                Rm4PowerStage("死区/续流", "L → C∥R → D → L；下一半周 S2/S3 对称导通", 1.0 - d),
+            )
         }
         return Rm4PowerResult(
             inputVoltage = vin,
@@ -524,6 +610,7 @@ object Rm4PowerConverterEngine {
             samplesInductorCurrent = samplesIl,
             samplesOutputVoltage = samplesVout,
             samplesSwitchNode = samplesSwitch,
+            stages = stages,
         )
     }
 

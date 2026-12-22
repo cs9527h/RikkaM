@@ -767,14 +767,19 @@ private fun RichPowerConverter(block: Rm4RichBlock) {
         Rm4PowerTopology.from(block.kind) ?: Rm4PowerTopology.BUCK
     }
     val fallbackSpecs = remember(topology) {
-        listOf(
-            Rm4Parameter("Vin", 1.0, 100.0, 12.0, 1.0),
-            Rm4Parameter("D", 0.05, 0.95, 0.5, 0.05),
-            Rm4Parameter("R", 1.0, 1000.0, 10.0, 1.0),
-            Rm4Parameter("L", 0.01, 100.0, 0.1, 0.01),
-            Rm4Parameter("C", 1.0, 10_000.0, 100.0, 1.0),
-            Rm4Parameter("f", 1.0, 1_000.0, 50.0, 1.0),
-        )
+        buildList {
+            add(Rm4Parameter("Vin", 1.0, 100.0, 12.0, 1.0))
+            add(Rm4Parameter("D", 0.05, if (topology == Rm4PowerTopology.HALF_BRIDGE || topology == Rm4PowerTopology.FULL_BRIDGE) 0.45 else 0.95, 0.4, 0.05))
+            add(Rm4Parameter("R", 1.0, 1000.0, 10.0, 1.0))
+            add(Rm4Parameter("L", 0.01, 100.0, 0.1, 0.01))
+            add(Rm4Parameter("C", 1.0, 10_000.0, 100.0, 1.0))
+            add(Rm4Parameter("f", 1.0, 1_000.0, 50.0, 1.0))
+            if (topology == Rm4PowerTopology.FORWARD || topology == Rm4PowerTopology.FLYBACK ||
+                topology == Rm4PowerTopology.HALF_BRIDGE || topology == Rm4PowerTopology.FULL_BRIDGE
+            ) {
+                add(Rm4Parameter("n", 0.1, 10.0, 1.0, 0.1))
+            }
+        }
     }
     val specs = block.parameters.ifEmpty { fallbackSpecs }
     var values by remember(block) { mutableStateOf(specs.associate { it.name to it.default }) }
@@ -797,6 +802,7 @@ private fun RichPowerConverter(block: Rm4RichBlock) {
                     "L" -> " mH"
                     "C" -> " µF"
                     "f" -> " kHz"
+                    "n" -> " (Ns/Np)"
                     else -> ""
                 }
             },
@@ -826,6 +832,13 @@ private fun RichPowerConverter(block: Rm4RichBlock) {
             style = MaterialTheme.typography.labelSmall,
             color = if (result.ccm) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
         )
+        if (result.stages.isNotEmpty()) {
+            Text(
+                result.stages.joinToString("  |  ") { "${it.phase}（${formatRm4Number(it.durationFraction)}T）：${it.currentPath}" },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Text("电感电流（上）与开关节点电压（下），开关周期内实时计算", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Rm4WaveCanvas(samples = result.samplesInductorCurrent, primary = primary, grid = grid)
         Rm4WaveCanvas(samples = result.samplesSwitchNode, primary = secondary, grid = grid)
@@ -985,6 +998,28 @@ private fun DrawScope.drawPowerSchematic(
             capacitorLoad(right - w * 0.10f)
             loadResistor(right)
             label("−", right + w * 0.06f, top + h * 0.08f)
+        }
+        Rm4PowerTopology.FORWARD, Rm4PowerTopology.FLYBACK,
+        Rm4PowerTopology.HALF_BRIDGE, Rm4PowerTopology.FULL_BRIDGE -> {
+            // 隔离拓扑简化示意：原边开关/绕组 → 变压器隔离 → 副边整流/滤波/负载。
+            val swX = left + (right - left) * 0.26f
+            val t1 = left + (right - left) * 0.40f
+            val t2 = left + (right - left) * 0.56f
+            val l1 = left + (right - left) * 0.64f
+            val l2 = left + (right - left) * 0.78f
+            wire(left, swX - w * 0.025f)
+            switchNode(swX)
+            wire(swX + w * 0.025f, t1)
+            drawLine(primary, Offset(t1, top), Offset(t1, bottom), strokeWidth = stroke)
+            drawLine(secondary, Offset(t2, top), Offset(t2, bottom), strokeWidth = stroke)
+            label("T", (t1 + t2) / 2f - w * 0.015f, top - h * 0.10f)
+            wire(t2, l1)
+            inductor(l1, l2)
+            wire(l2, right)
+            diodeVertical(swX + (right - swX) * 0.22f)
+            capacitorLoad(right - w * 0.10f)
+            loadResistor(right)
+            label(topology.wireName.uppercase(), left, bottom + h * 0.16f)
         }
     }
 }

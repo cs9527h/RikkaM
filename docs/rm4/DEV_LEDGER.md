@@ -8,6 +8,7 @@
 - `7853b4e7d` 交付离线 OCR 资源包、跨服务商隐私审批与真实媒体 Usage 记账，并修复 Kotlin 字符串/统计来源分支错误。
 - `f5f3027c0` 交付电力电子 Buck/Boost/Buck-Boost 组件、三套排版间距缩放、公告优化与 RM3-020 基准脚本。
 - 最新提交 `b95a7e7f8` 的 GitHub Actions 全绿：CI build `50978809845`（Build/test/lint + 4 组仪器化）、RM Android 8 `50978809905`、RM-011 `50978809996` 等 success；此前 `479f1156e` 修复 AndroidTest `FilesRepository` 导入/`AppScope` 与布局契约断言，`b95a7e7f8` 修复 OCR 弹窗 `LocalContext` 资源 Lint。
+- `5c00cdb33` 全绿（CI build `50989438575`、Android 8 `50989438570` 等）：OCR 开启 blocks 解析逐行 bbox/置信度、低置信度（<60%）经授权路由联合辅助视觉分析并 90s 超时回退、`Rm4RichMessagePersistenceTest` 补齐富媒体持久化/复制/编辑/分支/分享回归；`RM4-066` 升为完成，RM4-031/032/040 仍保留部分缺口。
 - 真实 DeepSeek 视觉/生图/OCR API 因无可用 Key 保持「待验收」；4.0 未发布。
 
 | 编号 | 模块 | 任务 | 实现状态 | 生产实现/自动化证据 | 缺口或下一步 |
@@ -95,7 +96,7 @@
 | RM4-081 | 05 Interactive | 可调参数函数图像 | **完成** | InteractiveFunctionPlot + Rm4Expression | — |
 | RM4-082 | 05 Interactive | 实时数学计算器（四则/幂/三角/对数/常量） | **完成** | Rm4Expression + ohm/quadratic simulator | 无独立键盘 UI |
 | RM4-083 | 05 Interactive | 串联/并联 RLC 电路计算与波形 | **完成** | Rm4CircuitEngine + RichCircuit + 单测 | — |
-| RM4-084 | 05 Interactive | Buck/Boost/Buck-Boost 拓扑计算、原理图与波形 | **完成** | Rm4PowerConverterEngine + RichPowerConverter + 单测 | 原理图简化示意；更多拓扑待扩展 |
+| RM4-084 | 05 Interactive | Buck/Boost/Buck-Boost 与正激/反激/半桥/全桥拓扑计算、阶段电流路径、原理图与波形 | **完成** | Rm4PowerConverterEngine（含匝比 n、半桥/全桥 0.45 占空比硬限制、分阶段电流路径）+ RichPowerConverter + 单测 | 隔离拓扑原理图为简化示意 |
 | RM4-085 | 05 Interactive | 正弦/方波/三角/PWM 波形组件 | **完成** | Rm4WaveformEngine + RichWaveform + 单测 | — |
 | RM4-086 | 05 Interactive | 学习模拟器：抛体/欧姆/二次函数 | **完成** | Rm4SimulatorEngine + RichSimulator + 单测 | 可继续扩物理模拟 |
 | RM4-087 | 05 Interactive | 滑动条/选择器/输入框参数交互 | **完成** | ParameterSliders + 本地重算 | 选择器/文本框参数待补 |

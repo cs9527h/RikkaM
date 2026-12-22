@@ -1,7 +1,8 @@
 # RikkaM 4.0 Resume / Codex 接管说明（2026-12-22）
 
 - 仓库：`https://github.com/cs9527h/RikkaM`，分支：`feat/rm4-multimodal-workspace`，PR #868（Draft，不发布 4.0）。
-- 远端最新已推送并全绿：`b95a7e7f8`（CI build `50978809845` success：Build/test/lint、4 组仪器化均通过；RM Android 8 compatibility `50978809905` success；RM-011 `50978809996`、Dead code `50978810016`、Regression `50978809815`、Chat scroll `50978809885`、RM-007 `50978809796` 均 success）。最近三次修复：`72591eace` 文档/OCR 单测，`479f1156e` AndroidTest `FilesRepository` 包名与布局契约测试，`b95a7e7f8` OCR 弹窗 `LocalResources` Lint 修复。
+- 已全绿：`29d57926b`（CI build `50982127688`）；`5c00cdb33`（CI build `50989438575`：Build/test/lint、4 组仪器化 success；Android 8 `50989438570`、RM-011 `50989438595` 等 success）实现 OCR 逐行坐标/低置信度联合视觉校正/90s 超时与 `Rm4RichMessagePersistenceTest` 富媒体持久化回归。其后提交（正激/反激/半桥/全桥拓扑与阶段路径）以最新 CI 为准。
+- 更早：`b95a7e7f8` 修复 OCR 弹窗 `LocalResources` Lint；`479f1156e` 修复 AndroidTest `FilesRepository` 导入/`AppScope` 与布局契约断言；`72591eace` 文档/OCR 单测。
 - 近期已落地：
   - `b1a7ba2d1` 修复 `Rm4ImagePrepareTransformer` 作用域/导入、异常日志脱敏（`formatExceptionForLog`）与提示词编译错误。
   - `fd15c0df0` 修复视觉断言，新增高分辨率 `inspect_image_region`、多图编号标签与长截图上下文。
