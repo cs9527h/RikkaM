@@ -7,7 +7,7 @@
 - 新增 RM Science Engine：`Rm4Science.kt`（实数/高精度 BigDecimal/复数/矩阵/多项式符号求解与微积分/数值微分积分与 RK4 ODE/统计回归插值/单位量纲/奇异点提示/函数、隐式、参数、极坐标、向量场、等高线与三维曲面采样）、`Rm4RichProtocol` 的 `science_calc`/`science_plot` 动态协议与校验、`Rm4RichRenderer` 的滑块/选择器/输入框/开关控件与动态本地重算/绘图；新增 `Rm4ScienceEngineTest` 独立参考值测试。
 - 同步修复既有计算缺陷：`Rm4Expression` 变量键大小写不一致、并联 RLC 等效电阻/电抗与阻抗不一致、抛体 90° 边界被错误截断到 89°；补充 `Rm4InteractiveTest` 独立解析值断言。
 - 104 项原有台账状态不变；新增 105-114 后统计：完成 95、部分 14、外部阻塞 4、待实现 1。高级公式排版/符号后端/完整学科扩展/全领域随机性质审查等仍如实标为部分。
-- 验证记录：科学引擎初版及修复（含多项式积分幂次、复数负零分支、协议测试包裹）在提交 `b367bd811` 的 GitHub Actions 全绿：CI build `51008734712`（Build/test/lint 与 4 组仪器化作业全部 success）、Android 8 `51008734618`、RM-011 `51008734629`、Dead code `51008734650`、Regression `51008734606`、Chat scroll `51008734743`、RM-007 `51008734709`、PR path labels `51008734594`。后续自适应积分/公式复制/矩阵求解提交以最新 CI 为准。
+- 验证记录：科学引擎初版及修复（含多项式积分幂次、复数负零分支、协议测试包裹）在提交 `b367bd811` 的 GitHub Actions 全绿：CI build `51008734712`（Build/test/lint 与 4 组仪器化作业全部 success）、Android 8 `51008734618`、RM-011 `51008734629`、Dead code `51008734650`、Regression `51008734606`、Chat scroll `51008734743`、RM-007 `51008734709`、PR path labels `51008734594`。后续自适应积分、偏导、矩阵线性求解、math 复制/编号提交 `4b3abfe68` 亦全绿：CI build `51011962194`（Build/test/lint 与 4 组仪器化全部 success）、Android 8 `51011962229`、RM-011 `51011962295`、Dead code `51011962241`、Regression `51011962320`、Chat scroll `51011962236`、RM-007 `51011962265`、PR path labels `51011962199`。
 - `b1a7ba2d1` 修复原始编译/静态门禁错误；`fd15c0df0` 修复视觉断言并加入高分辨率局部裁剪与多图上下文标签。
 - `7853b4e7d` 交付离线 OCR 资源包、跨服务商隐私审批与真实媒体 Usage 记账，并修复 Kotlin 字符串/统计来源分支错误。
 - `f5f3027c0` 交付电力电子 Buck/Boost/Buck-Boost 组件、三套排版间距缩放、公告优化与 RM3-020 基准脚本。
