@@ -3,6 +3,8 @@ package me.rerere.rikkahub.ui.components.rm4
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -34,6 +36,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -76,6 +80,7 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4RichParseResult
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichProtocol
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichSegment
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceEngine
+import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceExport
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceStatus
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceVariable
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
@@ -243,14 +248,37 @@ private fun RichMathBlock(block: Rm4RichBlock) {
 @Composable
 private fun RichScienceCalc(block: Rm4RichBlock) {
     val context = LocalContext.current
-    var values by remember(block) { mutableStateOf(block.variables.associate { it.name to it.default }) }
+    val defaultValues = remember(block) { block.variables.associate { it.name to it.default } }
+    var values by rememberSaveable(block, stateSaver = listSaver<Map<String, Double>, String>(
+        save = { map -> map.entries.flatMap { listOf(it.key, it.value.toString()) } },
+        restore = { flat -> flat.chunked(2).filter { it.size == 2 }.associate { it[0] to (it[1].toDoubleOrNull() ?: 0.0) } },
+    )) { mutableStateOf(defaultValues) }
     val dependencyResult = remember(values, block.dependencies) {
         Rm4ScienceEngine.resolveVariablesDetailed(values, block.dependencies)
     }
     val env = dependencyResult.value ?: values
+    val outputResults = remember(env, block.outputs) {
+        block.outputs.map { output -> output to Rm4ScienceEngine.evaluateReal(output.expression, env) }
+    }
     val primary = MaterialTheme.colorScheme.primary
     val variant = MaterialTheme.colorScheme.onSurfaceVariant
     val errorColor = MaterialTheme.colorScheme.error
+    var pendingExportPayload by remember { mutableStateOf<String?>(null) }
+    var exportStatus by remember { mutableStateOf<String?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val payload = pendingExportPayload
+        pendingExportPayload = null
+        if (uri == null || payload == null) {
+            exportStatus = null
+        } else {
+            exportStatus = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    stream.write(payload.toByteArray(Charsets.UTF_8))
+                } ?: error("无法打开输出文件")
+                "已导出 JSON 文件"
+            }.getOrElse { "导出失败：${it.javaClass.simpleName}" }
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
         if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
         if (block.expression.isNotBlank()) {
@@ -268,10 +296,7 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
         if (!dependencyResult.ok && dependencyResult.message.isNotBlank()) {
             Text("依赖关系错误：${dependencyResult.message}", style = MaterialTheme.typography.labelSmall, color = errorColor)
         }
-        block.outputs.forEach { output ->
-            val result = remember(env, output.expression) {
-                Rm4ScienceEngine.evaluateReal(output.expression, env)
-            }
+        outputResults.forEach { (output, result) ->
             val statusText = when (result.status) {
                 Rm4ScienceStatus.VERIFIED -> "已验证"
                 Rm4ScienceStatus.EXACT -> "精确"
@@ -297,32 +322,49 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
         if (block.assumptions.isNotEmpty()) {
             Text("适用条件：" + block.assumptions.joinToString("；"), style = MaterialTheme.typography.labelSmall, color = variant)
         }
-        if (block.outputs.isNotEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
-                TextButton(onClick = {
-                    val summary = buildString {
-                        append(block.title.ifBlank { "科学计算" }).append('\n')
-                        block.outputs.forEach { output ->
-                            val r = Rm4ScienceEngine.evaluateReal(output.expression, env)
-                            val digits = output.digits.coerceIn(2, 12)
-                            val value = r.value?.let { String.format(java.util.Locale.US, "%.${digits}g", it) } ?: "—"
-                            append(output.name).append(" = ").append(value)
-                            if (output.unit.isNotBlank()) append(' ').append(output.unit)
-                            append(" [").append(r.status.name).append("]\n")
+        if (block.outputs.isNotEmpty() || block.variables.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+            ) {
+                if (block.outputs.isNotEmpty()) {
+                    TextButton(onClick = {
+                        val summary = buildString {
+                            append(block.title.ifBlank { "科学计算" }).append('\n')
+                            outputResults.forEach { (output, r) ->
+                                val digits = output.digits.coerceIn(2, 12)
+                                val value = r.value?.let { String.format(java.util.Locale.US, "%.${digits}g", it) } ?: "—"
+                                append(output.name).append(" = ").append(value)
+                                if (output.unit.isNotBlank()) append(' ').append(output.unit)
+                                append(" [").append(r.status.name).append("]\n")
+                            }
+                            if (!dependencyResult.ok) append("依赖错误：").append(dependencyResult.message).append('\n')
                         }
-                    }
-                    val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                    manager?.setPrimaryClip(ClipData.newPlainText("science_result", summary))
-                }) { Text("复制结果") }
-                TextButton(onClick = {
-                    val json = block.outputs.joinToString(prefix = "[", postfix = "]") { output ->
-                        val r = Rm4ScienceEngine.evaluateReal(output.expression, env)
-                        val value = r.value?.takeIf { it.isFinite() }?.let { String.format(java.util.Locale.US, "%.12g", it) }
-                        "{\"name\":\"${output.name}\"${if (output.unit.isNotBlank()) ",\"unit\":\"${output.unit}\"" else ""},\"expression\":\"${output.expression}\",\"value\":${value ?: "null"},\"status\":\"${r.status.name}\"}"
-                    }
-                    val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                    manager?.setPrimaryClip(ClipData.newPlainText("science_result_json", json))
-                }) { Text("导出 JSON") }
+                        val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        manager?.setPrimaryClip(ClipData.newPlainText("science_result", summary))
+                        exportStatus = "已复制结果"
+                    }) { Text("复制结果") }
+                    TextButton(onClick = {
+                        val json = Rm4ScienceExport.buildCalcJson(block, env).toString()
+                        val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        manager?.setPrimaryClip(ClipData.newPlainText("science_result_json", json))
+                        exportStatus = "已复制 JSON"
+                    }) { Text("复制 JSON") }
+                    TextButton(onClick = {
+                        pendingExportPayload = Rm4ScienceExport.buildCalcJson(block, env).toString()
+                        exportLauncher.launch("science-result.json")
+                    }) { Text("导出文件") }
+                }
+                if (block.variables.isNotEmpty()) {
+                    TextButton(onClick = {
+                        values = defaultValues
+                        exportStatus = "已恢复默认参数"
+                    }) { Text("恢复默认") }
+                }
+            }
+            if (exportStatus != null) {
+                Text(exportStatus!!, style = MaterialTheme.typography.labelSmall, color = variant)
             }
         }
         if (block.plotExpressions.isNotEmpty()) {
