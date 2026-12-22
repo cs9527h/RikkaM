@@ -37,7 +37,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +52,9 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4CircuitEngine
 import me.rerere.rikkahub.data.ai.rm4.Rm4CircuitParams
 import me.rerere.rikkahub.data.ai.rm4.Rm4CircuitTopology
 import me.rerere.rikkahub.data.ai.rm4.Rm4Parameter
+import me.rerere.rikkahub.data.ai.rm4.Rm4PowerConverterEngine
+import me.rerere.rikkahub.data.ai.rm4.Rm4PowerParams
+import me.rerere.rikkahub.data.ai.rm4.Rm4PowerTopology
 import me.rerere.rikkahub.data.ai.rm4.Rm4SignalKind
 import me.rerere.rikkahub.data.ai.rm4.Rm4SimulatorEngine
 import me.rerere.rikkahub.data.ai.rm4.Rm4SvgSanitizer
@@ -182,7 +188,7 @@ private fun Rm4BlockView(block: Rm4RichBlock) {
         "mindmap" -> RichMindMap(block)
         "writing" -> RichWriting(block)
         "svg" -> RichSvg(block)
-        "circuit" -> RichCircuit(block)
+        "circuit" -> if (Rm4PowerTopology.from(block.kind) != null) RichPowerConverter(block) else RichCircuit(block)
         "waveform" -> RichWaveform(block)
         "simulator" -> RichSimulator(block)
         "callout" -> Surface(
@@ -754,6 +760,234 @@ private fun formatRm4Number(value: Double): String = when {
 }
 
 private fun abs(value: Double): Double = kotlin.math.abs(value)
+
+@Composable
+private fun RichPowerConverter(block: Rm4RichBlock) {
+    val topology = remember(block.kind) {
+        Rm4PowerTopology.from(block.kind) ?: Rm4PowerTopology.BUCK
+    }
+    val fallbackSpecs = remember(topology) {
+        listOf(
+            Rm4Parameter("Vin", 1.0, 100.0, 12.0, 1.0),
+            Rm4Parameter("D", 0.05, 0.95, 0.5, 0.05),
+            Rm4Parameter("R", 1.0, 1000.0, 10.0, 1.0),
+            Rm4Parameter("L", 0.01, 100.0, 0.1, 0.01),
+            Rm4Parameter("C", 1.0, 10_000.0, 100.0, 1.0),
+            Rm4Parameter("f", 1.0, 1_000.0, 50.0, 1.0),
+        )
+    }
+    val specs = block.parameters.ifEmpty { fallbackSpecs }
+    var values by remember(block) { mutableStateOf(specs.associate { it.name to it.default }) }
+    val params = Rm4PowerParams.fromMap(values)
+    val result = remember(topology, params) { Rm4PowerConverterEngine.evaluate(topology, params) }
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.tertiary
+    val grid = MaterialTheme.colorScheme.outlineVariant
+
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+        if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
+        ParameterSliders(
+            specs = specs,
+            values = values,
+            onChange = { name, value -> values = values + (name to value) },
+            unitOf = { name ->
+                when (name) {
+                    "Vin", "V" -> " V"
+                    "R" -> " Ω"
+                    "L" -> " mH"
+                    "C" -> " µF"
+                    "f" -> " kHz"
+                    else -> ""
+                }
+            },
+        )
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = RoundedCornerShape(RmTheme.shapes.tiny.dp),
+        ) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(132.dp)
+                    .padding(RmSpace.Sm.value),
+            ) {
+                drawPowerSchematic(topology, primary, secondary, grid)
+            }
+        }
+        val symbol = if (result.outputVoltage < 0) "−" else ""
+        Text(
+            "${topology.wireName.uppercase()} · Vout = ${symbol}${formatRm4Number(abs(result.outputVoltage))} V · Iout = ${formatRm4Number(result.outputCurrent)} A · IL(avg) = ${formatRm4Number(result.inductorCurrentAvg)} A",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            "ΔIL = ${formatRm4Number(result.inductorRipplePp)} A · ΔVout = ${formatRm4Number(result.outputVoltageRipplePp)} V · D = ${formatRm4Number(result.duty)}" +
+                if (result.ccm) " · 理想 CCM" else " · 接近/进入 DCM，CCM 公式仅供估算",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (result.ccm) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+        )
+        Text("电感电流（上）与开关节点电压（下），开关周期内实时计算", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Rm4WaveCanvas(samples = result.samplesInductorCurrent, primary = primary, grid = grid)
+        Rm4WaveCanvas(samples = result.samplesSwitchNode, primary = secondary, grid = grid)
+    }
+}
+
+private fun DrawScope.drawPowerSchematic(
+    topology: Rm4PowerTopology,
+    primary: Color,
+    secondary: Color,
+    grid: Color,
+) {
+    val w = size.width
+    val h = size.height
+    val left = w * 0.12f
+    val right = w * 0.88f
+    val top = h * 0.30f
+    val bottom = h * 0.80f
+    val stroke = max(2f, h * 0.022f)
+    val paint = android.graphics.Paint().apply {
+        color = secondary.toArgb()
+        textSize = h * 0.14f
+        isAntiAlias = true
+    }
+    fun label(text: String, x: Float, y: Float) {
+        drawContext.canvas.nativeCanvas.drawText(text, x, y, paint)
+    }
+    fun wire(x1: Float, x2: Float, y: Float = top, color: Color = grid) {
+        drawLine(color, Offset(x1, y), Offset(x2, y), strokeWidth = stroke)
+    }
+    fun source() {
+        val mid = (top + bottom) / 2f
+        val radius = h * 0.12f
+        drawLine(grid, Offset(left, top), Offset(left, mid - radius), strokeWidth = stroke)
+        drawLine(grid, Offset(left, mid + radius), Offset(left, bottom), strokeWidth = stroke)
+        drawCircle(primary, radius = radius, center = Offset(left, mid), style = Stroke(width = stroke))
+        label("Vin", left - w * 0.10f, top - h * 0.08f)
+    }
+    fun switchNode(x: Float) {
+        drawLine(primary, Offset(x, top), Offset(x, bottom), strokeWidth = stroke)
+        drawLine(primary, Offset(x - w * 0.025f, top), Offset(x + w * 0.025f, top - h * 0.10f), strokeWidth = stroke * 1.4f)
+        label("S", x + w * 0.025f, top + h * 0.14f)
+    }
+    fun inductor(x1: Float, x2: Float) {
+        val radius = (x2 - x1) / 8f
+        for (coil in 0 until 4) {
+            drawArc(
+                color = secondary,
+                startAngle = 180f,
+                sweepAngle = 180f,
+                useCenter = false,
+                topLeft = Offset(x1 + coil * 2 * radius, top - radius),
+                size = Size(2 * radius, 2 * radius),
+                style = Stroke(width = stroke),
+            )
+        }
+        label("L", (x1 + x2) / 2f - w * 0.015f, top - h * 0.16f)
+    }
+    fun diodeVertical(x: Float) {
+        drawLine(grid, Offset(x, top), Offset(x, bottom), strokeWidth = stroke)
+        val half = w * 0.025f
+        val cy = (top + bottom) / 2f
+        val path = Path().apply {
+            moveTo(x - half, cy - half)
+            lineTo(x + half, cy - half)
+            lineTo(x, cy + half)
+            close()
+        }
+        drawPath(path, secondary)
+        drawLine(secondary, Offset(x - half, cy - half), Offset(x + half, cy - half), strokeWidth = stroke)
+        label("D", x + w * 0.03f, cy + h * 0.06f)
+    }
+    fun diodeHorizontal(x1: Float, x2: Float) {
+        val cy = top
+        val mid = (x1 + x2) / 2f
+        val half = w * 0.024f
+        val path = Path().apply {
+            moveTo(mid - half, cy - half)
+            lineTo(mid - half, cy + half)
+            lineTo(mid + half, cy)
+            close()
+        }
+        drawPath(path, secondary)
+        drawLine(secondary, Offset(mid + half, cy - half), Offset(mid + half, cy + half), strokeWidth = stroke)
+        label("D", mid - w * 0.012f, top - h * 0.15f)
+    }
+    fun capacitorLoad(x: Float) {
+        val plate = w * 0.035f
+        val mid = (top + bottom) / 2f
+        drawLine(grid, Offset(x, top), Offset(x, mid - h * 0.035f), strokeWidth = stroke)
+        drawLine(grid, Offset(x, mid + h * 0.035f), Offset(x, bottom), strokeWidth = stroke)
+        drawLine(secondary, Offset(x - plate, mid - h * 0.035f), Offset(x + plate, mid - h * 0.035f), strokeWidth = stroke * 1.5f)
+        drawLine(secondary, Offset(x - plate, mid + h * 0.035f), Offset(x + plate, mid + h * 0.035f), strokeWidth = stroke * 1.5f)
+        label("C", x + w * 0.045f, mid)
+    }
+    fun loadResistor(x: Float) {
+        val cy = (top + bottom) / 2f
+        val amp = w * 0.022f
+        val height = h * 0.24f
+        val path = Path().apply {
+            moveTo(x, cy - height / 2f)
+            val steps = 6
+            for (step in 0..steps) {
+                val y = cy - height / 2f + height * step / steps
+                lineTo(x + if (step % 2 == 0) -amp else amp, y)
+            }
+            lineTo(x, cy + height / 2f)
+        }
+        drawLine(grid, Offset(x, top), Offset(x, cy - height / 2f), strokeWidth = stroke)
+        drawLine(grid, Offset(x, cy + height / 2f), Offset(x, bottom), strokeWidth = stroke)
+        drawPath(path, primary, style = Stroke(width = stroke))
+        label("R", x + w * 0.035f, cy)
+    }
+
+    // 公共：输入源与底部回路导线
+    source()
+    drawLine(grid, Offset(left, bottom), Offset(right, bottom), strokeWidth = stroke)
+    when (topology) {
+        Rm4PowerTopology.BUCK -> {
+            val swX = left + (right - left) * 0.30f
+            val l1 = left + (right - left) * 0.42f
+            val l2 = left + (right - left) * 0.62f
+            wire(left, swX - w * 0.025f)
+            drawLine(primary, Offset(swX - w * 0.025f, top), Offset(swX + w * 0.025f, top - h * 0.10f), strokeWidth = stroke * 1.4f)
+            wire(swX + w * 0.025f, l1)
+            label("S", swX, top + h * 0.18f)
+            inductor(l1, l2)
+            wire(l2, right)
+            diodeVertical(swX)
+            capacitorLoad(right - w * 0.10f)
+            loadResistor(right)
+        }
+        Rm4PowerTopology.BOOST -> {
+            val l1 = left + (right - left) * 0.20f
+            val l2 = left + (right - left) * 0.42f
+            val switchX = l2
+            val d1 = left + (right - left) * 0.58f
+            val d2 = left + (right - left) * 0.78f
+            wire(left, l1)
+            inductor(l1, l2)
+            wire(l2, d1)
+            diodeHorizontal(d1, d2)
+            wire(d2, right)
+            switchNode(switchX)
+            capacitorLoad(right - w * 0.10f)
+            loadResistor(right)
+        }
+        Rm4PowerTopology.BUCK_BOOST -> {
+            val l1 = left + (right - left) * 0.20f
+            val l2 = left + (right - left) * 0.42f
+            val switchX = l2
+            wire(left, l1)
+            inductor(l1, l2)
+            switchNode(switchX)
+            // 反相输出：二极管从开关节点指向输出负端，负载回到参考地。
+            diodeVertical(switchX + (right - switchX) * 0.35f)
+            capacitorLoad(right - w * 0.10f)
+            loadResistor(right)
+            label("−", right + w * 0.06f, top + h * 0.08f)
+        }
+    }
+}
 
 @Composable
 private fun RichCircuit(block: Rm4RichBlock) {

@@ -391,3 +391,146 @@ object Rm4SimulatorEngine {
         }
     }
 }
+/** 电力电子基础直流变换器拓扑：Buck、Boost、Buck-Boost（理想 CCM 稳态模型）。 */
+enum class Rm4PowerTopology(val wireName: String) {
+    BUCK("buck"),
+    BOOST("boost"),
+    BUCK_BOOST("buck_boost");
+
+    companion object {
+        fun from(raw: String): Rm4PowerTopology? = entries.firstOrNull {
+            it.wireName == raw.trim().lowercase().replace('-', '_')
+        }
+    }
+}
+
+data class Rm4PowerParams(
+    val inputVoltage: Double = 12.0,
+    /** 占空比 0.05..0.95 */
+    val duty: Double = 0.5,
+    val loadOhm: Double = 10.0,
+    val inductanceH: Double = 100e-6,
+    val capacitanceF: Double = 100e-6,
+    val switchingHz: Double = 50_000.0,
+) {
+    companion object {
+        /** UI 参数：Vin(V)、D、R(Ω)、L(mH)、C(µF)、f(kHz)。越界或非数值回落到安全默认值。 */
+        fun fromMap(values: Map<String, Double>): Rm4PowerParams {
+            fun read(key: String, fallback: Double, min: Double, max: Double): Double {
+                val raw = values[key] ?: fallback
+                if (!raw.isFinite()) return fallback
+                return raw.coerceIn(min, max)
+            }
+            return Rm4PowerParams(
+                inputVoltage = read("Vin", 12.0, 0.1, 1_000.0),
+                duty = read("D", 0.5, 0.05, 0.95),
+                loadOhm = read("R", 10.0, 0.1, 100_000.0),
+                inductanceH = read("L", 0.1, 0.001, 1_000.0) / 1000.0,
+                capacitanceF = read("C", 100.0, 0.01, 100_000.0) * 1e-6,
+                switchingHz = read("f", 50.0, 0.1, 2_000.0) * 1000.0,
+            )
+        }
+    }
+}
+
+data class Rm4PowerResult(
+    val inputVoltage: Double,
+    val outputVoltage: Double,
+    val outputCurrent: Double,
+    val inductorCurrentAvg: Double,
+    val inductorRipplePp: Double,
+    val outputVoltageRipplePp: Double,
+    val duty: Double,
+    val ccm: Boolean,
+    val samplesInductorCurrent: List<Double>,
+    val samplesOutputVoltage: List<Double>,
+    val samplesSwitchNode: List<Double>,
+)
+
+object Rm4PowerConverterEngine {
+    /**
+     * 理想无损 CCM 稳态计算。输出电压带符号：Buck-Boost 输出为负（反相）。
+     * 波形用分段线性近似：电感电流三角波、输出电容充放电纹波、开关节点方波。
+     */
+    fun evaluate(topology: Rm4PowerTopology, input: Rm4PowerParams, points: Int = 160): Rm4PowerResult {
+        val vin = input.inputVoltage.coerceIn(0.1, 1_000.0)
+        val d = input.duty.coerceIn(0.05, 0.95)
+        val r = input.loadOhm.coerceAtLeast(0.1)
+        val l = input.inductanceH.coerceAtLeast(1e-9)
+        val c = input.capacitanceF.coerceAtLeast(1e-12)
+        val f = input.switchingHz.coerceAtLeast(1.0)
+        val (out, ilAvg, deltaIl, deltaV) = when (topology) {
+            Rm4PowerTopology.BUCK -> {
+                val vout = vin * d
+                val iout = vout / r
+                val ripple = (vin - vout) * d / (l * f)
+                val vRipple = ripple / (8.0 * c * f)
+                PowerCalc(vout, iout / 1.0, ripple, vRipple)
+            }
+            Rm4PowerTopology.BOOST -> {
+                val vout = vin / (1.0 - d)
+                val iout = vout / r
+                val il = iout / (1.0 - d)
+                val ripple = vin * d / (l * f)
+                val vRipple = iout * d / (c * f)
+                PowerCalc(vout, il, ripple, vRipple)
+            }
+            Rm4PowerTopology.BUCK_BOOST -> {
+                val vout = -vin * d / (1.0 - d)
+                val iout = abs(vout) / r
+                val il = iout / (1.0 - d)
+                val ripple = vin * d / (l * f)
+                val vRipple = iout * d / (c * f)
+                PowerCalc(vout, il, ripple, vRipple)
+            }
+        }
+        val iout = if (topology == Rm4PowerTopology.BUCK) ilAvg else abs(out) / r
+        val ilMin = ilAvg - deltaIl / 2.0
+        val ilMax = ilAvg + deltaIl / 2.0
+        val ccm = ilMin > 0.0
+
+        val count = points.coerceIn(32, 400)
+        val samplesIl = ArrayList<Double>(count + 1)
+        val samplesVout = ArrayList<Double>(count + 1)
+        val samplesSwitch = ArrayList<Double>(count + 1)
+        for (index in 0..count) {
+            val cycles = 2.0
+            val x = index.toDouble() / count * cycles
+            val phase = x - floor(x)
+            val on = phase < d
+            val il = if (on) {
+                ilMin + (ilMax - ilMin) * (phase / d)
+            } else {
+                ilMax - (ilMax - ilMin) * ((phase - d) / (1.0 - d))
+            }
+            samplesIl += il
+            // 电容充放电近似：开关导通阶段下降，关断阶段上升，幅值为峰峰值。
+            val rippleWave = if (on) deltaV * (0.5 - 0.5 * phase / d) else deltaV * (-0.5 + 0.5 * (phase - d) / (1.0 - d))
+            samplesVout += out + rippleWave
+            samplesSwitch += when (topology) {
+                Rm4PowerTopology.BUCK -> if (on) vin else 0.0
+                Rm4PowerTopology.BOOST, Rm4PowerTopology.BUCK_BOOST -> if (on) 0.0 else abs(out) + vin
+            }
+        }
+        return Rm4PowerResult(
+            inputVoltage = vin,
+            outputVoltage = out,
+            outputCurrent = iout,
+            inductorCurrentAvg = ilAvg,
+            inductorRipplePp = deltaIl,
+            outputVoltageRipplePp = deltaV,
+            duty = d,
+            ccm = ccm,
+            samplesInductorCurrent = samplesIl,
+            samplesOutputVoltage = samplesVout,
+            samplesSwitchNode = samplesSwitch,
+        )
+    }
+
+    private data class PowerCalc(
+        val outputVoltage: Double,
+        val inductorCurrentAvg: Double,
+        val inductorRipplePp: Double,
+        val outputVoltageRipplePp: Double,
+    )
+}

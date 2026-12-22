@@ -23,7 +23,7 @@ object Rm4RichUiPrompt {
         - `chart`：kind=line|bar|pie|scatter，title，labels:[字符串]，values:[数字]；多系列用 series:[{"name":"","values":[数字]}]，散点图每个 series 提供 x:[数字] 与 values:[数字]。
         - `function_plot`：expression（如 "a*x^2+sin(x)"，变量 x，常量 pi、e），xMin/xMax，parameters:[{"name":"a","min":-5,"max":5,"default":1,"step":0.1}]。
         - `simulator`：kind=projectile|ohm|quadratic，title，parameters 同上（projectile 用 v0/angle/gravity，ohm 用 voltage/resistance，quadratic 用 a/b/c）。
-        - `circuit`：kind=series_rlc|parallel_rlc|rc_lowpass|rl_highpass 等受支持拓扑，title，parameters 同上（R/L/C/f 或 v）。
+        - `circuit`：kind=series_r|series_rl|series_rc|series_rlc|parallel_rlc（参数 R/L/C/V/f），或 buck|boost|buck_boost 直流变换器（参数 Vin/D/R/L/C/f，其中 L 为 mH、C 为 µF、f 为 kHz），title，parameters 同上。
         - `waveform`：kind=sine|square|triangle|pwm，title，parameters 同上（amplitude/frequency/duty/phase）。
         - `quiz`：title，text 题干，options:[2到6个选项]，answer:正确选项的 0 基索引。
         - `comparison`：title，columns，rows（按维度对比）。

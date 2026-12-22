@@ -2455,4 +2455,15 @@
   <string name="ocr_pack_mirror_desc">Only http/https. Files are fetched from &lt;mirror&gt;/tess-5.1.1-chi-sim-fast-4.0.0/&lt;file&gt;.</string>
   <string name="ocr_pack_mirror_save">Save mirror</string>
   <string name="ocr_pack_mirror_saved">Mirror setting saved</string>
+  <string name="setting_chat_layout_mode">Chat layout</string>
+  <string name="setting_chat_layout_classic">Classic</string>
+  <string name="setting_chat_layout_compact">Compact</string>
+  <string name="setting_chat_layout_comfortable">Comfortable</string>
+  <string name="setting_chat_layout_compact_desc">Compact mode: assistant messages have no bubble, with tighter type and block spacing.</string>
+  <string name="setting_chat_layout_comfortable_desc">Comfortable mode: assistant messages have no bubble, with slightly larger type and more generous line height and spacing.</string>
+  <string name="setting_rich_ui_title">Smart rich media components</string>
+  <string name="setting_rich_ui_desc">Allow the model to generate charts, formula diagrams, circuits/waveforms and interactive learning components when genuinely useful; simple questions still use plain text.</string>
+  <string name="feedback_announcement_expand">Show full announcement</string>
+  <string name="feedback_announcement_collapse">Collapse</string>
+  <string name="stats_page_source_image_generation">Image generation</string>
 </resources>

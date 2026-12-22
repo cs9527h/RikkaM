@@ -163,8 +163,7 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
             onSuccess = { result ->
                 Log.i(TAG, "performOcr: local offline pack succeeded")
                 wrapOcrResult(
-                    "【本地 OCR · 离线】识别置信度 ${result.confidence}%（未调用云端模型）
-${result.text}"
+                    "【本地 OCR · 离线】识别置信度 ${result.confidence}%（未调用云端模型）\n${result.text}"
                 )
             },
             onFailure = { error ->

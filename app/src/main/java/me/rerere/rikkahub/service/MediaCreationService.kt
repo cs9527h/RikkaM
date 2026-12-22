@@ -266,20 +266,24 @@ class MediaCreationService(
                         readActive = { repository.getRecord(snapshot.id)?.takeIf { it.status.isActive } },
                     ) { record ->
                         if (jobs.containsKey(record.id)) return@resumeActive
-                        if (record.taskId != null) {
-                            register(record.id, record.sessionId)?.start()
-                        } else {
-                            repository.updateRecord(record.id) { current ->
-                                if (current.status.isActive && current.taskId == null) {
-                                    current.copy(
-                                        status = MediaCreationStatus.FAILED,
-                                        error = context.getString(R.string.media_creation_error_interrupted),
-                                        failureKind = MediaFailureKind.INTERRUPTED,
-                                    )
-                                } else {
-                                    current
+                        when (mediaResumeDisposition(record.status, record.taskId)) {
+                            MediaResumeDisposition.RESUME_TASK -> {
+                                register(record.id, record.sessionId)?.start()
+                            }
+                            MediaResumeDisposition.MARK_INTERRUPTED -> {
+                                repository.updateRecord(record.id) { current ->
+                                    if (current.status.isActive && current.taskId == null) {
+                                        current.copy(
+                                            status = MediaCreationStatus.FAILED,
+                                            error = context.getString(R.string.media_creation_error_interrupted),
+                                            failureKind = MediaFailureKind.INTERRUPTED,
+                                        )
+                                    } else {
+                                        current
+                                    }
                                 }
                             }
+                            MediaResumeDisposition.SKIP -> Unit
                         }
                     }
                 }
@@ -735,6 +739,22 @@ class MediaCreationService(
         internal fun pollDelay(failures: Int): Duration =
             (POLL_INTERVAL * (1 shl failures.coerceIn(0, 4))).coerceAtMost(MAX_POLL_INTERVAL)
     }
+}
+
+/** 应用重启后一条历史记录应如何恢复：有服务端任务 ID 就接着查，否则标记被中断。 */
+internal enum class MediaResumeDisposition {
+    RESUME_TASK,
+    MARK_INTERRUPTED,
+    SKIP,
+}
+
+internal fun mediaResumeDisposition(
+    status: MediaCreationStatus,
+    taskId: String?,
+): MediaResumeDisposition = when {
+    !status.isActive -> MediaResumeDisposition.SKIP
+    taskId != null -> MediaResumeDisposition.RESUME_TASK
+    else -> MediaResumeDisposition.MARK_INTERRUPTED
 }
 
 internal fun MediaGenerationStatus.toCreationStatus(current: MediaCreationStatus): MediaCreationStatus = when (this) {

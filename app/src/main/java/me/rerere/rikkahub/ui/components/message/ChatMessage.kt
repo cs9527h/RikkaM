@@ -255,7 +255,7 @@ fun ChatMessage(
     val colorScheme = MaterialTheme.colorScheme
     val spacing = RmTheme.spacing
     // RM-013：对齐与缩进由 ChatMessageVisualHierarchy 统一给出，内容 / 操作 / 元信息共用一条对齐边
-    val visual = ChatMessageVisualHierarchy.specFor(message.role, RmTheme.chat)
+    val visual = ChatMessageVisualHierarchy.specFor(message.role, RmTheme.chat, layoutMode)
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = visual.horizontalAlignment,

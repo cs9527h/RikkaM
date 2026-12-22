@@ -2454,4 +2454,15 @@
   <string name="ocr_pack_mirror_desc">仅支持 http/https。文件地址为 &lt;镜像&gt;/tess-5.1.1-chi-sim-fast-4.0.0/&lt;文件名&gt;。</string>
   <string name="ocr_pack_mirror_save">保存镜像地址</string>
   <string name="ocr_pack_mirror_saved">镜像地址已保存</string>
+  <string name="setting_chat_layout_mode">聊天排版</string>
+  <string name="setting_chat_layout_classic">经典</string>
+  <string name="setting_chat_layout_compact">简洁</string>
+  <string name="setting_chat_layout_comfortable">舒适</string>
+  <string name="setting_chat_layout_compact_desc">简洁模式：助手消息不显示气泡，字号与内容块间距更紧凑。</string>
+  <string name="setting_chat_layout_comfortable_desc">舒适模式：助手消息不显示气泡，字号略大、行高与内容块间距更宽松。</string>
+  <string name="setting_rich_ui_title">智能富媒体组件</string>
+  <string name="setting_rich_ui_desc">允许模型在确有帮助时生成图表、公式图示、电路/波形与交互式学习组件；简单问答仍使用普通文字。</string>
+  <string name="feedback_announcement_expand">展开全文</string>
+  <string name="feedback_announcement_collapse">收起</string>
+  <string name="stats_page_source_image_generation">图像生成</string>
 </resources>

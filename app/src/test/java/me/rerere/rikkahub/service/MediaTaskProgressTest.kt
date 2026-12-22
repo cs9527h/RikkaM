@@ -85,4 +85,32 @@ class MediaTaskProgressTest {
     }
 
     private fun json(key: String, value: JsonPrimitive) = JsonObject(mapOf(key to value))
+
+    @Test
+    fun restartRecoveryResumesTrackedTasksAndMarksUntrackedOnesInterrupted() {
+        assertEquals(
+            MediaResumeDisposition.RESUME_TASK,
+            mediaResumeDisposition(MediaCreationStatus.RUNNING, "remote-task-id"),
+        )
+        assertEquals(
+            MediaResumeDisposition.RESUME_TASK,
+            mediaResumeDisposition(MediaCreationStatus.QUEUED, "remote-task-id"),
+        )
+        assertEquals(
+            MediaResumeDisposition.MARK_INTERRUPTED,
+            mediaResumeDisposition(MediaCreationStatus.PREPARING, null),
+        )
+        assertEquals(
+            MediaResumeDisposition.SKIP,
+            mediaResumeDisposition(MediaCreationStatus.SUCCEEDED, "remote-task-id"),
+        )
+        assertEquals(
+            MediaResumeDisposition.SKIP,
+            mediaResumeDisposition(MediaCreationStatus.CANCELLED, null),
+        )
+        assertEquals(
+            MediaResumeDisposition.SKIP,
+            mediaResumeDisposition(MediaCreationStatus.FAILED, "remote-task-id"),
+        )
+    }
 }

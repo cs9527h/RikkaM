@@ -123,4 +123,65 @@ class Rm4InteractiveTest {
         val badCircuit = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"circuit\",\"kind\":\"transformer\"}]}\n```")
         assertTrue(badCircuit.errors.any { it.contains("电路") })
     }
+
+    @Test
+    fun `buck boost and buck-boost converters compute steady state and waveforms`() {
+        val base = Rm4PowerParams(
+            inputVoltage = 12.0,
+            duty = 0.5,
+            loadOhm = 10.0,
+            inductanceH = 1e-3,
+            capacitanceF = 100e-6,
+            switchingHz = 50_000.0,
+        )
+        val buck = Rm4PowerConverterEngine.evaluate(Rm4PowerTopology.BUCK, base)
+        assertEquals(6.0, buck.outputVoltage, 1e-9)
+        assertEquals(0.6, buck.outputCurrent, 1e-9)
+        assertEquals(0.06, buck.inductorRipplePp, 1e-9)
+        assertEquals(0.06 / (8.0 * 100e-6 * 50_000.0), buck.outputVoltageRipplePp, 1e-12)
+        assertTrue(buck.ccm)
+        assertTrue(buck.samplesInductorCurrent.isNotEmpty())
+        assertEquals(buck.samplesInductorCurrent.size, buck.samplesSwitchNode.size)
+
+        val boost = Rm4PowerConverterEngine.evaluate(Rm4PowerTopology.BOOST, base)
+        assertEquals(24.0, boost.outputVoltage, 1e-9)
+        assertEquals(2.4, boost.outputCurrent, 1e-9)
+        assertEquals(4.8, boost.inductorCurrentAvg, 1e-9)
+        assertEquals(0.12, boost.inductorRipplePp, 1e-9)
+        assertEquals(0.24, boost.outputVoltageRipplePp, 1e-9)
+        assertTrue(boost.ccm)
+
+        val inverting = Rm4PowerConverterEngine.evaluate(Rm4PowerTopology.BUCK_BOOST, base)
+        assertEquals(-12.0, inverting.outputVoltage, 1e-9)
+        assertEquals(1.2, inverting.outputCurrent, 1e-9)
+        assertEquals(2.4, inverting.inductorCurrentAvg, 1e-9)
+        assertTrue(inverting.samplesOutputVoltage.all { it.isFinite() })
+        assertEquals(Rm4PowerTopology.BUCK_BOOST, Rm4PowerTopology.from("buck-boost"))
+        assertNull(Rm4PowerTopology.from("flyback"))
+    }
+
+    @Test
+    fun `converter parameters clamp unsafe values and report discontinuous mode`() {
+        val raw = Rm4PowerParams.fromMap(mapOf("Vin" to -5.0, "D" to 2.0, "R" to 0.0, "L" to 0.001, "C" to 0.01, "f" to 99999.0))
+        assertEquals(0.1, raw.inputVoltage, 1e-9)
+        assertEquals(0.95, raw.duty, 1e-9)
+        assertTrue(raw.loadOhm >= 0.1)
+        assertTrue(raw.inductanceH > 0.0)
+        // 极小电感使电流纹波超出平均电流，应明确标记为非 CCM。
+        val dcm = Rm4PowerConverterEngine.evaluate(
+            Rm4PowerTopology.BUCK,
+            Rm4PowerParams(inputVoltage = 12.0, duty = 0.5, loadOhm = 100.0, inductanceH = 1e-6, capacitanceF = 10e-6, switchingHz = 20_000.0),
+        )
+        assertFalse(dcm.ccm)
+    }
+
+    @Test
+    fun `protocol accepts power electronics circuit topologies and keeps rejecting unknown`() {
+        listOf("buck", "boost", "buck_boost").forEach { kind ->
+            val parsed = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"circuit\",\"kind\":\"$kind\"}]}\n```")
+            assertTrue(kind + ": " + parsed.errors.joinToString(), parsed.errors.isEmpty())
+        }
+        val bad = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"circuit\",\"kind\":\"flyback\"}]}\n```")
+        assertTrue(bad.errors.any { it.contains("电路") })
+    }
 }

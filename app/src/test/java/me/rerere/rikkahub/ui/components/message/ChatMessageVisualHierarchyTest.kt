@@ -2,6 +2,7 @@ package me.rerere.rikkahub.ui.components.message
 
 import androidx.compose.ui.Alignment
 import me.rerere.ai.core.MessageRole
+import me.rerere.rikkahub.data.datastore.ChatLayoutMode
 import me.rerere.rikkahub.ui.theme.RmChatTokens
 import me.rerere.rikkahub.ui.theme.RmSpace
 import org.junit.Assert.assertEquals
@@ -110,5 +111,25 @@ class ChatMessageVisualHierarchyTest {
         assertEquals(RmSpace.Sm, spec.paragraphGap)
         // 同样的入参两次结果一致
         assertEquals(spec, ChatMessageVisualHierarchy.specFor(MessageRole.USER, custom))
+    }
+
+    @Test
+    fun layoutModesScaleTypeAndBlockSpacingWithoutChangingClassicBaseline() {
+        val classic = ChatMessageVisualHierarchy.specFor(MessageRole.ASSISTANT, chat, ChatLayoutMode.CLASSIC)
+        val compact = ChatMessageVisualHierarchy.specFor(MessageRole.ASSISTANT, chat, ChatLayoutMode.COMPACT)
+        val comfortable = ChatMessageVisualHierarchy.specFor(MessageRole.ASSISTANT, chat, ChatLayoutMode.COMFORTABLE)
+        assertEquals(chat.contentBlockGap, classic.contentBlockGap)
+        assertEquals(chat.bubbleParagraphGap, classic.paragraphGap)
+        assertTrue(compact.contentBlockGap.dp <= classic.contentBlockGap.dp)
+        assertTrue(comfortable.contentBlockGap.dp >= classic.contentBlockGap.dp)
+        assertTrue(compact.paragraphGap.dp <= comfortable.paragraphGap.dp)
+        assertTrue(ChatLayoutMode.COMPACT.fontScale < ChatLayoutMode.CLASSIC.fontScale)
+        assertTrue(ChatLayoutMode.COMFORTABLE.lineHeightScale > ChatLayoutMode.CLASSIC.lineHeightScale)
+        // 间距缩放必须吸附到真实设计令牌，不能产生任意 dp。
+        assertEquals(RmSpace.Hairline, compact.contentBlockGap)
+        assertEquals(RmSpace.Tight, comfortable.contentBlockGap)
+        assertEquals(RmSpace.Xs, ChatMessageVisualHierarchy.scaleSpace(RmSpace.Xs, 1f))
+        assertEquals(RmSpace.Md, ChatMessageVisualHierarchy.scaleSpace(RmSpace.Lg, 0.75f))
+        assertEquals(RmSpace.Xl, ChatMessageVisualHierarchy.scaleSpace(RmSpace.Lg, 1.35f))
     }
 }

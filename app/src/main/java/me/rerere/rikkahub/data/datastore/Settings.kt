@@ -185,10 +185,11 @@ enum class ConversationSortOrder {
 enum class ChatLayoutMode(
     val fontScale: Float,
     val lineHeightScale: Float,
+    val blockGapScale: Float,
 ) {
-    CLASSIC(1.0f, 1.0f),
-    COMPACT(0.94f, 0.96f),
-    COMFORTABLE(1.04f, 1.10f),
+    CLASSIC(1.0f, 1.0f, 1.0f),
+    COMPACT(0.94f, 0.96f, 0.75f),
+    COMFORTABLE(1.04f, 1.10f, 1.35f),
 }
 
 @Serializable

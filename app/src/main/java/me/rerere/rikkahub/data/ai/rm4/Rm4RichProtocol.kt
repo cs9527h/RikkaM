@@ -290,14 +290,17 @@ object Rm4RichProtocol {
                     if (Rm4SvgSanitizer.sanitize(markup) == null) return "SVG 未通过安全白名单校验"
                 }
                 "circuit" -> {
-                    val topology = Rm4CircuitTopology.from(block.kind.ifBlank { "series_rlc" })
-                        ?: return "不支持的电路拓扑 ${block.kind}"
+                    val kind = block.kind.ifBlank { "series_rlc" }
+                    val topology = Rm4CircuitTopology.from(kind)
+                    val powerTopology = Rm4PowerTopology.from(kind)
+                    if (topology == null && powerTopology == null) return "不支持的电路拓扑 ${block.kind}"
                     if (block.parameters.size > 8) return "电路参数超过 8 个"
                     if (block.parameters.any { it.name.isBlank() || !it.min.isFinite() || !it.max.isFinite() || it.min >= it.max || !it.default.isFinite() || it.default < it.min || it.default > it.max }) {
                         return "电路参数范围不合法"
                     }
                     // 仅做拓扑存在性校验，具体数值由引擎在安全边界内归一化。
-                    if (topology.wireName.isBlank()) return "不支持的电路拓扑"
+                    if (topology != null && topology.wireName.isBlank()) return "不支持的电路拓扑"
+                    if (powerTopology != null && powerTopology.wireName.isBlank()) return "不支持的电路拓扑"
                 }
                 "waveform" -> {
                     if (Rm4SignalKind.from(block.kind.ifBlank { "sine" }) == null) return "不支持的波形类型 ${block.kind}"

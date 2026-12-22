@@ -27,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -67,8 +66,8 @@ fun Rm4OcrPackDialog(onDismiss: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp)
+                .padding(horizontal = RmSpace.Xl.value)
+                .padding(bottom = RmSpace.Xxl.value)
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
         ) {
@@ -137,7 +136,7 @@ fun Rm4OcrPackDialog(onDismiss: () -> Unit) {
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
             ) {
                 if (installing) {
                     OutlinedButton(

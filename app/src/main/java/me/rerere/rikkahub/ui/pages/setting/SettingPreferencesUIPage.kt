@@ -145,7 +145,7 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                         headlineContent = { Text(stringResource(R.string.setting_display_page_show_user_avatar_title)) },
                     )
                     formItem(
-                        headlineContent = { Text("聊天排版模式") },
+                        headlineContent = { Text(stringResource(R.string.setting_chat_layout_mode)) },
                     ) {
                         ConnectedChoiceButtons(
                             options = ChatLayoutMode.entries,
@@ -154,11 +154,13 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                             minHeight = 48.dp,
                         ) { mode, selected ->
                             Text(
-                                text = when (mode) {
-                                    ChatLayoutMode.CLASSIC -> "经典"
-                                    ChatLayoutMode.COMPACT -> "简洁"
-                                    ChatLayoutMode.COMFORTABLE -> "舒适"
-                                },
+                                text = stringResource(
+                                    when (mode) {
+                                        ChatLayoutMode.CLASSIC -> R.string.setting_chat_layout_classic
+                                        ChatLayoutMode.COMPACT -> R.string.setting_chat_layout_compact
+                                        ChatLayoutMode.COMFORTABLE -> R.string.setting_chat_layout_comfortable
+                                    }
+                                ),
                                 fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
                             )
                         }
@@ -174,11 +176,13 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                         formItem(
                             headlineContent = {
                                 Text(
-                                    if (displaySetting.chatLayoutMode == ChatLayoutMode.COMPACT) {
-                                        "简洁模式：助手消息不显示气泡，字号更紧凑，段落间距收紧。"
-                                    } else {
-                                        "舒适模式：助手消息不显示气泡，字号略大、行高更宽松。"
-                                    }
+                                    stringResource(
+                                        if (displaySetting.chatLayoutMode == ChatLayoutMode.COMPACT) {
+                                            R.string.setting_chat_layout_compact_desc
+                                        } else {
+                                            R.string.setting_chat_layout_comfortable_desc
+                                        }
+                                    )
                                 )
                             },
                         ) { }
@@ -196,8 +200,8 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                     switchItem(
                         checked = displaySetting.enableRichUi,
                         onCheckedChange = { updateDisplaySetting(displaySetting.copy(enableRichUi = it)) },
-                        supportingContent = { Text("允许模型在确有帮助时生成图表、公式图示、电路/波形与交互式学习组件；简单问答仍使用普通文字。") },
-                        headlineContent = { Text("智能富媒体组件") },
+                        supportingContent = { Text(stringResource(R.string.setting_rich_ui_desc)) },
+                        headlineContent = { Text(stringResource(R.string.setting_rich_ui_title)) },
                     )
                     formItem(
                         headlineContent = { Text(stringResource(R.string.setting_display_page_bubble_opacity_title)) },

@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -285,7 +286,9 @@ internal fun PublicFeedContent(
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                         )
-                        announcements.forEach { AnnouncementCard(it) }
+                        announcements.forEach { announcement ->
+                            key(announcement.id) { AnnouncementCard(announcement) }
+                        }
                     }
                 }
             }
@@ -402,29 +405,71 @@ private fun LoadErrorBlock(onRetry: () -> Unit) {
 private const val SEARCH_DEBOUNCE_MS = 250L
 private const val SCROLL_PREFETCH_DISTANCE = 3
 
+private const val ANNOUNCEMENT_COLLAPSE_THRESHOLD = 240
+private const val ANNOUNCEMENT_COLLAPSED_LINES = 4
+
 @Composable
 private fun AnnouncementCard(announcement: Announcement) {
+    var expanded by remember(announcement.id) { mutableStateOf(false) }
+    val collapsible = announcement.body.length > ANNOUNCEMENT_COLLAPSE_THRESHOLD
     FeedbackBlock(
         modifier = Modifier.fillMaxWidth(),
         containerColor = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ) {
-        Column(Modifier.padding(RmSpace.Lg.value), verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Tight.value), verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = Modifier.padding(RmSpace.Lg.value),
+            verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 if (announcement.pinned) {
-                    Text(
-                        text = stringResource(R.string.feedback_pinned),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.feedback_pinned),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(
+                                horizontal = RmSpace.Sm.value,
+                                vertical = RmSpace.Hairline.value,
+                            ),
+                        )
+                    }
                 }
                 Text(
                     text = announcement.title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
                 )
             }
-            Text(announcement.body, style = MaterialTheme.typography.bodySmall)
+            Text(
+                text = announcement.body,
+                style = MaterialTheme.typography.bodyMedium,
+                lineHeight = MaterialTheme.typography.bodyMedium.lineHeight * 1.35f,
+                maxLines = if (collapsible && !expanded) ANNOUNCEMENT_COLLAPSED_LINES else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (collapsible) {
+                TextButton(
+                    onClick = { expanded = !expanded },
+                    contentPadding = PaddingValues(horizontal = RmSpace.Xs.value, vertical = RmSpace.None.value),
+                ) {
+                    Text(
+                        stringResource(
+                            if (expanded) R.string.feedback_announcement_collapse
+                            else R.string.feedback_announcement_expand
+                        )
+                    )
+                }
+            }
         }
     }
 }
