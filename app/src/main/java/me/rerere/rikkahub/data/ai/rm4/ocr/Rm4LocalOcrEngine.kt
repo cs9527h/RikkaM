@@ -20,6 +20,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import me.rerere.common.util.formatExceptionForLog
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -32,10 +33,27 @@ private const val LOCAL_ORIGIN = "https://appassets.androidplatform.net"
 private const val MAX_IMAGE_EDGE = 2048
 private const val OCR_TIMEOUT_MS = 90_000L
 
+data class Rm4LocalOcrLine(
+    val text: String,
+    val confidence: Int,
+    val left: Int,
+    val top: Int,
+    val right: Int,
+    val bottom: Int,
+)
+
 data class Rm4LocalOcrResult(
     val text: String,
     val confidence: Int,
+    val lines: List<Rm4LocalOcrLine> = emptyList(),
+    val imageWidth: Int = 0,
+    val imageHeight: Int = 0,
 )
+
+internal object Rm4OcrFusionPolicy {
+    const val MIN_LOCAL_CONFIDENCE = 60
+    fun needsRemoteVision(confidence: Int): Boolean = confidence in 0 until MIN_LOCAL_CONFIDENCE
+}
 
 /**
  * 用 WebView 承载已下载的 tesseract.js 资源包完成完全离线 OCR。
@@ -50,14 +68,14 @@ object Rm4LocalOcrEngine {
         if (!image.isFile) {
             return Result.failure(IllegalStateException("图片文件不存在"))
         }
-        val dataUrl = withContext(Dispatchers.IO) {
+        val encoded = withContext(Dispatchers.IO) {
             runCatching { encodeImageForOcr(image) }
         }.getOrElse {
             Log.w(TAG, formatExceptionForLog("localOcr.encode", it))
             return Result.failure(IllegalStateException("图片解码失败"))
         }
         return withContext(Dispatchers.Main) {
-            runCatching { runWebViewOcr(context.applicationContext, dataUrl) }
+            runCatching { runWebViewOcr(context.applicationContext, encoded) }
                 .getOrElse {
                     if (it is kotlinx.coroutines.CancellationException) throw it
                     Result.failure(it)
@@ -66,7 +84,13 @@ object Rm4LocalOcrEngine {
         }
     }
 
-    private fun encodeImageForOcr(file: File): String {
+    private data class EncodedOcrImage(
+        val dataUrl: String,
+        val width: Int,
+        val height: Int,
+    )
+
+    private fun encodeImageForOcr(file: File): EncodedOcrImage {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.absolutePath, bounds)
         require(bounds.outWidth > 0 && bounds.outHeight > 0) { "invalid image" }
@@ -90,12 +114,18 @@ object Rm4LocalOcrEngine {
         } else {
             oriented
         }
+        val outputWidth = scaled.width
+        val outputHeight = scaled.height
         val output = ByteArrayOutputStream()
         scaled.compress(Bitmap.CompressFormat.JPEG, 90, output)
         if (scaled !== oriented) scaled.recycle()
         oriented.recycle()
         val base64 = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
-        return "data:image/jpeg;base64,$base64"
+        return EncodedOcrImage(
+            dataUrl = "data:image/jpeg;base64,$base64",
+            width = outputWidth,
+            height = outputHeight,
+        )
     }
 
     private fun applyExifOrientation(file: File, bitmap: Bitmap): Bitmap {
@@ -131,7 +161,7 @@ object Rm4LocalOcrEngine {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private suspend fun runWebViewOcr(context: Context, imageDataUrl: String): Result<Rm4LocalOcrResult> {
+    private suspend fun runWebViewOcr(context: Context, encoded: EncodedOcrImage): Result<Rm4LocalOcrResult> {
         val webView = WebView(context)
         val result = withTimeoutOrNull(OCR_TIMEOUT_MS) {
             suspendCancellableCoroutine<Result<Rm4LocalOcrResult>> { continuation ->
@@ -146,21 +176,7 @@ object Rm4LocalOcrEngine {
                     }
                 }
                 val bridge = OcrBridge { payload ->
-                    val parsed = runCatching {
-                        val json = JSONObject(payload)
-                        if (json.optBoolean("ok", false)) {
-                            val text = json.optString("text", "").trim()
-                            val confidence = json.optInt("confidence", 0).coerceIn(0, 100)
-                            if (text.isBlank()) {
-                                Result.failure<Rm4LocalOcrResult>(IllegalStateException("未识别到文字"))
-                            } else {
-                                Result.success(Rm4LocalOcrResult(text, confidence))
-                            }
-                        } else {
-                            Result.failure<Rm4LocalOcrResult>(IllegalStateException("离线识别失败"))
-                        }
-                    }.getOrElse { Result.failure(it) }
-                    finish(parsed)
+                    finish(parseLocalOcrPayload(payload, encoded.width, encoded.height))
                 }
                 webView.settings.apply {
                     javaScriptEnabled = true
@@ -194,7 +210,7 @@ object Rm4LocalOcrEngine {
                         runCatching { webView.destroy() }
                     }
                 }
-                val html = buildLocalOcrHtml(imageDataUrl)
+                val html = buildLocalOcrHtml(encoded.dataUrl, encoded.width, encoded.height)
                 webView.loadDataWithBaseURL("$LOCAL_ORIGIN/", html, "text/html", "utf-8", null)
             }
         }
@@ -220,7 +236,52 @@ object Rm4LocalOcrEngine {
         ByteArrayInputStream(ByteArray(0)),
     )
 
-    internal fun buildLocalOcrHtml(imageDataUrl: String): String {
+    internal fun parseLocalOcrPayload(
+        payload: String,
+        imageWidth: Int = 0,
+        imageHeight: Int = 0,
+    ): Result<Rm4LocalOcrResult> = runCatching {
+        val json = JSONObject(payload)
+        if (!json.optBoolean("ok", false)) error("离线识别失败")
+        val text = json.optString("text", "").trim()
+        val confidence = json.optInt("confidence", 0).coerceIn(0, 100)
+        if (text.isBlank()) error("未识别到文字")
+        val lines = mutableListOf<Rm4LocalOcrLine>()
+        val array: JSONArray? = json.optJSONArray("lines")
+        if (array != null) {
+            for (index in 0 until minOf(array.length(), 300)) {
+                val item = array.optJSONObject(index) ?: continue
+                val lineText = item.optString("text", "").trim().take(500)
+                if (lineText.isBlank()) continue
+                val bbox = item.optJSONArray("bbox")
+                val left = bbox?.optInt(0, 0)?.coerceAtLeast(0) ?: 0
+                val top = bbox?.optInt(1, 0)?.coerceAtLeast(0) ?: 0
+                val right = bbox?.optInt(2, 0)?.coerceAtLeast(left) ?: left
+                val bottom = bbox?.optInt(3, 0)?.coerceAtLeast(top) ?: top
+                lines += Rm4LocalOcrLine(
+                    text = lineText,
+                    confidence = item.optInt("confidence", 0).coerceIn(0, 100),
+                    left = if (imageWidth > 0) left.coerceAtMost(imageWidth) else left,
+                    top = if (imageHeight > 0) top.coerceAtMost(imageHeight) else top,
+                    right = if (imageWidth > 0) right.coerceAtMost(imageWidth) else right,
+                    bottom = if (imageHeight > 0) bottom.coerceAtMost(imageHeight) else bottom,
+                )
+            }
+        }
+        Rm4LocalOcrResult(
+            text = text.take(20_000),
+            confidence = confidence,
+            lines = lines,
+            imageWidth = imageWidth.coerceAtLeast(0),
+            imageHeight = imageHeight.coerceAtLeast(0),
+        )
+    }
+
+    internal fun buildLocalOcrHtml(
+        imageDataUrl: String,
+        imageWidth: Int = 0,
+        imageHeight: Int = 0,
+    ): String {
         val escapedData = imageDataUrl.replace("'", "\\'")
         return """
             <!doctype html>
@@ -237,12 +298,33 @@ object Rm4LocalOcrEngine {
                   cacheMethod: 'none',
                   workerBlobURL: false
                 });
-                const result = await worker.recognize('$escapedData');
+                const result = await worker.recognize('$escapedData', {}, { blocks: true, text: true });
                 await worker.terminate();
+                const data = result && result.data ? result.data : null;
+                const lines = [];
+                if (data) {
+                  if (Array.isArray(data.lines) && data.lines.length) {
+                    for (const line of data.lines) lines.push(line);
+                  } else if (Array.isArray(data.blocks)) {
+                    for (const block of data.blocks) {
+                      for (const paragraph of (block.paragraphs || [])) {
+                        for (const line of (paragraph.lines || [])) lines.push(line);
+                      }
+                    }
+                  }
+                }
+                const compactLines = lines.slice(0, 300).map((line) => ({
+                  text: (line.text || '').trim(),
+                  confidence: Math.round(line.confidence || 0),
+                  bbox: line.bbox ? [line.bbox.x0 || 0, line.bbox.y0 || 0, line.bbox.x1 || 0, line.bbox.y1 || 0] : [0, 0, 0, 0]
+                })).filter((line) => line.text.length > 0);
                 RikkaMOcr.onResult(JSON.stringify({
                   ok: true,
-                  text: result && result.data ? (result.data.text || '') : '',
-                  confidence: result && result.data ? Math.round(result.data.confidence || 0) : 0
+                  text: data ? (data.text || '') : '',
+                  confidence: data ? Math.round(data.confidence || 0) : 0,
+                  lines: compactLines,
+                  width: $imageWidth,
+                  height: $imageHeight
                 }));
               } catch (e) {
                 RikkaMOcr.onResult(JSON.stringify({ ok: false }));

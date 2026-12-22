@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.data.ai.rm4.ocr
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,5 +23,32 @@ class Rm4LocalOcrEngineHtmlTest {
         assertFalse(withoutLocal.contains("https://"))
         assertFalse(html.contains("eval("))
         assertFalse(html.contains("fetch("))
+        assertTrue(html.contains("blocks: true"))
+        assertTrue(html.contains("compactLines"))
+        assertTrue(html.contains("width: 0"))
+    }
+
+    @Test
+    fun `local ocr payload keeps line boxes confidence and clamps to image bounds`() {
+        val payload = """{"ok":true,"text":"第一行\n第二行","confidence":82,"lines":[{"text":"第一行","confidence":91,"bbox":[10,20,300,400]},{"text":"第二行","confidence":75,"bbox":[-5,30,999,120]},{"text":"  ","confidence":10,"bbox":[0,0,1,1]}]}"""
+        val result = Rm4LocalOcrEngine.parseLocalOcrPayload(payload, imageWidth = 320, imageHeight = 480).getOrThrow()
+        assertEquals("第一行\n第二行", result.text)
+        assertEquals(82, result.confidence)
+        assertEquals(2, result.lines.size)
+        assertEquals(91, result.lines[0].confidence)
+        assertEquals(listOf(10, 20, 300, 400), result.lines[0].let { listOf(it.left, it.top, it.right, it.bottom) })
+        assertEquals(listOf(0, 30, 320, 120), result.lines[1].let { listOf(it.left, it.top, it.right, it.bottom) })
+        assertEquals(320, result.imageWidth)
+        assertEquals(480, result.imageHeight)
+    }
+
+    @Test
+    fun `invalid or blank local ocr payload fails and low confidence triggers fusion`() {
+        assertTrue(Rm4LocalOcrEngine.parseLocalOcrPayload("""{"ok":false}""").isFailure)
+        assertTrue(Rm4LocalOcrEngine.parseLocalOcrPayload("""{"ok":true,"text":"   ","confidence":90}""").isFailure)
+        assertFalse(Rm4OcrFusionPolicy.needsRemoteVision(60))
+        assertFalse(Rm4OcrFusionPolicy.needsRemoteVision(95))
+        assertTrue(Rm4OcrFusionPolicy.needsRemoteVision(59))
+        assertTrue(Rm4OcrFusionPolicy.needsRemoteVision(0))
     }
 }

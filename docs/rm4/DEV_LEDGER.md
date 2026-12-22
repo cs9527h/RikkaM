@@ -42,8 +42,8 @@
 | RM4-028 | 02 RM Vision | 本地 OCR 离线 WebView 引擎（tesseract.js chi_sim fast） | **完成** | Rm4LocalOcrEngine + HTML 安全单测 | WASM 执行待真机/模拟器验收 |
 | RM4-029 | 02 RM Vision | 本地 OCR 优先、失败回退远程 OCR 模型 | **完成** | OcrTransformer.tryLocalOcr / resolveOcrModel | 无模型时回退 [Image] |
 | RM4-030 | 02 RM Vision | OCR 手写/公式/表格/电路/波形提示词增强 | **完成** | DEFAULT_OCR_PROMPT + OcrTransformer | 准确率待真实 Key 验收 |
-| RM4-031 | 02 RM Vision | OCR 与辅助视觉模型联合调度 | **部分** | OcrTransformer 路由 OCR 任务 + 跨服务商门禁 | OCR 结果二次融合视觉模型未实现 |
-| RM4-032 | 02 RM Vision | 识别结果定位与置信度提示 | **部分** | 本地 OCR 返回置信度；prompt 要求不确定说明 | OCR 坐标 overlay/逐行定位待实现 |
+| RM4-031 | 02 RM Vision | OCR 与辅助视觉模型联合调度 | **部分** | 本地 OCR 置信度 <60 时经授权路由调用辅助视觉/OCR 模型并附本地结果校正，失败回退本地；`Rm4OcrFusionPolicy` 单测 | 高置信度主动复核与真实视觉 Key 联合效果待验收 |
+| RM4-032 | 02 RM Vision | 识别结果定位与置信度提示 | **部分** | JS 开启 blocks 并解析逐行 bbox/置信度并钳制到图像尺寸；`parseLocalOcrPayload` 单测；OCR 文本输出逐行像素坐标与置信度 | 聊天图片上的图形化坐标 overlay 未实现 |
 | RM4-033 | 02 RM Vision | 不确定结果主动说明提示策略 | **完成** | OCR/视觉提示词要求注明不确定内容 | 模型遵循度待抽样 |
 | RM4-034 | 02 RM Vision | 视觉任务结果缓存与跨请求去重 | **部分** | OCR 3 天缓存；图片预处理 cacheDir 复用 | 视觉模型级缓存未独立计量 |
 | RM4-035 | 02 RM Vision | 视觉/OCR 辅助模型隐私默认拒绝跨服务商 | **完成** | OcrTransformer + 单测/审查 | 显式配置 OCR 模型视为授权 |
@@ -51,7 +51,7 @@
 | RM4-037 | 02 RM Vision | 长截图/多图回归测试覆盖 | **完成** | Rm4VisionPlannerTest 等 | 缺真实大图对比基线 |
 | RM4-038 | 02 RM Vision | 主模型原生视觉优先，非必要不调用辅助 OCR | **完成** | OcrTransformer.transform 短路 | — |
 | RM4-039 | 02 RM Vision | 图片历史兼容（file:// 与 content://） | **完成** | 仅预处理 file://，其它 URL 原样保留 | 沿用既有编码链 |
-| RM4-040 | 02 RM Vision | 视觉超时取消与预算限制 | **部分** | 沿用 provider 取消；路由预算门禁 | 视觉专属超时阈值未独立配置 |
+| RM4-040 | 02 RM Vision | 视觉超时取消与预算限制 | **部分** | 远程 OCR/视觉联合分析 90s `withTimeoutOrNull` 超时回退，本地离线 OCR 90s 超时并可取消；路由预算门禁保留 | 视觉专属可配置超时与显式模型预算拦截仍待补 |
 | RM4-041 | 03 RM Image | 复用 mediagen 独立图像能力服务层 | **完成** | mediagen + MediaGenerationManager | 真实厂商待 Key |
 | RM4-042 | 03 RM Image | generate_image 聊天工具与参考图生成 | **完成** | ImageGenerationTool + Rm4ImageToolLogicTest | 真实生图待 Key |
 | RM4-043 | 03 RM Image | edit_image 聊天工具与多参考图输入 | **完成** | ImageGenerationTool + 单测 | 模型不支持参考图时明确报错 |
@@ -77,7 +77,7 @@
 | RM4-063 | 04 Rich UI | 流式未闭合围栏容错与回退 | **完成** | dropUnclosedRichBlock + 渲染 | 组件非逐字段渐进流式 |
 | RM4-064 | 04 Rich UI | 协议限额校验与错误恢复 | **完成** | 128KB/100 组件/4 层/16KB/2000 点/512 字符 | 超限原文降级 |
 | RM4-065 | 04 Rich UI | 历史 Markdown 消息与备份兼容 | **完成** | 历史仍为文本，不改数据库 | 既有备份测试覆盖 |
-| RM4-066 | 04 Rich UI | 复制/分支/编辑/分享复用既有消息能力 | **部分** | 协议块随正文存储 | 缺 RM4 专属分支/分享回归 |
+| RM4-066 | 04 Rich UI | 复制/分支/编辑/分享复用既有消息能力 | **完成** | 协议块随正文存储；新增 `Rm4RichMessagePersistenceTest` 覆盖数据库/备份 JSON 往返、复制、编辑、分支、分享保留 rm4-ui 块 | 既有 UI 操作仍复用原消息管线 |
 | RM4-067 | 04 Rich UI | 正文/标题/数学公式/代码块 | **完成** | heading/text/markdown/math + MarkdownBlock | — |
 | RM4-068 | 04 Rich UI | 表格与移动端横向滚动适配 | **完成** | RichTable + horizontalScroll | 截图基线待补 |
 | RM4-069 | 04 Rich UI | 图片及轮播/全屏预览 | **完成** | RichImages + ZoomableAsyncImage | 远程加载占位待补 |
