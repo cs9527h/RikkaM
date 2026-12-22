@@ -48,7 +48,7 @@ class ChatMessageContentFlowContractTest {
     fun specRegistersTheContentGapAndTheFlowInvariant() {
         assertTrue(hierarchy.contains("val contentBlockGap: RmSpace"))
         assertTrue(hierarchy.contains("val contentBlocksFlowVertically: Boolean"))
-        assertTrue(hierarchy.contains("contentBlockGap = chat.contentBlockGap"))
+        assertTrue(hierarchy.contains("contentBlockGap = scaleSpace(chat.contentBlockGap, layoutMode.blockGapScale)"))
         assertTrue(hierarchy.contains("contentBlocksFlowVertically = true"))
     }
 
