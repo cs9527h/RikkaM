@@ -18,7 +18,7 @@ object Rm4RichUiPrompt {
         可用组件（只使用必要字段，JSON 必须合法且不能有注释或尾逗号）：
         - `heading`：text，kind 可选 h1/h2/h3。
         - `text` / `markdown`：text。
-        - `math`：用 LaTeX 写 text（复杂推导也可直接用普通 Markdown 的 `$...$` / `$$...$$`）。
+        - `math`：用 LaTeX 写 text（复杂推导也可直接用普通 Markdown 的行内公式或独立公式块）。
         - `table`：columns:[字符串]，rows:[[字符串]]。
         - `chart`：kind=line|bar|pie|scatter，title，labels:[字符串]，values:[数字]；多系列用 series:[{"name":"","values":[数字]}]，散点图每个 series 提供 x:[数字] 与 values:[数字]。
         - `function_plot`：expression（如 "a*x^2+sin(x)"，变量 x，常量 pi、e），xMin/xMax，parameters:[{"name":"a","min":-5,"max":5,"default":1,"step":0.1}]。

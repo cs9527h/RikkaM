@@ -1,4 +1,4 @@
-package me.rerere.rikkahub.data.ai.rm4
+package me.rerere.rikkahub.data.ai.transformers
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -13,8 +13,10 @@ import me.rerere.ai.core.MessageRole
 import me.rerere.ai.provider.Modality
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.rikkahub.data.ai.transformers.InputMessageTransformer
-import me.rerere.rikkahub.data.ai.transformers.TransformerContext
+import me.rerere.rikkahub.data.ai.rm4.Rm4ImageRegion
+import me.rerere.rikkahub.data.ai.rm4.Rm4ImageSize
+import me.rerere.rikkahub.data.ai.rm4.Rm4VisionPlanner
+import me.rerere.common.util.formatExceptionForLog
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
@@ -58,7 +60,7 @@ object Rm4ImagePrepareTransformer : InputMessageTransformer {
                             allowLongScreenshotSplit = messageIndex == latestUserIndex,
                         )
                     }.getOrElse { error ->
-                        Log.w(TAG, "prepareImage failed, keep original: ${error.message}")
+                        Log.w(TAG, formatExceptionForLog("Rm4ImagePrepare.prepareImage", error))
                         null
                     }
                     if (prepared == null) {
@@ -101,7 +103,7 @@ object Rm4ImagePrepareTransformer : InputMessageTransformer {
                         "请把重复内容只计算一次，并结合上下文理解完整页面。]"
                 )
                 regions.forEach { region ->
-                    val file = cropToCache(ctx.context.cacheDir, source, region) ?: return null
+                    val file = cropToCache(context.context.cacheDir, source, region) ?: return null
                     output += UIMessagePart.Text(
                         "[长截图分段 ${region.index + 1}/${regions.size}：y=${region.y}..${region.bottom}，" +
                             "重叠 ${region.overlapWithPrevious}px]"
@@ -115,7 +117,7 @@ object Rm4ImagePrepareTransformer : InputMessageTransformer {
         val target = Rm4VisionPlanner.adaptiveTarget(width, height)
             ?: return null
         if (target.width == width && target.height == height) return null
-        val file = resizeToCache(ctx.context.cacheDir, source, width, height, target) ?: return null
+        val file = resizeToCache(context.context.cacheDir, source, width, height, target) ?: return null
         return listOf(part.copy(url = Uri.fromFile(file).toString()))
     }
 
@@ -175,7 +177,7 @@ object Rm4ImagePrepareTransformer : InputMessageTransformer {
         val bitmap = try {
             decoder.decodeRegion(Rect(region.x, region.y, region.right, region.bottom), BitmapFactory.Options())
         } catch (error: Exception) {
-            Log.w(TAG, "decodeRegion failed: ${error.message}")
+            Log.w(TAG, formatExceptionForLog("Rm4ImagePrepare.decodeRegion", error))
             null
         } finally {
             decoder.recycle()

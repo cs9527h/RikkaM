@@ -1,6 +1,7 @@
 package me.rerere.rikkahub.data.ai.rm4
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -59,9 +60,18 @@ data class Rm4Parameter(
     val step: Double = 0.1,
 )
 
+@Serializable
 sealed interface Rm4RichSegment {
+    @Serializable
+    @SerialName("markdown")
     data class Markdown(val text: String) : Rm4RichSegment
+
+    @Serializable
+    @SerialName("component")
     data class Component(val document: Rm4RichDocument) : Rm4RichSegment
+
+    @Serializable
+    @SerialName("invalid")
     data class Invalid(val raw: String, val reason: String) : Rm4RichSegment
 }
 
