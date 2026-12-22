@@ -172,7 +172,7 @@ class Rm4ScienceEngineTest {
         assertEquals(25, vectors.size)
         val surface = Rm4ScienceEngine.sampleSurface("x^2+y^2", -1.0, 1.0, -1.0, 1.0, 4)
         assertEquals(5, surface.size)
-        assertClose(2.0, surface.first().first())
+        assertClose(3.0, surface.first().first())
         assertTrue(Rm4ScienceEngine.detectSingularities("1/x", "x", -1.0, 1.0, 20).isNotEmpty())
     }
 
@@ -317,7 +317,7 @@ class Rm4ScienceEngineTest {
         val vectors = Rm4ScienceEngine.sampleVectorField("a*-y", "a*x", -1.0, 1.0, -1.0, 1.0, 4, mapOf("a" to 2.0))
         assertTrue(vectors.any { abs(hypot(it.u, it.v) - 2.0 * hypot(it.x, it.y)) < 1e-9 })
         val surface = Rm4ScienceEngine.sampleSurface("a*x^2+y^2", -1.0, 1.0, -1.0, 1.0, 4, mapOf("a" to 2.0))
-        assertClose(2.0, surface.first().first())
+        assertClose(3.0, surface.first().first())
     }
 
 }

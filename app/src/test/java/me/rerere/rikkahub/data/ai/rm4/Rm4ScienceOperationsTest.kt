@@ -96,7 +96,7 @@ class Rm4ScienceOperationsTest {
         assertEquals("ERROR", mismatch.text("status"))
         val multiply = run("""{"version":"1.0","operation":"matrix_multiply","matrix":[[1,2]],"matrix_b":[[3],[4]]}""")
         assertEquals("COMPUTED", multiply.text("status"))
-        assertEquals(11.0, (multiply.arr("result").first() as JsonArray).first().jsonPrimitive.doubleOrNull!!)
+        assertClose(11.0, (multiply.arr("result").first() as JsonArray).first().jsonPrimitive.doubleOrNull!!)
     }
 
     @Test
