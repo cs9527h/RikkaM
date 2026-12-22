@@ -1175,7 +1175,12 @@ object Rm4ScienceEngine {
                 "min", "max" -> {
                     if (args.size != 2) throw DimensionFailure(Rm4ScienceStatus.ERROR, "$original 需要 2 个参数")
                     if (args[0].dim != args[1].dim) throw DimensionFailure(Rm4ScienceStatus.ERROR, "$original 参数必须同量纲")
-                    DimVal(args[0].dim, if (args[0].constant != null && args[1].constant != null) if (name == "min") minOf(args[0].constant, args[1].constant) else maxOf(args[0].constant, args[1].constant) else null)
+                    val leftConst = args[0].constant
+                    val rightConst = args[1].constant
+                    val folded = if (leftConst != null && rightConst != null) {
+                        if (name == "min") minOf(leftConst, rightConst) else maxOf(leftConst, rightConst)
+                    } else null
+                    DimVal(args[0].dim, folded)
                 }
                 else -> throw DimensionFailure(Rm4ScienceStatus.UNSUPPORTED, "量纲检查不支持函数：$original")
             }
@@ -1225,7 +1230,12 @@ object Rm4ScienceEngine {
             order += name
             return null
         }
-        for (name in depsNorm.keys) visit(name, mutableListOf())?.let { return it }
+        for (name in depsNorm.keys) {
+            val dependencyError = visit(name, mutableListOf())
+            if (dependencyError != null) {
+                return Rm4ScienceResult(status = dependencyError.status, message = dependencyError.message)
+            }
+        }
         val env = baseNorm.toMutableMap()
         for (name in order) {
             val evaluation = Rm4Expression.evaluateDetailed(depsNorm.getValue(name), env)
