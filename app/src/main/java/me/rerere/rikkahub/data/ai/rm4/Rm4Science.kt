@@ -1253,6 +1253,21 @@ object Rm4ScienceEngine {
     fun resolveVariables(base: Map<String, Double>, dependencies: Map<String, String>): Map<String, Double> =
         resolveVariablesDetailed(base, dependencies).value ?: base
 
+    /** 在定义域采样中标记非有限/奇异点（不保证数学证明，仅数值提示）。 */
+    fun detectSingularities(expression: String, variable: String = "x", min: Double = -10.0, max: Double = 10.0, samples: Int = 200): List<Double> {
+        val out = mutableListOf<Double>()
+        val n = samples.coerceIn(10, 2000)
+        val a = min.takeIf { it.isFinite() } ?: -10.0
+        val b = max.takeIf { it.isFinite() && it > a } ?: (a + 20.0)
+        val key = variable.trim().lowercase().ifEmpty { "x" }
+        for (i in 0..n) {
+            val x = a + (b - a) * i / n
+            val evaluation = Rm4Expression.evaluateDetailed(expression, mapOf(key to x))
+            if (!evaluation.ok || evaluation.value?.isFinite() != true) out += x
+        }
+        return out
+    }
+
     // ---- 通用绘图采样（统一参数环境、合法范围与不连续分段） ----
     private fun safeRange(min: Double, max: Double, fallbackMin: Double = -10.0, fallbackSpan: Double = 20.0): Pair<Double, Double> {
         val lo = min.takeIf { it.isFinite() } ?: fallbackMin
