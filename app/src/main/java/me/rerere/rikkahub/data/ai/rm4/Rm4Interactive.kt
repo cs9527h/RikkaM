@@ -243,7 +243,11 @@ object Rm4CircuitEngine {
                 val current = v * admittance
                 // 并联时电流超前电压的角度为正。
                 val phase = Math.toDegrees(atan2(susceptance, conductance))
-                build(r, -susceptance / (admittance * admittance), z, current, phase, resonant, v, current, points, f, series = false)
+                // 并联网络的等效串联阻抗实部/虚部：Z = 1/(G+jB) = (G-jB)/|Y|²，保证 hypot(R_eq, X_eq) == Z。
+                val denom = admittance * admittance
+                val equivalentResistance = conductance / denom
+                val equivalentReactance = -susceptance / denom
+                build(equivalentResistance, equivalentReactance, z, current, phase, resonant, v, current, points, f, series = false)
             }
         }
     }
@@ -357,7 +361,7 @@ object Rm4SimulatorEngine {
     fun projectile(v0: Double, angleDeg: Double, gravity: Double): Rm4ProjectileResult {
         val speed = v0.coerceIn(0.1, 500.0)
         val g = gravity.coerceIn(0.1, 100.0)
-        val angle = Math.toRadians(angleDeg.coerceIn(0.0, 89.0))
+        val angle = Math.toRadians(angleDeg.coerceIn(0.0, 90.0))
         val vx = speed * cos(angle)
         val vy = speed * sin(angle)
         val flight = 2.0 * vy / g

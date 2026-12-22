@@ -42,8 +42,16 @@ data class Rm4RichBlock(
     val parameters: List<Rm4Parameter> = emptyList(),
     val xMin: Double? = null,
     val xMax: Double? = null,
+    val yMin: Double? = null,
+    val yMax: Double? = null,
     val details: String = "",
     val svg: String = "",
+    /** 通用科学公式协议：参数定义、输出表达式、依赖关系、适用条件与绘图表达式。 */
+    val variables: List<Rm4ScienceVariable> = emptyList(),
+    val outputs: List<Rm4ScienceOutput> = emptyList(),
+    val dependencies: Map<String, String> = emptyMap(),
+    val assumptions: List<String> = emptyList(),
+    val plotExpressions: List<String> = emptyList(),
 ) {
     val normalizedType: String get() = type.trim().lowercase()
 }
@@ -58,6 +66,30 @@ data class Rm4Parameter(
     val max: Double = 5.0,
     val default: Double = 1.0,
     val step: Double = 0.1,
+)
+
+@Serializable
+data class Rm4ScienceVariable(
+    val name: String,
+    val label: String = "",
+    val unit: String = "",
+    val min: Double = -10.0,
+    val max: Double = 10.0,
+    val default: Double = 1.0,
+    val step: Double = 0.1,
+    /** slider / select / input / switch */
+    val control: String = "slider",
+    val options: List<String> = emptyList(),
+    val description: String = "",
+)
+
+@Serializable
+data class Rm4ScienceOutput(
+    val name: String,
+    val expression: String,
+    val unit: String = "",
+    val digits: Int = 6,
+    val description: String = "",
 )
 
 @Serializable
@@ -98,7 +130,7 @@ object Rm4RichProtocol {
         "heading", "text", "markdown", "math", "table", "chart", "timeline", "comparison",
         "details", "quiz", "tool_status", "sources", "file", "function_plot", "callout",
         "image", "images", "image_carousel", "flow", "mindmap", "writing",
-        "svg", "circuit", "waveform", "simulator",
+        "svg", "circuit", "waveform", "simulator", "science_calc", "science_plot",
     )
 
     fun parse(markdown: String): Rm4RichParseResult {
@@ -317,6 +349,44 @@ object Rm4RichProtocol {
                         return "模拟器参数范围不合法"
                     }
                 }
+                "science_calc" -> {
+                    if (block.variables.size > 12) return "科学公式参数超过 12 个"
+                    if (block.outputs.isEmpty()) return "科学公式缺少输出定义"
+                    if (block.outputs.size > 8) return "科学公式输出超过 8 个"
+                    if (block.outputs.any { it.expression.isBlank() || it.expression.length > MAX_EXPRESSION }) return "科学公式输出表达式为空或过长"
+                    if (block.plotExpressions.size > 6 || block.plotExpressions.any { it.isBlank() || it.length > MAX_EXPRESSION }) return "科学公式绘图表达式超过 6 个或过长"
+                    val names = mutableSetOf<String>()
+                    for (v in block.variables) {
+                        if (!Regex("[A-Za-z_][A-Za-z0-9_]*").matches(v.name)) return "科学公式参数名不合法：${v.name}"
+                        if (!names.add(v.name)) return "科学公式参数名重复：${v.name}"
+                        if (v.label.length > 128 || v.unit.length > 32 || v.description.length > MAX_STRING || v.options.any { it.length > 128 }) {
+                            return "科学公式参数文本超限：${v.name}"
+                        }
+                        val control = v.control.lowercase()
+                        if (control !in setOf("slider", "select", "input", "switch")) return "不支持的参数控件：${v.control}"
+                        if (control == "select") {
+                            if (v.options.size !in 2..12) return "选择器参数必须提供 2-12 个选项：${v.name}"
+                            if (!v.default.isFinite() || v.default != Math.floor(v.default) || v.default.toInt() !in v.options.indices) {
+                                return "选择器默认值必须是有效选项索引：${v.name}"
+                            }
+                        }
+                        if (control == "switch" && v.default != 0.0 && v.default != 1.0) return "开关参数默认值必须为 0 或 1：${v.name}"
+                        if (control != "switch" && (!v.min.isFinite() || !v.max.isFinite() || v.min >= v.max || !v.default.isFinite() || v.default < v.min || v.default > v.max)) {
+                            return "科学公式参数范围不合法：${v.name}"
+                        }
+                    }
+                    if (block.outputs.any { it.name.isBlank() || it.name.length > 128 || it.unit.length > 32 || it.description.length > MAX_STRING || it.digits !in 1..12 }) return "科学公式输出定义不合法"
+                    if (block.dependencies.size > 12) return "参数依赖超过 12 条"
+                    if (block.dependencies.any { !Regex("[A-Za-z_][A-Za-z0-9_]*").matches(it.key) || it.value.isBlank() || it.value.length > MAX_EXPRESSION }) return "参数依赖定义不合法"
+                    if (block.assumptions.size > 12 || block.assumptions.any { it.length > MAX_STRING }) return "适用条件数量或长度超限"
+                }
+                "science_plot" -> {
+                    val plotKind = block.kind.ifBlank { "function" }.lowercase().replace('-', '_')
+                    if (plotKind !in setOf("function", "implicit", "parametric", "polar", "vector_field", "contour", "surface3d")) return "不支持的绘图类型 ${block.kind}"
+                    val expressions = block.plotExpressions.ifEmpty { listOfNotNull(block.expression.takeIf { it.isNotBlank() }) + block.series.map { it.name }.filter { it.isNotBlank() } }
+                    if (expressions.isEmpty() || expressions.size > 6) return "科学绘图表达式为 0 或超过 6 个"
+                    if (expressions.any { it.length > MAX_EXPRESSION }) return "科学绘图表达式超过 $MAX_EXPRESSION 字符"
+                }
                 else -> Unit
             }
             for (child in block.items) validate(child, depth + 1)?.let { return it }
@@ -337,7 +407,8 @@ object Rm4Expression {
     fun evaluate(expression: String, variables: Map<String, Double> = emptyMap()): Double? {
         if (expression.isBlank() || expression.length > Rm4RichProtocol.MAX_EXPRESSION) return null
         return try {
-            val parser = Parser(expression, variables + ("x" to (variables["x"] ?: 0.0)) + ("pi" to Math.PI) + ("e" to Math.E))
+            val normalized = variables.entries.associate { it.key.lowercase() to it.value }
+            val parser = Parser(expression, normalized + ("x" to (normalized["x"] ?: 0.0)) + ("pi" to Math.PI) + ("e" to Math.E))
             val value = parser.parseExpression(0)
             parser.skipSpaces()
             if (!parser.atEnd) null else value.takeIf { it.isFinite() }

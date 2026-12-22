@@ -25,6 +25,8 @@ object Rm4RichUiPrompt {
         - `simulator`：kind=projectile|ohm|quadratic，title，parameters 同上（projectile 用 v0/angle/gravity，ohm 用 voltage/resistance，quadratic 用 a/b/c）。
         - `circuit`：kind=series_r|series_rl|series_rc|series_rlc|parallel_rlc（参数 R/L/C/V/f），或 buck|boost|buck_boost|forward|flyback|half_bridge|full_bridge 直流变换器（参数 Vin/D/R/L/C/f，隔离拓扑另含匝比 n=Ns/Np；其中 L 为 mH、C 为 µF、f 为 kHz），title，parameters 同上。
         - `waveform`：kind=sine|square|triangle|pwm，title，parameters 同上（amplitude/frequency/duty/phase）。
+        - `science_calc`：通用科学公式交互计算。expression 为 LaTeX 主公式，variables:[{"name":"R","label":"电阻","unit":"Ω","min":1,"max":100,"default":10,"step":1,"control":"slider|select|input|switch","options":[]}]，outputs:[{"name":"I","expression":"U/R","unit":"A","digits":4}]，dependencies:{"派生变量":"表达式"}，assumptions:["适用条件"]，plotExpressions:["表达式"]，text 为说明。仅使用四则/幂/白名单函数/变量，输出必须由本地计算得出，不要编造数值。
+        - `science_plot`：kind=function|implicit|parametric|polar|vector_field|contour|surface3d；plotExpressions 为表达式数组（function 多个按系列绘制；parametric 为 ["x表达式","y表达式"]；vector_field 为 ["u表达式","v表达式"]；implicit/contour 写 "左边-右边"；surface3d 写 z 表达式），xMin/xMax/yMin/yMax 可选范围，title 可选。
         - `quiz`：title，text 题干，options:[2到6个选项]，answer:正确选项的 0 基索引。
         - `comparison`：title，columns，rows（按维度对比）。
         - `timeline`：title，items:[{"title":"","text":""}]。
@@ -37,11 +39,12 @@ object Rm4RichUiPrompt {
         - `writing`：title，text；用于需要继续编辑/润色的写作块。
         - `file`：title，url，text。
         决策规则：
-        1. 数学、物理、电路问题优先使用准确公式和确定性图示（math、function_plot、circuit、waveform），绝不要用付费生图模型猜测公式、电路连接或数据。
+        1. 数学、物理、电路问题优先使用准确公式和确定性图示（math、function_plot、science_calc、science_plot、circuit、waveform），绝不要用付费生图模型猜测公式、电路连接或数据。
         2. 数据对比在适合视觉化时使用 chart/table；只有 2-3 个简单数值时直接用文字，避免过度卡片化。
         3. 学习问题可适当加入 quiz、simulator、function_plot 帮助理解，但一次回复最多 3 个交互组件。
         4. 用户明确要求画图/生成图片时调用图像工具；真实人物、地点、物体需要视觉参考时调用图片搜索工具，不要用 SVG 代替真实照片。
         5. 不确定的识别或推测结果必须在正文明确说明置信度与不确定之处。组件不能替代必要的事实说明。
         6. 如果无法确认 JSON 一定合法，就退回普通 Markdown；不要输出半截或未闭合的 ```rm4-ui 块。
+        7. science_calc/science_plot 只做本地可控计算与采样；超出支持范围（如高阶符号积分、矩阵求逆以外的符号代数）必须用文字如实说明，不能伪造精确结果。
     """.trimIndent()
 }

@@ -220,4 +220,21 @@ class Rm4InteractiveTest {
         val bad = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"circuit\",\"kind\":\"cuk\"}]}\n```")
         assertTrue(bad.errors.any { it.contains("电路") })
     }
+
+    @Test
+    fun `parallel RLC equivalent impedance is internally consistent and boundary launch angle works`() {
+        val params = Rm4CircuitParams(resistance = 10.0, inductanceH = 0.0, capacitanceF = 100e-6, voltageRms = 10.0, frequencyHz = 50.0)
+        val result = Rm4CircuitEngine.evaluate(Rm4CircuitTopology.PARALLEL_RLC, params)
+        // Independent analytic values for G=0.1 S, B=omega*C=0.0314159265 S.
+        assertEquals(9.540282, result.impedance, 1e-5)
+        assertEquals(17.44059, result.phaseDeg, 1e-4)
+        assertEquals(result.impedance, kotlin.math.hypot(result.resistance, result.reactance), 1e-9)
+        assertEquals(9.1017, result.resistance, 0.01)
+        assertEquals(-2.8594, result.reactance, 0.01)
+        assertEquals(1.048187, result.currentRms, 1e-5)
+        val vertical = Rm4SimulatorEngine.projectile(20.0, 90.0, 9.8)
+        assertEquals(0.0, vertical.range, 1e-9)
+        assertEquals(20.408, vertical.maxHeight, 0.01)
+        assertEquals(4.082, vertical.flightTime, 0.01)
+    }
 }

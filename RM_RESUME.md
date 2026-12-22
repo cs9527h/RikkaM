@@ -1,7 +1,8 @@
 # RikkaM 4.0 Resume / Codex 接管说明（2026-12-22）
 
 - 仓库：`https://github.com/cs9527h/RikkaM`，分支：`feat/rm4-multimodal-workspace`，PR #868（Draft，不发布 4.0）。
-- 已全绿：`29d57926b`（CI build `50982127688`）；`5c00cdb33`（CI build `50989438575`：Build/test/lint、4 组仪器化 success；Android 8 `50989438570`、RM-011 `50989438595` 等 success）实现 OCR 逐行坐标/低置信度联合视觉校正/90s 超时与 `Rm4RichMessagePersistenceTest` 富媒体持久化回归。其后提交（正激/反激/半桥/全桥拓扑与阶段路径）以最新 CI 为准。
+- 已全绿：`29d57926b`（CI build `50982127688`）；`5c00cdb33`（CI build `50989438575`：Build/test/lint、4 组仪器化 success；Android 8 `50989438570`、RM-011 `50989438595` 等 success）实现 OCR 逐行坐标/低置信度联合视觉校正/90s 超时与 `Rm4RichMessagePersistenceTest` 富媒体持久化回归；`b42805272`（CI build `50992772657`、Android 8 `50992772539` 等全绿）补正激/反激/半桥/全桥拓扑与阶段电流路径。其后通用科学计算升级提交以最新 CI 为准。
+- 通用科学计算升级（RM4-105～114，待提交 CI 验证）：新增 `Rm4Science.kt` 通用计算与绘图采样引擎，`science_calc`/`science_plot` 协议及 Compose 动态控件/绘图，`Rm4ScienceEngineTest` 独立参考值测试；修复 `Rm4Expression` 变量大小写归一、并联 RLC 等效阻抗不一致、抛体 90° 边界；台账扩为 114 项（完成 95、部分 14、外部阻塞 4、待实现 1）。高级公式排版（编号/复制/导出/长公式滚动/流式恢复）、任意符号后端/偏导/误差控制、相量/几何/矩阵变换/动画/表图联动、学科注册表、全领域随机性质测试与独立审查仍为明确缺口。
 - 更早：`b95a7e7f8` 修复 OCR 弹窗 `LocalResources` Lint；`479f1156e` 修复 AndroidTest `FilesRepository` 导入/`AppScope` 与布局契约断言；`72591eace` 文档/OCR 单测。
 - 近期已落地：
   - `b1a7ba2d1` 修复 `Rm4ImagePrepareTransformer` 作用域/导入、异常日志脱敏（`formatExceptionForLog`）与提示词编译错误。
@@ -9,11 +10,11 @@
   - `7853b4e7d` 离线 OCR 可选资源包（固定 SHA-256、WebView 白名单引擎、设置 UI）、跨服务商视觉隐私开关、生图默认审批、真实媒体 Usage 记账；修复 AndroidTest `PromptPrefixRequestTest` 构造参数。
   - `f5f3027c0` 电力电子 Buck/Boost/Buck-Boost 拓扑与波形组件、三套排版块间距缩放、公告长文折叠、RM3-020 基准脚本及 Python 测试；修复 OCR 字符串换行与统计页 `IMAGE_GENERATION` 分支。
   - 本地补丁：`Rm4LocalOcrEngine` 暴露内部 `buildLocalOcrHtml` 并新增 HTML 安全单测；统一更新 RM4 台账（104 项）、路线图、架构、用户指南。
-- 当前真实进度：104 项台账中绝大多数代码/单测完成；`部分` 项为 OCR 坐标定位、OCR+辅助视觉融合、视觉缓存/超时、复制分支回归、样式截图、长会话与无障碍压力；`外部阻塞` 为真实 DeepSeek 视觉/生图/OCR 接口（无 API Key，严禁伪造通过）；`待实现` 为独立终审/4.0 发布门禁。
+- 当前真实进度：114 项台账中绝大多数代码/单测完成；`部分` 项为 OCR 坐标定位、OCR+辅助视觉融合、视觉缓存/超时、复制分支回归、样式截图、长会话与无障碍压力；`外部阻塞` 为真实 DeepSeek 视觉/生图/OCR 接口（无 API Key，严禁伪造通过）；`待实现` 为独立终审/4.0 发布门禁。
 - RM3 欠账：`RM3-075` 站点授权/清理/恢复代码与测试已存在但台账仍记“开发中”；`RM3-020` 新增 `scripts/rm3_context_benchmark.py`（缺 Key 退出 2 不写报告）仍待真实 Key 运行；RM3-114 启动基准/115 API26 workflow 存在；RM3-120 缺用户批准与跨设备复跑。
 - 本地环境：JDK17 `/home/user/jdk17`、`/home/user/android-sdk`；4GB 内存避免全量 Gradle，优先静态门禁 + Python 单测 + 轻量 Kotlin 单测，正式构建用 GitHub Actions。提交前运行：`check_diagnostic_redaction.py --check`、`check_module_boundaries.py`、`check_strings_parity.py`、`check_db_schemas.py`、`check_brand_consistency.py`、`check_polymorphic_serial_names.py`，以及 `python3 -m unittest scripts.test_rm011_inventory scripts.test_rm011_expressive_inventory scripts.test_rm3_context_benchmark`。
 - CI 查询：`gh run list --repo cs9527h/RikkaM --branch feat/rm4-multimodal-workspace --limit 12 --json databaseId,workflowName,headSha,status,conclusion`；失败用 `gh run view <id> --json jobs` + `gh api repos/cs9527h/RikkaM/actions/jobs/<job>/logs`。推送使用 GitHub OAuth/PAT，勿在回复或日志中泄露。
-- 下一步：确认最新 CI 全绿；需要时补 OCR WebView 仪器化、截图/长会话/无障碍证据；不得降低门禁、不得提前发布 4.0。
+- 下一步：确认通用科学计算提交 CI 全绿并修复失败；之后补公式编号/复制/导出/长公式滚动、符号后端/偏导/误差控制、相量/几何/矩阵变换/动画/表图联动、全领域公式随机性质测试与独立审查，以及 OCR WebView 仪器化、截图/长会话/无障碍证据；不得降低门禁、不得提前发布 4.0。
 
 ---
 
