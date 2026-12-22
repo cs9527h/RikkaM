@@ -165,10 +165,12 @@ class Rm4ScienceEngineTest {
         val valid = """{"version":1,"blocks":[{"type":"science_calc","title":"欧姆定律","expression":"I = U/R","variables":[{"name":"U","min":1,"max":24,"default":12,"control":"slider"},{"name":"mode","min":0,"max":1,"default":0,"control":"switch"},{"name":"pick","min":0,"max":2,"default":1,"control":"select","options":["a","b","c"]}],"outputs":[{"name":"I","expression":"U/R","unit":"A"}],"dependencies":{"R":"12"},"assumptions":["R > 0"],"plotExpressions":["U/x"]},{"type":"science_plot","kind":"function","plotExpressions":["x^2","sin(x)"],"xMin":-3,"xMax":3}]}"""
         val parsed = Rm4RichProtocol.parse(valid)
         assertTrue(parsed.hasProtocol)
-        assertEquals(2, parsed.document!!.blocks.size)
-        assertEquals("slider", parsed.document!!.blocks[0].variables[0].control)
-        assertEquals(3, parsed.document!!.blocks[0].variables[2].options.size)
-        assertEquals(2, parsed.document!!.blocks[1].plotExpressions.size)
+        val documents = parsed.segments.filterIsInstance<Rm4RichSegment.Component>().map { it.document }
+        assertEquals(1, documents.size)
+        assertEquals(2, documents[0].blocks.size)
+        assertEquals("slider", documents[0].blocks[0].variables[0].control)
+        assertEquals(3, documents[0].blocks[0].variables[2].options.size)
+        assertEquals(2, documents[0].blocks[1].plotExpressions.size)
 
         val duplicate = """{"version":1,"blocks":[{"type":"science_calc","variables":[{"name":"a"},{"name":"a"}],"outputs":[{"name":"o","expression":"a"}]}]}"""
         assertFalse(Rm4RichProtocol.parse(duplicate).errors.isEmpty())
