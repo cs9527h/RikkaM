@@ -1427,6 +1427,8 @@
   <string name="skills_page_search_no_result">일치하는 스킬 없음</string>
   <string name="assistant_page_local_tools_chart_display_title">차트 표시</string>
   <string name="assistant_page_local_tools_chart_display_desc">AI가 꺾은선형, 막대형, 산점도 차트를 표시하도록 허용</string>
+  <string name="assistant_page_local_tools_science_engine_title">과학 계산</string>
+  <string name="assistant_page_local_tools_science_engine_desc">AI가 로컬 결정론적 과학 계산 엔진을 호출해 고정밀 계산, 행렬, 미적분, 단위·차원, 과학 그래프 샘플링을 수행하도록 허용</string>
   <string name="chat_message_tool_chart_display">차트 표시</string>
   <string name="chat_message_tool_chart_display_with_title">차트 표시: %1$s</string>
   <string name="assistant_page_clone_with_memories">기억도 함께 복사</string>

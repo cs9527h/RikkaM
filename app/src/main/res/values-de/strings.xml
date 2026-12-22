@@ -1435,6 +1435,8 @@
   <string name="skills_page_search_no_result">Keine passenden Skills</string>
   <string name="assistant_page_local_tools_chart_display_title">Diagrammanzeige</string>
   <string name="assistant_page_local_tools_chart_display_desc">Lass die KI Linien-, Balken- und Streudiagramme anzeigen</string>
+  <string name="assistant_page_local_tools_science_engine_title">Wissenschaftliches Rechnen</string>
+  <string name="assistant_page_local_tools_science_engine_desc">Lass die KI eine lokale deterministische Wissenschafts-Engine für hochpräzise Berechnungen, Matrizen, Analysis, Einheiten, Dimensionen und wissenschaftliche Diagrammabtastung aufrufen</string>
   <string name="chat_message_tool_chart_display">Diagramm anzeigen</string>
   <string name="chat_message_tool_chart_display_with_title">Diagramm anzeigen: %1$s</string>
   <string name="media_creation_page_params">Parameter</string>

@@ -1409,6 +1409,8 @@
   <string name="skills_page_search_no_result">ไม่พบทักษะที่ตรงกัน</string>
   <string name="assistant_page_local_tools_chart_display_title">การแสดงแผนภูมิ</string>
   <string name="assistant_page_local_tools_chart_display_desc">ให้ AI แสดงแผนภูมิเส้น แผนภูมิแท่ง และแผนภูมิกระจาย</string>
+  <string name="assistant_page_local_tools_science_engine_title">การคำนวณทางวิทยาศาสตร์</string>
+  <string name="assistant_page_local_tools_science_engine_desc">อนุญาตให้ AI เรียกใช้เอนจินการคำนวณทางวิทยาศาสตร์แบบกำหนดได้ในเครื่อง สำหรับความแม่นยำสูง เมทริกซ์ แคลคูลัส หน่วย มิติ และการสุ่มกราฟวิทยาศาสตร์</string>
   <string name="chat_message_tool_chart_display">แสดงแผนภูมิ</string>
   <string name="chat_message_tool_chart_display_with_title">แสดงแผนภูมิ: %1$s</string>
   <string name="assistant_page_clone_with_memories">คัดลอกความจำด้วย</string>

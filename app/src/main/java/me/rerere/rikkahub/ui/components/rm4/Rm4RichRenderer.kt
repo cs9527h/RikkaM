@@ -30,10 +30,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
@@ -43,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -237,10 +242,15 @@ private fun RichMathBlock(block: Rm4RichBlock) {
 
 @Composable
 private fun RichScienceCalc(block: Rm4RichBlock) {
+    val context = LocalContext.current
     var values by remember(block) { mutableStateOf(block.variables.associate { it.name to it.default }) }
-    val env = remember(values, block.dependencies) { Rm4ScienceEngine.resolveVariables(values, block.dependencies) }
+    val dependencyResult = remember(values, block.dependencies) {
+        Rm4ScienceEngine.resolveVariablesDetailed(values, block.dependencies)
+    }
+    val env = dependencyResult.value ?: values
     val primary = MaterialTheme.colorScheme.primary
     val variant = MaterialTheme.colorScheme.onSurfaceVariant
+    val errorColor = MaterialTheme.colorScheme.error
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
         if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
         if (block.expression.isNotBlank()) {
@@ -255,12 +265,17 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
                 onChange = { values = values + (variable.name to it) },
             )
         }
+        if (!dependencyResult.ok && dependencyResult.message.isNotBlank()) {
+            Text("依赖关系错误：${dependencyResult.message}", style = MaterialTheme.typography.labelSmall, color = errorColor)
+        }
         block.outputs.forEach { output ->
             val result = remember(env, output.expression) {
                 Rm4ScienceEngine.evaluateReal(output.expression, env)
             }
             val statusText = when (result.status) {
                 Rm4ScienceStatus.VERIFIED -> "已验证"
+                Rm4ScienceStatus.EXACT -> "精确"
+                Rm4ScienceStatus.COMPUTED -> "已计算（未独立验证）"
                 Rm4ScienceStatus.APPROXIMATE -> "近似"
                 Rm4ScienceStatus.UNSUPPORTED -> "不支持"
                 Rm4ScienceStatus.ERROR -> "错误"
@@ -273,14 +288,42 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
                 Text(
                     "${output.name} = $number ${output.unit}".trim() + "  · $statusText",
                     style = MaterialTheme.typography.titleSmall,
-                    color = if (result.ok) primary else MaterialTheme.colorScheme.error,
+                    color = if (result.ok) primary else errorColor,
                 )
                 if (output.description.isNotBlank()) Text(output.description, style = MaterialTheme.typography.labelSmall, color = variant)
-                if (result.message.isNotBlank() && !result.ok) Text(result.message, style = MaterialTheme.typography.labelSmall, color = variant)
+                if (result.message.isNotBlank()) Text(result.message, style = MaterialTheme.typography.labelSmall, color = variant)
             }
         }
         if (block.assumptions.isNotEmpty()) {
             Text("适用条件：" + block.assumptions.joinToString("；"), style = MaterialTheme.typography.labelSmall, color = variant)
+        }
+        if (block.outputs.isNotEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+                TextButton(onClick = {
+                    val summary = buildString {
+                        append(block.title.ifBlank { "科学计算" }).append('\n')
+                        block.outputs.forEach { output ->
+                            val r = Rm4ScienceEngine.evaluateReal(output.expression, env)
+                            val digits = output.digits.coerceIn(2, 12)
+                            val value = r.value?.let { String.format(java.util.Locale.US, "%.${digits}g", it) } ?: "—"
+                            append(output.name).append(" = ").append(value)
+                            if (output.unit.isNotBlank()) append(' ').append(output.unit)
+                            append(" [").append(r.status.name).append("]\n")
+                        }
+                    }
+                    val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    manager?.setPrimaryClip(ClipData.newPlainText("science_result", summary))
+                }) { Text("复制结果") }
+                TextButton(onClick = {
+                    val json = block.outputs.joinToString(prefix = "[", postfix = "]") { output ->
+                        val r = Rm4ScienceEngine.evaluateReal(output.expression, env)
+                        val value = r.value?.takeIf { it.isFinite() }?.let { String.format(java.util.Locale.US, "%.12g", it) }
+                        "{\"name\":\"${output.name}\"${if (output.unit.isNotBlank()) ",\"unit\":\"${output.unit}\"" else ""},\"expression\":\"${output.expression}\",\"value\":${value ?: "null"},\"status\":\"${r.status.name}\"}"
+                    }
+                    val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    manager?.setPrimaryClip(ClipData.newPlainText("science_result_json", json))
+                }) { Text("导出 JSON") }
+            }
         }
         if (block.plotExpressions.isNotEmpty()) {
             RichSciencePlot(block.copy(plotExpressions = block.plotExpressions), env = env)
@@ -349,6 +392,94 @@ private fun RichScienceControl(
     }
 }
 
+private data class Rm4PlotData(
+    val kind: String,
+    val functionSegments: List<Pair<String, List<List<Pair<Double, Double>>>>> = emptyList(),
+    val coordinateSegments: List<Pair<String, List<Pair<Pair<Double, Double>, Pair<Double, Double>>>>> = emptyList(),
+    val polylines: List<Pair<String, List<Pair<Double, Double>>>> = emptyList(),
+    val vectors: List<Rm4ScienceEngine.Rm4VectorSample> = emptyList(),
+    val surface: List<List<Double?>> = emptyList(),
+    val xRange: Pair<Double, Double> = -10.0 to 10.0,
+    val yRange: Pair<Double, Double> = -10.0 to 10.0,
+)
+
+private fun paddedRange(values: List<Double>, fallbackMin: Double, fallbackMax: Double, symmetric: Boolean = false): Pair<Double, Double> {
+    if (values.isEmpty()) return fallbackMin to fallbackMax
+    if (symmetric) {
+        val limit = maxOf(1e-6, values.maxOf { kotlin.math.abs(it) } * 1.1)
+        return -limit to limit
+    }
+    val lo = values.min()
+    val hi = values.max()
+    val span = (hi - lo).takeIf { it > 1e-9 } ?: maxOf(1.0, kotlin.math.abs(lo) * 0.2)
+    return (lo - span * 0.08) to (hi + span * 0.08)
+}
+
+/** 纯采样函数，在 Dispatchers.Default 后台线程执行；不在 Compose 主线程或绘制阶段做长计算。 */
+private fun computePlotData(
+    block: Rm4RichBlock,
+    mode: String,
+    expressions: List<String>,
+    xMin: Double,
+    xMax: Double,
+    yMin: Double,
+    yMax: Double,
+    env: Map<String, Double>,
+): Rm4PlotData {
+    return when (mode) {
+        "implicit", "contour" -> {
+            val expr = expressions.firstOrNull().orEmpty()
+            val segs = Rm4ScienceEngine.sampleImplicitSegments(expr, xMin, xMax, yMin, yMax, 36, env)
+            Rm4PlotData(kind = mode, coordinateSegments = listOf(expr to segs), xRange = xMin to xMax, yRange = yMin to yMax)
+        }
+        "parametric" -> {
+            val parts = if (expressions.size >= 2) expressions.take(2) else expressions.firstOrNull().orEmpty().split(';')
+            if (parts.size < 2) return Rm4PlotData(kind = mode, xRange = xMin to xMax, yRange = yMin to yMax)
+            val pts = Rm4ScienceEngine.sampleParametric(parts[0].trim(), parts[1].trim(), 0.0, 2 * Math.PI, 220, env)
+            val label = "(${parts[0].trim()}, ${parts[1].trim()})"
+            val xr = if (block.xMin != null || block.xMax != null) xMin to xMax else paddedRange(pts.map { it.first }, -1.0, 1.0)
+            val yr = if (block.yMin != null || block.yMax != null) yMin to yMax else paddedRange(pts.map { it.second }, -1.0, 1.0)
+            Rm4PlotData(kind = mode, polylines = listOf(label to pts), xRange = xr, yRange = yr)
+        }
+        "polar" -> {
+            val expr = expressions.firstOrNull().orEmpty()
+            val pts = Rm4ScienceEngine.samplePolar(expr, 0.0, 2 * Math.PI, 220, env)
+            val auto = paddedRange(pts.flatMap { listOf(it.first, it.second) }, -1.0, 1.0, symmetric = true)
+            val xr = if (block.xMin != null || block.xMax != null) xMin to xMax else auto
+            val yr = if (block.yMin != null || block.yMax != null) yMin to yMax else auto
+            Rm4PlotData(kind = mode, polylines = listOf(expr to pts), xRange = xr, yRange = yr)
+        }
+        "vector_field" -> {
+            val parts = if (expressions.size >= 2) expressions.take(2) else expressions.firstOrNull().orEmpty().split(';')
+            val u = parts.getOrNull(0)?.trim().orEmpty()
+            val v = parts.getOrNull(1)?.trim().orEmpty()
+            val vectors = if (u.isNotBlank() && v.isNotBlank()) Rm4ScienceEngine.sampleVectorField(u, v, xMin, xMax, yMin, yMax, 9, env) else emptyList()
+            Rm4PlotData(kind = mode, vectors = vectors, xRange = xMin to xMax, yRange = yMin to yMax)
+        }
+        "surface3d" -> {
+            val expr = expressions.firstOrNull().orEmpty()
+            val grid = Rm4ScienceEngine.sampleSurface(expr, xMin, xMax, yMin, yMax, 16, env)
+            Rm4PlotData(kind = mode, surface = grid, xRange = xMin to xMax, yRange = yMin to yMax)
+        }
+        else -> {
+            val functions = expressions.take(6).map { expr ->
+                expr to Rm4ScienceEngine.sampleFunctionSegments(expr, xMin, xMax, 220, env)
+            }
+            val ys = functions.flatMap { (_, segs) -> segs.flatten().map { it.second } }
+            val auto = if (ys.isEmpty()) (-10.0 to 10.0) else {
+                val lo = minOf(0.0, ys.min())
+                val hi = maxOf(0.0, ys.max())
+                val span = (hi - lo).takeIf { it > 1e-9 } ?: 1.0
+                (lo - span * 0.06) to (hi + span * 0.06)
+            }
+            val lo = block.yMin ?: auto.first
+            val hi = block.yMax ?: auto.second
+            val fixedY = if (hi > lo) lo to hi else lo to (lo + 1.0)
+            Rm4PlotData(kind = "function", functionSegments = functions, xRange = xMin to xMax, yRange = fixedY)
+        }
+    }
+}
+
 @Composable
 private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = emptyMap()) {
     val mode = block.kind.ifBlank { "function" }.lowercase().replace('-', '_')
@@ -361,98 +492,167 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
     val secondary = MaterialTheme.colorScheme.tertiary
     val grid = MaterialTheme.colorScheme.outlineVariant
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainerLow
-    val lines: List<Pair<String, List<Pair<Pair<Double, Double>, Pair<Double, Double>>>>> =
-        remember(expressions, mode, xMin, xMax, yMin, yMax, env) {
-            when (mode) {
-                "implicit" -> listOf(expressions.firstOrNull().orEmpty() to Rm4ScienceEngine.sampleImplicitSegments(expressions.firstOrNull().orEmpty(), xMin, xMax, yMin, yMax))
-                else -> emptyList()
+    val variant = MaterialTheme.colorScheme.onSurfaceVariant
+    var plotData by remember { mutableStateOf<Rm4PlotData?>(null) }
+    var plotError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(expressions, mode, xMin, xMax, yMin, yMax, env, block.xMin, block.xMax, block.yMin, block.yMax) {
+        plotData = null
+        plotError = null
+        // 节流/去抖：滑杆快速变化时取消上一轮并合并短时间内的重复采样。
+        kotlinx.coroutines.delay(40)
+        val result = runCatching {
+            withTimeoutOrNull(1800) {
+                withContext(Dispatchers.Default) {
+                    computePlotData(block, mode, expressions, xMin, xMax, yMin, yMax, env)
+                }
             }
-        }
+        }.getOrNull()
+        if (result == null) plotError = "采样超时、已取消或失败，请缩小范围或减少表达式" else plotData = result
+    }
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
         if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
         Surface(color = surfaceColor, shape = RoundedCornerShape(RmTheme.shapes.tiny.dp)) {
-            Canvas(modifier = Modifier.fillMaxWidth().height(190.dp).padding(RmSpace.Sm.value)) {
-                val w = size.width; val h = size.height
-                fun sx(x: Double, xa: Double, xb: Double) = ((x - xa) / (xb - xa)).toFloat() * w
-                fun sy(y: Double, ya: Double, yb: Double) = h - ((y - ya) / (yb - ya)).toFloat() * h
-                // 坐标轴
-                val ax = sx(0.0, xMin, xMax); val ay = sy(0.0, yMin, yMax)
-                if (ax in 0f..w) drawLine(grid, Offset(ax, 0f), Offset(ax, h), strokeWidth = 1.5f)
-                if (ay in 0f..h) drawLine(grid, Offset(0f, ay), Offset(w, ay), strokeWidth = 1.5f)
-                when (mode) {
-                    "implicit" -> lines.forEach { (_, segments) ->
-                        segments.take(2000).forEach { (a, b) ->
-                            drawLine(primary, Offset(sx(a.first, xMin, xMax), sy(a.second, yMin, yMax)), Offset(sx(b.first, xMin, xMax), sy(b.second, yMin, yMax)), strokeWidth = 2f)
-                        }
+            val data = plotData
+            if (data == null) {
+                Box(modifier = Modifier.fillMaxWidth().height(190.dp).padding(RmSpace.Sm.value), contentAlignment = Alignment.Center) {
+                    Text(plotError ?: "采样计算中…", style = MaterialTheme.typography.labelSmall, color = variant)
+                }
+            } else {
+                Canvas(modifier = Modifier.fillMaxWidth().height(190.dp).padding(RmSpace.Sm.value)) {
+                    val w = size.width; val h = size.height
+                    val xSpan = (data.xRange.second - data.xRange.first).takeIf { it > 1e-12 } ?: 1.0
+                    val ySpan = (data.yRange.second - data.yRange.first).takeIf { it > 1e-12 } ?: 1.0
+                    // 等比例坐标系：x/y 每单位像素长度一致并居中，避免圆/相量/几何被拉伸。
+                    val unitScale = min(w.toDouble() / xSpan, h.toDouble() / ySpan).toFloat()
+                    val drawW = (xSpan * unitScale).toFloat()
+                    val drawH = (ySpan * unitScale).toFloat()
+                    val ox = (w - drawW) / 2f
+                    val oy = (h - drawH) / 2f
+                    fun sx(x: Double): Float = ox + ((x - data.xRange.first) / xSpan * drawW).toFloat()
+                    fun sy(y: Double): Float = oy + ((data.yRange.second - y) / ySpan * drawH).toFloat()
+                    val clipLeft = ox; val clipTop = oy; val clipRight = ox + drawW; val clipBottom = oy + drawH
+                    // 网格与零轴
+                    for (i in 0..4) {
+                        val gx = clipLeft + drawW * i / 4f
+                        val gy = clipTop + drawH * i / 4f
+                        drawLine(grid.copy(alpha = 0.35f), Offset(gx, clipTop), Offset(gx, clipBottom), strokeWidth = 1f)
+                        drawLine(grid.copy(alpha = 0.35f), Offset(clipLeft, gy), Offset(clipRight, gy), strokeWidth = 1f)
                     }
-                    "parametric" -> {
-                        val parts = if (expressions.size >= 2) expressions.take(2) else expressions.firstOrNull().orEmpty().split(';')
-                        if (parts.size >= 2) {
-                            val pts = Rm4ScienceEngine.sampleParametric(parts[0].trim(), parts[1].trim())
-                            val xs = pts.map { it.first }; val ys = pts.map { it.second }
-                            val xa = if (block.xMin != null) xMin else (xs.minOrNull() ?: -1.0) - 0.1
-                            val xb = if (block.xMax != null) xMax else (xs.maxOrNull() ?: 1.0) + 0.1
-                            val ya = if (block.yMin != null) yMin else (ys.minOrNull() ?: -1.0) - 0.1
-                            val yb = if (block.yMax != null) yMax else (ys.maxOrNull() ?: 1.0) + 0.1
-                            var prev: Offset? = null
-                            pts.forEach { (x, y) -> val o = Offset(sx(x, xa, xb), sy(y, ya, yb)); prev?.let { drawLine(primary, it, o, strokeWidth = 2f) }; prev = o }
-                        }
+                    val axisX = sx(0.0); val axisY = sy(0.0)
+                    if (axisX in clipLeft..clipRight) drawLine(grid, Offset(axisX, clipTop), Offset(axisX, clipBottom), strokeWidth = 1.5f)
+                    if (axisY in clipTop..clipBottom) drawLine(grid, Offset(clipLeft, axisY), Offset(clipRight, axisY), strokeWidth = 1.5f)
+                    // 刻度标签（最小/最大与 0 轴）
+                    val tickTextSize = 9.dp.toPx()
+                    val tickPaint = android.graphics.Paint().apply {
+                        color = variant.toArgb()
+                        textSize = tickTextSize
+                        isAntiAlias = true
                     }
-                    "polar" -> {
-                        val pts = Rm4ScienceEngine.samplePolar(expressions.firstOrNull().orEmpty())
-                        val limit = maxOf(1.0, pts.maxOfOrNull { maxOf(kotlin.math.abs(it.first), kotlin.math.abs(it.second)) } ?: 1.0) * 1.1
-                        var prev: Offset? = null
-                        pts.forEach { (x, y) -> val o = Offset(sx(x, -limit, limit), sy(y, -limit, limit)); prev?.let { drawLine(primary, it, o, strokeWidth = 2f) }; prev = o }
-                    }
-                    "vector_field" -> {
-                        val parts = if (expressions.size >= 2) expressions.take(2) else expressions.firstOrNull().orEmpty().split(';')
-                        val u = parts.getOrNull(0)?.trim().orEmpty(); val v = parts.getOrNull(1)?.trim().orEmpty()
-                        if (u.isNotBlank() && v.isNotBlank()) {
-                            val samples = Rm4ScienceEngine.sampleVectorField(u, v, xMin, xMax, yMin, yMax, 9)
-                            val maxMag = samples.maxOfOrNull { hypot(it.u, it.v) }?.takeIf { it > 0 } ?: 1.0
-                            samples.forEach { s ->
-                                val x0 = sx(s.x, xMin, xMax); val y0 = sy(s.y, yMin, yMax)
-                                val len = 16f * (hypot(s.u, s.v) / maxMag).toFloat()
-                                val norm = hypot(s.u, s.v).takeIf { it > 0 } ?: 1.0
-                                val dx = (s.u / norm * len).toFloat(); val dy = (-s.v / norm * len).toFloat()
-                                drawLine(secondary, Offset(x0, y0), Offset(x0 + dx, y0 + dy), strokeWidth = 2f)
+                    fun tick(value: Double): String = String.format(java.util.Locale.US, "%.3g", value)
+                    drawContext.canvas.nativeCanvas.drawText(tick(data.xRange.first), clipLeft, (h - 1f).coerceAtLeast(clipBottom + 10.dp.toPx()), tickPaint)
+                    drawContext.canvas.nativeCanvas.drawText(tick(data.xRange.second), (clipRight - 32.dp.toPx()).coerceAtLeast(clipLeft), (h - 1f).coerceAtLeast(clipBottom + 10.dp.toPx()), tickPaint)
+                    drawContext.canvas.nativeCanvas.drawText(tick(data.yRange.second), 1f, (clipTop + 9.dp.toPx()).coerceAtMost(h), tickPaint)
+                    drawContext.canvas.nativeCanvas.drawText(tick(data.yRange.first), 1f, (clipBottom - 1f).coerceAtMost(h), tickPaint)
+                    clipRect(left = clipLeft, top = clipTop, right = clipRight, bottom = clipBottom) {
+                        when (data.kind) {
+                            "implicit", "contour" -> data.coordinateSegments.forEach { (_, segments) ->
+                                segments.forEach { (a, b) ->
+                                    drawLine(
+                                        secondary,
+                                        Offset(sx(a.first), sy(a.second)),
+                                        Offset(sx(b.first), sy(b.second)),
+                                        strokeWidth = 1.8f,
+                                    )
+                                }
                             }
-                        }
-                    }
-                    "contour" -> {
-                        val segs = Rm4ScienceEngine.sampleImplicitSegments(expressions.firstOrNull().orEmpty(), xMin, xMax, yMin, yMax, 28)
-                        segs.forEach { (a, b) -> drawLine(secondary, Offset(sx(a.first, xMin, xMax), sy(a.second, yMin, yMax)), Offset(sx(b.first, xMin, xMax), sy(b.second, yMin, yMax)), strokeWidth = 1.5f) }
-                    }
-                    "surface3d" -> {
-                        val gridData = Rm4ScienceEngine.sampleSurface(expressions.firstOrNull().orEmpty(), xMin, xMax, yMin, yMax, 12)
-                        val flat = gridData.flatten().filterNotNull()
-                        val zMin = flat.minOrNull() ?: 0.0; val zMax = flat.maxOrNull() ?: 1.0; val zr = (zMax - zMin).takeIf { it > 1e-12 } ?: 1.0
-                        for (j in gridData.indices) for (i in gridData[j].indices) {
-                            val z = gridData[j][i] ?: continue
-                            val p = Offset(
-                                w * (0.15f + 0.7f * i / (gridData[j].lastIndex.coerceAtLeast(1)) + 0.12f * j / gridData.lastIndex.coerceAtLeast(1)),
-                                h * (0.82f - 0.60f * ((z - zMin) / zr).toFloat() / 2f + 0.18f * j / gridData.lastIndex.coerceAtLeast(1)),
-                            )
-                            drawCircle(primary.copy(alpha = 0.35f + 0.65f * ((z - zMin) / zr).toFloat()), radius = 2.5f, center = p)
-                        }
-                    }
-                    else -> {
-                        val samplesList = expressions.take(6).map { expr -> expr to Rm4ScienceEngine.sampleFunction(expr, xMin, xMax, 220, env) }
-                        val allY = samplesList.flatMap { it.second.map { p -> p.second } }
-                        val rawYa = if (block.yMin != null) yMin else minOf(allY.minOrNull() ?: -1.0, 0.0) - 0.5
-                        val rawYb = if (block.yMax != null) yMax else maxOf(allY.maxOrNull() ?: 1.0, 0.0) + 0.5
-                        val ya = rawYa.coerceAtMost(rawYb - 1e-6)
-                        val yb = rawYb.coerceAtLeast(rawYa + 1e-6)
-                        samplesList.forEachIndexed { index, (_, pts) ->
-                            val color = if (index % 2 == 0) primary else secondary
-                            var prev: Offset? = null
-                            pts.forEach { (x, y) -> val o = Offset(sx(x, xMin, xMax), sy(y, ya, yb)); prev?.let { drawLine(color, it, o, strokeWidth = 2f) }; prev = o }
+                            "parametric", "polar" -> data.polylines.forEachIndexed { index, (_, pts) ->
+                                val color = if (index % 2 == 0) primary else secondary
+                                val path = Path()
+                                var started = false
+                                pts.forEach { (x, y) ->
+                                    if (x.isFinite() && y.isFinite()) {
+                                        val px = sx(x); val py = sy(y)
+                                        if (!started) { path.moveTo(px, py); started = true } else path.lineTo(px, py)
+                                    } else started = false
+                                }
+                                drawPath(path, color, style = Stroke(width = 2.2f))
+                            }
+                            "vector_field" -> {
+                                val maxMag = data.vectors.maxOfOrNull { hypot(it.u, it.v) }?.takeIf { it > 0 } ?: 1.0
+                                data.vectors.forEach { s ->
+                                    val mag = hypot(s.u, s.v)
+                                    if (mag > 0 && mag.isFinite()) {
+                                        val x0 = sx(s.x); val y0 = sy(s.y)
+                                        val len = 16.dp.toPx() * (mag / maxMag).toFloat()
+                                        val dx = (s.u / mag * len).toFloat(); val dy = (-s.v / mag * len).toFloat()
+                                        drawLine(secondary, Offset(x0, y0), Offset(x0 + dx, y0 + dy), strokeWidth = 1.8f)
+                                        drawCircle(primary, radius = 1.6f, center = Offset(x0 + dx, y0 + dy))
+                                    }
+                                }
+                            }
+                            "surface3d" -> {
+                                val gridData = data.surface
+                                val flat = gridData.flatten().filterNotNull().filter { it.isFinite() }
+                                val zMin = flat.minOrNull() ?: 0.0; val zMax = flat.maxOrNull() ?: 1.0
+                                val zr = (zMax - zMin).takeIf { it > 1e-12 } ?: 1.0
+                                val cols = gridData.firstOrNull()?.size?.coerceAtLeast(2) ?: 2
+                                val rows = gridData.size.coerceAtLeast(2)
+                                for (j in gridData.indices) for (i in gridData[j].indices) {
+                                    val z = gridData[j][i] ?: continue
+                                    if (!z.isFinite()) continue
+                                    val px = clipLeft + drawW * (0.10f + 0.72f * i / (cols - 1) + 0.16f * j / (rows - 1))
+                                    val py = clipTop + drawH * (0.86f - 0.68f * ((z - zMin) / zr).toFloat() / 2f + 0.16f * j / (rows - 1))
+                                    val alpha = (0.30f + 0.70f * ((z - zMin) / zr).toFloat()).coerceIn(0.25f, 1f)
+                                    drawCircle(primary.copy(alpha = alpha), radius = 2.2f, center = Offset(px, py))
+                                }
+                            }
+                            else -> data.functionSegments.forEachIndexed { index, (_, segments) ->
+                                val color = if (index % 2 == 0) primary else secondary
+                                segments.forEach { seg ->
+                                    val path = Path()
+                                    var started = false
+                                    seg.forEach { (x, y) ->
+                                        val px = sx(x); val py = sy(y)
+                                        if (!started) { path.moveTo(px, py); started = true } else path.lineTo(px, py)
+                                    }
+                                    if (started) drawPath(path, color, style = Stroke(width = 2.2f))
+                                }
+                            }
                         }
                     }
                 }
             }
         }
-        if (expressions.isNotEmpty()) Text("本地确定性采样 · ${mode.uppercase()}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val labels = when (mode) {
+            "function" -> expressions
+            "parametric" -> listOf("参数曲线")
+            "polar" -> listOf("极坐标 r=${expressions.firstOrNull().orEmpty()}")
+            "implicit" -> listOf("隐函数 ${expressions.firstOrNull().orEmpty()}=0")
+            "contour" -> listOf("等高线 ${expressions.firstOrNull().orEmpty()}=0")
+            "vector_field" -> listOf("向量场")
+            "surface3d" -> listOf("三维曲面 z=${expressions.firstOrNull().orEmpty()}")
+            else -> emptyList()
+        }
+        if (labels.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+            ) {
+                labels.forEachIndexed { index, label ->
+                    val color = if (index % 2 == 0) primary else secondary
+                    Text("— $label", style = MaterialTheme.typography.labelSmall, color = color)
+                }
+            }
+        }
+        val rangeText = plotData?.let { d ->
+            "x ∈ [${String.format(java.util.Locale.US, "%.3g", d.xRange.first)}, ${String.format(java.util.Locale.US, "%.3g", d.xRange.second)}] · " +
+                "y ∈ [${String.format(java.util.Locale.US, "%.3g", d.yRange.first)}, ${String.format(java.util.Locale.US, "%.3g", d.yRange.second)}]"
+        }.orEmpty()
+        Text(
+            "后台本地确定性采样 · ${mode.uppercase()}" + if (rangeText.isNotBlank()) " · $rangeText" else "",
+            style = MaterialTheme.typography.labelSmall,
+            color = variant,
+        )
     }
 }
 

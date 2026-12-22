@@ -1427,6 +1427,8 @@
   <string name="skills_page_search_no_result">Нет подходящих навыков</string>
   <string name="assistant_page_local_tools_chart_display_title">Отображение диаграмм</string>
   <string name="assistant_page_local_tools_chart_display_desc">Разрешить ИИ отображать линейные, столбчатые и точечные диаграммы</string>
+  <string name="assistant_page_local_tools_science_engine_title">Научные вычисления</string>
+  <string name="assistant_page_local_tools_science_engine_desc">Разрешить ИИ вызывать локальный детерминированный научный вычислительный движок для высокой точности, матриц, анализа, единиц, размерностей и научной выборки графиков</string>
   <string name="chat_message_tool_chart_display">Показать диаграмму</string>
   <string name="chat_message_tool_chart_display_with_title">Показать диаграмму: %1$s</string>
   <string name="assistant_page_clone_with_memories">Также копировать память</string>

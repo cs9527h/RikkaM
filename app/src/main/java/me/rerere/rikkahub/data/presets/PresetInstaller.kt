@@ -702,6 +702,7 @@ internal val PresetDefinition.isNative: Boolean
 internal val PresetDefinition.nativeToolOption: LocalToolOption?
     get() = when (coveredByNative) {
         "sequential_thinking" -> LocalToolOption.SequentialThinking
+        "science_engine" -> LocalToolOption.ScienceEngine
         else -> null
     }
 

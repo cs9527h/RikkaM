@@ -7,6 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.math.hypot
 
 class Rm4ScienceEngineTest {
     private fun rich(json: String): String = "```rm4-ui\n$json\n```"
@@ -19,7 +20,7 @@ class Rm4ScienceEngineTest {
     @Test
     fun `real and high precision evaluation use known exact values`() {
         val r = Rm4ScienceEngine.evaluateReal("R*2", mapOf("R" to 3.5))
-        assertEquals(Rm4ScienceStatus.VERIFIED, r.status)
+        assertEquals(Rm4ScienceStatus.COMPUTED, r.status)
         assertClose(7.0, r.value)
         assertEquals("0.3", Rm4ScienceEngine.evaluateHighPrecision("0.1 + 0.2"))
         assertEquals("1024", Rm4ScienceEngine.evaluateHighPrecision("2^10"))
@@ -200,4 +201,123 @@ class Rm4ScienceEngineTest {
         val noOutput = """{"version":1,"blocks":[{"type":"science_calc","variables":[{"name":"a"}]}]}"""
         assertFalse(Rm4RichProtocol.parse(rich(noOutput)).errors.isEmpty())
     }
+
+    @Test
+    fun `expression precedence handles unary minus negative powers and undefined variables`() {
+        assertClose(-4.0, Rm4ScienceEngine.evaluateReal("-2^2").value)
+        assertClose(4.0, Rm4ScienceEngine.evaluateReal("(-2)^2").value)
+        assertClose(0.25, Rm4ScienceEngine.evaluateReal("2^-2").value)
+        assertClose(512.0, Rm4ScienceEngine.evaluateReal("2^3^2").value)
+        assertEquals("COMPUTED", Rm4ScienceEngine.evaluateReal("1+2").status.name)
+        assertEquals(Rm4ScienceStatus.ERROR, Rm4ScienceEngine.evaluateReal("x").status)
+        assertEquals(Rm4ScienceStatus.ERROR, Rm4ScienceEngine.evaluateReal("sqrt(-1)").status)
+        assertEquals(Rm4ScienceStatus.ERROR, Rm4ScienceEngine.evaluateReal("1/0").status)
+        assertEquals(Rm4ScienceStatus.UNSUPPORTED, Rm4ScienceEngine.evaluateReal("unknown_fn(1)").status)
+        assertEquals("-4", Rm4ScienceEngine.evaluateHighPrecision("-2^2"))
+        assertEquals("0.25", Rm4ScienceEngine.evaluateHighPrecision("2^-2"))
+        val complex = Rm4ScienceEngine.evaluateComplex("-i^2")
+        assertTrue(complex.ok)
+        assertClose(1.0, complex.value!!.re, 1e-9)
+        assertClose(0.0, complex.value!!.im, 1e-9)
+    }
+
+    @Test
+    fun `matrix pivoting rejects near singular and solves systems with zero leading pivot`() {
+        val swap = Rm4Matrix.parse("[[0,1],[1,0]]")!!
+        assertClose(-1.0, swap.determinant())
+        assertEquals(listOf(3.0, 2.0), swap.solve(listOf(2.0, 3.0)))
+        assertEquals(listOf(listOf(0.0, 1.0), listOf(1.0, 0.0)), swap.inverse()!!.rows)
+        assertNull(Rm4Matrix.parse("[[1e-13,0],[0,1]]")!!.inverse())
+        assertNull(Rm4Matrix.parse("[[1,2],[2,4]]")!!.determinant()?.takeIf { it > 1e-6 })
+    }
+
+    @Test
+    fun `units support seven SI bases prefixes composite expressions and temperature offsets`() {
+        assertClose(273.15, Rm4ScienceEngine.convertUnit(0.0, "degC", "K").value, 1e-9)
+        assertClose(212.0, Rm4ScienceEngine.convertUnit(100.0, "degC", "degF").value, 1e-9)
+        assertClose(0.0, Rm4ScienceEngine.convertUnit(32.0, "degF", "degC").value, 1e-9)
+        assertClose(1.0 / 3.6, Rm4ScienceEngine.convertUnit(1.0, "km/h", "m/s").value, 1e-12)
+        assertClose(1000.0, Rm4ScienceEngine.convertUnit(1.0, "kPa", "Pa").value, 1e-9)
+        assertClose(3.6e6, Rm4ScienceEngine.convertUnit(1.0, "kWh", "J").value, 1e-3)
+        assertClose(1.0, Rm4ScienceEngine.convertUnit(1.0, "mL", "cm^3").value, 1e-12)
+        assertEquals(Rm4ScienceEngine.dimensionOf("kg*m/s^2"), Rm4ScienceEngine.dimensionOf("N"))
+        assertEquals(1, Rm4ScienceEngine.dimensionOf("cd")!![6])
+        assertEquals(Rm4ScienceStatus.ERROR, Rm4ScienceEngine.convertUnit(1.0, "m", "s").status)
+        assertNull(Rm4ScienceEngine.dimensionOf("degC*m"))
+    }
+
+    @Test
+    fun `expression level dimensional analysis checks operations functions and target units`() {
+        val force = Rm4ScienceEngine.checkDimensions("m*a", mapOf("m" to "kg", "a" to "m/s^2"))
+        assertTrue(force.ok)
+        assertEquals(Rm4ScienceEngine.dimensionOf("N"), force.value)
+        val energy = Rm4ScienceEngine.checkDimensions("F*x", mapOf("F" to "N", "x" to "m"), "J")
+        assertTrue(energy.ok)
+        val mismatch = Rm4ScienceEngine.checkDimensions("m+s", mapOf("m" to "kg", "s" to "s"))
+        assertEquals(Rm4ScienceStatus.ERROR, mismatch.status)
+        assertTrue(mismatch.message.contains("量纲"))
+        assertEquals(Rm4ScienceStatus.ERROR, Rm4ScienceEngine.checkDimensions("sin(x)", mapOf("x" to "m")).status)
+        val sqrtDim = Rm4ScienceEngine.checkDimensions("sqrt(m*m)", mapOf("m" to "m"))
+        assertTrue(sqrtDim.ok)
+        assertEquals(listOf(1, 0, 0, 0, 0, 0, 0), sqrtDim.value)
+        assertEquals(Rm4ScienceStatus.ERROR, Rm4ScienceEngine.checkDimensions("x", emptyMap()).status)
+    }
+
+    @Test
+    fun `dependency resolution detects cycles missing variables invalid expressions and orders topologically`() {
+        val ok = Rm4ScienceEngine.resolveVariablesDetailed(mapOf("a" to 2.0), mapOf("c" to "b+1", "b" to "2*a"))
+        assertTrue(ok.ok)
+        assertClose(4.0, ok.value!!["b"])
+        assertClose(5.0, ok.value!!["c"])
+        val cyclic = Rm4ScienceEngine.resolveVariablesDetailed(mapOf("a" to 1.0, "b" to 2.0), mapOf("a" to "b+1", "b" to "a+1"))
+        assertEquals(Rm4ScienceStatus.ERROR, cyclic.status)
+        assertTrue(cyclic.message.contains("循环依赖"))
+        val missing = Rm4ScienceEngine.resolveVariablesDetailed(mapOf("a" to 1.0), mapOf("b" to "a+c"))
+        assertEquals(Rm4ScienceStatus.ERROR, missing.status)
+        assertTrue(missing.message.contains("未定义"))
+        val invalid = Rm4ScienceEngine.resolveVariablesDetailed(mapOf("a" to 1.0), mapOf("b" to "1/0"))
+        assertEquals(Rm4ScienceStatus.ERROR, invalid.status)
+    }
+
+    @Test
+    fun `adaptive integration ODE stats and regression report convergence and reject non finite data`() {
+        val adaptive = Rm4ScienceEngine.adaptiveIntegral("1/(1+x^2)", "x", 0.0, 1.0, tolerance = 1e-10)
+        assertTrue(adaptive.ok)
+        assertClose(Math.PI / 4.0, adaptive.value, 1e-8)
+        assertEquals(true, adaptive.converged)
+        assertNotNull(adaptive.errorEstimate)
+        assertEquals(Rm4ScienceStatus.ERROR, Rm4ScienceEngine.adaptiveIntegral("x", "x", 0.0, 1.0, tolerance = -1.0).status)
+        val ode = Rm4ScienceEngine.solveOde("y", 0.0, 1.0, 1.0, 100)
+        assertTrue(ode.ok)
+        assertNotNull(ode.errorEstimate)
+        assertEquals(true, ode.converged)
+        assertEquals(Rm4ScienceStatus.ERROR, Rm4ScienceEngine.describeResult(emptyList()).status)
+        assertEquals(Rm4ScienceStatus.ERROR, Rm4ScienceEngine.describeResult(listOf(1.0, Double.NaN)).status)
+        assertEquals(Rm4ScienceStatus.ERROR, Rm4ScienceEngine.linearRegression(listOf(0.0, Double.NaN), listOf(1.0, 2.0)).status)
+        assertEquals(Rm4ScienceStatus.ERROR, Rm4ScienceEngine.linearRegression(listOf(1.0, 1.0), listOf(1.0, 2.0)).status)
+        assertEquals(Rm4ScienceStatus.COMPUTED, Rm4ScienceEngine.linearRegression(listOf(0.0, 1.0), listOf(1.0, 3.0)).status)
+        assertEquals(Rm4ScienceStatus.EXACT, Rm4ScienceEngine.symbolicDerivative("x^2").status)
+        assertEquals(Rm4ScienceStatus.VERIFIED, Rm4ScienceEngine.symbolicIntegral("2*x").status)
+    }
+
+    @Test
+    fun `plot sampling propagates external parameters splits discontinuities and respects bounds`() {
+        val segments = Rm4ScienceEngine.sampleFunctionSegments("1/x", -1.0, 1.0, 81)
+        assertTrue("expected discontinuity split, got ${segments.size}", segments.size >= 2)
+        val smooth = Rm4ScienceEngine.sampleFunctionSegments("a*x^2", -2.0, 2.0, 40, mapOf("a" to 2.0))
+        assertEquals(1, smooth.size)
+        assertClose(8.0, smooth.first().last().second)
+        val parametric = Rm4ScienceEngine.sampleParametric("a*cos(t)", "a*sin(t)", 0.0, Math.PI / 2, 10, mapOf("a" to 3.0))
+        assertClose(3.0, parametric.first().first, 1e-9)
+        assertClose(3.0, parametric.last().second, 1e-9)
+        val polar = Rm4ScienceEngine.samplePolar("a", 0.0, Math.PI / 2, 10, mapOf("a" to 2.0))
+        assertClose(2.0, polar.first().first, 1e-9)
+        val implicit = Rm4ScienceEngine.sampleImplicitSegments("x^2+y^2-a^2", -2.0, 2.0, -2.0, 2.0, 16, mapOf("a" to 1.0))
+        assertTrue(implicit.isNotEmpty())
+        val vectors = Rm4ScienceEngine.sampleVectorField("a*-y", "a*x", -1.0, 1.0, -1.0, 1.0, 4, mapOf("a" to 2.0))
+        assertTrue(vectors.any { abs(hypot(it.u, it.v) - 2.0 * hypot(it.x, it.y)) < 1e-9 })
+        val surface = Rm4ScienceEngine.sampleSurface("a*x^2+y^2", -1.0, 1.0, -1.0, 1.0, 4, mapOf("a" to 2.0))
+        assertClose(2.0, surface.first().first())
+    }
+
 }

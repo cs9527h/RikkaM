@@ -403,19 +403,67 @@ object Rm4RichProtocol {
  * 安全数学表达式求值器：只支持数字、变量、四则、幂与白名单函数，不使用脚本引擎/反射。
  * 任何语法错误、未知标识符、非有限结果都返回 null，由 UI 显示错误而不是崩溃。
  */
+enum class Rm4ExpressionError {
+    EMPTY, TOO_LONG, SYNTAX, UNKNOWN_VARIABLE, UNSUPPORTED_FUNCTION, DIVISION_BY_ZERO, DOMAIN,
+}
+
+/** 带错误分类的表达式求值结果：未定义变量、定义域和语法错误分别反馈，不再静默当成 NaN。 */
+data class Rm4ExpressionEvaluation(
+    val value: Double? = null,
+    val error: Rm4ExpressionError? = null,
+    val message: String = "",
+) {
+    val ok: Boolean get() = value != null && error == null
+}
+
 object Rm4Expression {
-    fun evaluate(expression: String, variables: Map<String, Double> = emptyMap()): Double? {
-        if (expression.isBlank() || expression.length > Rm4RichProtocol.MAX_EXPRESSION) return null
+    private val identifierRegex = Regex("(?<![A-Za-z0-9_])[A-Za-z_][A-Za-z0-9_]*")
+    private val functionNames = setOf(
+        "sin", "cos", "tan", "asin", "acos", "atan", "sqrt", "abs",
+        "ln", "log", "log10", "exp", "floor", "ceil", "pow", "min", "max",
+    )
+
+    /** 提取表达式中引用的变量名（已转小写，排除函数名与 pi/e 常量），用于依赖图和未定义变量检查。 */
+    fun referencedVariables(expression: String): Set<String> {
+        if (expression.isBlank() || expression.length > Rm4RichProtocol.MAX_EXPRESSION) return emptySet()
+        val out = linkedSetOf<String>()
+        identifierRegex.findAll(expression).forEach { match ->
+            val name = match.value.lowercase()
+            val after = expression.substring(match.range.last + 1).trimStart()
+            val isCall = after.startsWith("(") && name in functionNames
+            if (!isCall && name != "pi" && name != "e") out += name
+        }
+        return out
+    }
+
+    fun evaluate(expression: String, variables: Map<String, Double> = emptyMap()): Double? =
+        evaluateDetailed(expression, variables).value
+
+    fun evaluateDetailed(expression: String, variables: Map<String, Double> = emptyMap()): Rm4ExpressionEvaluation {
+        if (expression.isBlank()) return Rm4ExpressionEvaluation(error = Rm4ExpressionError.EMPTY, message = "表达式为空")
+        if (expression.length > Rm4RichProtocol.MAX_EXPRESSION) {
+            return Rm4ExpressionEvaluation(error = Rm4ExpressionError.TOO_LONG, message = "表达式超过长度上限")
+        }
+        val normalized = variables.entries.associate { it.key.lowercase() to it.value }
         return try {
-            val normalized = variables.entries.associate { it.key.lowercase() to it.value }
-            val parser = Parser(expression, normalized + ("x" to (normalized["x"] ?: 0.0)) + ("pi" to Math.PI) + ("e" to Math.E))
+            val parser = Parser(expression, normalized)
             val value = parser.parseExpression(0)
             parser.skipSpaces()
-            if (!parser.atEnd) null else value.takeIf { it.isFinite() }
+            if (!parser.atEnd) {
+                Rm4ExpressionEvaluation(error = Rm4ExpressionError.SYNTAX, message = "表达式存在未解析字符")
+            } else if (!value.isFinite()) {
+                Rm4ExpressionEvaluation(error = Rm4ExpressionError.DOMAIN, message = "结果非有限（定义域外或数值溢出）")
+            } else {
+                Rm4ExpressionEvaluation(value = value)
+            }
+        } catch (failure: EvalFailure) {
+            Rm4ExpressionEvaluation(error = failure.code, message = failure.message)
         } catch (_: Exception) {
-            null
+            Rm4ExpressionEvaluation(error = Rm4ExpressionError.SYNTAX, message = "表达式语法错误或不支持的结构")
         }
     }
+
+    private class EvalFailure(val code: Rm4ExpressionError, override val message: String) : Exception(message)
 
     private class Parser(private val source: String, private val variables: Map<String, Double>) {
         private var pos = 0
@@ -426,6 +474,7 @@ object Rm4Expression {
             while (pos < source.length && source[pos].isWhitespace()) pos++
         }
 
+        /** 加减乘除按左结合优先级解析；幂与一元负号由 parseUnary/parsePower 处理。 */
         fun parseExpression(minPrecedence: Int): Double {
             var left = parseUnary()
             while (true) {
@@ -435,24 +484,23 @@ object Rm4Expression {
                 val prec = when (op) {
                     '+', '-' -> 1
                     '*', '/' -> 2
-                    '^' -> 3
-                    else -> break
+                    else -> 0
                 }
-                if (prec < minPrecedence) break
+                if (prec == 0 || prec < minPrecedence) break
                 pos++
-                val right = parseExpression(if (op == '^') prec else prec + 1)
+                val right = parseExpression(prec + 1)
                 left = when (op) {
                     '+' -> left + right
                     '-' -> left - right
                     '*' -> left * right
-                    '/' -> if (right == 0.0) Double.NaN else left / right
-                    '^' -> Math.pow(left, right)
+                    '/' -> if (right == 0.0) throw EvalFailure(Rm4ExpressionError.DIVISION_BY_ZERO, "除数不能为 0") else left / right
                     else -> Double.NaN
                 }
             }
             return left
         }
 
+        /** 一元负号优先级低于乘方：-2^2 = -(2^2)，2^-2 = 2^(-2)。 */
         private fun parseUnary(): Double {
             skipSpaces()
             if (pos < source.length && (source[pos] == '-' || source[pos] == '+')) {
@@ -460,18 +508,31 @@ object Rm4Expression {
                 val value = parseUnary()
                 return if (sign == '-') -value else value
             }
-            return parsePrimary()
+            return parsePower()
+        }
+
+        private fun parsePower(): Double {
+            val base = parsePrimary()
+            skipSpaces()
+            if (pos < source.length && source[pos] == '^') {
+                pos++
+                val exponent = parseUnary()
+                val result = Math.pow(base, exponent)
+                if (!result.isFinite()) throw EvalFailure(Rm4ExpressionError.DOMAIN, "乘方结果非有限或超出实数定义域")
+                return result
+            }
+            return base
         }
 
         private fun parsePrimary(): Double {
             skipSpaces()
-            if (atEnd) error("unexpected end")
+            if (atEnd) throw EvalFailure(Rm4ExpressionError.SYNTAX, "表达式意外结束")
             val ch = source[pos]
             if (ch == '(') {
                 pos++
                 val value = parseExpression(0)
                 skipSpaces()
-                if (atEnd || source[pos] != ')') error("missing )")
+                if (atEnd || source[pos] != ')') throw EvalFailure(Rm4ExpressionError.SYNTAX, "缺少右括号")
                 pos++
                 return value
             }
@@ -486,12 +547,16 @@ object Rm4Expression {
                     while (pos < source.length && source[pos].isDigit()) pos++
                     if (pos == expStart) pos = save
                 }
-                return source.substring(start, pos).toDouble()
+                val raw = source.substring(start, pos)
+                val parsed = raw.toDoubleOrNull() ?: throw EvalFailure(Rm4ExpressionError.SYNTAX, "数字格式错误：$raw")
+                if (!parsed.isFinite()) throw EvalFailure(Rm4ExpressionError.DOMAIN, "数字超出范围：$raw")
+                return parsed
             }
             if (ch.isLetter() || ch == '_') {
                 val start = pos
                 while (pos < source.length && (source[pos].isLetterOrDigit() || source[pos] == '_')) pos++
-                val name = source.substring(start, pos).lowercase()
+                val originalName = source.substring(start, pos)
+                val name = originalName.lowercase()
                 skipSpaces()
                 if (!atEnd && source[pos] == '(') {
                     pos++
@@ -503,37 +568,47 @@ object Rm4Expression {
                         while (true) {
                             args += parseExpression(0)
                             skipSpaces()
-                            if (atEnd) error("missing )")
+                            if (atEnd) throw EvalFailure(Rm4ExpressionError.SYNTAX, "缺少右括号")
                             if (source[pos] == ',') { pos++; continue }
                             if (source[pos] == ')') { pos++; break }
-                            error("bad function argument")
+                            throw EvalFailure(Rm4ExpressionError.SYNTAX, "函数参数分隔错误")
                         }
                     }
-                    return callFunction(name, args) ?: Double.NaN
+                    return callFunction(name, args)
+                        ?: throw EvalFailure(Rm4ExpressionError.UNSUPPORTED_FUNCTION, "不支持的函数或参数个数：$originalName")
                 }
-                return variables[name] ?: Double.NaN
+                if (name == "pi") return Math.PI
+                if (name == "e") return Math.E
+                val variable = variables[name]
+                    ?: throw EvalFailure(Rm4ExpressionError.UNKNOWN_VARIABLE, "未定义变量：$originalName")
+                if (!variable.isFinite()) throw EvalFailure(Rm4ExpressionError.DOMAIN, "变量 $originalName 不是有限数")
+                return variable
             }
-            error("unexpected char $ch")
+            throw EvalFailure(Rm4ExpressionError.SYNTAX, "无法解析字符：$ch")
         }
 
-        private fun callFunction(name: String, args: List<Double>): Double? = when (name) {
-            "sin" -> args.singleOrNull()?.let(Math::sin)
-            "cos" -> args.singleOrNull()?.let(Math::cos)
-            "tan" -> args.singleOrNull()?.let(Math::tan)
-            "asin" -> args.singleOrNull()?.let(Math::asin)
-            "acos" -> args.singleOrNull()?.let(Math::acos)
-            "atan" -> args.singleOrNull()?.let(Math::atan)
-            "sqrt" -> args.singleOrNull()?.let(Math::sqrt)
-            "abs" -> args.singleOrNull()?.let(Math::abs)
-            "ln", "log" -> args.singleOrNull()?.let(Math::log)
-            "log10" -> args.singleOrNull()?.let(Math::log10)
-            "exp" -> args.singleOrNull()?.let(Math::exp)
-            "floor" -> args.singleOrNull()?.let(Math::floor)
-            "ceil" -> args.singleOrNull()?.let(Math::ceil)
-            "pow" -> if (args.size == 2) Math.pow(args[0], args[1]) else null
-            "min" -> if (args.size == 2) minOf(args[0], args[1]) else null
-            "max" -> if (args.size == 2) maxOf(args[0], args[1]) else null
-            else -> null
+        private fun callFunction(name: String, args: List<Double>): Double? {
+            val value = when (name) {
+                "sin" -> args.singleOrNull()?.let(Math::sin)
+                "cos" -> args.singleOrNull()?.let(Math::cos)
+                "tan" -> args.singleOrNull()?.let(Math::tan)
+                "asin" -> args.singleOrNull()?.let(Math::asin)
+                "acos" -> args.singleOrNull()?.let(Math::acos)
+                "atan" -> args.singleOrNull()?.let(Math::atan)
+                "sqrt" -> args.singleOrNull()?.let(Math::sqrt)
+                "abs" -> args.singleOrNull()?.let(Math::abs)
+                "ln", "log" -> args.singleOrNull()?.let(Math::log)
+                "log10" -> args.singleOrNull()?.let(Math::log10)
+                "exp" -> args.singleOrNull()?.let(Math::exp)
+                "floor" -> args.singleOrNull()?.let(Math::floor)
+                "ceil" -> args.singleOrNull()?.let(Math::ceil)
+                "pow" -> if (args.size == 2) Math.pow(args[0], args[1]) else null
+                "min" -> if (args.size == 2) minOf(args[0], args[1]) else null
+                "max" -> if (args.size == 2) maxOf(args[0], args[1]) else null
+                else -> null
+            } ?: return null
+            if (!value.isFinite()) throw EvalFailure(Rm4ExpressionError.DOMAIN, "函数 $name 的参数超出实数定义域")
+            return value
         }
     }
 }

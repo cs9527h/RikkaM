@@ -1439,6 +1439,8 @@
   <string name="skills_page_search_no_result">No matching skills</string>
   <string name="assistant_page_local_tools_chart_display_title">Chart Display</string>
   <string name="assistant_page_local_tools_chart_display_desc">Let the AI display line, bar, and scatter charts</string>
+  <string name="assistant_page_local_tools_science_engine_title">Scientific Computing</string>
+  <string name="assistant_page_local_tools_science_engine_desc">Let the AI call the local deterministic science engine for high-precision arithmetic, matrices, calculus, units/dimensions, and scientific plot sampling</string>
   <string name="chat_message_tool_chart_display">Display chart</string>
   <string name="chat_message_tool_chart_display_with_title">Display chart: %1$s</string>
   <string name="assistant_page_clone_with_memories">Also copy memories</string>

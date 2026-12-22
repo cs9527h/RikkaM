@@ -1438,6 +1438,8 @@
   <string name="skills_page_search_no_result">没有匹配的技能</string>
   <string name="assistant_page_local_tools_chart_display_title">图表显示</string>
   <string name="assistant_page_local_tools_chart_display_desc">让 AI 显示折线图、柱状图和散点图</string>
+  <string name="assistant_page_local_tools_science_engine_title">科学计算</string>
+  <string name="assistant_page_local_tools_science_engine_desc">让 AI 调用本地确定性科学计算引擎，完成高精度计算、矩阵、微积分、单位量纲与科学绘图采样</string>
   <string name="chat_message_tool_chart_display">显示图表</string>
   <string name="chat_message_tool_chart_display_with_title">显示图表：%1$s</string>
   <string name="assistant_page_clone_with_memories">同时复制记忆</string>

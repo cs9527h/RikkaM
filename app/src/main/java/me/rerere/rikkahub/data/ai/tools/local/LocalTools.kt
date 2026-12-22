@@ -44,6 +44,8 @@ class LocalTools(
 
     val chartDisplayTool by lazy { buildChartDisplayTool() }
 
+    val scienceTool by lazy { buildScienceComputeTool() }
+
     val sequentialThinkingTool by lazy { buildSequentialThinkingTool() }
 
     val documentExportTool by lazy { buildDocumentExportTool(filesManager) }
@@ -95,6 +97,9 @@ class LocalTools(
         }
         if (options.contains(LocalToolOption.ChartDisplay)) {
             tools.add(chartDisplayTool)
+        }
+        if (options.contains(LocalToolOption.ScienceEngine)) {
+            tools.add(scienceTool)
         }
         if (options.contains(LocalToolOption.SequentialThinking)) {
             tools.add(sequentialThinkingTool)

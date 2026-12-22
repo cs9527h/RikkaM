@@ -1,0 +1,662 @@
+package me.rerere.rikkahub.data.ai.rm4
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.put
+import java.math.BigDecimal
+
+/**
+ * RM4 通用科学计算操作协议 v1.0：
+ * 主模型通过 science_compute 工具传入结构化 op + 字段；显示用 LaTeX 仅作为元数据回传，绝不参与求值。
+ * 所有响应都带 protocol_version / status / verification / structured_expression / result / meta，
+ * 以区分显示层公式与计算层表达式，并明确验证状态、单位、精度、误差与适用条件。
+ */
+object Rm4ScienceOperations {
+    const val PROTOCOL_VERSION = "1.0"
+    const val MAX_REQUEST_CHARS = 32_768
+
+    val operationNames: List<String> = listOf(
+        "evaluate_real",
+        "evaluate_high_precision",
+        "evaluate_complex",
+        "matrix_determinant",
+        "matrix_inverse",
+        "matrix_transpose",
+        "matrix_multiply",
+        "solve_linear",
+        "solve_equation",
+        "symbolic_derivative",
+        "symbolic_integral",
+        "numerical_derivative",
+        "partial_derivative",
+        "numerical_integral",
+        "adaptive_integral",
+        "solve_ode",
+        "describe",
+        "normal_cdf",
+        "linear_regression",
+        "lagrange_interpolate",
+        "convert_unit",
+        "dimension_of",
+        "check_dimensions",
+        "resolve_variables",
+        "plot_sample",
+        "simulate_projectile",
+        "capabilities",
+    )
+
+    private class ScienceArgException(message: String) : IllegalArgumentException(message)
+
+    private fun JsonObject.string(key: String): String? =
+        (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+
+    private fun JsonObject.number(key: String): Double? =
+        (this[key] as? JsonPrimitive)?.takeIf { !it.isString }?.let { it.doubleOrNull ?: if (it.content == "null") null else null }
+
+    private fun JsonObject.intValue(key: String): Int? = number(key)?.let { value ->
+        if (!value.isFinite() || value != Math.floor(value)) throw ScienceArgException("$key 必须是整数")
+        value.toInt()
+    }
+
+    private fun JsonObject.requireString(key: String): String =
+        string(key)?.trim()?.takeIf { it.isNotEmpty() } ?: throw ScienceArgException("缺少字符串参数 $key")
+
+    private fun JsonObject.requireNumber(key: String): Double =
+        number(key)?.takeIf { it.isFinite() } ?: throw ScienceArgException("缺少有限数值参数 $key")
+
+    private fun JsonObject.optionalNumber(key: String, default: Double): Double {
+        if (this[key] == null) return default
+        return requireNumber(key)
+    }
+
+    private fun JsonObject.numberMap(key: String, stringsAllowed: Boolean = false): Map<String, Double> {
+        val obj = this[key] ?: return emptyMap()
+        if (obj is JsonNull) return emptyMap()
+        val map = obj as? JsonObject ?: throw ScienceArgException("$key 必须是对象")
+        val out = linkedMapOf<String, Double>()
+        for ((name, element) in map) {
+            val primitive = element as? JsonPrimitive ?: throw ScienceArgException("$key.$name 必须是数值")
+            val value = if (stringsAllowed) primitive.contentOrNull?.toDoubleOrNull() else primitive.takeIf { !it.isString }?.doubleOrNull
+            if (value == null || !value.isFinite()) throw ScienceArgException("$key.$name 必须是有限数值")
+            out[name] = value
+        }
+        return out
+    }
+
+    private fun JsonObject.stringMap(key: String): Map<String, String> {
+        val obj = this[key] ?: return emptyMap()
+        if (obj is JsonNull) return emptyMap()
+        val map = obj as? JsonObject ?: throw ScienceArgException("$key 必须是对象")
+        val out = linkedMapOf<String, String>()
+        for ((name, element) in map) {
+            val text = (element as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+                ?: throw ScienceArgException("$key.$name 必须是字符串")
+            out[name] = text
+        }
+        return out
+    }
+
+    private fun JsonObject.highPrecisionMap(key: String): Map<String, BigDecimal> {
+        val obj = this[key] ?: return emptyMap()
+        if (obj is JsonNull) return emptyMap()
+        val map = obj as? JsonObject ?: throw ScienceArgException("$key 必须是对象")
+        val out = linkedMapOf<String, BigDecimal>()
+        for ((name, element) in map) {
+            val primitive = element as? JsonPrimitive ?: throw ScienceArgException("$key.$name 必须是数字或数字字符串")
+            val raw = primitive.contentOrNull ?: throw ScienceArgException("$key.$name 格式错误")
+            val value = try { BigDecimal(raw) } catch (_: Exception) { throw ScienceArgException("$key.$name 不是合法十进制数") }
+            out[name] = value
+        }
+        return out
+    }
+
+    private fun JsonObject.doubleList(key: String, required: Boolean = true): List<Double> {
+        val element = this[key]
+        if (element == null && !required) return emptyList()
+        val array = element as? JsonArray ?: throw ScienceArgException("$key 必须是数组")
+        return array.mapIndexed { index, item ->
+            val value = (item as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
+            if (value == null || !value.isFinite()) throw ScienceArgException("$key[$index] 必须是有限数值")
+            value
+        }
+    }
+
+    private fun JsonObject.matrix(key: String): Rm4Matrix {
+        val array = this[key] as? JsonArray ?: throw ScienceArgException("$key 必须是二维数组")
+        if (array.isEmpty() || array.size > 64) throw ScienceArgException("$key 行数必须在 1..64")
+        val rows = array.mapIndexed { r, rowElement ->
+            val row = rowElement as? JsonArray ?: throw ScienceArgException("$key[$r] 必须是数组")
+            if (row.isEmpty() || row.size > 64) throw ScienceArgException("$key[$r] 列数必须在 1..64")
+            row.mapIndexed { c, item ->
+                val value = (item as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
+                if (value == null || !value.isFinite()) throw ScienceArgException("$key[$r][$c] 必须是有限数值")
+                value
+            }
+        }
+        if (rows.any { it.size != rows.first().size }) throw ScienceArgException("$key 必须是规则矩阵（每行长度相同）")
+        return Rm4Matrix(rows)
+    }
+
+    private fun JsonObject.points(key: String): List<Pair<Double, Double>> {
+        val array = this[key] as? JsonArray ?: throw ScienceArgException("$key 必须是 [{x,y}] 数组")
+        if (array.size > 2000) throw ScienceArgException("$key 最多 2000 个点")
+        return array.mapIndexed { index, item ->
+            val obj = item as? JsonObject ?: throw ScienceArgException("$key[$index] 必须是 {x,y}")
+            val x = obj.number("x") ?: throw ScienceArgException("$key[$index].x 必须是有限数值")
+            val y = obj.number("y") ?: throw ScienceArgException("$key[$index].y 必须是有限数值")
+            if (!x.isFinite() || !y.isFinite()) throw ScienceArgException("$key[$index] 必须是有限数值")
+            x to y
+        }
+    }
+
+    private fun JsonObject.variablesFor(expression: String): Map<String, Double> {
+        val variables = numberMap("variables")
+        // 仅含 x 的函数绘图默认由调用方传入 x；科学求值不擅自补变量。
+        return variables
+    }
+
+    private fun statusOk(status: Rm4ScienceStatus): Boolean =
+        status != Rm4ScienceStatus.ERROR && status != Rm4ScienceStatus.UNSUPPORTED
+
+    private fun respond(
+        operation: String,
+        status: Rm4ScienceStatus,
+        message: String,
+        result: JsonElement = JsonNull,
+        displayLatex: String? = null,
+        structuredExpression: String? = null,
+        unit: String? = null,
+        precision: String = "",
+        errorEstimate: Double? = null,
+        converged: Boolean? = null,
+        assumptions: List<String> = emptyList(),
+        extraMeta: JsonObject? = null,
+    ): JsonObject = buildJsonObject {
+        put("protocol_version", PROTOCOL_VERSION)
+        put("operation", operation)
+        put("ok", statusOk(status))
+        put("status", status.name)
+        put("verification", when (status) {
+            Rm4ScienceStatus.VERIFIED -> "runtime_verified"
+            Rm4ScienceStatus.EXACT -> "symbolic_or_high_precision_exact"
+            Rm4ScienceStatus.COMPUTED -> "computed_unverified"
+            Rm4ScienceStatus.APPROXIMATE -> "approximate"
+            Rm4ScienceStatus.UNSUPPORTED -> "not_computed_unsupported"
+            Rm4ScienceStatus.ERROR -> "not_computed_error"
+        })
+        put("message", message)
+        if (!displayLatex.isNullOrBlank()) put("display_latex", displayLatex)
+        if (!structuredExpression.isNullOrBlank()) put("structured_expression", structuredExpression)
+        put("result", result)
+        put("meta", buildJsonObject {
+            put("engine", "Rm4ScienceEngine/1.0")
+            if (!unit.isNullOrBlank()) put("unit", unit)
+            put("precision", precision.ifBlank { "未声明" })
+            if (errorEstimate != null && errorEstimate.isFinite()) put("error_estimate", errorEstimate)
+            if (converged != null) put("converged", converged)
+            put("assumptions", buildJsonArray { assumptions.forEach { add(JsonPrimitive(it)) } })
+            if (extraMeta != null) extraMeta.forEach { (k, v) -> put(k, v) }
+        })
+    }
+
+    private fun respondScalar(
+        operation: String,
+        r: Rm4ScienceResult<Double>,
+        displayLatex: String? = null,
+        structuredExpression: String? = null,
+    ): JsonObject = respond(
+        operation = operation,
+        status = r.status,
+        message = r.message,
+        result = r.value?.takeIf { it.isFinite() }?.let { JsonPrimitive(it) } ?: JsonNull,
+        displayLatex = displayLatex,
+        structuredExpression = structuredExpression,
+        unit = r.unit,
+        precision = r.precision,
+        errorEstimate = r.errorEstimate,
+        converged = r.converged,
+        assumptions = r.assumptions,
+    )
+
+    private fun matrixJson(matrix: Rm4Matrix): JsonArray = buildJsonArray {
+        matrix.rows.forEach { row ->
+            add(buildJsonArray { row.forEach { add(JsonPrimitive(it)) } })
+        }
+    }
+
+    private fun intArrayJson(dim: List<Int>): JsonArray = buildJsonArray { dim.forEach { add(JsonPrimitive(it)) } }
+
+    private fun mapToJson(map: Map<String, Double>): JsonObject = buildJsonObject {
+        map.forEach { (k, v) -> if (v.isFinite()) put(k, v) }
+    }
+
+    /** 解析并执行一次版本化科学操作；错误统一转为结构化响应，不抛给工具框架。 */
+    fun execute(args: JsonObject): JsonObject {
+        val operation = args.string("operation")?.trim()?.lowercase()
+        if (operation.isNullOrEmpty()) {
+            return respond("unknown", Rm4ScienceStatus.ERROR, "缺少 operation；可用操作：${operationNames.joinToString()}")
+        }
+        val rawVersion = args["version"]?.let { (it as? JsonPrimitive)?.contentOrNull } ?: PROTOCOL_VERSION
+        val version = rawVersion.trim().removePrefix("v")
+        if (version != "1.0" && version != "1") {
+            return respond(operation, Rm4ScienceStatus.UNSUPPORTED, "不支持的协议版本 $rawVersion，当前仅支持 $PROTOCOL_VERSION")
+        }
+        val displayLatex = args.string("display_latex")
+        return try {
+            dispatch(operation, args, displayLatex)
+        } catch (e: ScienceArgException) {
+            respond(operation, Rm4ScienceStatus.ERROR, "参数错误：${e.message}", displayLatex = displayLatex)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            respond(operation, Rm4ScienceStatus.ERROR, "计算失败：${e.javaClass.simpleName}", displayLatex = displayLatex)
+        }
+    }
+
+    fun executeJson(raw: String): JsonObject {
+        if (raw.length > MAX_REQUEST_CHARS) {
+            return respond("unknown", Rm4ScienceStatus.ERROR, "请求超过 ${MAX_REQUEST_CHARS} 字符上限")
+        }
+        return try {
+            val element = Json.parseToJsonElement(raw)
+            val obj = element as? JsonObject ?: return respond("unknown", Rm4ScienceStatus.ERROR, "请求必须是 JSON 对象")
+            execute(obj)
+        } catch (_: Exception) {
+            respond("unknown", Rm4ScienceStatus.ERROR, "请求不是合法 JSON")
+        }
+    }
+
+    private fun dispatch(operation: String, args: JsonObject, displayLatex: String?): JsonObject {
+        return when (operation) {
+        "evaluate_real" -> {
+            val expression = args.requireString("expression")
+            val variables = args.variablesFor(expression)
+            respondScalar(operation, Rm4ScienceEngine.evaluateReal(expression, variables), displayLatex, expression)
+        }
+        "evaluate_high_precision" -> {
+            val expression = args.requireString("expression")
+            val variables = args.highPrecisionMap("variables")
+            val value = Rm4ScienceEngine.evaluateHighPrecision(expression, variables)
+            if (value == null) respond(
+                operation, Rm4ScienceStatus.UNSUPPORTED,
+                "高精度求值仅支持 + - * /、整数幂（-100..100）及有限变量，且长度 <= 512；不支持的函数/非整数幂不会伪造结果",
+                displayLatex = displayLatex, structuredExpression = expression, precision = "BigDecimal DECIMAL128（34 位十进制有效数字）",
+            ) else respond(
+                operation, Rm4ScienceStatus.EXACT, "DECIMAL128 高精度求值完成",
+                result = JsonPrimitive(value), displayLatex = displayLatex, structuredExpression = expression,
+                precision = "BigDecimal DECIMAL128（34 位十进制有效数字）",
+            )
+        }
+        "evaluate_complex" -> {
+            val expression = args.requireString("expression")
+            val r = Rm4ScienceEngine.evaluateComplex(expression)
+            respond(
+                operation = operation, status = r.status, message = r.message,
+                result = r.value?.let { buildJsonObject { put("re", it.re); put("im", it.im) } } ?: JsonNull,
+                displayLatex = displayLatex, structuredExpression = expression, precision = r.precision,
+            )
+        }
+        "matrix_determinant" -> {
+            val matrix = args.matrix("matrix")
+            val det = matrix.determinant()
+            if (det == null) respond(operation, Rm4ScienceStatus.ERROR, "行列式需要非空有限方阵", displayLatex = displayLatex)
+            else respond(
+                operation, Rm4ScienceStatus.COMPUTED, "列主元高斯消元行列式（浮点计算）",
+                result = JsonPrimitive(det), displayLatex = displayLatex, precision = "IEEE-754 double",
+                assumptions = listOf("方阵 ${matrix.rowCount}x${matrix.colCount}"),
+            )
+        }
+        "matrix_inverse" -> {
+            val matrix = args.matrix("matrix")
+            val inverse = matrix.inverse()
+                ?: return respond(operation, Rm4ScienceStatus.ERROR, "矩阵奇异/接近奇异、非方阵或输入非有限，无法求逆", displayLatex = displayLatex)
+            val product = matrix * inverse
+            var residual = 0.0
+            if (product != null) {
+                for (i in 0 until matrix.rowCount) for (j in 0 until matrix.colCount) {
+                    val expected = if (i == j) 1.0 else 0.0
+                    residual = maxOf(residual, kotlin.math.abs(product.rows[i][j] - expected))
+                }
+            }
+            val condition = matrix.normInf() * inverse.normInf()
+            val verified = residual.isFinite() && residual <= 1e-8 * (1.0 + condition)
+            respond(
+                operation,
+                if (verified) Rm4ScienceStatus.VERIFIED else Rm4ScienceStatus.APPROXIMATE,
+                "列主元 Gauss-Jordan 求逆；残差 $residual，1-范数条件数估计 $condition" + if (verified) "，已通过逆矩阵乘积校验" else "，残差或条件数偏大，结果仅供参考",
+                result = matrixJson(inverse), displayLatex = displayLatex,
+                precision = "IEEE-754 double", errorEstimate = residual,
+                converged = verified,
+                assumptions = listOf("方阵可逆", "条件数估计为 ||A||_1 * ||A^-1||_1"),
+            )
+        }
+        "matrix_transpose" -> {
+            val matrix = args.matrix("matrix")
+            respond(operation, Rm4ScienceStatus.EXACT, "矩阵转置", result = matrixJson(matrix.transpose()), displayLatex = displayLatex)
+        }
+        "matrix_multiply" -> {
+            val left = args.matrix("matrix")
+            val right = args.matrix("matrix_b")
+            val product = left * right
+            if (product == null) respond(operation, Rm4ScienceStatus.ERROR, "矩阵维度不匹配：左 ${left.rowCount}x${left.colCount}，右 ${right.rowCount}x${right.colCount}", displayLatex = displayLatex)
+            else respond(operation, Rm4ScienceStatus.COMPUTED, "矩阵乘法", result = matrixJson(product), displayLatex = displayLatex, precision = "IEEE-754 double")
+        }
+        "solve_linear" -> {
+            val matrix = args.matrix("matrix")
+            val rhs = args.doubleList("rhs")
+            if (matrix.rowCount != matrix.colCount || rhs.size != matrix.rowCount) {
+                respond(operation, Rm4ScienceStatus.ERROR, "线性方程组需要 ${matrix.rowCount}x${matrix.colCount} 方阵和长度为 ${matrix.rowCount} 的 rhs", displayLatex = displayLatex)
+            } else {
+                val solution = matrix.solve(rhs)
+                if (solution == null) {
+                    respond(operation, Rm4ScienceStatus.ERROR, "矩阵奇异/接近奇异，无法稳定求解线性方程组", displayLatex = displayLatex)
+                } else {
+                    var residual = 0.0
+                    for (i in 0 until matrix.rowCount) {
+                        val ax = matrix.rows[i].indices.sumOf { j -> matrix.rows[i][j] * solution[j] }
+                        residual = maxOf(residual, kotlin.math.abs(ax - rhs[i]))
+                    }
+                    val xNorm = solution.maxOfOrNull { kotlin.math.abs(it) } ?: 0.0
+                    val bNorm = rhs.maxOfOrNull { kotlin.math.abs(it) } ?: 0.0
+                    val verified = residual <= 1e-8 * (1.0 + bNorm + matrix.normInf() * xNorm)
+                    val inverse = matrix.inverse()
+                    val condition = inverse?.let { matrix.normInf() * it.normInf() }
+                    respond(
+                        operation,
+                        if (verified) Rm4ScienceStatus.VERIFIED else Rm4ScienceStatus.APPROXIMATE,
+                        "列主元高斯消元求解；残差 $residual" + (condition?.let { "，条件数估计 $it" } ?: "") + if (verified) "，已通过 Ax=b 残差校验" else "，残差偏大，可能病态",
+                        result = buildJsonArray { solution.forEach { add(JsonPrimitive(it)) } },
+                        displayLatex = displayLatex, precision = "IEEE-754 double", errorEstimate = residual,
+                        converged = verified,
+                        assumptions = listOf("方阵非奇异", "浮点残差校验阈值按 1e-8 相对缩放"),
+                    )
+                }
+            }
+        }
+        "solve_equation" -> {
+            val left = args.requireString("left")
+            val right = args.string("right")?.takeIf { it.isNotBlank() } ?: "0"
+            val variable = args.string("variable")?.takeIf { it.isNotBlank() } ?: "x"
+            val r = Rm4ScienceEngine.solvePolynomialEquation(left, right, variable)
+            respond(
+                operation = operation, status = r.status, message = r.message,
+                result = r.value?.let { roots -> buildJsonArray { roots.forEach { add(JsonPrimitive(it)) } } } ?: JsonNull,
+                displayLatex = displayLatex, structuredExpression = "$left = $right",
+                precision = r.precision, errorEstimate = r.errorEstimate, assumptions = r.assumptions,
+            )
+        }
+        "symbolic_derivative" -> {
+            val expression = args.requireString("expression")
+            val variable = args.string("variable")?.takeIf { it.isNotBlank() } ?: "x"
+            val r = Rm4ScienceEngine.symbolicDerivative(expression, variable)
+            respond(
+                operation, r.status, r.message,
+                result = r.value?.let { JsonPrimitive(it) } ?: JsonNull,
+                displayLatex = displayLatex, structuredExpression = r.value, precision = r.precision,
+            )
+        }
+        "symbolic_integral" -> {
+            val expression = args.requireString("expression")
+            val variable = args.string("variable")?.takeIf { it.isNotBlank() } ?: "x"
+            val r = Rm4ScienceEngine.symbolicIntegral(expression, variable)
+            respond(
+                operation, r.status, r.message,
+                result = r.value?.let { JsonPrimitive(it) } ?: JsonNull,
+                displayLatex = displayLatex, structuredExpression = r.value, precision = r.precision,
+            )
+        }
+        "numerical_derivative", "partial_derivative" -> {
+            val expression = args.requireString("expression")
+            val variable = args.string("variable")?.takeIf { it.isNotBlank() } ?: "x"
+            val at = args.requireNumber("at")
+            val variables = args.numberMap("variables")
+            val r = Rm4ScienceEngine.numericalDerivative(expression, variable, at, variables)
+            respondScalar(operation, r, displayLatex, expression)
+        }
+        "numerical_integral" -> {
+            val expression = args.requireString("expression")
+            val variable = args.string("variable")?.takeIf { it.isNotBlank() } ?: "x"
+            val a = args.requireNumber("a"); val b = args.requireNumber("b")
+            val intervals = args.intValue("intervals") ?: 1000
+            val variables = args.numberMap("variables")
+            respondScalar(operation, Rm4ScienceEngine.numericalIntegral(expression, variable, a, b, intervals, variables), displayLatex, expression)
+        }
+        "adaptive_integral" -> {
+            val expression = args.requireString("expression")
+            val variable = args.string("variable")?.takeIf { it.isNotBlank() } ?: "x"
+            val a = args.requireNumber("a"); val b = args.requireNumber("b")
+            val tolerance = args.optionalNumber("tolerance", 1e-7)
+            val maxDepth = args.intValue("max_depth") ?: 12
+            val variables = args.numberMap("variables")
+            respondScalar(operation, Rm4ScienceEngine.adaptiveIntegral(expression, variable, a, b, tolerance, maxDepth, variables), displayLatex, expression)
+        }
+        "solve_ode" -> {
+            val expression = args.requireString("expression")
+            val t0 = args.requireNumber("t0"); val y0 = args.requireNumber("y0"); val t1 = args.requireNumber("t1")
+            val steps = (args.intValue("steps") ?: 200).coerceIn(1, 1000)
+            val r = Rm4ScienceEngine.solveOde(expression, t0, y0, t1, steps)
+            val full = r.value
+            val sampled = if (full == null || full.size <= 301) full.orEmpty() else {
+                (0..300).map { idx -> full[(idx.toLong() * (full.size - 1) / 300).toInt()] }
+            }
+            respond(
+                operation, r.status, r.message + (if (full != null && sampled.size < full.size) "；结果降采样返回 ${sampled.size}/${full.size} 点" else ""),
+                result = buildJsonArray {
+                    sampled.forEach { (t, y) -> add(buildJsonObject { put("t", t); put("y", y) }) }
+                },
+                displayLatex = displayLatex, structuredExpression = expression,
+                precision = r.precision, errorEstimate = r.errorEstimate, converged = r.converged, assumptions = r.assumptions,
+                extraMeta = buildJsonObject { if (full != null) put("total_points", full.size) },
+            )
+        }
+        "describe" -> {
+            val values = args.doubleList("values")
+            val r = Rm4ScienceEngine.describeResult(values)
+            respond(
+                operation, r.status, r.message,
+                result = r.value?.let(::mapToJson) ?: JsonNull,
+                displayLatex = displayLatex, precision = r.precision, assumptions = r.assumptions,
+            )
+        }
+        "normal_cdf" -> {
+            val x = args.requireNumber("x")
+            val r = Rm4ScienceEngine.normalCdfResult(x)
+            respondScalar(operation, r, displayLatex)
+        }
+        "linear_regression" -> {
+            val xs = args.doubleList("xs"); val ys = args.doubleList("ys")
+            val r = Rm4ScienceEngine.linearRegression(xs, ys)
+            respond(
+                operation, r.status, r.message,
+                result = r.value?.let(::mapToJson) ?: JsonNull,
+                displayLatex = displayLatex, precision = r.precision, errorEstimate = r.errorEstimate, assumptions = r.assumptions,
+            )
+        }
+        "lagrange_interpolate" -> {
+            val points = if (args["points"] != null) args.points("points") else args.doubleList("xs").zip(args.doubleList("ys"))
+            val x = args.requireNumber("x")
+            val value = Rm4ScienceEngine.lagrangeInterpolate(points, x)
+            if (value == null) respond(operation, Rm4ScienceStatus.ERROR, "插值点为空、包含非有限值、x 重复或求值非有限", displayLatex = displayLatex)
+            else respond(
+                operation, Rm4ScienceStatus.COMPUTED, "Lagrange 多项式插值（浮点计算，注意龙格现象）",
+                result = JsonPrimitive(value), displayLatex = displayLatex, precision = "IEEE-754 double",
+                assumptions = listOf("插值节点互异", "高次插值在区间边缘可能震荡（龙格现象）"),
+            )
+        }
+        "convert_unit" -> {
+            val value = args.requireNumber("value")
+            val from = args.requireString("from_unit"); val to = args.requireString("to_unit")
+            respondScalar(operation, Rm4ScienceEngine.convertUnit(value, from, to), displayLatex, "$value $from -> $to")
+        }
+        "dimension_of" -> {
+            val unit = args.requireString("unit")
+            val dim = Rm4ScienceEngine.dimensionOf(unit)
+            if (dim == null) respond(operation, Rm4ScienceStatus.UNSUPPORTED, "无法解析单位表达式：$unit", displayLatex = displayLatex)
+            else respond(operation, Rm4ScienceStatus.EXACT, "单位量纲（m,kg,s,A,K,mol,cd）", result = intArrayJson(dim), displayLatex = displayLatex, unit = unit)
+        }
+        "check_dimensions" -> {
+            val expression = args.requireString("expression")
+            val unitVars = args.stringMap("unit_variables")
+            val target = args.string("target_unit")
+            val r = Rm4ScienceEngine.checkDimensions(expression, unitVars, target)
+            respond(
+                operation, r.status, r.message,
+                result = r.value?.let(::intArrayJson) ?: JsonNull,
+                displayLatex = displayLatex, structuredExpression = expression, unit = r.unit,
+                precision = r.precision, assumptions = r.assumptions,
+            )
+        }
+        "resolve_variables" -> {
+            val base = args.numberMap("variables")
+            val deps = args.stringMap("dependencies")
+            val r = Rm4ScienceEngine.resolveVariablesDetailed(base, deps)
+            respond(
+                operation, r.status, r.message,
+                result = r.value?.let(::mapToJson) ?: JsonNull,
+                displayLatex = displayLatex, precision = "IEEE-754 double",
+                assumptions = listOf("依赖按拓扑顺序求值，循环依赖与未定义引用返回 ERROR"),
+            )
+        }
+        "plot_sample" -> dispatchPlotSample(args, displayLatex)
+        "simulate_projectile" -> {
+            val v0 = args.requireNumber("v0"); val angle = args.requireNumber("angle_deg"); val gravity = args.optionalNumber("gravity", 9.8)
+            if (v0 <= 0.0 || gravity <= 0.0 || angle < 0.0 || angle > 90.0) {
+                respond(operation, Rm4ScienceStatus.ERROR, "抛体参数需满足 v0>0, gravity>0, angle_deg∈[0,90]", displayLatex = displayLatex)
+            } else {
+                val clamped = Rm4SimulatorEngine.projectile(v0, angle, gravity)
+                respond(
+                    operation, Rm4ScienceStatus.COMPUTED, "理想抛体运动（忽略空气阻力，模型内部将 v0<=500、g<=100 夹取）",
+                    result = buildJsonObject {
+                        put("range", clamped.range); put("max_height", clamped.maxHeight); put("flight_time", clamped.flightTime)
+                        put("trajectory", buildJsonArray { clamped.trajectory.forEach { (x, y) -> add(buildJsonObject { put("x", x); put("y", y) }) } })
+                    },
+                    displayLatex = displayLatex,
+                    precision = "IEEE-754 double", assumptions = listOf("匀强重力场、无空气阻力、发射与落地同高"),
+                )
+            }
+        }
+        "capabilities" -> respond(
+            operation, Rm4ScienceStatus.EXACT, "RM4 本地安全科学计算能力探测（无需外部密钥）",
+            result = buildJsonObject {
+                put("protocol_version", PROTOCOL_VERSION)
+                put("engine", "Rm4ScienceEngine/1.0")
+                put("operations", buildJsonArray { operationNames.forEach { add(JsonPrimitive(it)) } })
+                put("capabilities", buildJsonArray {
+                    listOf(
+                        "real_evaluation" to "builtin",
+                        "high_precision_decimal128" to "builtin",
+                        "complex_arithmetic" to "builtin",
+                        "matrix_linear_algebra" to "builtin",
+                        "polynomial_symbolic" to "builtin_limited",
+                        "numerical_calculus" to "builtin",
+                        "statistics" to "builtin",
+                        "units_and_dimensions" to "builtin",
+                        "function_plot_sampling" to "builtin",
+                        "interactive_science_blocks" to "builtin",
+                        "arbitrary_symbolic_algebra" to "not_installed",
+                        "computer_algebra_optional_backend" to "not_installed",
+                        "large_professional_resource_pack" to "not_installed",
+                    ).forEach { (id, state) -> add(buildJsonObject { put("id", id); put("state", state) }) }
+                })
+            },
+            precision = "能力探测不执行任何模型生成代码",
+        )
+        else -> respond(operation, Rm4ScienceStatus.UNSUPPORTED, "不支持的操作：$operation；可用操作：${operationNames.joinToString()}", displayLatex = displayLatex)
+        }
+    }
+
+    private fun dispatchPlotSample(args: JsonObject, displayLatex: String?): JsonObject {
+        val kind = args.string("kind")?.trim()?.lowercase() ?: "function"
+        val vars = args.numberMap("variables")
+        val count = (args.intValue("count") ?: 180).coerceIn(8, 240)
+        val grid = (args.intValue("grid") ?: 28).coerceIn(6, 60)
+        val xMin = args.optionalNumber("x_min", -10.0); val xMax = args.optionalNumber("x_max", 10.0)
+        val yMin = args.optionalNumber("y_min", -10.0); val yMax = args.optionalNumber("y_max", 10.0)
+        fun pointJson(p: Pair<Double, Double>): JsonObject = buildJsonObject { put("x", p.first); put("y", p.second) }
+        val result: JsonElement
+        when (kind) {
+            "function" -> {
+                val expression = args.requireString("expression")
+                val segments = Rm4ScienceEngine.sampleFunctionSegments(expression, xMin, xMax, count, vars)
+                val total = segments.sumOf { it.size }
+                result = buildJsonObject {
+                    put("kind", kind)
+                    put("segments", buildJsonArray { segments.take(200).forEach { seg -> add(buildJsonArray { seg.forEach { add(pointJson(it)) } }) } })
+                    put("point_count", total)
+                }
+            }
+            "implicit", "contour" -> {
+                val expression = args.requireString("expression")
+                val level = args.optionalNumber("level", 0.0)
+                val segments = Rm4ScienceEngine.sampleImplicitSegments(expression, xMin, xMax, yMin, yMax, grid, vars, level)
+                result = buildJsonObject {
+                    put("kind", kind)
+                    put("segments", buildJsonArray {
+                        segments.take(3000).forEach { (a, b) ->
+                            add(buildJsonObject {
+                                put("from", pointJson(a)); put("to", pointJson(b))
+                            })
+                        }
+                    })
+                    put("segment_count", segments.size)
+                }
+            }
+            "parametric" -> {
+                val pair = (args["expressions"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.contentOrNull }
+                val xExpr = args.string("expression")?.takeIf { it.isNotBlank() } ?: pair?.getOrNull(0) ?: throw ScienceArgException("parametric 需要 expression/expression2 或 expressions[2]")
+                val yExpr = args.string("expression2")?.takeIf { it.isNotBlank() } ?: pair?.getOrNull(1) ?: throw ScienceArgException("parametric 需要 expression2")
+                val tMin = args.optionalNumber("t_min", 0.0); val tMax = args.optionalNumber("t_max", 2 * Math.PI)
+                val points = Rm4ScienceEngine.sampleParametric(xExpr, yExpr, tMin, tMax, count, vars)
+                result = buildJsonObject {
+                    put("kind", kind)
+                    put("points", buildJsonArray { points.forEach { add(pointJson(it)) } })
+                }
+            }
+            "polar" -> {
+                val expression = args.requireString("expression")
+                val tMin = args.optionalNumber("theta_min", 0.0); val tMax = args.optionalNumber("theta_max", 2 * Math.PI)
+                val points = Rm4ScienceEngine.samplePolar(expression, tMin, tMax, count, vars)
+                result = buildJsonObject {
+                    put("kind", kind)
+                    put("points", buildJsonArray { points.forEach { add(pointJson(it)) } })
+                }
+            }
+            "vector_field" -> {
+                val u = args.requireString("expression")
+                val v = args.string("expression2")?.takeIf { it.isNotBlank() } ?: throw ScienceArgException("vector_field 需要 expression2")
+                val samples = Rm4ScienceEngine.sampleVectorField(u, v, xMin, xMax, yMin, yMax, grid.coerceIn(2, 24), vars)
+                result = buildJsonObject {
+                    put("kind", kind)
+                    put("vectors", buildJsonArray {
+                        samples.forEach { s -> add(buildJsonObject { put("x", s.x); put("y", s.y); put("u", s.u); put("v", s.v) }) }
+                    })
+                }
+            }
+            "surface3d" -> {
+                val expression = args.requireString("expression")
+                val values = Rm4ScienceEngine.sampleSurface(expression, xMin, xMax, yMin, yMax, grid.coerceIn(2, 40), vars)
+                result = buildJsonObject {
+                    put("kind", kind)
+                    put("surface", buildJsonArray {
+                        values.forEach { row -> add(buildJsonArray { row.forEach { value -> add(if (value == null) JsonNull else JsonPrimitive(value)) } }) }
+                    })
+                }
+            }
+            else -> return respond("plot_sample", Rm4ScienceStatus.UNSUPPORTED, "不支持的绘图采样 kind：$kind；支持 function/implicit/contour/parametric/polar/vector_field/surface3d", displayLatex = displayLatex)
+        }
+        return respond(
+            "plot_sample", Rm4ScienceStatus.APPROXIMATE, "本地确定性采样（kind=$kind；超出范围/非有限点按断点或跳过处理）",
+            result = result, displayLatex = displayLatex, precision = "IEEE-754 double 采样",
+            assumptions = listOf("采样分辨率有限，不能替代解析渐近线证明", "参数变量由 variables 提供；x/y/t/theta 为坐标变量"),
+        )
+    }
+}

@@ -37,6 +37,11 @@ sealed class LocalToolOption {
     @SerialName("chart_display")
     data object ChartDisplay : LocalToolOption()
 
+    /** RM4：通用科学计算、矩阵、微积分、单位量纲与绘图采样的本地确定性工具。 */
+    @Serializable
+    @SerialName("science_engine")
+    data object ScienceEngine : LocalToolOption()
+
     @Serializable
     @SerialName("phone_use")
     data object PhoneUse : LocalToolOption()

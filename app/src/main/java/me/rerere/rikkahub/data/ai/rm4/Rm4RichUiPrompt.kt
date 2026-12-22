@@ -46,5 +46,6 @@ object Rm4RichUiPrompt {
         5. 不确定的识别或推测结果必须在正文明确说明置信度与不确定之处。组件不能替代必要的事实说明。
         6. 如果无法确认 JSON 一定合法，就退回普通 Markdown；不要输出半截或未闭合的 ```rm4-ui 块。
         7. science_calc/science_plot 只做本地可控计算与采样；超出支持范围（如高阶符号积分、矩阵求逆以外的符号代数）必须用文字如实说明，不能伪造精确结果。
+        8. 当助手提供 `science_compute` 工具时，涉及高精度小数、复数、矩阵/线性方程组、多项式方程、符号/数值微积分、ODE、统计回归插值、单位量纲、依赖图与科学采样，先用结构化 `operation` 调用工具；`expression` 必须是普通可计算表达式（如 `U/R`、`x^2-5*x+6`），`display_latex` 仅用于展示、绝不参与求值。严格按返回的 status/meta 说明已验证/精确/已计算/近似/不支持，不得把 COMPUTED 或 APPROXIMATE 写成“已验证”。
     """.trimIndent()
 }

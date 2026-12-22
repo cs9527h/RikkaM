@@ -45,7 +45,7 @@ data class Assistant(
     val customHeaders: List<CustomHeader> = emptyList(),
     val customBodies: List<CustomBody> = emptyList(),
     val mcpServers: Set<Uuid> = emptySet(),
-    val localTools: List<LocalToolOption> = listOf(LocalToolOption.TimeInfo),
+    val localTools: List<LocalToolOption> = listOf(LocalToolOption.TimeInfo, LocalToolOption.ScienceEngine),
     val enableWebSearch: Boolean = false, // 网络搜索开关(每个助手独立)
     val searchDefault: AssistantSearchDefault? = null, // null保留旧模型默认；显式LOCAL/OFF不修改共享模型
     val workspaceId: Uuid? = null,

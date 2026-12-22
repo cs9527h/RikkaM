@@ -286,6 +286,12 @@ private fun AssistantLocalToolContent(
                 description = R.string.assistant_page_local_tools_chart_display_desc,
             )
             toolItem(
+                option = LocalToolOption.ScienceEngine,
+                icon = HugeIcons.ChartLineData01,
+                title = R.string.assistant_page_local_tools_science_engine_title,
+                description = R.string.assistant_page_local_tools_science_engine_desc,
+            )
+            toolItem(
                 option = LocalToolOption.SequentialThinking,
                 icon = HugeIcons.Brain02,
                 title = R.string.assistant_page_local_tools_sequential_thinking_title,

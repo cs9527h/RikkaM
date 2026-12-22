@@ -1427,6 +1427,8 @@
   <string name="skills_page_search_no_result">لا توجد مهارات مطابقة</string>
   <string name="assistant_page_local_tools_chart_display_title">عرض الرسم البياني</string>
   <string name="assistant_page_local_tools_chart_display_desc">السماح للذكاء الاصطناعي بعرض المخططات الخطية والشريطية والمبعثرة</string>
+  <string name="assistant_page_local_tools_science_engine_title">الحوسبة العلمية</string>
+  <string name="assistant_page_local_tools_science_engine_desc">السماح للذكاء الاصطناعي باستدعاء محرك الحوسبة العلمية المحلي الحتمي للحساب عالي الدقة والمصفوفات والتفاضل والتكامل والوحدات والأبعاد وأخذ عينات الرسوم العلمية</string>
   <string name="chat_message_tool_chart_display">عرض المخطط</string>
   <string name="chat_message_tool_chart_display_with_title">عرض المخطط: %1$s</string>
   <string name="assistant_page_clone_with_memories">نسخ الذاكرة أيضًا</string>

@@ -1427,6 +1427,8 @@
   <string name="skills_page_search_no_result">一致するスキルがありません</string>
   <string name="assistant_page_local_tools_chart_display_title">チャート表示</string>
   <string name="assistant_page_local_tools_chart_display_desc">AIに折れ線グラフ、棒グラフ、散布図を表示させる</string>
+  <string name="assistant_page_local_tools_science_engine_title">科学計算</string>
+  <string name="assistant_page_local_tools_science_engine_desc">AI がローカルの決定論的科学計算エンジンを呼び出し、高精度計算、行列、微積分、単位・次元、科学グラフのサンプリングを実行できるようにする</string>
   <string name="chat_message_tool_chart_display">グラフを表示</string>
   <string name="chat_message_tool_chart_display_with_title">グラフを表示: %1$s</string>
   <string name="assistant_page_clone_with_memories">記憶もコピー</string>
