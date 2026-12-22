@@ -7,6 +7,7 @@
 - `b1a7ba2d1` 修复原始编译/静态门禁错误；`fd15c0df0` 修复视觉断言并加入高分辨率局部裁剪与多图上下文标签。
 - `7853b4e7d` 交付离线 OCR 资源包、跨服务商隐私审批与真实媒体 Usage 记账，并修复 Kotlin 字符串/统计来源分支错误。
 - `f5f3027c0` 交付电力电子 Buck/Boost/Buck-Boost 组件、三套排版间距缩放、公告优化与 RM3-020 基准脚本。
+- 最新提交 `b95a7e7f8` 的 GitHub Actions 全绿：CI build `50978809845`（Build/test/lint + 4 组仪器化）、RM Android 8 `50978809905`、RM-011 `50978809996` 等 success；此前 `479f1156e` 修复 AndroidTest `FilesRepository` 导入/`AppScope` 与布局契约断言，`b95a7e7f8` 修复 OCR 弹窗 `LocalContext` 资源 Lint。
 - 真实 DeepSeek 视觉/生图/OCR API 因无可用 Key 保持「待验收」；4.0 未发布。
 
 | 编号 | 模块 | 任务 | 实现状态 | 生产实现/自动化证据 | 缺口或下一步 |
