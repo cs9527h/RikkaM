@@ -22,6 +22,7 @@ import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -128,7 +129,7 @@ class Rm4MathLayoutRegressionTest {
         compose.onNodeWithText("▸ 展开推导").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("▾ 展开推导").assertExists()
-        compose.onNodeWithText("全屏").assertExists()
+        assertTrue(compose.onAllNodesWithText("全屏").fetchSemanticsNodes().isNotEmpty())
         assertRootHasPixels("200% nested rich media")
     }
 
