@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>404 — RikkaM</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#080d1b">
+  <link rel="icon" type="image/png" sizes="32x32" href="/RikkaM/assets/favicon-32.png">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+      font-family: "Inter", "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+      background: radial-gradient(700px 420px at 80% 10%, rgba(99,141,244,.35), transparent 60%), linear-gradient(150deg, #080d1b, #111a32 58%, #172b43);
+      color: #fff;
+    }
+    .card { max-width: 520px; text-align: center; }
+    img { width: 76px; height: 76px; border-radius: 20px; margin: 0 auto 22px; }
+    h1 { margin: 0; font-size: 4rem; line-height: 1; letter-spacing: -.04em; background: linear-gradient(105deg, #fff, #c6dcff 55%, #b9a4ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    p { margin: 16px 0 0; color: #b9c7e6; line-height: 1.7; }
+    .actions { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+    a { display: inline-flex; align-items: center; padding: 11px 20px; border-radius: 12px; font-weight: 700; text-decoration: none; font-size: .94rem; }
+    .primary { color: #061022; background: linear-gradient(100deg, #55d8fc, #78a1ff 58%, #b37bff); }
+    .ghost { color: #e4ecff; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.07); }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img src="/RikkaM/assets/icon.png" alt="RikkaM">
+    <h1>404</h1>
+    <p>你访问的页面不存在或已移动。<br>The page you are looking for does not exist or has moved.</p>
+    <div class="actions">
+      <a class="primary" href="/RikkaM/">返回首页 · Home</a>
+      <a class="ghost" href="/RikkaM/en/">English</a>
+      <a class="ghost" href="https://github.com/cs9527h/RikkaM">GitHub</a>
+    </div>
+  </main>
+</body>
+</html>

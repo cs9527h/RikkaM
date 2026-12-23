@@ -73,6 +73,12 @@ ALLOWED_WRITES: dict[str, dict[str, dict[str, str]]] = {
             "pull-requests": "按路径给 PR 打标签；不检出 PR 代码、不执行任何脚本",
         },
     },
+    "pages.yml": {
+        "deploy": {
+            "pages": "把 website/ 静态站作为 GitHub Pages 产物发布（actions/deploy-pages 需要 pages: write）",
+            "id-token": "Actions 官方 Pages 部署流程用 OIDC 令牌证明产物来源（actions/deploy-pages 要求）",
+        },
+    },
 }
 
 # workflow 触发器与写权限的显式清单。新增 / 修改触发器必须同步这里，
@@ -88,6 +94,8 @@ WORKFLOW_MANIFEST: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "dependency-audit.yml": (frozenset({"schedule", "workflow_dispatch", "pull_request"}), frozenset()),
     "acceptance-ledger.yml": (frozenset({"pull_request", "push", "schedule", "workflow_dispatch"}), frozenset()),
     "dead-code.yml": (frozenset({"pull_request", "push", "workflow_dispatch"}), frozenset()),
+    # 官方静态官网：只在 master 的 website/ 变更或手动触发时发布 Pages 产物；不接触不可信 PR 代码。
+    "pages.yml": (frozenset({"push", "workflow_dispatch"}), frozenset({"deploy:pages", "deploy:id-token"})),
     "evidence-rerun.yml": (frozenset({"workflow_dispatch"}), frozenset()),
     # 只在手动触发时重复跑单个仪器化用例，用于区分环境抖动与真实回归；不碰仓库写权限。
     "flake-canary.yml": (frozenset({"workflow_dispatch"}), frozenset()),
