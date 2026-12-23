@@ -24,7 +24,9 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichProtocol
+import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichSegment
+import me.rerere.rikkahub.ui.context.LocalSettings
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -59,9 +61,13 @@ class Rm4SurfaceAcceptanceTest {
         val doc = parsed.segments.filterIsInstance<Rm4RichSegment.Component>().single().document
         val darkState = mutableStateOf(false)
         val fontScaleState = mutableFloatStateOf(1f)
+        val settings = Settings()
         compose.setContent {
             val base = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale = fontScaleState.floatValue)) {
+            CompositionLocalProvider(
+                LocalDensity provides Density(base.density, fontScale = fontScaleState.floatValue),
+                LocalSettings provides settings,
+            ) {
                 MaterialExpressiveTheme(
                     colorScheme = if (darkState.value) darkColorScheme() else lightColorScheme(),
                 ) {
