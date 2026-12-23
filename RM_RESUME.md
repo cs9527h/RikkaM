@@ -2,6 +2,10 @@
 
 - 仓库：`https://github.com/cs9527h/RikkaM`，分支：`feat/rm4-multimodal-workspace`，PR #868（Draft，不发布 4.0）。
 - 已全绿基线：`e5c8411f1`（CI build `51100138932`、Android 8 `51100139312`、RM-011 `51100139015`、Dead code `51100139026`、Regression `51100138875`、Chat scroll `51100138988`、RM-007 `51100138931`、PR path labels `51100138938` 全部 success）实现视觉/OCR 可配置超时（5–300s）、OCR 路由预算门禁与 9 语言设置项；`9c2a983d1`（CI build `51096336238` 等 8 项全绿）实现科学结果结构化 JSON 导出/文件导出/参数状态保存；更早 `29d57926b`、`5c00cdb33` 等全绿记录保留在 git/历史记录中。
+- 2026-12-23 无限宽度布局缺陷修复（全绿）：`c8d6019a7` 的 CI build `51271312871` 全部通过（Build/test/lint、主仪器化、guards、pr-only、misc），Android 8 `51271312843` 及其他六项工作流均 success。
+  - `MathBlock.kt` 移除外层重复 `horizontalScroll`，保留 BetterText `LatexBlock` 内置横向滚动与全屏 Dialog/复制 LaTeX，消除 `Horizontally scrollable component was measured with an infinity maximum width constraints`。
+  - 新增 `Rm4MathLayoutRegressionTest`（3 用例）：短公式无全屏入口、超长/多行推导/矩阵/嵌套 details+表格在 100% 与 200% 字号渲染、200% 全屏打开/复制/关闭；接入 `daily-build.yml` 的 `rm4-surface` 批次并与 `Rm4SurfaceAcceptanceTest` 同跑（4+3=7 cases 通过）。修正验收测试四位有效数字预期 `P = 10.00 W` 并为 200% 溢出内容增加滚动定位；未删除测试、未禁用滚动或降低字号。
+  - 中间提交：`2a54c7563`（布局生产修复与回归初稿）、`8f7055224`、`9cf670def`、`01eec9f5c`（测试编译/滚动定位修正）、`c8d6019a7`（最终全绿）。
 - 最终集中清账批次（2026-12-23，最新 CI 以 GitHub Actions 实际结果为准）：
   - `4b750a02a`：提交 `Rm4SciencePropertyTest.kt`（确定性随机性质测试）并同步 5 份 RM4 文档到 e5c 基线。
   - `9e39ef07e`：修复 Boost 开关节点关断电压为 `Vout`（非 `Vin+Vout`）；反激 CCM 磁化平均电流改为 `Io·n/(1-D)` 并满足独立功率平衡；正激 1:1 复位占空比上限 0.45；半桥/全桥纹波按 2f 与双脉冲、三阶段；新增 `Rm4PowerSchematic` 元数据与原理图绘制/阶段/随机功率平衡测试。
