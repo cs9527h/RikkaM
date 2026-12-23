@@ -401,12 +401,13 @@ object Rm4ScienceOperations {
             val y = obj.number("y") ?: return@mapNotNull null
             if (x.isFinite() && y.isFinite()) x to y else null
         }
-        fun baseRequest(reqKind: String): kotlinx.serialization.json.JsonObjectBuilder = buildJsonObject {
+        fun baseRequest(reqKind: String, configure: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit): String = buildJsonObject {
             put("operation", "plot_sample")
             put("kind", reqKind)
             put("variables", envJson)
             put("x_min", xMin); put("x_max", xMax); put("y_min", yMin); put("y_max", yMax)
-        }
+            configure()
+        }.toString()
         fun execute(request: String): Pair<JsonObject, Rm4ScienceStatus> {
             val response = executeJson(request)
             val status = parseStatus(response)
@@ -420,9 +421,9 @@ object Rm4ScienceOperations {
             return when (kind) {
                 "implicit", "contour" -> {
                     val expr = clean.first()
-                    val req = baseRequest(kind).also { b ->
-                        b.put("expression", expr); b.put("grid", 36); b.put("count", 36)
-                    }.toString()
+                    val req = baseRequest(kind) {
+                        put("expression", expr); put("grid", 36); put("count", 36)
+                    }
                     val (result, status) = execute(req)
                     val segments = (result["segments"] as? JsonArray)?.mapNotNull { element ->
                         val obj = element as? JsonObject ?: return@mapNotNull null
@@ -438,16 +439,16 @@ object Rm4ScienceOperations {
                     val parts = if (clean.size >= 2) clean.take(2) else clean.first().split(';').map { it.trim() }.filter { it.isNotEmpty() }
                     if (parts.size < 2) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "参数方程需要 x(t) 与 y(t) 两个表达式")
                     val label = "(${parts[0]}, ${parts[1]})"
-                    val req = baseRequest(kind).also { b ->
-                        b.put("expression", parts[0]); b.put("expression2", parts[1]); b.put("count", 220)
-                    }.toString()
+                    val req = baseRequest(kind) {
+                        put("expression", parts[0]); put("expression2", parts[1]); put("count", 220)
+                    }
                     val (result, status) = execute(req)
                     val pts = points(result["points"] as? JsonArray)
                     Rm4ScienceResult(Rm4PlotSampleData(kind = kind, polylines = listOf(label to pts)), status, "结构化 plot_sample 采样完成")
                 }
                 "polar" -> {
                     val expr = clean.first()
-                    val req = baseRequest(kind).also { b -> b.put("expression", expr); b.put("count", 220) }.toString()
+                    val req = baseRequest(kind) { put("expression", expr); put("count", 220) }
                     val (result, status) = execute(req)
                     val pts = points(result["points"] as? JsonArray)
                     Rm4ScienceResult(Rm4PlotSampleData(kind = kind, polylines = listOf(expr to pts)), status, "结构化 plot_sample 采样完成")
@@ -455,9 +456,9 @@ object Rm4ScienceOperations {
                 "vector_field" -> {
                     val parts = if (clean.size >= 2) clean.take(2) else clean.first().split(';').map { it.trim() }.filter { it.isNotEmpty() }
                     if (parts.size < 2) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "向量场需要 u(x,y) 与 v(x,y) 两个表达式")
-                    val req = baseRequest(kind).also { b ->
-                        b.put("expression", parts[0]); b.put("expression2", parts[1]); b.put("grid", 9)
-                    }.toString()
+                    val req = baseRequest(kind) {
+                        put("expression", parts[0]); put("expression2", parts[1]); put("grid", 9)
+                    }
                     val (result, status) = execute(req)
                     val vectors = (result["vectors"] as? JsonArray)?.mapNotNull { element ->
                         val obj = element as? JsonObject ?: return@mapNotNull null
@@ -469,7 +470,7 @@ object Rm4ScienceOperations {
                 }
                 "surface3d" -> {
                     val expr = clean.first()
-                    val req = baseRequest(kind).also { b -> b.put("expression", expr); b.put("grid", 16) }.toString()
+                    val req = baseRequest(kind) { put("expression", expr); put("grid", 16) }
                     val (result, status) = execute(req)
                     val surface = (result["surface"] as? JsonArray)?.map { row ->
                         (row as? JsonArray)?.map { value ->
@@ -482,7 +483,7 @@ object Rm4ScienceOperations {
                     val functions = mutableListOf<Pair<String, List<List<Pair<Double, Double>>>>>()
                     var lastStatus = Rm4ScienceStatus.COMPUTED
                     for (expr in clean.take(6)) {
-                        val req = baseRequest("function").also { b -> b.put("expression", expr); b.put("count", 220) }.toString()
+                        val req = baseRequest("function") { put("expression", expr); put("count", 220) }
                         val (result, status) = execute(req)
                         lastStatus = status
                         val segments = (result["segments"] as? JsonArray)?.mapNotNull { seg ->

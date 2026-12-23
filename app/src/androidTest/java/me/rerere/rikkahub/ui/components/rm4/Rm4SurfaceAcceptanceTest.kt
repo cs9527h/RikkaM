@@ -97,10 +97,10 @@ class Rm4SurfaceAcceptanceTest {
             compose.onNodeWithContentDescription("电力电子拓扑原理图：full_bridge", substring = true).assertExists()
             compose.onNodeWithText("P = 10 W", substring = true).assertExists()
         }
-        compose.onNodeWithText("全屏").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("全屏").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
         compose.onNodeWithText("公式查看").assertExists()
-        compose.onNodeWithText("关闭").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("关闭").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
         compose.onNodeWithText("公式查看").assertDoesNotExist()
     }
