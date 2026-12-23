@@ -2,7 +2,7 @@
 # RikkaM 4.0 Resume / Codex 接管说明（2026-12-23）
 
 - 仓库：`https://github.com/cs9527h/RikkaM`，分支：`feat/rm4-multimodal-workspace`，PR #868（**Draft**，未经用户批准不发布 4.0）。
-- 最新全绿提交：`e5cadb6c9`。主 CI run `51374896268` 全部 success（Build/test/lint、guards、pr-only、misc、主仪器化）；Android 8 run `51374896105`、RM-021 `51374896149`、Dead code `51374896202`、RM-011 `51374896151`、Regression `51374896136`、RM-007 `51374896692`、PR path labels `51374896127` 均 success。
+- 最新代码全绿基线：`e5cadb6c9`（主 CI run `51374896268` 全部 success：Build/test/lint、guards、pr-only、misc、主仪器化；Android 8 `51374896105`、RM-021 `51374896149`、Dead code `51374896202`、RM-011 `51374896151`、Regression `51374896136`、RM-007 `51374896692`、PR path labels `51374896127` 均 success）。文档与台账收尾提交 `242f13d1c` 的 CI build run `51380466005` 全部 success（全部 job success，仅两个按路径/历史条件正常 skipped）。
 - 最新提交栈（新→旧）：
   - `e5cadb6c9`：修正 `Rm4OfflineOcrEndToEndTest` 回环请求断言为白名单相对路径 `tesseract.min.js`；截图测试改用 `Surface/onBackground` 修复深色黑字宿主问题、增加标题像素亮度跨度断言、截图前统一回顶部；更新候选构建 trigger。
   - `4f5ecd033`：品牌门禁 `GATE_SELF_PATHS` 加入 `scripts/check_site_consistency.py`。
@@ -19,7 +19,7 @@
 - **台账与审计**：`docs/rm4/DEV_LEDGER.md` 当前 114 项：**完成 104、部分 5、外部阻塞 4、待实现 1**（本轮基于真实证据关闭 026/028/113）。剩余部分：**031**（高置信度主动复核入口/真实视觉 Key 联合效果）、**034**（普通视觉模型级缓存/命中率统计）、**107**（非多项式符号积分、无规则任意符号化简、严格误差认证、通用符号后端）、**108**（大计算跨进程取消/内存硬限额/通用数值后端）、**111**（全领域逐项独立复核、第三方基准、SPICE/硬件对照、独立他审）。外部阻塞：**017/036/059/102**（缺真实视觉/生图/OCR/联网 API Key）。待实现：**104**（独立终审/4.0 发布门禁）。
 - **RM3 120 项**：`docs/rm3-delivery-matrix.json`、`docs/RM3_DELIVERY_MATRIX.md`、`docs/RM3_DELIVERY_LEDGER.md` 摘要一致：未开发 0、开发中 1（079）、代码完成 99、自动化验证通过 16、待真实环境验收 4（020/114/115/120）、最终验收完成 0。不得把 99 项“代码完成”写成专项验收完成；020 缺真实 Key，114 缺真机性能/耗电，115 缺完整设备矩阵，120 缺用户批准/跨设备复跑，079 跨应用取消依赖真机无障碍。
 - **审查性质**：全部清账、测试、截图审查与候选实测由同一 Agent 在同一环境完成，**不是独立第三方/独立上下文审查**；`docs/rm4/REVIEW_2026-12-23.md` 已如实写明审查限制、最新 run/APK/截图证据、修复缺陷与未闭合缺口。
-- 当前工作树：仅文档/台账（`docs/RM3_DELIVERY_LEDGER.md`、`docs/rm4/DEV_LEDGER.md`、`docs/rm4/REVIEW_2026-12-23.md`、`RM_RESUME.md`）待最终提交；代码/测试均已提交在 `e5cadb6c9`。候选 workflow 仅由 `scripts/ci/rm4_release_candidate_trigger.txt` 路径触发，文档提交不会重跑候选；若需最新候选则更新时间戳再推送。
+- 当前工作树：`docs/RM3_DELIVERY_LEDGER.md`、`docs/rm4/DEV_LEDGER.md`、`docs/rm4/REVIEW_2026-12-23.md`、`RM_RESUME.md` 已提交在 `242f13d1c` 并推送，代码/测试均在 `e5cadb6c9`；无未提交代码改动。候选 workflow 仅由 `scripts/ci/rm4_release_candidate_trigger.txt` 路径触发，文档提交不会重跑候选（最新候选/升级证据仍对应 commit `e5cadb6c9`）；若需更新候选则更新时间戳再推送。
 - 本地环境：JDK17 `/home/user/jdk17`、Android SDK `/home/user/android-sdk`；4GB 内存优先静态门禁 + Python 单测，正式构建/仪器化依赖 GitHub Actions。提交前静态门禁：`python3 scripts/check_brand_consistency.py`、`python3 scripts/ci/check_diagnostic_redaction.py --check`、`python3 scripts/ci/check_module_boundaries.py`、`python3 scripts/ci/check_strings_parity.py`、`python3 scripts/ci/check_db_schemas.py`、`python3 scripts/ci/check_workflow_permissions.py`、`python3 scripts/ci/check_ledger_progress.py`、`python3 scripts/rm3_delivery_matrix.py --check`（实际参数以脚本为准）。
 - 推送与查询：PAT 仅在 `/tmp/tok.txt`（绝不输出；不够权限时从 assignment.md 恢复，PAT 仅 actions=read 无 rerun/dispatch）。推送：`TOK=$(cat /tmp/tok.txt) && timeout 90 git push -q "https://x-access-token:${TOK}@github.com/cs9527h/RikkaM.git" HEAD:feat/rm4-multimodal-workspace`。查询：`curl -s -H "Authorization: Bearer $TOK" "https://api.github.com/repos/cs9527h/RikkaM/commits/<sha>/check-runs?per_page=100"`，以及 `actions/runs?branch=feat/rm4-multimodal-workspace&per_page=10`。
 - 下一步：提交并推送上述文档，确认最终文档提交 CI 全绿并把真实 run ID 写回台账；此后只剩不可替代的外部条件（真实 API Key、真机/平板人工验收与真机安全/性能复核、独立第三方审查、用户批准发布）。未经用户批准保持 PR #868 Draft，不发布 4.0。
