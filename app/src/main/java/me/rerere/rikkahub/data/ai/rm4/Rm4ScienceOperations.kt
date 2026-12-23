@@ -926,7 +926,7 @@ object Rm4ScienceOperations {
                 val name = obj.string("name")?.takeIf { it.isNotBlank() }?.take(128) ?: "图形"
                 val rawX = obj["x"] as? JsonArray ?: return@mapNotNull null
                 val rawY = (obj["values"] ?: obj["y"]) as? JsonArray ?: return@mapNotNull null
-                if (rawX.size() != rawY.size() || rawX.size() < 2 || rawX.size() > Rm4RichProtocol.MAX_CHART_POINTS) return "几何点列 x/y 长度必须一致、至少 2 点且不超过 ${Rm4RichProtocol.MAX_CHART_POINTS}"
+                if (rawX.size != rawY.size || rawX.size < 2 || rawX.size > Rm4RichProtocol.MAX_CHART_POINTS) return "几何点列 x/y 长度必须一致、至少 2 点且不超过 ${Rm4RichProtocol.MAX_CHART_POINTS}"
                 val xs = rawX.map { (it as? JsonPrimitive)?.takeIf { p -> !p.isString }?.doubleOrNull ?: Double.NaN }
                 val ys = rawY.map { (it as? JsonPrimitive)?.takeIf { p -> !p.isString }?.doubleOrNull ?: Double.NaN }
                 if (xs.any { !it.isFinite() } || ys.any { !it.isFinite() }) return "几何点列包含非有限值"
