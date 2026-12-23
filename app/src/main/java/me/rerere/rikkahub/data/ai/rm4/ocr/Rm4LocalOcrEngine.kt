@@ -221,7 +221,7 @@ object Rm4LocalOcrEngine {
                     override fun shouldInterceptRequest(
                         view: WebView,
                         request: WebResourceRequest,
-                    ): WebResourceResponse {
+                    ): WebResourceResponse? {
                         val url = request.url.toString()
                         mark("request:${url.takeLast(48)}")
                         if (isWebViewLocalScheme(url)) return null
