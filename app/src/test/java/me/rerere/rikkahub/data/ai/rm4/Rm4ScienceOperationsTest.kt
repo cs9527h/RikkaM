@@ -297,7 +297,7 @@ class Rm4ScienceOperationsTest {
             values = listOf(2.0, 2.0, 4.0, 4.0),
         )
         assertTrue(viaApi.ok)
-        assertEquals(2, viaApi.value!!.histogram.sumOf { it.count })
+        assertEquals(4, viaApi.value!!.histogram.sumOf { it.count })
         assertClose(3.0, viaApi.value!!.summary.getValue("mean"), 1e-12)
 
         val tsApi = Rm4ScienceOperations.executePlotSample(
