@@ -404,7 +404,7 @@ object Rm4ScienceOperations {
         }
         val envJson = buildJsonObject { variables.forEach { (name, value) -> if (value.isFinite()) put(name, value) } }
         val clean = expressions.map { it.trim() }.filter { it.isNotEmpty() }
-        if (clean.isEmpty() && kind !in setOf("statistics", "time_series", "geometry", "phasor", "matrix_transform")) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "绘图表达式为空")
+        if (clean.isEmpty() && kind !in setOf("statistics", "distribution", "time_series", "geometry", "phasor", "matrix_transform")) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "绘图表达式为空")
         fun points(array: JsonArray?): List<Pair<Double, Double>> = (array ?: JsonArray(emptyList())).mapNotNull { element ->
             val obj = element as? JsonObject ?: return@mapNotNull null
             val x = obj.number("x") ?: return@mapNotNull null
@@ -512,6 +512,20 @@ object Rm4ScienceOperations {
                         }.orEmpty()
                     }.orEmpty()
                     Rm4ScienceResult(Rm4PlotSampleData(kind = kind, surface = surface), status, "结构化 plot_sample 采样完成")
+                }
+                "distribution" -> {
+                    val family = clean.firstOrNull()?.lowercase() ?: "normal"
+                    val req = baseRequest("distribution") { put("expression", family); put("count", 220) }
+                    val (result, status) = execute(req)
+                    val lines = readPolySeries(result["polylines"] as? JsonArray)
+                    val summary = buildMap {
+                        val summaryObj = result["summary"] as? JsonObject
+                        summaryObj?.number("mean")?.takeIf { it.isFinite() }?.let { put("mean", it) }
+                        summaryObj?.number("std_dev")?.takeIf { it.isFinite() }?.let { put("std_dev", it) }
+                        summaryObj?.number("variance")?.takeIf { it.isFinite() }?.let { put("variance", it) }
+                        summaryObj?.number("median")?.takeIf { it.isFinite() }?.let { put("median", it) }
+                    }
+                    Rm4ScienceResult(Rm4PlotSampleData(kind = "distribution", polylines = lines, summary = summary), status, "结构化 plot_sample 连续分布密度与累积分布完成")
                 }
                 "statistics" -> {
                     val req = baseRequest("statistics") {}
@@ -1061,6 +1075,74 @@ object Rm4ScienceOperations {
                     })
                 }
             }
+            "distribution" -> {
+                val family = args.string("expression")?.trim()?.lowercase() ?: "normal"
+                val rawValues = (args["values"] as? JsonArray)?.mapNotNull { raw ->
+                    (raw as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.takeIf { it.isFinite() }
+                }.orEmpty()
+                fun param(name: String, index: Int, fallback: Double): Double =
+                    vars[name]?.takeIf { it.isFinite() } ?: rawValues.getOrNull(index)?.takeIf { it.isFinite() } ?: fallback
+                val sampleCount = count.coerceIn(40, 240)
+                fun erfApprox(x: Double): Double {
+                    val sign = if (x < 0) -1.0 else 1.0
+                    val ax = kotlin.math.abs(x)
+                    val t = 1.0 / (1.0 + 0.3275911 * ax)
+                    val poly = (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t
+                    return sign * (1.0 - poly * kotlin.math.exp(-ax * ax))
+                }
+                val xs: List<Double>
+                val pdfs = ArrayList<Double>(sampleCount); val cdfs = ArrayList<Double>(sampleCount)
+                val summary: Map<String, Double>
+                when (family) {
+                    "normal" -> {
+                        val mu = param("mu", 0, 0.0)
+                        val sigma = param("sigma", 1, 1.0)
+                        if (!sigma.isFinite() || sigma <= 0.0) throw ScienceArgException("正态分布标准差 sigma 必须大于 0")
+                        val lo = mu - 4.0 * sigma; val hi = mu + 4.0 * sigma
+                        xs = List(sampleCount) { i -> lo + (hi - lo) * i / (sampleCount - 1) }
+                        val norm = 1.0 / (sigma * kotlin.math.sqrt(2.0 * Math.PI))
+                        xs.forEach { x ->
+                            val z = (x - mu) / sigma
+                            pdfs += norm * kotlin.math.exp(-0.5 * z * z)
+                            cdfs += 0.5 * (1.0 + erfApprox(z / kotlin.math.sqrt(2.0)))
+                        }
+                        summary = mapOf("mean" to mu, "variance" to sigma * sigma, "std_dev" to sigma, "median" to mu)
+                    }
+                    "uniform" -> {
+                        val a = param("a", 0, 0.0); val b = param("b", 1, 1.0)
+                        if (!b.isFinite() || b <= a) throw ScienceArgException("均匀分布需满足 b > a")
+                        xs = List(sampleCount) { i -> a + (b - a) * i / (sampleCount - 1) }
+                        val height = 1.0 / (b - a)
+                        xs.forEach { x ->
+                            pdfs += if (x in a..b) height else 0.0
+                            cdfs += ((x - a) / (b - a)).coerceIn(0.0, 1.0)
+                        }
+                        val variance = (b - a) * (b - a) / 12.0
+                        summary = mapOf("mean" to (a + b) / 2.0, "variance" to variance, "std_dev" to kotlin.math.sqrt(variance), "median" to (a + b) / 2.0)
+                    }
+                    "exponential" -> {
+                        val lambda = param("lambda", 0, 1.0)
+                        if (!lambda.isFinite() || lambda <= 0.0) throw ScienceArgException("指数分布率参数 lambda 必须大于 0")
+                        val hi = 6.0 / lambda
+                        xs = List(sampleCount) { i -> hi * i / (sampleCount - 1) }
+                        xs.forEach { x ->
+                            pdfs += lambda * kotlin.math.exp(-lambda * x)
+                            cdfs += 1.0 - kotlin.math.exp(-lambda * x)
+                        }
+                        summary = mapOf("mean" to 1.0 / lambda, "variance" to 1.0 / (lambda * lambda), "std_dev" to 1.0 / lambda, "median" to kotlin.math.ln(2.0) / lambda)
+                    }
+                    else -> throw ScienceArgException("不支持的连续分布类型：$family；支持 normal/uniform/exponential")
+                }
+                result = buildJsonObject {
+                    put("kind", kind)
+                    put("family", family)
+                    put("polylines", polylineJson(listOf(
+                        "PDF" to xs.zip(pdfs),
+                        "CDF" to xs.zip(cdfs),
+                    )))
+                    put("summary", buildJsonObject { summary.forEach { (key, value) -> put(key, value) } })
+                }
+            }
             "statistics" -> {
                 fun numbers(element: JsonElement?): List<Double> = (element as? JsonArray)?.mapNotNull { raw ->
                     (raw as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.takeIf { it.isFinite() }
@@ -1127,7 +1209,7 @@ object Rm4ScienceOperations {
                     })
                 }
             }
-            else -> return respond("plot_sample", Rm4ScienceStatus.UNSUPPORTED, "不支持的绘图采样 kind：$kind；支持 function/implicit/contour/parametric/polar/vector_field/surface3d/statistics/time_series", displayLatex = displayLatex)
+            else -> return respond("plot_sample", Rm4ScienceStatus.UNSUPPORTED, "不支持的绘图采样 kind：$kind；支持 function/implicit/contour/parametric/polar/vector_field/surface3d/statistics/distribution/time_series", displayLatex = displayLatex)
         }
         return respond(
             "plot_sample", Rm4ScienceStatus.APPROXIMATE, "本地确定性采样（kind=$kind；超出范围/非有限点按断点或跳过处理）",

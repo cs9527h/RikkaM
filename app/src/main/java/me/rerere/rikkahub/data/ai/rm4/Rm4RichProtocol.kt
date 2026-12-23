@@ -388,7 +388,7 @@ object Rm4RichProtocol {
                 }
                 "science_plot" -> {
                     val plotKind = block.kind.ifBlank { "function" }.lowercase().replace('-', '_')
-                    if (plotKind !in setOf("function", "implicit", "parametric", "polar", "vector_field", "contour", "surface3d", "statistics", "time_series", "geometry", "phasor", "matrix_transform")) return "不支持的绘图类型 ${block.kind}"
+                    if (plotKind !in setOf("function", "implicit", "parametric", "polar", "vector_field", "contour", "surface3d", "statistics", "distribution", "time_series", "geometry", "phasor", "matrix_transform")) return "不支持的绘图类型 ${block.kind}"
                     fun validPolygons(): String? {
                         if (block.series.isEmpty() || block.series.size > 6) return "几何图形需要 1-6 个点列"
                         if (block.series.any { s ->
@@ -397,7 +397,46 @@ object Rm4RichProtocol {
                             }) return "几何点列 x/y 长度必须一致、至少 2 点且不超过 $MAX_CHART_POINTS"
                         return null
                     }
-                    if (plotKind == "statistics") {
+                    if (plotKind == "distribution") {
+                        val family = block.expression.trim().lowercase()
+                        val expected = when (family) {
+                            "normal" -> listOf("mu", "sigma")
+                            "uniform" -> listOf("a", "b")
+                            "exponential" -> listOf("lambda")
+                            else -> return "不支持的连续分布类型：${block.expression}；支持 normal/uniform/exponential"
+                        }
+                        if (block.values.isNotEmpty()) {
+                            if (block.values.size != expected.size) return "$family 分布需要 ${expected.size} 个参数：${expected.joinToString()}"
+                            if (block.values.any { !it.isFinite() }) return "分布参数包含非有限值"
+                            when (family) {
+                                "normal" -> if (block.values[1] <= 0.0) return "正态分布标准差 sigma 必须大于 0"
+                                "uniform" -> if (block.values[1] <= block.values[0]) return "均匀分布需满足 b > a"
+                                "exponential" -> if (block.values[0] <= 0.0) return "指数分布率参数 lambda 必须大于 0"
+                            }
+                        }
+                        if (block.parameters.isNotEmpty()) {
+                            if (block.parameters.size > expected.size) return "$family 分布参数超过 ${expected.size} 个"
+                            val seen = mutableSetOf<String>()
+                            for (param in block.parameters) {
+                                if (param.name !in expected) return "$family 分布不支持参数 ${param.name}；可用：${expected.joinToString()}"
+                                if (!seen.add(param.name)) return "分布参数重复：${param.name}"
+                                if (!param.min.isFinite() || !param.max.isFinite() || param.min >= param.max || !param.default.isFinite() || param.default < param.min || param.default > param.max) {
+                                    return "分布参数范围不合法：${param.name}"
+                                }
+                                if ((family == "normal" && param.name == "sigma" || family == "exponential" && param.name == "lambda") && param.min <= 0.0) {
+                                    return "${param.name} 参数下界必须大于 0"
+                                }
+                            }
+                            val defaults = expected.associateWith { name ->
+                                block.parameters.firstOrNull { it.name == name }?.default
+                                    ?: expected.indexOf(name).let { block.values.getOrNull(it) }
+                                    ?: if (family == "normal" && name == "sigma") 1.0 else if (family == "uniform" && name == "b") 1.0 else if (family == "exponential") 1.0 else 0.0
+                            }
+                            if (family == "normal" && defaults.getValue("sigma") <= 0.0) return "正态分布标准差 sigma 必须大于 0"
+                            if (family == "uniform" && defaults.getValue("b") <= defaults.getValue("a")) return "均匀分布需满足 b > a"
+                            if (family == "exponential" && defaults.getValue("lambda") <= 0.0) return "指数分布率参数 lambda 必须大于 0"
+                        }
+                    } else if (plotKind == "statistics") {
                         val samples = block.values.ifEmpty { block.series.flatMap { it.values } }
                         if (samples.isEmpty() || samples.size > MAX_CHART_POINTS) return "统计图样本数量必须在 1..$MAX_CHART_POINTS"
                         if (samples.any { !it.isFinite() }) return "统计图样本包含非有限值"

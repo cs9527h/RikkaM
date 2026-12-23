@@ -454,7 +454,11 @@ private fun RichScienceControl(
                 }
             }
             "switch" -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
-                Switch(checked = value >= 0.5, onCheckedChange = { onChange(if (it) 1.0 else 0.0) })
+                Switch(
+                    checked = value >= 0.5,
+                    onCheckedChange = { onChange(if (it) 1.0 else 0.0) },
+                    modifier = Modifier.semantics { contentDescription = label },
+                )
                 Text(label, style = MaterialTheme.typography.labelMedium)
             }
             "input" -> {
@@ -479,6 +483,9 @@ private fun RichScienceControl(
                             (Math.round(raw / variable.step) * variable.step).coerceIn(variable.min, variable.max)
                         } else raw.toDouble().coerceIn(variable.min, variable.max)
                         onChange(stepped)
+                    },
+                    modifier = Modifier.fillMaxWidth().semantics {
+                        contentDescription = "$label：${formatRm4Number(value)}$unit"
                     },
                     valueRange = variable.min.toFloat()..variable.max.toFloat(),
                 )
@@ -565,6 +572,15 @@ private fun computePlotData(
         "surface3d" -> {
             Rm4PlotData(kind = mode, surface = payload.surface, xRange = xMin to xMax, yRange = yMin to yMax)
         }
+        "distribution" -> {
+            val xs = payload.polylines.flatMap { it.second.map { p -> p.first } }
+            val ys = payload.polylines.flatMap { it.second.map { p -> p.second } }
+            val autoX = paddedRange(xs, 0.0, 1.0)
+            val autoY = 0.0 to (maxOf(1.0, ys.maxOrNull() ?: 1.0) * 1.12)
+            val xr = if (block.xMin != null || block.xMax != null) xMin to xMax else autoX
+            val yr = if (block.yMin != null || block.yMax != null) yMin to yMax else autoY
+            Rm4PlotData(kind = mode, polylines = payload.polylines, summary = payload.summary, xRange = xr, yRange = yr)
+        }
         "statistics" -> {
             val maxCount = payload.histogram.maxOfOrNull { it.count }?.toDouble()?.takeIf { it > 0 } ?: 1.0
             val lo = payload.histogram.firstOrNull()?.from ?: xMin
@@ -642,9 +658,12 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
     val grid = MaterialTheme.colorScheme.outlineVariant
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainerLow
     val variant = MaterialTheme.colorScheme.onSurfaceVariant
+    val distributionSpecs = if (mode == "distribution") block.parameters.take(4) else emptyList()
+    var distributionValues by remember(block) { mutableStateOf(distributionSpecs.associate { it.name to it.default }) }
+    val plotEnv = if (distributionSpecs.isNotEmpty()) env + distributionValues else env
     var plotData by remember { mutableStateOf<Rm4PlotData?>(null) }
     var plotError by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(expressions, mode, xMin, xMax, yMin, yMax, env, block.xMin, block.xMax, block.yMin, block.yMax, block.series, block.values, block.labels, block.matrix) {
+    LaunchedEffect(expressions, mode, xMin, xMax, yMin, yMax, plotEnv, block.xMin, block.xMax, block.yMin, block.yMax, block.series, block.values, block.labels, block.matrix) {
         plotData = null
         plotError = null
         // 节流/去抖：滑杆快速变化时取消上一轮并合并短时间内的重复采样。
@@ -652,7 +671,7 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
         val result = runCatching {
             withTimeoutOrNull(1800) {
                 withContext(Dispatchers.Default) {
-                    computePlotData(block, mode, expressions, xMin, xMax, yMin, yMax, env)
+                    computePlotData(block, mode, expressions, xMin, xMax, yMin, yMax, plotEnv)
                 }
             }
         }.getOrNull()
@@ -660,6 +679,13 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
     }
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
         if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
+        if (distributionSpecs.isNotEmpty()) {
+            ParameterSliders(
+                specs = distributionSpecs,
+                values = distributionValues,
+                onChange = { name, value -> distributionValues = distributionValues + (name to value) },
+            )
+        }
         Surface(color = surfaceColor, shape = RoundedCornerShape(RmTheme.shapes.tiny.dp)) {
             val data = plotData
             if (data == null) {
@@ -675,7 +701,7 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                         .semantics {
                             val labelNames = when (mode) {
                                 "phasor" -> data.phasorVectors.map { it.first }
-                                "geometry", "matrix_transform" -> data.polylines.map { it.first }
+                                "geometry", "matrix_transform", "distribution" -> data.polylines.map { it.first }
                                 else -> expressions.ifEmpty { block.labels + block.series.map { it.name } }
                             }
                             contentDescription = "科学绘图 $mode：${labelNames.ifEmpty { listOf(mode) }.joinToString("；")}"
@@ -784,6 +810,39 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                                     }
                                 }
                             }
+                            "distribution" -> {
+                                data.polylines.forEachIndexed { index, (name, pts) ->
+                                    val color = if (index == 0) primary else secondary
+                                    val path = Path()
+                                    var started = false
+                                    pts.forEach { (x, y) ->
+                                        if (x.isFinite() && y.isFinite()) {
+                                            val px = sx(x); val py = sy(y)
+                                            if (!started) { path.moveTo(px, py); started = true } else path.lineTo(px, py)
+                                        } else started = false
+                                    }
+                                    if (index == 0 && pts.size >= 2) {
+                                        val fill = Path()
+                                        val firstX = sx(pts.first().first); val lastX = sx(pts.last().first)
+                                        fill.moveTo(firstX, sy(0.0))
+                                        pts.forEach { (x, y) -> fill.lineTo(sx(x), sy(y)) }
+                                        fill.lineTo(lastX, sy(0.0))
+                                        fill.close()
+                                        drawPath(fill, color.copy(alpha = 0.16f))
+                                    }
+                                    drawPath(path, color, style = Stroke(width = 2.2f))
+                                    if (index == 0) {
+                                        val last = pts.lastOrNull()
+                                        if (last != null) drawContext.canvas.nativeCanvas.drawText(name, sx(last.first).coerceAtMost(clipRight - 20.dp.toPx()), sy(last.second).coerceAtLeast(clipTop + 12.dp.toPx()), tickPaint)
+                                    }
+                                }
+                                data.summary["mean"]?.let { mean ->
+                                    if (mean.isFinite() && mean in data.xRange.first..data.xRange.second) {
+                                        val mx = sx(mean)
+                                        drawLine(secondary, Offset(mx, clipTop), Offset(mx, clipBottom), strokeWidth = 1.5f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f)))
+                                    }
+                                }
+                            }
                             "parametric", "polar", "time_series" -> data.polylines.forEachIndexed { index, (_, pts) ->
                                 val color = if (index % 2 == 0) primary else secondary
                                 val path = Path()
@@ -859,6 +918,14 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                 )
             }
             "time_series" -> block.labels.ifEmpty { block.series.map { it.name.ifBlank { "序列" } } }
+            "distribution" -> {
+                val mean = plotData?.summary?.get("mean")
+                val std = plotData?.summary?.get("std_dev")
+                val median = plotData?.summary?.get("median")
+                listOf(
+                    "${block.expression.ifBlank { "normal" }} · 均值 ${mean?.let { String.format(java.util.Locale.US, "%.4g", it) } ?: "—"} · 标准差 ${std?.let { String.format(java.util.Locale.US, "%.4g", it) } ?: "—"} · 中位数 ${median?.let { String.format(java.util.Locale.US, "%.4g", it) } ?: "—"}",
+                )
+            }
             else -> emptyList()
         }
         if (labels.isNotEmpty()) {
@@ -1528,6 +1595,9 @@ private fun ParameterSliders(
                         (Math.round(raw / spec.step) * spec.step).coerceIn(spec.min, spec.max)
                     } else raw.toDouble().coerceIn(spec.min, spec.max)
                     onChange(spec.name, stepped)
+                },
+                modifier = Modifier.fillMaxWidth().semantics {
+                    contentDescription = "${spec.name}：${formatRm4Number(value)}${unitOf(spec.name)}"
                 },
                 valueRange = spec.min.toFloat()..spec.max.toFloat(),
             )

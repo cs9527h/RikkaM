@@ -17,7 +17,7 @@ data class Rm4SubjectModuleDescriptor(
 
 object Rm4SubjectModuleRegistry {
     const val VERSION = "1.0"
-    const val SUPPORTED_PLOT_KINDS = "function,implicit,parametric,polar,vector_field,contour,surface3d,statistics,time_series,geometry,phasor,matrix_transform"
+    const val SUPPORTED_PLOT_KINDS = "function,implicit,parametric,polar,vector_field,contour,surface3d,statistics,distribution,time_series,geometry,phasor,matrix_transform"
 
     val modules: List<Rm4SubjectModuleDescriptor> = listOf(
         Rm4SubjectModuleDescriptor(
@@ -31,7 +31,7 @@ object Rm4SubjectModuleRegistry {
                 "numerical_integral", "adaptive_integral", "solve_ode",
                 "describe", "normal_cdf", "linear_regression", "lagrange_interpolate", "plot_sample",
             ),
-            plotKinds = listOf("function", "implicit", "parametric", "polar", "contour", "surface3d", "statistics", "time_series", "geometry", "matrix_transform"),
+            plotKinds = listOf("function", "implicit", "parametric", "polar", "contour", "surface3d", "statistics", "distribution", "time_series", "geometry", "matrix_transform"),
             renderKinds = listOf("math", "table", "chemistry"),
             description = "通用代数、微积分、矩阵、统计与函数/隐式/参数曲线可视化",
         ),
@@ -61,7 +61,7 @@ object Rm4SubjectModuleRegistry {
             title = "统计与数据科学",
             disciplines = listOf("描述统计", "概率分布", "回归", "时间序列"),
             operations = listOf("evaluate_real", "describe", "normal_cdf", "linear_regression", "lagrange_interpolate", "plot_sample"),
-            plotKinds = listOf("function", "statistics", "time_series", "contour"),
+            plotKinds = listOf("function", "statistics", "distribution", "time_series", "contour"),
             renderKinds = listOf("chart", "table", "science_calc"),
             description = "描述统计、回归插值、直方图与时间序列可视化",
         ),

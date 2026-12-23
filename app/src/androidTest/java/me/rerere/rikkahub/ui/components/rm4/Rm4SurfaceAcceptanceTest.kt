@@ -53,6 +53,7 @@ class Rm4SurfaceAcceptanceTest {
           {"type":"science_plot","id":"geom-1","kind":"geometry","series":[{"name":"三角形","x":[0,1,0],"values":[0,0,1]}]},
           {"type":"science_plot","id":"phasor-1","kind":"phasor","series":[{"name":"U","values":[3,4]}]},
           {"type":"science_plot","id":"matrix-1","kind":"matrix_transform","matrix":[[0,-1],[1,0]],"series":[{"name":"方形","x":[1,1,-1,-1],"values":[1,-1,-1,1]}]},
+          {"type":"science_plot","id":"dist-1","kind":"distribution","expression":"normal","parameters":[{"name":"mu","min":-5,"max":5,"default":0,"step":0.1},{"name":"sigma","min":0.2,"max":3,"default":1,"step":0.1}]},
           {"type":"circuit","id":"power-1","kind":"half_bridge","title":"半桥"},
           {"type":"circuit","id":"power-2","kind":"full_bridge","title":"全桥"},
           {"type":"table","id":"table-1","columns":["量","值"],"rows":[["a","2"],["b","3"]]}
@@ -89,7 +90,7 @@ class Rm4SurfaceAcceptanceTest {
             }
         }
         compose.waitUntil(timeoutMillis = 6_000) {
-            listOf("科学绘图 function", "科学绘图 geometry", "科学绘图 phasor", "科学绘图 matrix_transform").all { label ->
+            listOf("科学绘图 function", "科学绘图 geometry", "科学绘图 phasor", "科学绘图 matrix_transform", "科学绘图 distribution").all { label ->
                 compose.onAllNodes(hasContentDescription(label, substring = true)).fetchSemanticsNodes().isNotEmpty()
             }
         }
@@ -113,6 +114,8 @@ class Rm4SurfaceAcceptanceTest {
             compose.onNodeWithContentDescription("科学绘图 geometry：三角形", substring = true).performScrollTo().assertExists()
             compose.onNodeWithContentDescription("科学绘图 phasor：U", substring = true).performScrollTo().assertExists()
             compose.onNodeWithContentDescription("科学绘图 matrix_transform：方形", substring = true).performScrollTo().assertExists()
+            compose.onNodeWithContentDescription("科学绘图 distribution：PDF；CDF", substring = true).performScrollTo().assertExists()
+            compose.onNodeWithContentDescription("mu：", substring = true).performScrollTo().assertExists()
             compose.onNodeWithText("表图联动 · 值").performScrollTo().assertExists()
             compose.onNodeWithContentDescription("表格联动柱状图 值", substring = true).performScrollTo().assertExists()
             compose.onNodeWithContentDescription("电力电子拓扑原理图：half_bridge", substring = true).performScrollTo().assertExists()

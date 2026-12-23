@@ -100,9 +100,7 @@ jobs:
           [ "$cert" = "$EXPECTED_CERT_SHA256" ] || { echo "::error::cert=$cert != expected"; exit 1; }
           mkdir -p dist
           cp "$apk" "dist/RikkaM-${VERSION}.apk"
-          cp "$apk" "dist/Rikkahub-M-${VERSION}.apk"
-          cmp "dist/RikkaM-${VERSION}.apk" "dist/Rikkahub-M-${VERSION}.apk"
-          (cd dist && sha256sum "RikkaM-${VERSION}.apk" "Rikkahub-M-${VERSION}.apk") > dist/SHA256SUMS.txt
+          (cd dist && sha256sum "RikkaM-${VERSION}.apk") > dist/SHA256SUMS.txt
           {
             echo "== RM4 release candidate (not published) =="
             echo "commit: ${{ github.sha }}"
