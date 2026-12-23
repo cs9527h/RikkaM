@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -75,7 +76,7 @@ class Rm4SurfaceAcceptanceTest {
             }
         }
         compose.waitUntil(timeoutMillis = 6_000) {
-            compose.onNodeWithContentDescription("科学绘图", substring = true).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasContentDescription("科学绘图", substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
         listOf(false to 1f, true to 1f, false to 2f, true to 2f).forEach { (dark, scale) ->
             compose.runOnIdle {
