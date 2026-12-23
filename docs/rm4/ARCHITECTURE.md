@@ -62,9 +62,13 @@ ChatRequestFactory.createContext
 
 - 真实 DeepSeek Flash/视觉/OCR/生图/联网 API 调用（无 Key）；离线 OCR WebView 真机端到端；OCR 坐标 overlay 与 OCR+辅助视觉融合；RM4 新组件截图基线、无障碍与长会话压力；独立终审；4.0 发布。
 
-## 8. RM Science Engine（新增，通用科学计算）
-- `data/ai/rm4/Rm4Science.kt`：不依赖 Android/网络的纯 Kotlin 确定性引擎。提供 `Rm4ScienceResult<T>`（VERIFIED / APPROXIMATE / UNSUPPORTED / ERROR）、`Rm4Complex`、`Rm4Matrix`、`Rm4Polynomial`、`Rm4ScienceEngine`（实数/高精度/复数/矩阵含线性方程组求解/方程/符号多项式/数值微分与偏导/Simpson 与自适应 Simpson 积分（含估计误差及求值预算）/RK4 ODE/统计/回归/插值/单位量纲/奇异点/依赖变量解析/绘图采样）。超出能力时返回 UNSUPPORTED，不编造结果。
-- 表达式复用并修正 `Rm4Expression`（变量键小写归一、白名单函数、长度/非有限值拦截），不执行任意代码。
-- `Rm4RichProtocol`：`science_calc`（variables 含 name/label/unit/min/max/default/step/control/options/description；outputs；dependencies；assumptions；plotExpressions；expression 主公式；text 说明）与 `science_plot`（function/implicit/parametric/polar/vector_field/contour/surface3d，xMin/xMax/yMin/yMax 可选）；沿用 128KB/100 块/4 层/512 字符表达式限额并增加参数/输出/控件校验。
-- `Rm4RichRenderer`：math 富媒体块显示编号并可复制 LaTeX；原生 Compose 动态渲染滑块/选择器/输入框/开关，参数或依赖变化本地即时重算输出并展示状态与适用条件；`science_plot` 用 Compose Canvas 按实际表达式采样绘制，不使用生成式图片。
-- 边界：复杂符号运算、可选计算后端、相量/几何/矩阵变换/动画/表图联动与完整公式编号导出仍是待实现缺口。
+## 8. RM Science Engine（通用科学计算与生产调用链）
+- `data/ai/rm4/Rm4Science.kt`：不依赖 Android/网络的纯 Kotlin 确定性引擎。`Rm4ScienceResult<T>` 区分 `VERIFIED`（仅运行时代入/残差/求导回验等）、`EXACT`（符号/高精度闭式）、`COMPUTED`（确定性浮点求值）、`APPROXIMATE`（带误差估计/收敛标记数值方法）、`UNSUPPORTED`、`ERROR`，并携带单位/精度/误差估计/收敛/适用条件。提供 `Rm4Complex`、`Rm4Matrix`（列主元、相对容差、非有限拒绝、范数）、`Rm4Polynomial`（符号导数/积分回验）、`Rm4ScienceEngine`（高精度 DECIMAL128 含负整数幂、复数、矩阵与线性求解、多项式方程回代残差校验、Richardson 数值导数/偏导、自适应 Simpson 积分收敛/误差、RK4 ODE 双步长误差、统计/回归边界、正态 CDF、Lagrange 插值、SI 七基本量纲/复合单位/温度/表达式量纲检查、依赖变量拓扑与循环检测、7 模式绘图采样与不连续切段）。超出能力时明确 UNSUPPORTED/ERROR，不编造结果。
+- `Rm4RichProtocol.kt` 的 `Rm4Expression`：严格优先级（`-2^2=-4`、`(-2)^2=4`、`2^-2=0.25`、`2^3^2=512`），未定义变量/除零/定义域外/未知函数返回结构化错误，不再默认 `x=0`。
+- `data/ai/rm4/Rm4ScienceOperations.kt`：版本化科学操作协议 v1.0（27 个操作），固定响应包含 `protocol_version/operation/ok/status/verification/message/display_latex/structured_expression/result/meta`；`display_latex` 仅回传展示，实际求值只读取机器表达式/结构化参数；统一处理矩阵/线性求解残差、高精度/复数、微积分/ODE、统计/回归/插值、单位/量纲/依赖、绘图采样、抛体模拟与能力探测。
+- `data/ai/tools/local/Rm4ScienceTool.kt`：`science_compute` 工具与完整 JSON Schema，经 `LocalToolOption.ScienceEngine` 注册到 LocalTools、默认助手与预设安装器，模型可实际调用；不执行模型生成代码。
+- `Rm4ScienceExport.kt`：结构化结果 JSON（schema v1），保留 display_latex、实际变量/依赖解析、每个输出的值/状态/精度/误差与适用条件；渲染器提供复制结果、复制 JSON、系统文件选择器导出 JSON 与参数 `rememberSaveable` 恢复/恢复默认。
+- `Rm4RichProtocol`：`science_calc`（variables 含 name/label/unit/min/max/default/step/control/options/description；outputs；dependencies；assumptions；plotExpressions；expression；text）与 `science_plot`（function/implicit/parametric/polar/vector_field/contour/surface3d）；128KB/100 块/4 层/512 字符表达式限额。
+- `Rm4RichRenderer`：Compose 原生控件与 Canvas 绘图；参数/依赖变化本地即时重算；绘图在 `Dispatchers.Default` 后台采样（40ms 抖动 + 1.8s 超时 + 取消），等比例坐标/裁剪/刻度/图例，不阻塞主线程或绘制阶段。
+- 视觉/OCR 收尾：`ModelRoutingConfig.visionTimeoutSeconds` 可配置辅助视觉/OCR 超时（5..300 秒，默认 90），`OcrTransformer` 预算门禁 `ocrBudgetRejection` 覆盖显式指定 OCR 模型，不能绕过单请求预算。
+- 边界：正式能力注册表与可选能力包安装/更新/校验/卸载、任意符号化简/非多项式符号积分、严格误差认证、相量/几何/矩阵变换/统计分布/时间序列/动画/表图联动、完整公式排版与全领域独立审查仍是明确缺口。
