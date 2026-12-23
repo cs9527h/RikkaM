@@ -130,7 +130,7 @@ class Rm4OfflineOcrEndToEndTest {
      */
     @Test
     fun realProductionPackRecognizesOfflineWhenStaged() = runBlocking {
-        val fixtureDir = File(context.getExternalFilesDir(null) ?: context.filesDir, "rm4-real-ocr")
+        val fixtureDir = File(context.filesDir, "rm4-real-ocr")
         val staged = Rm4OcrPackSpec.files.all { spec ->
             val file = File(fixtureDir, spec.path)
             file.isFile && file.length() == spec.size

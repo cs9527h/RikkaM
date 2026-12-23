@@ -163,6 +163,10 @@ object Rm4LocalOcrEngine {
     @SuppressLint("SetJavaScriptEnabled")
     private suspend fun runWebViewOcr(context: Context, encoded: EncodedOcrImage): Result<Rm4LocalOcrResult> {
         val webView = WebView(context)
+        val diagnostics = java.util.concurrent.atomic.AtomicReference("stage=init")
+        fun mark(stage: String) {
+            diagnostics.set(stage.take(160))
+        }
         val result = withTimeoutOrNull(OCR_TIMEOUT_MS) {
             suspendCancellableCoroutine<Result<Rm4LocalOcrResult>> { continuation ->
                 val finished = AtomicBoolean(false)
@@ -175,9 +179,13 @@ object Rm4LocalOcrEngine {
                         if (continuation.isActive) continuation.resume(value)
                     }
                 }
-                val bridge = OcrBridge { payload ->
-                    finish(parseLocalOcrPayload(payload, encoded.width, encoded.height))
-                }
+                val bridge = OcrBridge(
+                    onStage = { stage -> mark("js:$stage") },
+                    callback = { payload ->
+                        mark("bridge-result")
+                        finish(parseLocalOcrPayload(payload, encoded.width, encoded.height))
+                    },
+                )
                 webView.settings.apply {
                     javaScriptEnabled = true
                     domStorageEnabled = false
@@ -195,8 +203,39 @@ object Rm4LocalOcrEngine {
                         view: WebView,
                         request: WebResourceRequest,
                     ): WebResourceResponse {
-                        return servePackRequest(context, request.url.toString())
+                        val url = request.url.toString()
+                        mark("request:${url.takeLast(48)}")
+                        return servePackRequest(context, url)
                             ?: forbidRequest()
+                    }
+
+                    override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                        mark("page-started")
+                    }
+
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        mark("page-finished")
+                    }
+
+                    override fun onReceivedError(
+                        view: WebView?,
+                        request: WebResourceRequest?,
+                        error: android.webkit.WebResourceError?,
+                    ) {
+                        mark("page-error:${error?.errorCode}")
+                    }
+
+                    override fun onReceivedHttpError(
+                        view: WebView?,
+                        request: WebResourceRequest?,
+                        errorResponse: WebResourceResponse?,
+                    ) {
+                        mark("http-error:${errorResponse?.statusCode}:${request?.url?.lastPathSegment}")
+                    }
+
+                    override fun onConsoleMessage(message: android.webkit.ConsoleMessage?): Boolean {
+                        mark("console:${message?.message()?.take(80)}")
+                        return true
                     }
 
                     override fun shouldOverrideUrlLoading(
@@ -215,7 +254,9 @@ object Rm4LocalOcrEngine {
             }
         }
         return result
-            ?: Result.failure<Rm4LocalOcrResult>(IllegalStateException("离线识别超时"))
+            ?: Result.failure<Rm4LocalOcrResult>(
+                IllegalStateException("离线识别超时（${diagnostics.get()?.take(220)}）")
+            )
     }
 
     private fun servePackRequest(context: Context, url: String): WebResourceResponse? {
@@ -290,6 +331,7 @@ object Rm4LocalOcrEngine {
             </head><body><script>
             (async function() {
               try {
+                RikkaMOcr.onStage('inline-start');
                 const worker = await Tesseract.createWorker('chi_sim', 1, {
                   workerPath: '$LOCAL_ORIGIN/pack/worker.min.js',
                   corePath: '$LOCAL_ORIGIN/pack/tesseract-core-simd-lstm.wasm.js',
@@ -298,7 +340,9 @@ object Rm4LocalOcrEngine {
                   cacheMethod: 'none',
                   workerBlobURL: false
                 });
+                RikkaMOcr.onStage('worker-created');
                 const result = await worker.recognize('$escapedData', {}, { blocks: true, text: true });
+                RikkaMOcr.onStage('recognized');
                 await worker.terminate();
                 const data = result && result.data ? result.data : null;
                 const lines = [];
@@ -327,6 +371,7 @@ object Rm4LocalOcrEngine {
                   height: $imageHeight
                 }));
               } catch (e) {
+                RikkaMOcr.onStage('error:' + (e && e.message ? e.message : String(e)).slice(0, 100));
                 RikkaMOcr.onResult(JSON.stringify({ ok: false }));
               }
             })();
@@ -335,8 +380,14 @@ object Rm4LocalOcrEngine {
     }
 }
 private class OcrBridge(
+    private val onStage: (String) -> Unit,
     private val callback: (String) -> Unit,
 ) {
+    @JavascriptInterface
+    fun onStage(stage: String) {
+        runCatching { onStage(stage.take(120)) }
+    }
+
     @JavascriptInterface
     fun onResult(payload: String) {
         callback(payload)

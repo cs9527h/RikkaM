@@ -28,9 +28,15 @@ mkdir -p "$artifact"
 
 # RM4 真实 OCR 资源包夹具：仅当宿主存在已校验资源时推送到应用外部私有目录，缺失时测试会跳过而非伪造。
 if [[ "$batch" == "rm4-surface" && -d /tmp/rm4-real-ocr-pack ]]; then
-  adb shell mkdir -p /sdcard/Android/data/com.rikkahub.mate.debug/files/rm4-real-ocr/tessdata || true
-  adb push /tmp/rm4-real-ocr-pack/tesseract.min.js /tmp/rm4-real-ocr-pack/worker.min.js /tmp/rm4-real-ocr-pack/tesseract-core-simd-lstm.wasm.js /sdcard/Android/data/com.rikkahub.mate.debug/files/rm4-real-ocr/ >/dev/null 2>&1 || true
-  adb push /tmp/rm4-real-ocr-pack/tessdata/chi_sim.traineddata.gz /sdcard/Android/data/com.rikkahub.mate.debug/files/rm4-real-ocr/tessdata/ >/dev/null 2>&1 || true
+  if adb shell run-as com.rikkahub.mate.debug mkdir -p files/rm4-real-ocr/tessdata; then
+    for name in tesseract.min.js worker.min.js tesseract-core-simd-lstm.wasm.js; do
+      base64 "/tmp/rm4-real-ocr-pack/$name" | adb shell run-as com.rikkahub.mate.debug sh -c "base64 -d > files/rm4-real-ocr/$name" || echo "::warning title=真实OCR夹具推送失败::$name"
+    done
+    base64 /tmp/rm4-real-ocr-pack/tessdata/chi_sim.traineddata.gz | adb shell run-as com.rikkahub.mate.debug sh -c "base64 -d > files/rm4-real-ocr/tessdata/chi_sim.traineddata.gz" || echo "::warning title=真实OCR夹具推送失败::chi_sim.traineddata.gz"
+    adb shell run-as com.rikkahub.mate.debug ls -l files/rm4-real-ocr files/rm4-real-ocr/tessdata || true
+  else
+    echo "::warning title=真实OCR夹具推送失败::无法创建应用私有目录"
+  fi
 fi
 
 if [[ "$selector" == classes ]]; then
