@@ -1,0 +1,105 @@
+package me.rerere.rikkahub.ui.components.rm4
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import me.rerere.rikkahub.data.ai.rm4.Rm4RichProtocol
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * RM4 组件真实渲染验收：浅/深色 × 100%/200% 字号矩阵、长公式全屏、画布语义与协议组件共存。
+ * 注意：此测试验证模拟器上的真实 Compose 渲染与语义，不等同于真机人工截图审批。
+ */
+@RunWith(AndroidJUnit4::class)
+class Rm4SurfaceAcceptanceTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val richJson = """
+        ```rm4-ui
+        {"version":1,"blocks":[
+          {"type":"heading","kind":"h2","text":"RM4 科学工作台验收"},
+          {"type":"math","id":"eq-1","title":"长公式横向滚动与全屏","text":"\\int_{-\\infty}^{\\infty} e^{-x^{2}} dx = \\sqrt{\\pi} + a+b+c+d+e+f+g+h+i+j+k+l+m+n+o+p+q+r+s+t+u+v+w+x+y+z"},
+          {"type":"science_calc","id":"calc-1","text":"联动计算","variables":[{"name":"a","default":2,"min":0,"max":10,"step":1,"label":"系数 a"},{"name":"b","default":3,"min":0,"max":10,"step":1,"label":"系数 b"}],"outputs":[{"name":"P","expression":"a*b+2^2","unit":"W","digits":4}]},
+          {"type":"science_plot","id":"plot-1","kind":"function","expression":"sin(x)","xMin":-6.28,"xMax":6.28},
+          {"type":"circuit","id":"power-1","kind":"half_bridge","title":"半桥"},
+          {"type":"circuit","id":"power-2","kind":"full_bridge","title":"全桥"},
+          {"type":"table","id":"table-1","columns":["量","值"],"rows":[["a","2"],["b","3"]]}
+        ]}
+        ```
+    """.trimIndent()
+
+    @Test
+    fun rendersAcrossLightDarkAndFontScaleWithSemanticsAndFullscreenFormula() {
+        val parsed = Rm4RichProtocol.parse(richJson)
+        assertTrue(parsed.errors.joinToString("; "), parsed.errors.isEmpty())
+        val doc = parsed.document
+        val darkState = mutableStateOf(false)
+        val fontScaleState = mutableFloatStateOf(1f)
+        compose.setContent {
+            val base = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale = fontScaleState.floatValue)) {
+                MaterialExpressiveTheme(
+                    colorScheme = if (darkState.value) darkColorScheme() else lightColorScheme(),
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background),
+                    ) {
+                        Rm4DocumentView(doc)
+                    }
+                }
+            }
+        }
+        compose.waitUntil(timeoutMillis = 6_000) {
+            compose.onNodeWithContentDescription("科学绘图", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        listOf(false to 1f, true to 1f, false to 2f, true to 2f).forEach { (dark, scale) ->
+            compose.runOnIdle {
+                darkState.value = dark
+                fontScaleState.floatValue = scale
+            }
+            compose.waitForIdle()
+            val pixels = compose.onRoot().captureToImage().toPixelMap()
+            val distinct = mutableSetOf<Int>()
+            var nonBackground = 0
+            for (y in 0 until pixels.height step 8) {
+                for (x in 0 until pixels.width step 8) {
+                    val color = pixels[x, y]
+                    distinct += color.hashCode()
+                    if (distinct.size > 4) nonBackground++
+                }
+            }
+            assertTrue("dark=$dark scale=$scale rendered blank", nonBackground > 20 && distinct.size > 2)
+            compose.onNodeWithContentDescription("电力电子拓扑原理图：half_bridge", substring = true).assertExists()
+            compose.onNodeWithContentDescription("电力电子拓扑原理图：full_bridge", substring = true).assertExists()
+            compose.onNodeWithText("P = 10 W", substring = true).assertExists()
+        }
+        compose.onNodeWithText("全屏").performClick()
+        compose.onNodeWithText("公式查看").assertExists()
+        compose.onNodeWithText("关闭").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("公式查看").assertDoesNotExist()
+    }
+}
