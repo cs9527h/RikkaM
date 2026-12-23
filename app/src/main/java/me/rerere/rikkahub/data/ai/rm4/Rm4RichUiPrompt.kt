@@ -18,7 +18,7 @@ object Rm4RichUiPrompt {
         可用组件（只使用必要字段，JSON 必须合法且不能有注释或尾逗号）：
         - `heading`：text，kind 可选 h1/h2/h3。
         - `text` / `markdown`：text。
-        - `math`：用 LaTeX 写 text（复杂推导也可直接用普通 Markdown 的行内公式或独立公式块）；带 id 的公式块按文档顺序自动编号，正文可用 \ref{id} 或 \eqref{id} 交叉引用。
+        - `math`：用 LaTeX 写 text（复杂推导也可直接用普通 Markdown 的行内公式或独立公式块）；多行推导使用 `\begin{aligned}...\end{aligned}`、分段函数使用 `\begin{cases}...\end{cases}`，长推导可放入 `details` 折叠；带 id 的公式块按文档顺序自动编号，正文可用 \ref{id} 或 \eqref{id} 交叉引用。
         - `chemistry`：text 使用通用化学式文本（如 "2H2 + O2 -> 2H2O"、"SO4^2-"、"H2O <=> H+ + OH-"），客户端使用下标/上标与反应箭头渲染。
         - `table`：columns:[字符串]，rows:[[字符串]]。
         - `chart`：kind=line|bar|pie|scatter，title，labels:[字符串]，values:[数字]；多系列用 series:[{"name":"","values":[数字]}]，散点图每个 series 提供 x:[数字] 与 values:[数字]。

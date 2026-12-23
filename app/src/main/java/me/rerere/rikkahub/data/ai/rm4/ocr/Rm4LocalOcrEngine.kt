@@ -58,6 +58,15 @@ internal object Rm4OcrFusionPolicy {
 }
 
 /**
+ * loadDataWithBaseURL 会把主文档作为 `data:text/html` 请求送入 shouldInterceptRequest；
+ * 若连同 data/about/blob 一起 403，页面会变成空白（桥接存在但 Tesseract/入口都不存在）。
+ * 这里只放行 WebView 自身产生的本地 scheme；`https://appassets.androidplatform.net/pack/`
+ * 由 [Rm4LocalOcrEngine.servePackRequest] 单独校验并读取白名单资源，其它请求仍返回 403。
+ */
+internal fun isWebViewLocalScheme(url: String): Boolean =
+    url.startsWith("data:") || url.startsWith("about:") || url.startsWith("blob:")
+
+/**
  * 用 WebView 承载已下载的 tesseract.js 资源包完成完全离线 OCR。
  * 页面只能通过 [LocalPackClient] 读取白名单内的资源包文件，任何其他网络请求一律拒绝，
  * 不加载远程脚本，不授予文件/系统访问权限。
@@ -215,6 +224,7 @@ object Rm4LocalOcrEngine {
                     ): WebResourceResponse {
                         val url = request.url.toString()
                         mark("request:${url.takeLast(48)}")
+                        if (isWebViewLocalScheme(url)) return null
                         return servePackRequest(context, url)
                             ?: forbidRequest()
                     }

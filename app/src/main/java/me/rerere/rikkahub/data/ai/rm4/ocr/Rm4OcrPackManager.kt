@@ -299,8 +299,9 @@ object Rm4OcrPackManager {
         val appContext = context.applicationContext
         // 清理整个包根目录，避免旧版本/降级残留占用存储。
         val removedPack = packRoot(appContext).deleteRecursively()
+        // 清理整个 cache 根（staging/previous 及空父目录），避免删除后仍留下包目录残留。
+        File(appContext.cacheDir, PACK_ROOT).deleteRecursively()
         stagingDir(appContext).deleteRecursively()
-        File(appContext.cacheDir, "$PACK_ROOT/previous").deleteRecursively()
         return removedPack
     }
 

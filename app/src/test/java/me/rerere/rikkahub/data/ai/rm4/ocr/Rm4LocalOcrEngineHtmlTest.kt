@@ -31,6 +31,16 @@ class Rm4LocalOcrEngineHtmlTest {
     }
 
     @Test
+    fun `webview request policy allows inline data document but blocks external network`() {
+        assertTrue(isWebViewLocalScheme("data:text/html;charset=utf-8;base64,PGh0bWw+"))
+        assertTrue(isWebViewLocalScheme("about:blank"))
+        assertTrue(isWebViewLocalScheme("blob:https://appassets.androidplatform.net/worker"))
+        assertFalse(isWebViewLocalScheme("https://example.com/evil.js"))
+        assertFalse(isWebViewLocalScheme("http://127.0.0.1:8080/pack/tesseract.min.js"))
+        assertFalse(isWebViewLocalScheme("file:///etc/hosts"))
+    }
+
+    @Test
     fun `local ocr payload keeps line boxes confidence and clamps to image bounds`() {
         val payload = """{"ok":true,"text":"第一行\n第二行","confidence":82,"lines":[{"text":"第一行","confidence":91,"bbox":[10,20,300,400]},{"text":"第二行","confidence":75,"bbox":[-5,30,999,120]},{"text":"  ","confidence":10,"bbox":[0,0,1,1]}]}"""
         val result = Rm4LocalOcrEngine.parseLocalOcrPayload(payload, imageWidth = 320, imageHeight = 480).getOrThrow()

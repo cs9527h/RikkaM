@@ -52,10 +52,11 @@ deploy_real_ocr_fixture() {
     bash scripts/ci/gradle-retry.sh ./gradlew :app:installGithubDebug --stacktrace --no-daemon || return 1
   fi
   adb shell run-as "$package_name" mkdir -p files/rm4-real-ocr/tessdata || return 1
+  # 用 tee 由 run-as 进程直接写文件；不要让远端 shell 做 `>` 重定向，否则重定向会以 shell 用户身份执行而无法写应用私有目录。
   for name in tesseract.min.js worker.min.js tesseract-core-simd-lstm.wasm.js; do
-    base64 "/tmp/rm4-real-ocr-pack/$name" | adb shell run-as "$package_name" sh -c "base64 -d > files/rm4-real-ocr/$name" || return 1
+    base64 "/tmp/rm4-real-ocr-pack/$name" | adb shell run-as "$package_name" tee "files/rm4-real-ocr/$name" >/dev/null || return 1
   done
-  base64 /tmp/rm4-real-ocr-pack/tessdata/chi_sim.traineddata.gz | adb shell run-as "$package_name" sh -c "base64 -d > files/rm4-real-ocr/tessdata/chi_sim.traineddata.gz" || return 1
+  base64 /tmp/rm4-real-ocr-pack/tessdata/chi_sim.traineddata.gz | adb shell run-as "$package_name" tee "files/rm4-real-ocr/tessdata/chi_sim.traineddata.gz" >/dev/null || return 1
   adb shell run-as "$package_name" ls -l files/rm4-real-ocr files/rm4-real-ocr/tessdata || true
 }
 

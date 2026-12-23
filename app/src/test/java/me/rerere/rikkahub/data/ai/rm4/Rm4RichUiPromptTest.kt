@@ -19,6 +19,8 @@ class Rm4RichUiPromptTest {
         assertTrue(prompt.contains("简单问答"))
         assertTrue(prompt.contains("不要用付费生图模型猜测"))
         assertTrue(prompt.contains("一次回复最多 3 个交互组件"))
+        assertTrue(prompt.contains("\\begin{aligned}"))
+        assertTrue(prompt.contains("\\begin{cases}"))
     }
 
     @Test
