@@ -242,18 +242,22 @@ class Rm4OfflineOcrEndToEndTest {
     }
 
 
+    private fun fixtureAssetName(relativePath: String): String =
+        if (relativePath.endsWith("chi_sim.traineddata.gz")) "chi_sim.traineddata.bin" else relativePath
+
     private fun stageRealFixtureFromTestAssets(fixtureDir: File) {
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
         fixtureDir.mkdirs()
         Rm4OcrPackSpec.files.forEach { spec ->
             val target = File(fixtureDir, spec.path)
             target.parentFile?.mkdirs()
+            val assetName = fixtureAssetName(spec.path)
             try {
-                assets.open("rm4-real-ocr/${spec.path}").use { input ->
+                assets.open("rm4-real-ocr-assets/$assetName").use { input ->
                     target.outputStream().use { output -> input.copyTo(output) }
                 }
             } catch (t: Throwable) {
-                throw AssertionError("real OCR pack fixture asset missing: rm4-real-ocr/${spec.path}", t)
+                throw AssertionError("real OCR pack fixture asset missing: rm4-real-ocr-assets/$assetName", t)
             }
         }
     }
