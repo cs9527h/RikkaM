@@ -199,6 +199,24 @@ class Rm4ScienceOperationsTest {
     }
 
     @Test
+    fun `capability registry is complete and never advertises uninstalled backends as executable`() {
+        val errors = Rm4ScienceCapabilityRegistry.validate(Rm4ScienceOperations.operationNames)
+        assertTrue(errors.joinToString("; "), errors.isEmpty())
+        val caps = run("""{"version":"1.0","operation":"capabilities"}""")
+        assertEquals("1.0", caps.obj("result").text("registry_version"))
+        val entries = caps.obj("result")["capabilities"] as JsonArray
+        val ids = entries.map { (it as JsonObject).text("id") }
+        assertEquals(ids.size, ids.toSet().size)
+        Rm4ScienceCapabilityRegistry.capabilities.forEach { cap ->
+            val entry = entries.first { (it as JsonObject).text("id") == cap.id } as JsonObject
+            assertEquals(cap.availability.wireName, entry.text("state"))
+            assertEquals(cap.operations, (entry["operations"] as JsonArray).map { it.jsonPrimitive.content })
+        }
+        assertTrue(Rm4ScienceCapabilityRegistry.isAvailable("matrix_linear_algebra"))
+        assertFalse(Rm4ScienceCapabilityRegistry.isAvailable("computer_algebra_optional_backend"))
+    }
+
+    @Test
     fun `invalid arguments produce structured errors without crashing`() {
         val badMatrix = run("""{"version":"1.0","operation":"matrix_inverse","matrix":[[1,2],[3]]}""")
         assertEquals("ERROR", badMatrix.text("status"))

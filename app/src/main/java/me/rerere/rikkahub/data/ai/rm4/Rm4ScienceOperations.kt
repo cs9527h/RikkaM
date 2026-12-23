@@ -607,23 +607,8 @@ object Rm4ScienceOperations {
                 put("protocol_version", PROTOCOL_VERSION)
                 put("engine", "Rm4ScienceEngine/1.0")
                 put("operations", buildJsonArray { operationNames.forEach { add(JsonPrimitive(it)) } })
-                put("capabilities", buildJsonArray {
-                    listOf(
-                        "real_evaluation" to "builtin",
-                        "high_precision_decimal128" to "builtin",
-                        "complex_arithmetic" to "builtin",
-                        "matrix_linear_algebra" to "builtin",
-                        "polynomial_symbolic" to "builtin_limited",
-                        "numerical_calculus" to "builtin",
-                        "statistics" to "builtin",
-                        "units_and_dimensions" to "builtin",
-                        "function_plot_sampling" to "builtin",
-                        "interactive_science_blocks" to "builtin",
-                        "arbitrary_symbolic_algebra" to "not_installed",
-                        "computer_algebra_optional_backend" to "not_installed",
-                        "large_professional_resource_pack" to "not_installed",
-                    ).forEach { (id, state) -> add(buildJsonObject { put("id", id); put("state", state) }) }
-                })
+                put("registry_version", Rm4ScienceCapabilityRegistry.REGISTRY_VERSION)
+                put("capabilities", Rm4ScienceCapabilityRegistry.toJsonArray())
             },
             precision = "能力探测不执行任何模型生成代码",
         )

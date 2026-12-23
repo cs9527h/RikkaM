@@ -133,7 +133,8 @@ object Rm4OcrPackManager {
             .build()
     }
 
-    private fun packDir(context: Context): File = File(context.filesDir, "$PACK_ROOT/${Rm4OcrPackSpec.VERSION}")
+    private fun packRoot(context: Context): File = File(context.filesDir, PACK_ROOT)
+    private fun packDir(context: Context): File = File(packRoot(context), Rm4OcrPackSpec.VERSION)
     private fun stagingDir(context: Context): File = File(context.cacheDir, "$PACK_ROOT/staging")
     private fun markerFile(context: Context): File = File(packDir(context), MARKER_NAME)
 
@@ -254,18 +255,26 @@ object Rm4OcrPackManager {
             val dir = packDir(appContext)
             val backup = File(appContext.cacheDir, "$PACK_ROOT/previous")
             backup.deleteRecursively()
-            if (dir.exists() && !dir.renameTo(backup)) {
+            val hadPrevious = dir.exists()
+            if (hadPrevious && !dir.renameTo(backup)) {
+                throw IllegalStateException("无法备份旧 OCR 资源包，已中止更新以保留原版本")
+            }
+            try {
+                dir.parentFile?.mkdirs()
+                if (!staging.renameTo(dir)) {
+                    staging.copyRecursively(dir, overwrite = true)
+                    staging.deleteRecursively()
+                }
+                File(dir, MARKER_NAME).writeText(
+                    """{"version":"${Rm4OcrPackSpec.VERSION}","installedAt":${System.currentTimeMillis()}}"""
+                )
+                backup.deleteRecursively()
+            } catch (switchError: Throwable) {
+                // 新目录写入或标记失败时回滚到旧版本，避免更新失败导致原本可用的资源包丢失。
                 dir.deleteRecursively()
+                if (hadPrevious && backup.exists()) backup.renameTo(dir)
+                throw switchError
             }
-            dir.parentFile?.mkdirs()
-            if (!staging.renameTo(dir)) {
-                staging.copyRecursively(dir, overwrite = true)
-                staging.deleteRecursively()
-            }
-            File(dir, MARKER_NAME).writeText(
-                """{"version":"${Rm4OcrPackSpec.VERSION}","installedAt":${System.currentTimeMillis()}}"""
-            )
-            backup.deleteRecursively()
             Result.success(Unit)
         } catch (e: Throwable) {
             staging.deleteRecursively()
@@ -277,7 +286,8 @@ object Rm4OcrPackManager {
 
     fun delete(context: Context): Boolean {
         val appContext = context.applicationContext
-        val removedPack = packDir(appContext).deleteRecursively()
+        // 清理整个包根目录，避免旧版本/降级残留占用存储。
+        val removedPack = packRoot(appContext).deleteRecursively()
         stagingDir(appContext).deleteRecursively()
         File(appContext.cacheDir, "$PACK_ROOT/previous").deleteRecursively()
         return removedPack

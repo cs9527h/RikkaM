@@ -73,7 +73,7 @@ fun MathBlock(
             if (isLongFormula) {
                 TextButton(
                     onClick = { expanded = true },
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = RmSpace.Sm.dp, vertical = RmSpace.Hairline.dp),
                 ) {
                     Text("全屏", style = MaterialTheme.typography.labelSmall)
                 }
@@ -89,16 +89,16 @@ fun MathBlock(
             Surface(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(12.dp),
+                    .padding(RmSpace.Md.value),
                 color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 6.dp,
+                tonalElevation = RmSpace.Tight.dp,
                 shape = MaterialTheme.shapes.large,
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(RmSpace.Md.value),
+                    verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -106,7 +106,7 @@ fun MathBlock(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text("公式查看", style = MaterialTheme.typography.titleMedium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
                             TextButton(onClick = {
                                 val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                 manager?.setPrimaryClip(ClipData.newPlainText("LaTeX", latex))
@@ -128,7 +128,7 @@ fun MathBlock(
                         ) {
                             LatexBlock(
                                 latex = latex,
-                                modifier = Modifier.padding(8.dp),
+                                modifier = Modifier.padding(RmSpace.Sm.value),
                                 fontSize = MaterialTheme.typography.titleLarge.fontSize,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
