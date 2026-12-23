@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""官网（website/）一致性门禁。
+
+官网是 GitHub Pages 静态站点，内容必须与仓库里的最新正式版保持一致，绝不能把未发布版本写成已发布。
+检查：
+  1. README 的 RELEASE-BLOCK 可解析（版本、日期、APK 文件名/链接/大小/SHA-256）；
+  2. 中英文首页都展示同一最新正式版：版本号、日期、APK 链接、文件名、大小与 SHA-256；
+  3. 每个首页都有 viewport、lang、hreflang 与语言切换，所有相对资源/链接真实存在；
+  4. 官网不使用旧公开品牌名，不宣传未发布的 RM4；
+  5. 更新日志里列出的每个版本都有 docs/releases/<版本>.md 正式发布说明；
+  6. Pages 工作流存在且使用官方 deploy-pages 流程，website/.nojekyll 存在，404 页存在；
+  7. 站点总大小保持在静态托管预算内。
+
+用法：python3 scripts/check_site_consistency.py [--root <repo>]
+"""
+from __future__ import annotations
+
+import argparse
+import pathlib
+import re
+import sys
+
+LEGACY_TOKENS = ("Rikkahub-M", "RikkaHub-M", "RikkahubMate", "Rikkahub Mate", "RikkaHub Mate")
+UNRELEASED_PATTERN = re.compile(r"(?i)(?:\bRM\s*4\b|RikkaM\s*4(?:\.0)?\b)")
+MAX_SITE_BYTES = 5 * 1024 * 1024
+
+
+def read(root: pathlib.Path, rel: str) -> str:
+    return (root / rel).read_text(encoding="utf-8")
+
+
+def parse_release_block(root: pathlib.Path) -> dict[str, str]:
+    readme = read(root, "README.md")
+    match = re.search(r"<!-- RELEASE-BLOCK:BEGIN -->(.*?)<!-- RELEASE-BLOCK:END -->", readme, re.S)
+    if not match:
+        raise ValueError("README.md 缺少 RELEASE-BLOCK")
+    block = match.group(1)
+    version = re.search(r"v(\d+\.\d+\.\d+)", block)
+    date = re.search(r"(\d{4}-\d{2}-\d{2})", block)
+    apk_url = re.search(r"\((https://github\.com/cs9527h/RikkaM/releases/download/v[^)/]+/RikkaM-[^)/]+\.apk)\)", block)
+    apk_name = re.search(r"\[(RikkaM-\d+\.\d+\.\d+\.apk)\]", block)
+    size = re.search(r"\b(\d+(?:\.\d+)?\s*MB)\b", block)
+    sha = re.search(r"\b([0-9a-f]{64})\b", block)
+    fields = {
+        "version": version.group(1) if version else "",
+        "date": date.group(1) if date else "",
+        "apk_url": apk_url.group(1) if apk_url else "",
+        "apk_name": apk_name.group(1) if apk_name else "",
+        "size_mb": size.group(1).replace(" ", "") if size else "",
+        "sha256": sha.group(1) if sha else "",
+    }
+    missing = [key for key, value in fields.items() if not value]
+    if missing:
+        raise ValueError(f"RELEASE-BLOCK 解析失败，缺少字段：{missing}")
+    if fields["apk_name"] != f"RikkaM-{fields['version']}.apk":
+        raise ValueError(f"RELEASE-BLOCK APK 文件名与版本不一致：{fields['apk_name']} vs {fields['version']}")
+    return fields
+
+
+def local_refs(html: str) -> list[str]:
+    refs: list[str] = []
+    for value in re.findall(r"""(?:src|href)="([^"]+)\"""", html):
+        if value.startswith(("http://", "https://", "mailto:", "tel:", "#", "data:")):
+            continue
+        refs.append(value)
+    return refs
+
+
+def check_site(root: pathlib.Path) -> list[str]:
+    problems: list[str] = []
+    site = root / "website"
+    if not site.is_dir():
+        return ["缺少 website/ 目录"]
+
+    try:
+        release = parse_release_block(root)
+    except ValueError as exc:
+        return [str(exc)]
+
+    pages = [
+        ("website/index.html", "zh-CN", "./en/index.html"),
+        ("website/en/index.html", "en", "../index.html"),
+    ]
+    for rel, lang, other_lang_href in pages:
+        path = root / rel
+        if not path.is_file():
+            problems.append(f"缺少页面：{rel}")
+            continue
+        html = read(root, rel)
+        page_dir = path.parent
+        for field in ("version", "date", "apk_url", "apk_name", "sha256"):
+            if release[field] not in html:
+                problems.append(f"{rel}: 未包含 README 最新正式版的 {field}（{release[field]}）")
+        if release["size_mb"] not in html.replace(" ", ""):
+            problems.append(f"{rel}: 未包含安装包大小 {release['size_mb']}")
+        if f'<html lang="{lang}">' not in html:
+            problems.append(f"{rel}: html lang 不是 {lang}")
+        if 'name="viewport"' not in html:
+            problems.append(f"{rel}: 缺少 viewport，移动端会按桌面宽度渲染")
+        if 'rel="canonical"' not in html or 'hreflang="zh-CN"' not in html or 'hreflang="en"' not in html:
+            problems.append(f"{rel}: 缺少 canonical / hreflang 双向声明")
+        if other_lang_href not in html:
+            problems.append(f"{rel}: 缺少语言切换链接 {other_lang_href}")
+        for ref in local_refs(html):
+            target = (page_dir / ref.split("#", 1)[0]).resolve()
+            try:
+                target.relative_to(site.resolve())
+            except ValueError:
+                problems.append(f"{rel}: 本地引用越出 website/：{ref}")
+                continue
+            if not target.exists():
+                problems.append(f"{rel}: 本地引用不存在：{ref}")
+        if UNRELEASED_PATTERN.search(html):
+            problems.append(f"{rel}: 出现未发布版本宣传（RM4）")
+
+    # 全站文本不得使用旧公开品牌名
+    for path in sorted(site.rglob("*")):
+        if not path.is_file() or path.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".woff", ".woff2"}:
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        for token in LEGACY_TOKENS:
+            if token in text:
+                problems.append(f"{path.relative_to(root)}: 含旧公开品牌名 {token}")
+        if UNRELEASED_PATTERN.search(text):
+            problems.append(f"{path.relative_to(root)}: 出现未发布版本宣传（RM4）")
+
+    # 更新日志里列出的每个版本都必须有正式发布说明
+    for rel in ("website/index.html", "website/en/index.html"):
+        path = root / rel
+        if not path.is_file():
+            continue
+        for version in re.findall(r'class="version-tag">v(\d+\.\d+\.\d+)<', read(root, rel)):
+            if not (root / "docs" / "releases" / f"{version}.md").is_file():
+                problems.append(f"{rel}: 更新日志版本 v{version} 没有 docs/releases/{version}.md 正式发布说明")
+
+    if not (site / ".nojekyll").is_file():
+        problems.append("缺少 website/.nojekyll")
+    not_found = site / "404.html"
+    if not not_found.is_file():
+        problems.append("缺少 website/404.html")
+    else:
+        html = not_found.read_text(encoding="utf-8")
+        if "/RikkaM/" not in html:
+            problems.append("website/404.html 未指向 /RikkaM/ 项目路径")
+
+    workflow = root / ".github" / "workflows" / "pages.yml"
+    if not workflow.is_file():
+        problems.append("缺少 .github/workflows/pages.yml")
+    else:
+        yml = workflow.read_text(encoding="utf-8")
+        for needle in (
+            "actions/configure-pages@",
+            "actions/upload-pages-artifact@",
+            "actions/deploy-pages@",
+            "path: website",
+            "pages: write",
+            "id-token: write",
+            "name: github-pages",
+            "scripts/check_site_consistency.py",
+        ):
+            if needle not in yml:
+                problems.append(f"pages.yml 缺少必要配置：{needle}")
+        gitignore_like = ("pull_request:", "pull_request_target:", "workflow_run:")
+        for bad in gitignore_like:
+            if bad in yml:
+                problems.append(f"pages.yml 不应由不可信事件触发：{bad}")
+
+    gate = root / "scripts" / "ci" / "check_workflow_permissions.py"
+    if gate.is_file() and '"pages.yml"' not in gate.read_text(encoding="utf-8"):
+        problems.append("check_workflow_permissions.py 未登记 pages.yml")
+
+    total = sum(p.stat().st_size for p in site.rglob("*") if p.is_file())
+    if total > MAX_SITE_BYTES:
+        problems.append(f"website/ 总大小 {total} 字节超过静态托管预算 {MAX_SITE_BYTES}")
+
+    # 页面上的版本切换必须双向可达，且英文页面不得残留中文占位
+    en = root / "website/en/index.html"
+    if en.is_file() and "跳到主要内容" in read(root, "website/en/index.html"):
+        problems.append("website/en/index.html: 残留中文无障碍文案")
+
+    return problems
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", default=str(pathlib.Path(__file__).resolve().parent.parent))
+    args = parser.parse_args()
+    root = pathlib.Path(args.root).resolve()
+    problems = check_site(root)
+    if problems:
+        print("官网一致性检查失败：")
+        for problem in problems:
+            print(f"  - {problem}")
+        return 1
+    release = parse_release_block(root)
+    print(f"官网一致性检查通过：最新正式版 v{release['version']}（{release['date']}），"
+          f"APK {release['apk_name']}，{release['size_mb']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
