@@ -1,6 +1,10 @@
 package me.rerere.rikkahub.ui.components.rm4
 
+import android.content.ContentValues
 import android.graphics.Bitmap
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -113,6 +117,20 @@ class Rm4SurfaceAcceptanceTest {
             val file = File(dir, "rm4-surface-${if (dark) "dark" else "light"}-font${scale.toInt()}x.png")
             FileOutputStream(file).use { output -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, output) }
             assertTrue("screenshot not saved: ${file.absolutePath}", file.isFile && file.length() > 0L)
+            // 仪器化测试结束 AGP 会卸载应用并清空私有 filesDir；同时发布到公共 Pictures，
+            // 让 CI 在 connected 测试结束后仍能通过 adb 拉取真实 PNG 截图。
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/RikkaM-RM4")
+                }
+                val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                assertTrue("MediaStore screenshot insert failed: ${file.name}", uri != null)
+                context.contentResolver.openOutputStream(uri!!)?.use { output ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+                }
+            }
             val pixels = rootImage.toPixelMap()
             val distinct = mutableSetOf<Int>()
             var nonBackground = 0

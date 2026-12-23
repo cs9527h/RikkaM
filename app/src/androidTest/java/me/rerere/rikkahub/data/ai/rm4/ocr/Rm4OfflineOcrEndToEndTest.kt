@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -194,18 +195,20 @@ class Rm4OfflineOcrEndToEndTest {
 
     /**
      * 真实生产资源包在 Android WebView 中执行断网 WASM 识别。
-     * 资源由 CI 使用 scripts/ci/fetch-real-ocr-pack.sh 下载并校验后 adb push 到应用外部私有目录；
-     * 未提供时跳过（assumeTrue），不伪造通过。
+     * CI 用 scripts/ci/fetch-real-ocr-pack.sh 下载真实四文件后打包进 androidTest assets；
+     * 测试运行在目标应用进程内，将资产复制到应用私有目录并校验 SHA-256 后走真实下载/断网识别流程。
+     * 资产缺失直接失败（不再 assumeTrue 跳过）。
      */
     @Test
     fun realProductionPackRecognizesOfflineWhenStaged() = runBlocking {
         val fixtureDir = File(context.filesDir, "rm4-real-ocr")
+        stageRealFixtureFromTestAssets(fixtureDir)
         val staged = Rm4OcrPackSpec.files.all { spec ->
             val file = File(fixtureDir, spec.path)
             file.isFile && file.length() == spec.size && sha256(file) == spec.sha256
         }
         assertTrue(
-            "real OCR pack fixture must be staged under files/rm4-real-ocr with matching SHA-256; skipping is not acceptance",
+            "real OCR pack fixture must be packaged in androidTest assets and staged with matching SHA-256; skipping is not acceptance",
             staged,
         )
         val realImage = File(context.cacheDir, "rm4-ocr-real-e2e.jpg")
@@ -235,6 +238,23 @@ class Rm4OfflineOcrEndToEndTest {
             Rm4OcrPackManager.delete(context)
             Rm4OcrPackManager.setMirrorBase(context, null)
             realImage.delete()
+        }
+    }
+
+
+    private fun stageRealFixtureFromTestAssets(fixtureDir: File) {
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        fixtureDir.mkdirs()
+        Rm4OcrPackSpec.files.forEach { spec ->
+            val target = File(fixtureDir, spec.path)
+            target.parentFile?.mkdirs()
+            try {
+                assets.open("rm4-real-ocr/${spec.path}").use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
+                }
+            } catch (t: Throwable) {
+                throw AssertionError("real OCR pack fixture asset missing: rm4-real-ocr/${spec.path}", t)
+            }
         }
     }
 

@@ -589,10 +589,16 @@ jobs:
           bash scripts/ci/pnpm-install.sh
       - name: Install Android SDK packages
         run: bash scripts/ci/install-android-sdk.sh
-      - name: Prepare optional real OCR pack fixture
+      - name: Prepare real OCR pack fixture and package test assets
         run: |
-          bash scripts/ci/fetch-real-ocr-pack.sh /tmp/rm4-real-ocr-pack || \
-            echo "::warning title=真实OCR夹具未就绪::无法下载真实资源包，设备真实 WASM 用例将跳过（不伪造通过）"
+          bash scripts/ci/fetch-real-ocr-pack.sh /tmp/rm4-real-ocr-pack
+          dest=app/src/androidTest/assets/rm4-real-ocr
+          rm -rf "$dest"
+          mkdir -p "$dest/tessdata"
+          cp /tmp/rm4-real-ocr-pack/tesseract.min.js /tmp/rm4-real-ocr-pack/worker.min.js \
+             /tmp/rm4-real-ocr-pack/tesseract-core-simd-lstm.wasm.js "$dest/"
+          cp /tmp/rm4-real-ocr-pack/tessdata/chi_sim.traineddata.gz "$dest/tessdata/"
+          ls -l "$dest" "$dest/tessdata"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

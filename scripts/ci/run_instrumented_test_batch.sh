@@ -21,6 +21,14 @@ esac
 archive_rm4_screens() {
   [[ "$batch" == "rm4-surface" ]] || return 0
   mkdir -p "$artifact/screenshots"
+  # connectedAndroidTest 结束会卸载应用清理私有目录，因此优先从公共 Pictures 拉取。
+  if adb shell test -d /sdcard/Pictures/RikkaM-RM4 2>/dev/null; then
+    for shot in $(adb shell ls /sdcard/Pictures/RikkaM-RM4 2>/dev/null | tr -d '\r'); do
+      case "$shot" in
+        *.png) adb exec-out cat "/sdcard/Pictures/RikkaM-RM4/$shot" > "$artifact/screenshots/$shot" ;;
+      esac
+    done
+  fi
   if adb shell run-as com.rikkahub.mate.debug test -d files/rm4-screens 2>/dev/null; then
     for shot in $(adb shell run-as com.rikkahub.mate.debug ls files/rm4-screens 2>/dev/null | tr -d '\r'); do
       case "$shot" in
@@ -28,6 +36,8 @@ archive_rm4_screens() {
       esac
     done
   fi
+  # 清理可能的空文件，避免大小门禁被 0 字节 PNG 绕过。
+  find "$artifact/screenshots" -name '*.png' -size 0c -delete 2>/dev/null || true
 }
 
 results=app/build/outputs/androidTest-results
@@ -38,39 +48,10 @@ artifact="app/build/instrumented-evidence/$batch"
 rm -rf -- "$results" "$reports" "$artifact"
 mkdir -p "$artifact"
 
-# RM4 真实 OCR 资源包夹具：必须在 debug 应用安装之后部署到其私有目录（否则 run-as 报 unknown package）。
-# 只有在包含 Rm4OfflineOcrEndToEndTest 的批次才部署；测试本身要求夹具存在，不会把跳过当作通过。
-deploy_real_ocr_fixture() {
-  [[ "$batch" == "rm4-surface" ]] || return 0
-  local package_name=com.rikkahub.mate.debug
-  if [[ ! -d /tmp/rm4-real-ocr-pack ]]; then
-    echo "::error title=真实OCR夹具缺失::/tmp/rm4-real-ocr-pack 不存在，真实 WASM 用例必须失败而非跳过"
-    return 1
-  fi
-  if ! adb shell pm list packages "$package_name" 2>/dev/null | tr -d '\r' | grep -q "^package:${package_name}$"; then
-    echo "debug 应用尚未安装，为部署 OCR 私有目录夹具先安装 GithubDebug"
-    bash scripts/ci/gradle-retry.sh ./gradlew :app:installGithubDebug --stacktrace --no-daemon || return 1
-  fi
-  adb shell run-as "$package_name" mkdir -p files/rm4-real-ocr/tessdata || return 1
-  # 用 tee 由 run-as 进程直接写文件；不要让远端 shell 做 `>` 重定向，否则重定向会以 shell 用户身份执行而无法写应用私有目录。
-  for name in tesseract.min.js worker.min.js tesseract-core-simd-lstm.wasm.js; do
-    base64 "/tmp/rm4-real-ocr-pack/$name" | adb shell run-as "$package_name" tee "files/rm4-real-ocr/$name" >/dev/null || return 1
-  done
-  base64 /tmp/rm4-real-ocr-pack/tessdata/chi_sim.traineddata.gz | adb shell run-as "$package_name" tee "files/rm4-real-ocr/tessdata/chi_sim.traineddata.gz" >/dev/null || return 1
-  adb shell run-as "$package_name" ls -l files/rm4-real-ocr files/rm4-real-ocr/tessdata || true
-}
-
 if [[ "$selector" == classes ]]; then
   IFS=',' read -r -a class_list <<< "$target"
   gradle_status=0
   for class_name in "${class_list[@]}"; do
-    case "$class_name" in
-      *Rm4OfflineOcrEndToEndTest)
-        if ! deploy_real_ocr_fixture; then
-          echo "::error title=真实OCR夹具部署失败::$class_name 将因缺少真实夹具失败"
-        fi
-        ;;
-    esac
     rm -rf -- "$results" "$reports"
     run_status=0
     bash scripts/ci/gradle-retry.sh ./gradlew :app:connectedGithubDebugAndroidTest \
