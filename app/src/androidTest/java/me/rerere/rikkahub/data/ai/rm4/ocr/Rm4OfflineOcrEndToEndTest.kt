@@ -1,0 +1,228 @@
+package me.rerere.rikkahub.data.ai.rm4.ocr
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.io.FileOutputStream
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.SocketException
+import java.security.MessageDigest
+import kotlin.concurrent.thread
+
+/**
+ * 离线 OCR 资源包生命周期端到端测试：
+ * 本地 HTTP 镜像下载（模拟资源包 CDN）→ SHA-256/大小校验 → 篡改检测 → 重新校验安装 →
+ * 关闭服务器断网 → WebView 本地协议拦截加载脚本与模拟 WASM worker → bbox/置信度解析 →
+ * 删除资源包后拒绝识别 → 重新下载安装后恢复识别。
+ *
+ * 资源包脚本使用固定大小的测试替身，真实 tesseract 模型文件不进入基础 APK 或测试 APK；
+ * 正式清单的 SHA-256 与真实模型下载仍需真实资源包/外部网络验证。
+ */
+@RunWith(AndroidJUnit4::class)
+class Rm4OfflineOcrEndToEndTest {
+    private lateinit var context: Context
+    private lateinit var image: File
+    private val servers = mutableListOf<LocalPackServer>()
+
+    @Before
+    fun setUp() {
+        context = ApplicationProvider.getApplicationContext()
+        Rm4OcrPackManager.delete(context)
+        Rm4OcrPackManager.setMirrorBase(context, null)
+        image = File(context.cacheDir, "rm4-ocr-e2e.jpg")
+        val bitmap = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(Color.WHITE)
+        Paint().apply { color = Color.BLACK; textSize = 42f }.also { canvas.drawText("RM4 OCR", 32f, 100f, it) }
+        FileOutputStream(image).use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+        bitmap.recycle()
+    }
+
+    @After
+    fun tearDown() {
+        servers.forEach { runCatching { it.stop() } }
+        servers.clear()
+        Rm4OcrPackManager.delete(context)
+        Rm4OcrPackManager.setMirrorBase(context, null)
+        image.delete()
+    }
+
+    @Test
+    fun downloadVerifyOfflineRecognizeDeleteAndReinstall() = runBlocking {
+        val contents = fakePackContents()
+        val fakeSpec = fakeManifest(contents)
+        val firstServer = startServer(contents)
+        Rm4OcrPackManager.setMirrorBase(context, firstServer.baseUrl)
+
+        val progress = mutableListOf<Rm4OcrDownloadProgress>()
+        val installed = Rm4OcrPackManager.installManifest(context, fakeSpec) { progress += it }
+        assertTrue(installed.exceptionOrNull()?.message, installed.isSuccess)
+        assertTrue(progress.isNotEmpty())
+        assertEquals(fakeSpec.sumOf { it.size }, progress.last().bytesDownloaded)
+        assertTrue(Rm4OcrPackManager.isInstalled(context))
+        assertTrue(Rm4OcrPackManager.verifyManifest(context, fakeSpec))
+
+        // 内容被篡改（大小相同但字节不同）时深度校验必须失败。
+        val tampered = Rm4OcrPackManager.packFile(context, "worker.min.js")!!
+        val bytes = tampered.readBytes()
+        bytes[0] = (bytes[0].toInt() xor 0x5A).toByte()
+        tampered.writeBytes(bytes)
+        assertFalse(Rm4OcrPackManager.verifyManifest(context, fakeSpec))
+
+        // 损坏后重新安装同版本资源包可恢复完整校验。
+        val repaired = Rm4OcrPackManager.installManifest(context, fakeSpec)
+        assertTrue(repaired.exceptionOrNull()?.message, repaired.isSuccess)
+        assertTrue(Rm4OcrPackManager.verifyManifest(context, fakeSpec))
+
+        // 断网：关闭镜像服务器后仍必须能通过本地拦截完成识别与 bbox 解析。
+        firstServer.stop()
+        val offline = Rm4LocalOcrEngine.recognize(context, image).getOrThrow()
+        assertEquals("离线识别测试 RM4", offline.text)
+        assertEquals(88, offline.confidence)
+        assertEquals(320, offline.imageWidth)
+        assertEquals(180, offline.imageHeight)
+        assertEquals(2, offline.lines.size)
+        assertEquals("离线识别测试", offline.lines[0].text)
+        assertEquals(10, offline.lines[0].left)
+        assertEquals(20, offline.lines[0].top)
+        assertEquals(200, offline.lines[0].right)
+        assertEquals(60, offline.lines[0].bottom)
+        assertEquals(320, offline.lines[1].right)
+        assertEquals(180, offline.lines[1].bottom)
+
+        // 删除后标记、文件与识别入口全部失效。
+        assertTrue(Rm4OcrPackManager.delete(context))
+        assertFalse(Rm4OcrPackManager.isInstalled(context))
+        assertFalse(Rm4OcrPackManager.verifyManifest(context, fakeSpec))
+        assertTrue(Rm4LocalOcrEngine.recognize(context, image).isFailure)
+
+        // 重新从镜像下载安装，再次断网识别成功。
+        val secondServer = startServer(contents)
+        Rm4OcrPackManager.setMirrorBase(context, secondServer.baseUrl)
+        val reinstalled = Rm4OcrPackManager.installManifest(context, fakeSpec)
+        assertTrue(reinstalled.exceptionOrNull()?.message, reinstalled.isSuccess)
+        assertTrue(Rm4OcrPackManager.verifyManifest(context, fakeSpec))
+        secondServer.stop()
+        val again = Rm4LocalOcrEngine.recognize(context, image).getOrThrow()
+        assertEquals("离线识别测试 RM4", again.text)
+        assertEquals(2, again.lines.size)
+    }
+
+    private fun startServer(contents: Map<String, ByteArray>): LocalPackServer {
+        val server = LocalPackServer(contents)
+        server.start()
+        servers += server
+        return server
+    }
+
+    private fun fakePackContents(): Map<String, ByteArray> {
+        val js = """
+            window.Tesseract = {
+              createWorker: async function() {
+                return {
+                  recognize: async function() {
+                    return {
+                      data: {
+                        text: '离线识别测试 RM4',
+                        confidence: 87.6,
+                        lines: [
+                          { text: '离线识别测试', confidence: 88, bbox: { x0: 10, y0: 20, x1: 200, y1: 60 } },
+                          { text: 'RM4', confidence: 81, bbox: { x0: 220, y0: 20, x1: 999, y1: 999 } }
+                        ]
+                      }
+                    };
+                  },
+                  terminate: async function() {}
+                };
+              }
+            };
+        """.trimIndent().toByteArray()
+        return Rm4OcrPackSpec.files.associate { spec ->
+            val size = spec.size.toInt()
+            val bytes = if (spec.path == "tesseract.min.js") {
+                require(js.size + 4 <= size) { "fake script larger than manifest slot" }
+                val pad = size - js.size - 4
+                js + "/*".toByteArray() + ByteArray(pad) { 'x'.code.toByte() } + "*/".toByteArray()
+            } else {
+                ByteArray(size) { index -> ((index * 31 + 7) and 0x7F).toByte().let { if (it == 0.toByte()) 1.toByte() else it } }
+            }
+            spec.path to bytes
+        }
+    }
+
+    private fun fakeManifest(contents: Map<String, ByteArray>): List<Rm4OcrPackFile> =
+        Rm4OcrPackSpec.files.map { spec ->
+            val bytes = contents.getValue(spec.path)
+            spec.copy(
+                urls = emptyList(),
+                sha256 = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) },
+                size = bytes.size.toLong(),
+            )
+        }
+
+    private class LocalPackServer(private val contents: Map<String, ByteArray>) {
+        private lateinit var socket: ServerSocket
+        private var worker: Thread? = null
+        val baseUrl: String get() = "http://127.0.0.1:${socket.localPort}/mirror"
+
+        fun start() {
+            socket = ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"))
+            worker = thread(isDaemon = true, name = "rm4-ocr-pack-http") {
+                while (!socket.isClosed) {
+                    val client = try {
+                        socket.accept()
+                    } catch (_: SocketException) {
+                        break
+                    }
+                    runCatching {
+                        client.use { connection ->
+                            val input = connection.getInputStream()
+                            val requestLine = buildString {
+                                while (true) {
+                                    val c = input.read()
+                                    if (c < 0 || c == '\n'.code) break
+                                    if (c != '\r'.code) append(c.toChar())
+                                }
+                            }
+                            val requestPath = requestLine.split(' ').getOrNull(1)?.substringBefore('?')?.removePrefix("/mirror/${Rm4OcrPackSpec.VERSION}/")
+                            val payload = requestPath?.let(contents::get)
+                            val output = connection.getOutputStream()
+                            if (payload == null) {
+                                val body = "not found".toByteArray()
+                                output.write(
+                                    ("HTTP/1.1 404 Not Found\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n").toByteArray()
+                                )
+                                output.write(body)
+                            } else {
+                                output.write(
+                                    ("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: ${payload.size}\r\nConnection: close\r\n\r\n").toByteArray()
+                                )
+                                output.write(payload)
+                            }
+                            output.flush()
+                        }
+                    }
+                }
+            }
+        }
+
+        fun stop() {
+            runCatching { socket.close() }
+            worker?.join(1500)
+        }
+    }
+}

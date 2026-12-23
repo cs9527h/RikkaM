@@ -165,10 +165,13 @@ object Rm4OcrPackManager {
         }
     }
 
-    suspend fun verifyInstalled(context: Context): Boolean = withContext(Dispatchers.IO) {
+    suspend fun verifyInstalled(context: Context): Boolean = verifyManifest(context, Rm4OcrPackSpec.files)
+
+    /** 校验指定清单的已安装文件大小与 SHA-256；供正式清单与端到端测试共用同一逻辑。 */
+    internal suspend fun verifyManifest(context: Context, files: List<Rm4OcrPackFile>): Boolean = withContext(Dispatchers.IO) {
         val dir = packDir(context)
         if (!markerFile(context).isFile) return@withContext false
-        Rm4OcrPackSpec.files.all { spec ->
+        files.all { spec ->
             val file = File(dir, spec.path)
             file.isFile && file.length() == spec.size && sha256(file) == spec.sha256
         }
@@ -205,6 +208,13 @@ object Rm4OcrPackManager {
     suspend fun install(
         context: Context,
         onProgress: (Rm4OcrDownloadProgress) -> Unit = {},
+    ): Result<Unit> = installManifest(context, Rm4OcrPackSpec.files, onProgress)
+
+    /** 按给定清单执行下载、校验、原子切换；测试通过本地 HTTP 镜像验证完整生命周期，生产固定使用 [Rm4OcrPackSpec.files]。 */
+    internal suspend fun installManifest(
+        context: Context,
+        files: List<Rm4OcrPackFile>,
+        onProgress: (Rm4OcrDownloadProgress) -> Unit = {},
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
         val staging = stagingDir(appContext)
@@ -213,9 +223,10 @@ object Rm4OcrPackManager {
             return@withContext Result.failure(IllegalStateException("无法创建 OCR 资源包临时目录"))
         }
         val mirror = mirrorBase(appContext)
+        val totalBytes = files.sumOf { it.size }.coerceAtLeast(0L)
         var completed = 0L
         try {
-            Rm4OcrPackSpec.files.forEach { spec ->
+            files.forEach { spec ->
                 var lastError: Throwable? = null
                 var saved = false
                 for (url in Rm4OcrPackSpec.downloadCandidates(spec, mirror)) {
@@ -223,7 +234,7 @@ object Rm4OcrPackManager {
                     val target = File(staging, spec.path).also { it.parentFile?.mkdirs() }
                     val tmp = File(target.parentFile, "${target.name}.part")
                     try {
-                        downloadToFile(url, tmp, spec, completed, onProgress)
+                        downloadToFile(url, tmp, spec, completed, totalBytes, onProgress)
                         if (tmp.length() != spec.size) {
                             throw IllegalStateException("文件大小与清单不一致")
                         }
@@ -249,7 +260,7 @@ object Rm4OcrPackManager {
                     throw lastError ?: IllegalStateException("所有下载源均不可用: ${spec.path}")
                 }
                 completed += spec.size
-                onProgress(Rm4OcrDownloadProgress(completed, Rm4OcrPackSpec.totalBytes, spec.path))
+                onProgress(Rm4OcrDownloadProgress(completed, totalBytes, spec.path))
             }
 
             val dir = packDir(appContext)
@@ -298,6 +309,7 @@ object Rm4OcrPackManager {
         target: File,
         spec: Rm4OcrPackFile,
         completedBefore: Long,
+        totalBytes: Long,
         onProgress: (Rm4OcrDownloadProgress) -> Unit,
     ) {
         val request = Request.Builder()
@@ -326,7 +338,7 @@ object Rm4OcrPackManager {
                         onProgress(
                             Rm4OcrDownloadProgress(
                                 bytesDownloaded = completedBefore + written,
-                                totalBytes = Rm4OcrPackSpec.totalBytes,
+                                totalBytes = totalBytes,
                                 currentPath = spec.path,
                             )
                         )
