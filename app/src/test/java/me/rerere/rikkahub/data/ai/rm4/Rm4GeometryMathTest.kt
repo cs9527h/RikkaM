@@ -12,8 +12,8 @@ class Rm4GeometryMathTest {
     fun triangleAreaPerimeterAnglesAndSignedOrientation() {
         val ccw = listOf(0.0 to 0.0, 4.0 to 0.0, 0.0 to 3.0)
         assertEquals(6.0, Rm4GeometryMath.area(ccw), 1e-12)
-        assertEquals(12.0, Rm4GeometryMath.signedArea(ccw), 1e-12)
-        assertEquals(-12.0, Rm4GeometryMath.signedArea(ccw.reversed()), 1e-12)
+        assertEquals(6.0, Rm4GeometryMath.signedArea(ccw), 1e-12)
+        assertEquals(-6.0, Rm4GeometryMath.signedArea(ccw.reversed()), 1e-12)
         assertEquals(12.0, Rm4GeometryMath.perimeter(ccw), 1e-12)
         assertEquals(listOf(4.0, 5.0, 3.0), Rm4GeometryMath.edgeLengths(ccw))
         assertEquals(90.0, Rm4GeometryMath.angleAtDegrees(ccw, 0)!!, 1e-9)

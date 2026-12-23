@@ -306,7 +306,7 @@ object Rm4Symbolic {
             is Expr.Sub -> render(expr.left, 1) + " - " + render(expr.right, 1, isRightOfSubOrDiv = true)
             is Expr.Mul -> render(expr.left, 2) + "*" + render(expr.right, 2, isRightOfSubOrDiv = true)
             is Expr.Div -> render(expr.left, 2) + "/" + render(expr.right, 2, isRightOfSubOrDiv = true)
-            is Expr.Pow -> render(expr.base, 5) + "^" + render(expr.exp, 5, isRightOfSubOrDiv = true)
+            is Expr.Pow -> render(expr.base, 5) + "^" + render(expr.exp, 5)
             is Expr.Func -> expr.name + "(" + render(expr.arg, 0) + ")"
         }
         val needParens = own < parentPrec || (isRightOfSubOrDiv && own <= parentPrec && parentPrec >= 2)
