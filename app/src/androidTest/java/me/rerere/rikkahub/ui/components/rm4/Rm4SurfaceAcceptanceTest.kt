@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichProtocol
+import me.rerere.rikkahub.data.ai.rm4.Rm4RichSegment
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -54,7 +55,7 @@ class Rm4SurfaceAcceptanceTest {
     fun rendersAcrossLightDarkAndFontScaleWithSemanticsAndFullscreenFormula() {
         val parsed = Rm4RichProtocol.parse(richJson)
         assertTrue(parsed.errors.joinToString("; "), parsed.errors.isEmpty())
-        val doc = parsed.document
+        val doc = parsed.segments.filterIsInstance<Rm4RichSegment.Component>().single().document
         val darkState = mutableStateOf(false)
         val fontScaleState = mutableFloatStateOf(1f)
         compose.setContent {
