@@ -886,31 +886,113 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
 
 @Composable
 private fun RichTable(block: Rm4RichBlock) {
-    Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-        if (block.columns.isNotEmpty()) {
-            Row {
-                block.columns.forEach { header ->
-                    Text(
-                        text = header,
-                        modifier = Modifier.widthIn(min = 88.dp, max = 220.dp).padding(RmSpace.Tight.value),
-                        fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-            }
-            HorizontalDivider()
+    val numericColumns = remember(block.rows) {
+        val columnCount = maxOf(block.columns.size, block.rows.maxOfOrNull { it.size } ?: 0)
+        (0 until columnCount).mapNotNull { column ->
+            if (column == 0 && columnCount > 1) return@mapNotNull null
+            val values = block.rows.map { row -> row.getOrNull(column)?.trim()?.toDoubleOrNull() ?: return@mapNotNull null }
+            if (values.isEmpty() || values.any { !it.isFinite() }) null else column to values
         }
-        block.rows.forEach { row ->
-            Row {
-                row.forEach { cell ->
-                    Text(
-                        text = cell,
-                        modifier = Modifier.widthIn(min = 88.dp, max = 220.dp).padding(RmSpace.Tight.value),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+    }
+    var selectedColumn by remember(block.rows, block.columns) {
+        mutableStateOf(numericColumns.firstOrNull()?.first)
+    }
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+        Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            if (block.columns.isNotEmpty()) {
+                Row {
+                    block.columns.forEach { header ->
+                        Text(
+                            text = header,
+                            modifier = Modifier.widthIn(min = 88.dp, max = 220.dp).padding(RmSpace.Tight.value),
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+                HorizontalDivider()
+            }
+            block.rows.forEach { row ->
+                Row {
+                    row.forEach { cell ->
+                        Text(
+                            text = cell,
+                            modifier = Modifier.widthIn(min = 88.dp, max = 220.dp).padding(RmSpace.Tight.value),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            }
+        }
+        if (numericColumns.isEmpty()) return@Column
+        val current = numericColumns.firstOrNull { it.first == selectedColumn } ?: numericColumns.first()
+        val columnIndex = current.first
+        val values = current.second
+        val columnName = block.columns.getOrNull(columnIndex)?.ifBlank { "列 ${columnIndex + 1}" } ?: "列 ${columnIndex + 1}"
+        val labels = block.rows.mapIndexed { index, row ->
+            row.firstOrNull()?.takeIf { columnIndex != 0 && it.isNotBlank() } ?: "${index + 1}"
+        }
+        Text("表图联动 · $columnName", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+        ) {
+            numericColumns.forEach { (index, _) ->
+                val label = block.columns.getOrNull(index)?.ifBlank { "列 ${index + 1}" } ?: "列 ${index + 1}"
+                if (index == columnIndex) {
+                    OutlinedButton(onClick = { selectedColumn = index }) { Text(label) }
+                } else {
+                    TextButton(onClick = { selectedColumn = index }) { Text(label) }
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        }
+        val primary = MaterialTheme.colorScheme.primary
+        val tertiary = MaterialTheme.colorScheme.tertiary
+        val grid = MaterialTheme.colorScheme.outlineVariant
+        val chartLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
+        val summary = "表格联动柱状图 $columnName，${values.size} 行，最大值 ${formatRm4Number(values.maxOf { it })}，最小值 ${formatRm4Number(values.minOf { it })}"
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = RoundedCornerShape(RmTheme.shapes.tiny.dp),
+        ) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(150.dp)
+                    .padding(RmSpace.Sm.value)
+                    .semantics { contentDescription = summary },
+            ) {
+                val w = size.width
+                val h = size.height
+                val maxAbs = values.maxOf { kotlin.math.abs(it) }.takeIf { it > 1e-12 } ?: 1.0
+                val baseline = if (values.any { it < 0.0 }) h / 2f else h
+                val usableH = if (values.any { it < 0.0 }) h / 2f else h
+                drawLine(grid, Offset(0f, baseline), Offset(w, baseline), strokeWidth = 1.4f)
+                val slot = w / values.size.coerceAtLeast(1)
+                val barWidth = (slot * 0.68f).coerceAtLeast(1f)
+                values.forEachIndexed { index, value ->
+                    val heightPx = (kotlin.math.abs(value) / maxAbs * usableH * 0.9).toFloat()
+                    val left = index * slot + (slot - barWidth) / 2f
+                    val top = if (value >= 0.0) baseline - heightPx else baseline
+                    drawRect(
+                        color = if (value >= 0.0) primary.copy(alpha = 0.78f) else tertiary.copy(alpha = 0.78f),
+                        topLeft = Offset(left, top),
+                        size = Size(barWidth, heightPx.coerceAtLeast(1f)),
+                    )
+                }
+                val paint = android.graphics.Paint().apply {
+                    color = chartLabelColor.toArgb()
+                    textSize = 9.dp.toPx()
+                    isAntiAlias = true
+                }
+                labels.take(6).forEachIndexed { index, label ->
+                    if (index < values.size) {
+                        val x = index * slot + (slot - barWidth) / 2f
+                        drawContext.canvas.nativeCanvas.drawText(label.take(8), x, h - 1f, paint)
+                    }
+                }
+            }
         }
     }
 }

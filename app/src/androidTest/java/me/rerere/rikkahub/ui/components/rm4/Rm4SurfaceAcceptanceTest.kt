@@ -50,6 +50,9 @@ class Rm4SurfaceAcceptanceTest {
           {"type":"math","id":"eq-1","title":"长公式横向滚动与全屏","text":"\\int_{-\\infty}^{\\infty} e^{-x^{2}} dx = \\sqrt{\\pi} + a+b+c+d+e+f+g+h+i+j+k+l+m+n+o+p+q+r+s+t+u+v+w+x+y+z"},
           {"type":"science_calc","id":"calc-1","text":"联动计算","variables":[{"name":"a","default":2,"min":0,"max":10,"step":1,"label":"系数 a"},{"name":"b","default":3,"min":0,"max":10,"step":1,"label":"系数 b"}],"outputs":[{"name":"P","expression":"a*b+2^2","unit":"W","digits":4}]},
           {"type":"science_plot","id":"plot-1","kind":"function","expression":"sin(x)","xMin":-6.28,"xMax":6.28},
+          {"type":"science_plot","id":"geom-1","kind":"geometry","series":[{"name":"三角形","x":[0,1,0],"values":[0,0,1]}]},
+          {"type":"science_plot","id":"phasor-1","kind":"phasor","series":[{"name":"U","values":[3,4]}]},
+          {"type":"science_plot","id":"matrix-1","kind":"matrix_transform","matrix":[[0,-1],[1,0]],"series":[{"name":"方形","x":[1,1,-1,-1],"values":[1,-1,-1,1]}]},
           {"type":"circuit","id":"power-1","kind":"half_bridge","title":"半桥"},
           {"type":"circuit","id":"power-2","kind":"full_bridge","title":"全桥"},
           {"type":"table","id":"table-1","columns":["量","值"],"rows":[["a","2"],["b","3"]]}
@@ -86,7 +89,9 @@ class Rm4SurfaceAcceptanceTest {
             }
         }
         compose.waitUntil(timeoutMillis = 6_000) {
-            compose.onAllNodes(hasContentDescription("科学绘图", substring = true)).fetchSemanticsNodes().isNotEmpty()
+            listOf("科学绘图 function", "科学绘图 geometry", "科学绘图 phasor", "科学绘图 matrix_transform").all { label ->
+                compose.onAllNodes(hasContentDescription(label, substring = true)).fetchSemanticsNodes().isNotEmpty()
+            }
         }
         listOf(false to 1f, true to 1f, false to 2f, true to 2f).forEach { (dark, scale) ->
             compose.runOnIdle {
@@ -105,6 +110,11 @@ class Rm4SurfaceAcceptanceTest {
                 }
             }
             assertTrue("dark=$dark scale=$scale rendered blank", nonBackground > 20 && distinct.size > 2)
+            compose.onNodeWithContentDescription("科学绘图 geometry：三角形", substring = true).performScrollTo().assertExists()
+            compose.onNodeWithContentDescription("科学绘图 phasor：U", substring = true).performScrollTo().assertExists()
+            compose.onNodeWithContentDescription("科学绘图 matrix_transform：方形", substring = true).performScrollTo().assertExists()
+            compose.onNodeWithText("表图联动 · 值").performScrollTo().assertExists()
+            compose.onNodeWithContentDescription("表格联动柱状图 值", substring = true).performScrollTo().assertExists()
             compose.onNodeWithContentDescription("电力电子拓扑原理图：half_bridge", substring = true).performScrollTo().assertExists()
             compose.onNodeWithContentDescription("电力电子拓扑原理图：full_bridge", substring = true).performScrollTo().assertExists()
             compose.onNodeWithText("P = 10.00 W", substring = true).performScrollTo().assertExists()
