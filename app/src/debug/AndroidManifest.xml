@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 仅调试构建包含的跨进程生图持久化探针，用于验证进程被强杀后的数据库恢复；release 不包含。 -->
+    <application>
+        <service
+            android:name=".debug.Rm4MediaProbeService"
+            android:exported="false"
+            android:process=":media_probe" />
+    </application>
+</manifest>
