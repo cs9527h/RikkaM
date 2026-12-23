@@ -2,10 +2,10 @@
   "total": 120,
   "counts": {
     "未开发": 0,
-    "开发中": 6,
+    "开发中": 1,
     "代码完成": 99,
-    "自动化验证通过": 14,
-    "待真实环境验收": 1,
+    "自动化验证通过": 16,
+    "待真实环境验收": 4,
     "最终验收完成": 0
   },
   "items": [
@@ -13,12 +13,12 @@
       "id": "RM3-001",
       "module": "聊天与交互",
       "requirement": "聊天信息层级与M3E一致性：关键页面视觉规范、浅深色和大字号截图验收。",
-      "state": "开发中",
-      "implementation": "MaterialExpressiveTheme 为唯一主题；新增 `VisualThemeAcceptanceTest`（2 例）：对真实渲染像素量测浅/深色均值与反差、200% 字号不空白；`scripts/capture-ui-screens.sh` 新增 `font_scale=2.0` 一组真机截图（空态 + 输入态），配色深浅各一组沿用原有 5 张；`ui-screenshots` workflow 增加 master 路径触发",
-      "entry": "CI：`ui-screenshots` workflow 的 `evidence/ui-<label>` 产物；仪器化 a11y-guards 批次",
-      "commit": "待提交",
-      "evidence": "待 CI（a11y-guards 新增 `VisualThemeAcceptanceTest`）",
-      "gap": "截图由模拟器生成，尚未覆盖全部关键页面（设置、搜索、并行回答）"
+      "state": "自动化验证通过",
+      "implementation": "MaterialExpressiveTheme 为唯一主题；`VisualThemeAcceptanceTest` 量测浅/深色均值与反差、200% 字号不空白；`PageSurfaceCoverageTest` 新增搜索页、并行回答页，与设置/助手管理/扩展/统计/备份/历史共 8 个真实页面在浅/深色×100%/200% 下渲染并像素验收（新增用例见提交 f4728e7af）；`scripts/capture-ui-screens.sh` 支持 font_scale=2.0 截图",
+      "entry": "主界面与设置/搜索/并行回答等关键页面；`ui-screenshots` workflow",
+      "commit": "f4728e7af",
+      "evidence": "仪器化 a11y-guards 批次（`PageSurfaceCoverageTest`、`VisualThemeAcceptanceTest`，主 CI 51347105316）；`ui-screenshots` workflow",
+      "gap": "页面渲染矩阵覆盖 8 个关键页面；PNG 截图 workflow 仍只拍聊天页，缺设置/搜索/并行回答 PNG 与真机截图"
     },
     {
       "id": "RM3-002",
@@ -827,12 +827,12 @@
       "id": "RM3-075",
       "module": "浏览器与Phone Use",
       "requirement": "标签与会话：隔离Cookie及项目授权，清理和恢复。",
-      "state": "开发中",
-      "implementation": "多标签独立 WebViewState；`BrowserSessionPolicy` 按根/子路径清 Cookie + `WebStorage.deleteOrigin`，清理前生成 Cookie 快照并持久化，界面提供「恢复上次清理」按同 URL 写回；`BrowserSiteGrants` 项目授权（精确主机/通配子域、解析与序列化、判定与说明）及 `BrowserSiteGrantsTest` 4 例；`BrowserPage` 在自动化出口拦截未授权站点并写 `SITE_NOT_AUTHORIZED` 轨迹，授权列表持久化并提供编辑对话框",
+      "state": "自动化验证通过",
+      "implementation": "多标签独立 WebViewState；`BrowserProfileManager` 使用 WebView `MULTI_PROFILE` + `ProfileStore` 为每个标签绑定独立 Profile（独立 CookieManager/WebStorage/Geolocation/ServiceWorker），清理与快照写回落在同一 Profile；不支持设备退回共享存储并在界面明确说明不构成隔离；`BrowserSessionPolicy` 按根/子路径清 Cookie + `WebStorage.deleteOrigin`，清理前 Cookie 快照持久化并支持恢复；`BrowserSiteGrants` 项目授权与 `BrowserPage` 未授权拦截轨迹",
       "entry": "扩展 → 浏览器 → 站点授权 / 清本站数据 / 恢复上次清理",
       "commit": "7c02c3f82",
-      "evidence": "`BrowserSiteGrantsTest` 4 例、`BrowserSessionPolicyTest` 4 例；CI `50624001394` 七项全绿",
-      "gap": "WebView CookieManager 仍为进程级共享，无真正标签级隔离；快照只恢复 Cookie，localStorage 等脚本存储不随快照恢复"
+      "evidence": "`BrowserSiteGrantsTest` 4、`BrowserSessionPolicyTest` 4、`BrowserProfileIsolationTest` 4 例仪器化（API35 WebView MULTI_PROFILE，CI 51347105316 misc browser 批次 assumptions=0）",
+      "gap": "不支持 MULTI_PROFILE 的设备退回共享存储并在界面明示；Cookie 快照只恢复 Cookie，不包含 localStorage/IndexedDB 等脚本存储"
     },
     {
       "id": "RM3-076",
@@ -1256,23 +1256,23 @@
       "id": "RM3-114",
       "module": "性能、安全与交付",
       "requirement": "资源优化：冷启动、帧率、内存/PSS、耗电，记录同机基线和分布。",
-      "state": "开发中",
-      "implementation": "有启动基准；3.0 未测",
-      "entry": "未接入",
-      "commit": "—",
-      "evidence": "—",
-      "gap": "补同机基线"
+      "state": "待真实环境验收",
+      "implementation": "`scripts/compare-installed-screens.sh` 在同一 API35 x86_64 模拟器对基线与候选各采集 5 次冷启动、PSS/Java/Native 内存与 gfxinfo 帧统计并输出 `perf-summary.json`，随候选/覆盖升级 artifact 归档；已有同机模拟器数值基线",
+      "entry": "候选 APK workflow 与 `scripts/compare-installed-screens.sh`",
+      "commit": "e3b4ddc00",
+      "evidence": "候选 workflow run 51318389832 的 upgrade artifact 17657134645（baseline/candidate perf-summary.json）",
+      "gap": "仅 API35 模拟器数值（device 字段为空），缺真机帧率/内存/耗电分布与长期基线"
     },
     {
       "id": "RM3-115",
       "module": "性能、安全与交付",
       "requirement": "Android兼容：API26至最新稳定版，真机与模拟器证据分开。",
-      "state": "开发中",
-      "implementation": "API26 兼容 CI 已有；真机矩阵不全",
-      "entry": "未接入",
-      "commit": "—",
-      "evidence": "—",
-      "gap": "补真机"
+      "state": "待真实环境验收",
+      "implementation": "API26（Android 8）兼容 workflow + API35 主 CI 仪器化/渲染/真实 OCR WASM 验证；签名候选与覆盖升级 workflow 校验 minSdk26、arm64-v8a/x86_64 双 ABI 与历史数据升级",
+      "entry": "Android 8 workflow、主 CI、候选 APK workflow",
+      "commit": "448de1c0a",
+      "evidence": "Android 8 workflow run 51347105252；主 CI 51347105316（API35）",
+      "gap": "仅有 API26/API35 模拟器证据，缺厂商 ROM/WebView 差异的真机矩阵"
     },
     {
       "id": "RM3-116",
@@ -1322,12 +1322,12 @@
       "id": "RM3-120",
       "module": "性能、安全与交付",
       "requirement": "最终集成交付：120项证据矩阵、2.1.0无回退、签名候选APK、中文说明与用户批准。",
-      "state": "开发中",
-      "implementation": "已生成 120 项证据矩阵 `docs/RM3_DELIVERY_MATRIX.md`/`docs/rm3-delivery-matrix.json`（`scripts/rm3_delivery_matrix.py`，3 例单测）；3.6.0 签名 APK 与中文发布说明已发布（release run 50749225137，国内镜像自动校验通过）；3.5.2 签名 APK 与中文发布说明已发布（release run 50706406360，国内镜像自动校验通过）；3.5.1 签名 APK 与中文发布说明已发布（release run 50657882054，国内镜像自动校验通过）；3.5.0 签名 APK 与中文发布说明已发布（release run 50645080507，国内镜像人工补传校验通过）；3.4.0/3.3.0 签名 APK 已发布；2.1.0 无回退证据见 RM3-118",
-      "entry": "`docs/RM3_DELIVERY_MATRIX.md`、Release v3.5.0",
-      "commit": "—",
-      "evidence": "`scripts/test_rm3_delivery_matrix.py` 3 例；release run 50645080507 + 50630176929 + 50511842189",
-      "gap": "缺最终独立验收与用户批准；2.1.0 真实安装包/跨设备复跑仍缺"
+      "state": "待真实环境验收",
+      "implementation": "已生成 120 项证据矩阵 `docs/RM3_DELIVERY_MATRIX.md`/`docs/rm3-delivery-matrix.json`（`scripts/rm3_delivery_matrix.py`，3 例单测）；3.6.0/3.5.2/3.5.1/3.5.0/3.4.0/3.3.0 签名 APK 与中文发布说明已发布；候选 APK workflow 产出签名非发布候选、覆盖升级与性能汇总；2.1.0 无回退证据见 RM3-118",
+      "entry": "`docs/RM3_DELIVERY_MATRIX.md`、Release v3.5.0、RM4 候选 workflow",
+      "commit": "448de1c0a",
+      "evidence": "`scripts/test_rm3_delivery_matrix.py`；release run 50645080507 + 50630176929 + 50511842189；候选 workflow 51318389832 artifact 17658200427/17657134645",
+      "gap": "缺最终独立验收、用户批准；2.1.0 真实安装包跨设备复跑仍缺"
     }
   ]
 }
