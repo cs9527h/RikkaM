@@ -18,7 +18,8 @@ object Rm4RichUiPrompt {
         可用组件（只使用必要字段，JSON 必须合法且不能有注释或尾逗号）：
         - `heading`：text，kind 可选 h1/h2/h3。
         - `text` / `markdown`：text。
-        - `math`：用 LaTeX 写 text（复杂推导也可直接用普通 Markdown 的行内公式或独立公式块）。
+        - `math`：用 LaTeX 写 text（复杂推导也可直接用普通 Markdown 的行内公式或独立公式块）；带 id 的公式块按文档顺序自动编号，正文可用 \ref{id} 或 \eqref{id} 交叉引用。
+        - `chemistry`：text 使用通用化学式文本（如 "2H2 + O2 -> 2H2O"、"SO4^2-"、"H2O <=> H+ + OH-"），客户端使用下标/上标与反应箭头渲染。
         - `table`：columns:[字符串]，rows:[[字符串]]。
         - `chart`：kind=line|bar|pie|scatter，title，labels:[字符串]，values:[数字]；多系列用 series:[{"name":"","values":[数字]}]，散点图每个 series 提供 x:[数字] 与 values:[数字]。
         - `function_plot`：expression（如 "a*x^2+sin(x)"，变量 x，常量 pi、e），xMin/xMax，parameters:[{"name":"a","min":-5,"max":5,"default":1,"step":0.1}]。
@@ -26,7 +27,7 @@ object Rm4RichUiPrompt {
         - `circuit`：kind=series_r|series_rl|series_rc|series_rlc|parallel_rlc（参数 R/L/C/V/f），或 buck|boost|buck_boost|forward|flyback|half_bridge|full_bridge 直流变换器（参数 Vin/D/R/L/C/f，隔离拓扑另含匝比 n=Ns/Np；其中 L 为 mH、C 为 µF、f 为 kHz），title，parameters 同上。
         - `waveform`：kind=sine|square|triangle|pwm，title，parameters 同上（amplitude/frequency/duty/phase）。
         - `science_calc`：通用科学公式交互计算。expression 为 LaTeX 主公式，variables:[{"name":"R","label":"电阻","unit":"Ω","min":1,"max":100,"default":10,"step":1,"control":"slider|select|input|switch","options":[]}]，outputs:[{"name":"I","expression":"U/R","unit":"A","digits":4}]，dependencies:{"派生变量":"表达式"}，assumptions:["适用条件"]，plotExpressions:["表达式"]，text 为说明。仅使用四则/幂/白名单函数/变量，输出必须由本地计算得出，不要编造数值。
-        - `science_plot`：kind=function|implicit|parametric|polar|vector_field|contour|surface3d；plotExpressions 为表达式数组（function 多个按系列绘制；parametric 为 ["x表达式","y表达式"]；vector_field 为 ["u表达式","v表达式"]；implicit/contour 写 "左边-右边"；surface3d 写 z 表达式），xMin/xMax/yMin/yMax 可选范围，title 可选。
+        - `science_plot`：kind=function|implicit|parametric|polar|vector_field|contour|surface3d|statistics|time_series；plotExpressions 为表达式数组（function 多个按系列绘制；parametric 为 ["x表达式","y表达式"]；vector_field 为 ["u表达式","v表达式"]；implicit/contour 写 "左边-右边"；surface3d 写 z 表达式）；statistics 用 values:[数字]（或单条 series），time_series 用 series:[{"name":"","x":[数字],"values":[数字]}]；xMin/xMax/yMin/yMax 可选范围，title 可选。
         - `quiz`：title，text 题干，options:[2到6个选项]，answer:正确选项的 0 基索引。
         - `comparison`：title，columns，rows（按维度对比）。
         - `timeline`：title，items:[{"title":"","text":""}]。

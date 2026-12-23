@@ -173,4 +173,17 @@ class Rm4RichProtocolTest {
         assertEquals(listOf("images", "flow", "mindmap", "writing"), doc.blocks.map { it.type })
         assertTrue(Rm4RichProtocol.isKnownType("writing"))
     }
+
+    @Test
+    fun `chemistry block and statistics time series plot validation are forward compatible`() {
+        val valid = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"chemistry\",\"text\":\"2H2 + O2 -> 2H2O\"},{\"type\":\"science_plot\",\"kind\":\"statistics\",\"values\":[1,2,3]},{\"type\":\"science_plot\",\"kind\":\"time_series\",\"series\":[{\"name\":\"s\",\"x\":[0,1],\"values\":[1,2]}]}]}\n```")
+        assertTrue(valid.errors.joinToString("; "), valid.errors.isEmpty())
+        assertTrue(Rm4RichProtocol.isKnownType("chemistry"))
+        val emptyChem = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"chemistry\",\"text\":\"\"}]}\n```")
+        assertTrue(emptyChem.segments.filterIsInstance<Rm4RichSegment.Invalid>().single().reason.contains("化学式"))
+        val badSeries = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"science_plot\",\"kind\":\"time_series\",\"series\":[{\"name\":\"s\",\"x\":[0,1],\"values\":[1]}]}]}\n```")
+        assertTrue(badSeries.segments.filterIsInstance<Rm4RichSegment.Invalid>().single().reason.contains("时间序列"))
+        val badStats = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"science_plot\",\"kind\":\"statistics\",\"values\":[]}]}\n```")
+        assertTrue(badStats.segments.filterIsInstance<Rm4RichSegment.Invalid>().single().reason.contains("统计图"))
+    }
 }

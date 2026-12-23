@@ -268,6 +268,65 @@ class Rm4ScienceOperationsTest {
         assertFalse(Rm4ScienceCapabilityRegistry.isAvailable("computer_algebra_optional_backend"))
     }
 
+
+    @Test
+    fun `statistics histogram and time series plot sample are deterministic and protocol verified`() {
+        val stats = run("""{"version":"1.0","operation":"plot_sample","kind":"statistics","values":[1,2,3,4,5]}""")
+        assertEquals("APPROXIMATE", stats.text("status"))
+        val result = stats.obj("result")
+        assertEquals(5.0, result.double("sample_count"), 0.0)
+        assertClose(3.0, result.double("mean"), 1e-12)
+        assertClose(kotlin.math.sqrt(2.5), result.double("std_dev"), 1e-12)
+        val bins = result.arr("bins")
+        assertTrue(bins.size in 4..20)
+        assertEquals(5, bins.sumOf { (it as JsonObject).double("count").toInt() })
+
+        val ts = run("""{"version":"1.0","operation":"plot_sample","kind":"time_series","series":[{"name":"温度","x":[0,1,2],"values":[20,22,21]}]}""")
+        assertEquals("APPROXIMATE", ts.text("status"))
+        val series = ts.obj("result").arr("series")
+        assertEquals(1, series.size)
+        val first = series.first() as JsonObject
+        assertEquals("温度", first.text("name"))
+        assertEquals(listOf(20.0, 22.0, 21.0), first.arr("y").map { it.jsonPrimitive.doubleOrNull!! })
+
+        val viaApi = Rm4ScienceOperations.executePlotSample(
+            mode = "statistics",
+            expressions = emptyList(),
+            xMin = -1.0, xMax = 1.0, yMin = -1.0, yMax = 1.0,
+            variables = emptyMap(),
+            values = listOf(2.0, 2.0, 4.0, 4.0),
+        )
+        assertTrue(viaApi.ok)
+        assertEquals(2, viaApi.value!!.histogram.sumOf { it.count })
+        assertClose(3.0, viaApi.value!!.summary.getValue("mean"), 1e-12)
+
+        val tsApi = Rm4ScienceOperations.executePlotSample(
+            mode = "time_series",
+            expressions = emptyList(),
+            xMin = 0.0, xMax = 2.0, yMin = 0.0, yMax = 5.0,
+            variables = emptyMap(),
+            series = listOf(Rm4Series(name = "样本", values = listOf(1.0, 2.0, 4.0), x = listOf(0.0, 1.0, 2.0))),
+        )
+        assertTrue(tsApi.ok)
+        assertEquals(3, tsApi.value!!.polylines.single().second.size)
+        val invalid = run("""{"version":"1.0","operation":"plot_sample","kind":"statistics","values":[]}""")
+        assertEquals("ERROR", invalid.text("status"))
+    }
+
+    @Test
+    fun `subject module registry covers general disciplines and references only known operations`() {
+        val knownPlots = setOf("function", "implicit", "parametric", "polar", "vector_field", "contour", "surface3d", "statistics", "time_series")
+        val knownRenders = setOf("math", "table", "chemistry", "science_calc", "science_plot", "circuit", "waveform", "simulator", "chart", "details", "quiz", "text")
+        val errors = Rm4SubjectModuleRegistry.validate(Rm4ScienceOperations.operationNames, knownPlots, knownRenders)
+        assertTrue(errors.joinToString("; "), errors.isEmpty())
+        val ids = Rm4SubjectModuleRegistry.modules.map { it.id }
+        assertTrue(ids.containsAll(listOf("mathematics", "physics", "chemistry", "statistics", "engineering")))
+        val caps = run("""{"version":"1.0","operation":"capabilities"}""")
+        val modules = caps.obj("result").arr("subject_modules")
+        assertEquals(ids, modules.map { (it as JsonObject).text("id") })
+        assertEquals("1.0", caps.obj("result").text("subject_modules_version"))
+    }
+
     @Test
     fun `invalid arguments produce structured errors without crashing`() {
         val badMatrix = run("""{"version":"1.0","operation":"matrix_inverse","matrix":[[1,2],[3]]}""")

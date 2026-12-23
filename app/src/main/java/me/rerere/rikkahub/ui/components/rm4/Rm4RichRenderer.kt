@@ -32,6 +32,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,7 +60,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -76,7 +82,11 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4SimulatorEngine
 import me.rerere.rikkahub.data.ai.rm4.Rm4SvgSanitizer
 import me.rerere.rikkahub.data.ai.rm4.Rm4WaveParams
 import me.rerere.rikkahub.data.ai.rm4.Rm4WaveformEngine
+import me.rerere.rikkahub.data.ai.rm4.Rm4ChemScript
+import me.rerere.rikkahub.data.ai.rm4.Rm4ChemistryFormatter
+import me.rerere.rikkahub.data.ai.rm4.Rm4EquationReferences
 import me.rerere.rikkahub.data.ai.rm4.Rm4Expression
+import me.rerere.rikkahub.data.ai.rm4.Rm4HistogramBin
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichBlock
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichDocument
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichParseResult
@@ -97,6 +107,14 @@ import me.rerere.rikkahub.ui.theme.RmTheme
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+
+private val LocalRm4EquationRefs = compositionLocalOf { emptyMap<String, Int>() }
+
+@Composable
+private fun RichMarkdown(content: String, modifier: Modifier = Modifier) {
+    val refs = LocalRm4EquationRefs.current
+    MarkdownBlock(content = Rm4EquationReferences.resolveText(content, refs), modifier = modifier)
+}
 
 /** 聊天消息正文入口：普通 Markdown 仍走既有 MarkdownBlock；命中 rm4-ui 协议时按顺序混合渲染。 */
 @Composable
@@ -175,11 +193,14 @@ fun Rm4ParsedContent(
 
 @Composable
 fun Rm4DocumentView(document: Rm4RichDocument) {
-    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Md.value)) {
-        if (document.title.isNotBlank()) {
-            Text(document.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    val refs = remember(document) { Rm4EquationReferences.collect(document) }
+    CompositionLocalProvider(LocalRm4EquationRefs provides refs) {
+        Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Md.value)) {
+            if (document.title.isNotBlank()) {
+                Text(document.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
+            document.blocks.forEach { block -> Rm4BlockView(block) }
         }
-        document.blocks.forEach { block -> Rm4BlockView(block) }
     }
 }
 
@@ -195,8 +216,9 @@ private fun Rm4BlockView(block: Rm4RichBlock) {
             },
             fontWeight = FontWeight.SemiBold,
         )
-        "text", "markdown" -> MarkdownBlock(content = block.text)
+        "text", "markdown" -> RichMarkdown(content = block.text)
         "math" -> RichMathBlock(block)
+        "chemistry" -> RichChemistry(block)
         "table" -> RichTable(block)
         "chart" -> RichChart(block)
         "timeline" -> RichTimeline(block)
@@ -223,7 +245,7 @@ private fun Rm4BlockView(block: Rm4RichBlock) {
         ) {
             Column(Modifier.padding(RmSpace.Md.value), verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
                 if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
-                if (block.text.isNotBlank()) MarkdownBlock(content = block.text)
+                if (block.text.isNotBlank()) RichMarkdown(content = block.text)
             }
         }
         else -> MarkdownBlock(
@@ -236,11 +258,14 @@ private fun Rm4BlockView(block: Rm4RichBlock) {
 private fun RichMathBlock(block: Rm4RichBlock) {
     val context = LocalContext.current
     val latex = block.text.ifBlank { block.expression }
+    val refNumber = LocalRm4EquationRefs.current[block.id.trim()]
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
         if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
         MathBlock(latex = latex, modifier = Modifier.fillMaxWidth())
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
-            if (block.id.isNotBlank()) {
+            if (refNumber != null) {
+                Text("公式 ($refNumber) · 编号：${block.id}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else if (block.id.isNotBlank()) {
                 Text("编号：${block.id}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TextButton(onClick = {
@@ -248,6 +273,28 @@ private fun RichMathBlock(block: Rm4RichBlock) {
                 manager?.setPrimaryClip(ClipData.newPlainText("LaTeX", latex))
             }) { Text("复制 LaTeX") }
         }
+    }
+}
+
+@Composable
+private fun RichChemistry(block: Rm4RichBlock) {
+    val tokens = remember(block.text) { Rm4ChemistryFormatter.tokenize(block.text) }
+    val formatted = buildAnnotatedString {
+        tokens.forEach { token ->
+            when (token.script) {
+                Rm4ChemScript.SUB -> withStyle(SpanStyle(baselineShift = BaselineShift.Subscript)) { append(token.text) }
+                Rm4ChemScript.SUPER -> withStyle(SpanStyle(baselineShift = BaselineShift.Superscript)) { append(token.text) }
+                Rm4ChemScript.NONE -> append(token.text)
+            }
+        }
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "化学式：${block.text}" },
+        verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+    ) {
+        if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
+        Text(formatted, style = MaterialTheme.typography.bodyLarge)
+        if (block.caption.isNotBlank()) Text(block.caption, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -290,7 +337,7 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
         if (block.expression.isNotBlank()) {
             MathBlock(latex = block.expression, modifier = Modifier.fillMaxWidth())
         }
-        if (block.text.isNotBlank()) MarkdownBlock(content = block.text)
+        if (block.text.isNotBlank()) RichMarkdown(content = block.text)
         block.variables.forEach { variable ->
             val value = values[variable.name] ?: variable.default
             RichScienceControl(
@@ -447,6 +494,8 @@ private data class Rm4PlotData(
     val polylines: List<Pair<String, List<Pair<Double, Double>>>> = emptyList(),
     val vectors: List<Rm4ScienceEngine.Rm4VectorSample> = emptyList(),
     val surface: List<List<Double?>> = emptyList(),
+    val histogram: List<Rm4HistogramBin> = emptyList(),
+    val summary: Map<String, Double> = emptyMap(),
     val xRange: Pair<Double, Double> = -10.0 to 10.0,
     val yRange: Pair<Double, Double> = -10.0 to 10.0,
 )
@@ -479,6 +528,9 @@ private fun computePlotData(
         expressions = expressions,
         xMin = xMin, xMax = xMax, yMin = yMin, yMax = yMax,
         variables = env,
+        values = block.values,
+        series = block.series,
+        labels = block.labels,
     )
     val payload = sampled.value ?: throw IllegalStateException(sampled.message.ifBlank { "绘图采样失败" })
     return when (mode) {
@@ -508,6 +560,27 @@ private fun computePlotData(
         }
         "surface3d" -> {
             Rm4PlotData(kind = mode, surface = payload.surface, xRange = xMin to xMax, yRange = yMin to yMax)
+        }
+        "statistics" -> {
+            val maxCount = payload.histogram.maxOfOrNull { it.count }?.toDouble()?.takeIf { it > 0 } ?: 1.0
+            val lo = payload.histogram.firstOrNull()?.from ?: xMin
+            val hi = payload.histogram.lastOrNull()?.to ?: xMax
+            Rm4PlotData(
+                kind = mode,
+                histogram = payload.histogram,
+                summary = payload.summary,
+                xRange = lo to hi.takeIf { it > lo } ?: (lo + 1.0),
+                yRange = 0.0 to (maxCount * 1.15),
+            )
+        }
+        "time_series" -> {
+            val xs = payload.polylines.flatMap { it.second.map { p -> p.first } }
+            val ys = payload.polylines.flatMap { it.second.map { p -> p.second } }
+            val autoX = paddedRange(xs, 0.0, 1.0)
+            val autoY = paddedRange(ys, -1.0, 1.0)
+            val xr = if (block.xMin != null || block.xMax != null) xMin to xMax else autoX
+            val yr = if (block.yMin != null || block.yMax != null) yMin to yMax else autoY
+            Rm4PlotData(kind = mode, polylines = payload.polylines, xRange = xr, yRange = yr)
         }
         else -> {
             val functions = payload.functionSegments
@@ -541,7 +614,7 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
     val variant = MaterialTheme.colorScheme.onSurfaceVariant
     var plotData by remember { mutableStateOf<Rm4PlotData?>(null) }
     var plotError by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(expressions, mode, xMin, xMax, yMin, yMax, env, block.xMin, block.xMax, block.yMin, block.yMax) {
+    LaunchedEffect(expressions, mode, xMin, xMax, yMin, yMax, env, block.xMin, block.xMax, block.yMin, block.yMax, block.series, block.values, block.labels) {
         plotData = null
         plotError = null
         // 节流/去抖：滑杆快速变化时取消上一轮并合并短时间内的重复采样。
@@ -569,7 +642,7 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                         .fillMaxWidth()
                         .height(190.dp)
                         .padding(RmSpace.Sm.value)
-                        .semantics { contentDescription = "科学绘图 $mode：${expressions.joinToString("；")}" },
+                        .semantics { contentDescription = "科学绘图 $mode：${expressions.ifEmpty { block.labels + block.series.map { it.name } }.joinToString("；")}" },
                 ) {
                     val w = size.width; val h = size.height
                     val xSpan = (data.xRange.second - data.xRange.first).takeIf { it > 1e-12 } ?: 1.0
@@ -617,7 +690,25 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                                     )
                                 }
                             }
-                            "parametric", "polar" -> data.polylines.forEachIndexed { index, (_, pts) ->
+                            "statistics" -> {
+                                data.histogram.forEach { bin ->
+                                    val left = sx(bin.from); val right = sx(bin.to)
+                                    val top = sy(bin.count.toDouble())
+                                    val base = sy(0.0)
+                                    drawRect(
+                                        color = primary.copy(alpha = 0.72f),
+                                        topLeft = Offset(left + 1f, minOf(top, base)),
+                                        size = Size((right - left - 2f).coerceAtLeast(1f), kotlin.math.abs(base - top).coerceAtLeast(1f)),
+                                    )
+                                }
+                                data.summary["mean"]?.let { mean ->
+                                    if (mean.isFinite() && mean in data.xRange.first..data.xRange.second) {
+                                        val mx = sx(mean)
+                                        drawLine(secondary, Offset(mx, clipTop), Offset(mx, clipBottom), strokeWidth = 2f)
+                                    }
+                                }
+                            }
+                            "parametric", "polar", "time_series" -> data.polylines.forEachIndexed { index, (_, pts) ->
                                 val color = if (index % 2 == 0) primary else secondary
                                 val path = Path()
                                 var started = false
@@ -683,6 +774,15 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
             "contour" -> listOf("等高线 ${expressions.firstOrNull().orEmpty()}=0")
             "vector_field" -> listOf("向量场")
             "surface3d" -> listOf("三维曲面 z=${expressions.firstOrNull().orEmpty()}")
+            "statistics" -> {
+                val mean = plotData?.summary?.get("mean")
+                val std = plotData?.summary?.get("std_dev")
+                val n = plotData?.summary?.get("sample_count")?.toInt()
+                listOf(
+                    "样本数 ${n ?: 0} · 均值 ${mean?.let { String.format(java.util.Locale.US, "%.4g", it) } ?: "—"} · 标准差 ${std?.let { String.format(java.util.Locale.US, "%.4g", it) } ?: "—"}",
+                )
+            }
+            "time_series" -> block.labels.ifEmpty { block.series.map { it.name.ifBlank { "序列" } } }
             else -> emptyList()
         }
         if (labels.isNotEmpty()) {
@@ -848,7 +948,7 @@ private fun RichTimeline(block: Rm4RichBlock) {
                 Box(Modifier.padding(top = RmSpace.Tight.value).size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
                 Column(Modifier.weight(1f)) {
                     if (item.title.isNotBlank()) Text(item.title, fontWeight = FontWeight.SemiBold)
-                    if (item.text.isNotBlank()) MarkdownBlock(content = item.text)
+                    if (item.text.isNotBlank()) RichMarkdown(content = item.text)
                 }
             }
         }
@@ -881,7 +981,7 @@ private fun RichComparison(block: Rm4RichBlock) {
                 block.items.forEach { item ->
                     Column(Modifier.weight(1f)) {
                         if (item.title.isNotBlank()) Text(item.title, fontWeight = FontWeight.SemiBold)
-                        MarkdownBlock(content = item.text)
+                        RichMarkdown(content = item.text)
                     }
                 }
             }
@@ -898,7 +998,7 @@ private fun RichDetails(block: Rm4RichBlock) {
         }
         if (expanded) {
             val body = block.text.ifBlank { block.details }
-            if (body.isNotBlank()) MarkdownBlock(content = body, modifier = Modifier.padding(start = RmSpace.Md.value))
+            if (body.isNotBlank()) RichMarkdown(content = body, modifier = Modifier.padding(start = RmSpace.Md.value))
             block.items.forEach { Rm4BlockView(it) }
         }
     }
@@ -909,7 +1009,7 @@ private fun RichQuiz(block: Rm4RichBlock) {
     var selected by remember(block.id) { mutableStateOf<Int?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
         Text(block.title.ifBlank { block.text.ifBlank { "小测验" } }, fontWeight = FontWeight.SemiBold)
-        if (block.title.isNotBlank() && block.text.isNotBlank()) MarkdownBlock(content = block.text)
+        if (block.title.isNotBlank() && block.text.isNotBlank()) RichMarkdown(content = block.text)
         block.options.forEachIndexed { index, option ->
             val isSelected = selected == index
             val correct = block.answer == index
@@ -1128,7 +1228,7 @@ private fun RichFlow(block: Rm4RichBlock) {
                         text = if (node.title.isNotBlank()) "${index + 1}. ${node.title}" else "步骤 ${index + 1}",
                         fontWeight = FontWeight.SemiBold,
                     )
-                    if (node.text.isNotBlank()) MarkdownBlock(content = node.text)
+                    if (node.text.isNotBlank()) RichMarkdown(content = node.text)
                 }
             }
             if (index < nodes.lastIndex) {
@@ -1174,7 +1274,7 @@ private fun RichMindMap(block: Rm4RichBlock) {
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
                     if (branch.title.isNotBlank()) Text(branch.title, fontWeight = FontWeight.SemiBold)
-                    if (branch.text.isNotBlank()) MarkdownBlock(content = branch.text)
+                    if (branch.text.isNotBlank()) RichMarkdown(content = branch.text)
                     branch.items.forEach { leaf ->
                         Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
                             Text("•", color = MaterialTheme.colorScheme.primary)

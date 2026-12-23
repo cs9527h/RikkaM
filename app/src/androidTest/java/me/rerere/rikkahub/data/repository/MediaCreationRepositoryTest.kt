@@ -158,6 +158,42 @@ class MediaCreationRepositoryTest {
         assertEquals("c1.png", cover())
     }
 
+
+    @Test
+    fun pendingTaskAndCancellationSurviveFreshRepositoryInstance() = runBlocking {
+        val active = insert("active", status = MediaCreationStatus.RUNNING, taskId = "remote-task-1")
+        val interrupted = insert("preparing", status = MediaCreationStatus.PREPARING)
+        // 模拟应用进程重启：重新创建 repository/dao 读取同一持久化数据库。
+        val restarted = MediaCreationRepository(
+            InstrumentationRegistry.getInstrumentation().targetContext,
+            database,
+            database.mediaCreationDao(),
+            Json,
+        )
+        val activeIds = restarted.getActiveRecords().map { it.id }
+        assertTrue(active.id in activeIds)
+        assertTrue(interrupted.id in activeIds)
+        val reloaded = restarted.getRecord(active.id)!!
+        assertEquals("remote-task-1", reloaded.taskId)
+        assertEquals(MediaCreationStatus.RUNNING, reloaded.status)
+
+        // 用户取消后重启：状态与远程 taskId 都保留，后续重试可接着查询且不会重复提交造成二次收费。
+        restarted.updateRecord(active.id) {
+            it.copy(status = MediaCreationStatus.CANCELLED, error = null, failureKind = null)
+        }
+        val restartedAgain = MediaCreationRepository(
+            InstrumentationRegistry.getInstrumentation().targetContext,
+            database,
+            database.mediaCreationDao(),
+            Json,
+        )
+        val cancelled = restartedAgain.getRecord(active.id)!!
+        assertEquals(MediaCreationStatus.CANCELLED, cancelled.status)
+        assertEquals("remote-task-1", cancelled.taskId)
+        assertFalse(active.id in restartedAgain.getActiveRecords().map { it.id })
+        assertTrue(restartedAgain.getRecord(interrupted.id)!!.status == MediaCreationStatus.PREPARING)
+    }
+
     private suspend fun cover(): String? = repository.observeSessions().first().single().cover?.path
 
     // 给了 [output] 的记录是已经成功、带这一项产出的，否则还在进行中
@@ -166,6 +202,8 @@ class MediaCreationRepositoryTest {
         nodeId: Uuid = Uuid.random(),
         at: Long = ++clock,
         output: String? = null,
+        status: MediaCreationStatus? = null,
+        taskId: String? = null,
     ): MediaCreationRecord {
         val record = MediaCreationRecord(
             sessionId = session.id,
@@ -175,7 +213,8 @@ class MediaCreationRepositoryTest {
             modelId = "model",
             kind = MediaKind.IMAGE,
             prompt = prompt,
-            status = if (output != null) MediaCreationStatus.SUCCEEDED else MediaCreationStatus.PREPARING,
+            status = status ?: if (output != null) MediaCreationStatus.SUCCEEDED else MediaCreationStatus.PREPARING,
+            taskId = taskId,
             outputs = listOfNotNull(output?.let { MediaCreationOutput(path = it, mimeType = "image/png") }),
             createAt = Instant.ofEpochMilli(at),
         )

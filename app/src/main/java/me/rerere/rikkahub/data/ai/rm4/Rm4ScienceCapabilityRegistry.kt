@@ -90,7 +90,7 @@ object Rm4ScienceCapabilityRegistry {
             title = "科学绘图采样",
             availability = Rm4CapabilityAvailability.BUILTIN,
             operations = listOf("plot_sample"),
-            description = "函数、隐函数/等值线、参数方程、极坐标、向量场与 3D 采样",
+            description = "函数、隐函数/等值线、参数方程、极坐标、向量场、3D、统计直方图与时间序列采样",
         ),
         Rm4ScienceCapabilityDescriptor(
             id = "interactive_science_blocks",

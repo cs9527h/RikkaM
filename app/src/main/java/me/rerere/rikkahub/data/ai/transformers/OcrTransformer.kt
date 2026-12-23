@@ -3,6 +3,7 @@ package me.rerere.rikkahub.data.ai.transformers
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -34,7 +35,9 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4TaskRequest
 import me.rerere.rikkahub.data.ai.rm4.ocr.Rm4LocalOcrEngine
 import me.rerere.rikkahub.data.ai.rm4.ocr.Rm4LocalOcrResult
 import me.rerere.rikkahub.data.ai.rm4.ocr.Rm4OcrFusionPolicy
+import me.rerere.rikkahub.data.ai.rm4.Rm4OcrCachePolicy
 import me.rerere.rikkahub.data.ai.rm4.ocr.Rm4OcrPackManager
+import me.rerere.rikkahub.data.ai.rm4.ocr.Rm4OcrPackSpec
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.datastore.findModelById
@@ -42,6 +45,7 @@ import me.rerere.rikkahub.data.datastore.findProvider
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.days
 
 private const val TAG = "OcrTransformer"
@@ -81,6 +85,8 @@ internal fun ocrBudgetRejection(
 }
 
 object OcrTransformer : InputMessageTransformer, KoinComponent {
+    private val inflight = ConcurrentHashMap<String, CompletableDeferred<String>>()
+
     private val cache by lazy {
         val context = get<Context>()
         val json = Json { allowStructuredMapKeys = true }
@@ -137,34 +143,64 @@ object OcrTransformer : InputMessageTransformer, KoinComponent {
     suspend fun performOcr(part: UIMessagePart.Image): String = performOcr(part, null)
 
     private suspend fun performOcr(part: UIMessagePart.Image, ctx: TransformerContext?): String = runCatchingCancellable {
-        // Check cache first
-        cache.get(part.url)?.let { cachedResult ->
+        val cacheKey = ocrCacheKey(part)
+        cache.get(cacheKey)?.let { cachedResult ->
             Log.i(TAG, "performOcr: using cached result")
-            return cachedResult
+            return@runCatchingCancellable cachedResult
         }
+        // 跨请求去重：相同图片、同一资源包/提示词/模型并发请求只执行一次识别。
+        val mine = CompletableDeferred<String>()
+        val existing = inflight.putIfAbsent(cacheKey, mine)
+        if (existing != null) {
+            return@runCatchingCancellable existing.await()
+        }
+        try {
+            val output = computeOcr(part, ctx)
+            cache.put(cacheKey, output)
+            mine.complete(output)
+            output
+        } catch (e: Throwable) {
+            mine.completeExceptionally(e)
+            throw e
+        } finally {
+            inflight.remove(cacheKey, mine)
+        }
+    }.getOrElse {
+        Log.w(TAG, formatExceptionForLog("ocr.generate", it))
+        "[ERROR, OCR failed]"
+    }
 
+    private fun ocrCacheKey(part: UIMessagePart.Image): String {
+        val context = get<Context>()
+        val settings = runCatching { get<SettingsStore>().settingsFlow.value }.getOrNull()
+        val file = if (part.url.startsWith("file:")) Uri.parse(part.url).path?.let(::File) else null
+        val contentHash = file?.takeIf { it.isFile }?.let { source ->
+            runCatching { Rm4OcrCachePolicy.contentDigest(source) }.getOrDefault("")
+        }.orEmpty()
+        val packVersion = if (Rm4OcrPackManager.isInstalled(context)) Rm4OcrPackSpec.VERSION else "remote-only"
+        return Rm4OcrCachePolicy.cacheKey(
+            imageUrl = part.url,
+            contentSha256 = contentHash,
+            packVersion = packVersion,
+            modelId = settings?.ocrModelId?.toString() ?: "auto",
+            prompt = settings?.ocrPrompt.orEmpty(),
+        )
+    }
+
+    private suspend fun computeOcr(part: UIMessagePart.Image, ctx: TransformerContext?): String {
         // 已安装离线 OCR 资源包时优先本地识别：不联网、不消耗服务商额度。
         val local = tryLocalOcr(part)
         if (local != null) {
             val localOutput = formatLocalOcr(local)
             if (!Rm4OcrFusionPolicy.needsRemoteVision(local.confidence)) {
-                cache.put(part.url, localOutput)
                 return localOutput
             }
             // 本地置信度不足时，仅在存在已授权 OCR/视觉模型时做联合校正；失败仍回退本地结果。
             Log.i(TAG, "performOcr: local confidence=${local.confidence}, trying remote vision fusion")
             val fused = remoteOcr(part, ctx, localOutput, local.confidence)
-            val output = fused ?: localOutput
-            cache.put(part.url, output)
-            return output
+            return fused ?: localOutput
         }
-
-        val remote = remoteOcr(part, ctx, null, null) ?: "[Image]"
-        cache.put(part.url, remote)
-        return remote
-    }.getOrElse {
-        Log.w(TAG, formatExceptionForLog("ocr.generate", it))
-        "[ERROR, OCR failed]"
+        return remoteOcr(part, ctx, null, null) ?: "[Image]"
     }
 
     private suspend fun remoteOcr(

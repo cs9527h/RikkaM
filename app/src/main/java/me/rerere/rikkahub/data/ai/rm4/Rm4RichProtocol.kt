@@ -127,7 +127,7 @@ object Rm4RichProtocol {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true; encodeDefaults = false }
 
     private val KNOWN_TYPES = setOf(
-        "heading", "text", "markdown", "math", "table", "chart", "timeline", "comparison",
+        "heading", "text", "markdown", "math", "chemistry", "table", "chart", "timeline", "comparison",
         "details", "quiz", "tool_status", "sources", "file", "function_plot", "callout",
         "image", "images", "image_carousel", "flow", "mindmap", "writing",
         "svg", "circuit", "waveform", "simulator", "science_calc", "science_plot",
@@ -299,6 +299,10 @@ object Rm4RichProtocol {
                         if (block.series.any { it.values.size > MAX_CHART_POINTS }) return "图表数据点超过 $MAX_CHART_POINTS"
                     }
                 }
+                "chemistry" -> {
+                    if (block.text.isBlank()) return "化学式内容为空"
+                    if (block.text.length > 2048) return "化学式超过 2048 字符"
+                }
                 "table" -> {
                     if (block.columns.isEmpty() && block.rows.isEmpty()) return "表格没有内容"
                     if (block.rows.any { it.size != block.columns.size && block.columns.isNotEmpty() }) return "表格行列数量不一致"
@@ -382,10 +386,23 @@ object Rm4RichProtocol {
                 }
                 "science_plot" -> {
                     val plotKind = block.kind.ifBlank { "function" }.lowercase().replace('-', '_')
-                    if (plotKind !in setOf("function", "implicit", "parametric", "polar", "vector_field", "contour", "surface3d")) return "不支持的绘图类型 ${block.kind}"
-                    val expressions = block.plotExpressions.ifEmpty { listOfNotNull(block.expression.takeIf { it.isNotBlank() }) + block.series.map { it.name }.filter { it.isNotBlank() } }
-                    if (expressions.isEmpty() || expressions.size > 6) return "科学绘图表达式为 0 或超过 6 个"
-                    if (expressions.any { it.length > MAX_EXPRESSION }) return "科学绘图表达式超过 $MAX_EXPRESSION 字符"
+                    if (plotKind !in setOf("function", "implicit", "parametric", "polar", "vector_field", "contour", "surface3d", "statistics", "time_series")) return "不支持的绘图类型 ${block.kind}"
+                    if (plotKind == "statistics") {
+                        val samples = block.values.ifEmpty { block.series.flatMap { it.values } }
+                        if (samples.isEmpty() || samples.size > MAX_CHART_POINTS) return "统计图样本数量必须在 1..$MAX_CHART_POINTS"
+                        if (samples.any { !it.isFinite() }) return "统计图样本包含非有限值"
+                    } else if (plotKind == "time_series") {
+                        val series = block.series
+                        if (series.isEmpty() || series.size > 6) return "时间序列需要 1-6 条序列"
+                        if (series.any { it.values.isEmpty() || it.x.isEmpty() || it.x.size != it.values.size || it.values.size > MAX_CHART_POINTS }) {
+                            return "时间序列 x/y 长度必须一致且不超过 $MAX_CHART_POINTS"
+                        }
+                        if (series.any { s -> s.x.any { !it.isFinite() } || s.values.any { !it.isFinite() } }) return "时间序列包含非有限值"
+                    } else {
+                        val expressions = block.plotExpressions.ifEmpty { listOfNotNull(block.expression.takeIf { it.isNotBlank() }) + block.series.map { it.name }.filter { it.isNotBlank() } }
+                        if (expressions.isEmpty() || expressions.size > 6) return "科学绘图表达式为 0 或超过 6 个"
+                        if (expressions.any { it.length > MAX_EXPRESSION }) return "科学绘图表达式超过 $MAX_EXPRESSION 字符"
+                    }
                 }
                 else -> Unit
             }

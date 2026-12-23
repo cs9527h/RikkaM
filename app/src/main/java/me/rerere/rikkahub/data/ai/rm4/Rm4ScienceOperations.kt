@@ -21,6 +21,8 @@ import java.math.BigDecimal
  * 所有响应都带 protocol_version / status / verification / structured_expression / result / meta，
  * 以区分显示层公式与计算层表达式，并明确验证状态、单位、精度、误差与适用条件。
  */
+data class Rm4HistogramBin(val from: Double, val to: Double, val count: Int)
+
 data class Rm4PlotSampleData(
     val kind: String,
     val functionSegments: List<Pair<String, List<List<Pair<Double, Double>>>>> = emptyList(),
@@ -28,6 +30,8 @@ data class Rm4PlotSampleData(
     val polylines: List<Pair<String, List<Pair<Double, Double>>>> = emptyList(),
     val vectors: List<Rm4ScienceEngine.Rm4VectorSample> = emptyList(),
     val surface: List<List<Double?>> = emptyList(),
+    val histogram: List<Rm4HistogramBin> = emptyList(),
+    val summary: Map<String, Double> = emptyMap(),
 )
 
 object Rm4ScienceOperations {
@@ -387,6 +391,9 @@ object Rm4ScienceOperations {
         yMin: Double,
         yMax: Double,
         variables: Map<String, Double>,
+        values: List<Double> = emptyList(),
+        series: List<Rm4Series> = emptyList(),
+        labels: List<String> = emptyList(),
     ): Rm4ScienceResult<Rm4PlotSampleData> {
         val kind = mode.trim().lowercase().replace('-', '_')
         if (!xMin.isFinite() || !xMax.isFinite() || !yMin.isFinite() || !yMax.isFinite() || xMax <= xMin || yMax <= yMin) {
@@ -401,11 +408,23 @@ object Rm4ScienceOperations {
             val y = obj.number("y") ?: return@mapNotNull null
             if (x.isFinite() && y.isFinite()) x to y else null
         }
+        val valuesJson = buildJsonArray { values.filter { it.isFinite() }.take(Rm4RichProtocol.MAX_CHART_POINTS).forEach { add(JsonPrimitive(it)) } }
+        val seriesJson = buildJsonArray {
+            series.take(6).forEach { s ->
+                add(buildJsonObject {
+                    put("name", s.name.take(128))
+                    put("x", buildJsonArray { s.x.filter { it.isFinite() }.take(Rm4RichProtocol.MAX_CHART_POINTS).forEach { add(JsonPrimitive(it)) } })
+                    put("values", buildJsonArray { s.values.filter { it.isFinite() }.take(Rm4RichProtocol.MAX_CHART_POINTS).forEach { add(JsonPrimitive(it)) } })
+                })
+            }
+        }
+        val labelsJson = buildJsonArray { labels.take(12).forEach { add(JsonPrimitive(it.take(128))) } }
         fun baseRequest(reqKind: String, configure: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit): String = buildJsonObject {
             put("operation", "plot_sample")
             put("kind", reqKind)
             put("variables", envJson)
             put("x_min", xMin); put("x_max", xMax); put("y_min", yMin); put("y_max", yMax)
+            put("values", valuesJson); put("series", seriesJson); put("labels", labelsJson)
             configure()
         }.toString()
         fun execute(request: String): Pair<JsonObject, Rm4ScienceStatus> {
@@ -478,6 +497,36 @@ object Rm4ScienceOperations {
                         }.orEmpty()
                     }.orEmpty()
                     Rm4ScienceResult(Rm4PlotSampleData(kind = kind, surface = surface), status, "结构化 plot_sample 采样完成")
+                }
+                "statistics" -> {
+                    val req = baseRequest("statistics") {}
+                    val (result, status) = execute(req)
+                    val bins = (result["bins"] as? JsonArray)?.mapNotNull { element ->
+                        val obj = element as? JsonObject ?: return@mapNotNull null
+                        val from = obj.number("from") ?: return@mapNotNull null
+                        val to = obj.number("to") ?: return@mapNotNull null
+                        val count = obj.number("count")?.toInt() ?: return@mapNotNull null
+                        if (from.isFinite() && to.isFinite() && count >= 0) Rm4HistogramBin(from, to, count) else null
+                    }.orEmpty()
+                    val summary = buildMap {
+                        result.number("mean")?.takeIf { it.isFinite() }?.let { put("mean", it) }
+                        result.number("std_dev")?.takeIf { it.isFinite() }?.let { put("std_dev", it) }
+                        result.number("sample_count")?.takeIf { it.isFinite() }?.let { put("sample_count", it) }
+                    }
+                    Rm4ScienceResult(Rm4PlotSampleData(kind = "statistics", histogram = bins, summary = summary), status, "结构化 plot_sample 统计直方图完成")
+                }
+                "time_series" -> {
+                    val req = baseRequest("time_series") {}
+                    val (result, status) = execute(req)
+                    val lines = (result["series"] as? JsonArray)?.mapNotNull { element ->
+                        val obj = element as? JsonObject ?: return@mapNotNull null
+                        val name = obj.string("name")?.takeIf { it.isNotBlank() } ?: "序列"
+                        val xs = (obj["x"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> !p.isString }?.doubleOrNull }.orEmpty()
+                        val ys = (obj["y"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> !p.isString }?.doubleOrNull }.orEmpty()
+                        if (xs.size != ys.size || xs.isEmpty()) return@mapNotNull null
+                        name to xs.zip(ys).filter { (x, y) -> x.isFinite() && y.isFinite() }
+                    }.orEmpty()
+                    Rm4ScienceResult(Rm4PlotSampleData(kind = "time_series", polylines = lines), status, "结构化 plot_sample 时间序列完成")
                 }
                 "function", "" -> {
                     val functions = mutableListOf<Pair<String, List<List<Pair<Double, Double>>>>>()
@@ -803,6 +852,8 @@ object Rm4ScienceOperations {
                 put("engine", "Rm4ScienceEngine/1.0")
                 put("operations", buildJsonArray { operationNames.forEach { add(JsonPrimitive(it)) } })
                 put("registry_version", Rm4ScienceCapabilityRegistry.REGISTRY_VERSION)
+                put("subject_modules_version", Rm4SubjectModuleRegistry.VERSION)
+                put("subject_modules", Rm4SubjectModuleRegistry.toJsonArray())
                 put("capabilities", Rm4ScienceCapabilityRegistry.toJsonArray())
             },
             precision = "能力探测不执行任何模型生成代码",
@@ -888,7 +939,73 @@ object Rm4ScienceOperations {
                     })
                 }
             }
-            else -> return respond("plot_sample", Rm4ScienceStatus.UNSUPPORTED, "不支持的绘图采样 kind：$kind；支持 function/implicit/contour/parametric/polar/vector_field/surface3d", displayLatex = displayLatex)
+            "statistics" -> {
+                fun numbers(element: JsonElement?): List<Double> = (element as? JsonArray)?.mapNotNull { raw ->
+                    (raw as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.takeIf { it.isFinite() }
+                }.orEmpty()
+                val direct = numbers(args["values"])
+                val fromSeries = (args["series"] as? JsonArray)?.flatMap { element ->
+                    numbers((element as? JsonObject)?.get("values"))
+                }.orEmpty()
+                val samples = (if (direct.isNotEmpty()) direct else fromSeries).take(2000)
+                if (samples.isEmpty()) throw ScienceArgException("statistics 需要非空有限 values 或 series")
+                val n = samples.size
+                val mean = samples.sum() / n
+                val variance = if (n > 1) samples.sumOf { (it - mean) * (it - mean) } / (n - 1) else 0.0
+                val std = kotlin.math.sqrt(variance.coerceAtLeast(0.0))
+                val minValue = samples.min(); val maxValue = samples.max()
+                val span = (maxValue - minValue).takeIf { it > 1e-12 } ?: 1.0
+                val binCount = kotlin.math.ceil(kotlin.math.sqrt(n.toDouble())).toInt().coerceIn(4, 20)
+                val counts = IntArray(binCount)
+                samples.forEach { value ->
+                    val idx = (((value - minValue) / span) * binCount).toInt().coerceIn(0, binCount - 1)
+                    counts[idx]++
+                }
+                result = buildJsonObject {
+                    put("kind", kind)
+                    put("sample_count", n)
+                    put("mean", mean)
+                    put("std_dev", std)
+                    put("min", minValue)
+                    put("max", maxValue)
+                    put("bins", buildJsonArray {
+                        for (i in 0 until binCount) add(buildJsonObject {
+                            put("from", minValue + span * i / binCount)
+                            put("to", minValue + span * (i + 1) / binCount)
+                            put("count", counts[i])
+                        })
+                    })
+                }
+            }
+            "time_series" -> {
+                fun numbers(element: JsonElement?): List<Double> = (element as? JsonArray)?.mapNotNull { raw ->
+                    (raw as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.takeIf { it.isFinite() }
+                }.orEmpty()
+                val rawSeries = (args["series"] as? JsonArray)?.mapNotNull { element ->
+                    val obj = element as? JsonObject ?: return@mapNotNull null
+                    val name = obj.string("name")?.takeIf { it.isNotBlank() }?.take(128) ?: "序列"
+                    val xs = numbers(obj["x"])
+                    val ys = numbers(obj["values"])
+                    if (xs.size != ys.size || xs.isEmpty()) throw ScienceArgException("time_series 每条序列 x/values 长度必须一致且非空")
+                    Triple(name, xs.take(2000), ys.take(2000))
+                }.orEmpty().take(6)
+                val fallback = numbers(args["values"]).take(2000)
+                val lines = if (rawSeries.isNotEmpty()) rawSeries else if (fallback.isNotEmpty()) listOf(Triple("序列", fallback.indices.map { it.toDouble() }, fallback)) else emptyList()
+                if (lines.isEmpty()) throw ScienceArgException("time_series 需要 series 或 values")
+                result = buildJsonObject {
+                    put("kind", kind)
+                    put("series", buildJsonArray {
+                        lines.forEach { (name, xs, ys) ->
+                            add(buildJsonObject {
+                                put("name", name)
+                                put("x", buildJsonArray { xs.forEach { add(JsonPrimitive(it)) } })
+                                put("y", buildJsonArray { ys.forEach { add(JsonPrimitive(it)) } })
+                            })
+                        }
+                    })
+                }
+            }
+            else -> return respond("plot_sample", Rm4ScienceStatus.UNSUPPORTED, "不支持的绘图采样 kind：$kind；支持 function/implicit/contour/parametric/polar/vector_field/surface3d/statistics/time_series", displayLatex = displayLatex)
         }
         return respond(
             "plot_sample", Rm4ScienceStatus.APPROXIMATE, "本地确定性采样（kind=$kind；超出范围/非有限点按断点或跳过处理）",
