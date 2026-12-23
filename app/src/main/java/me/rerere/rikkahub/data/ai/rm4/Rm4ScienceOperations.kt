@@ -404,7 +404,7 @@ object Rm4ScienceOperations {
         }
         val envJson = buildJsonObject { variables.forEach { (name, value) -> if (value.isFinite()) put(name, value) } }
         val clean = expressions.map { it.trim() }.filter { it.isNotEmpty() }
-        if (clean.isEmpty() && kind !in setOf("statistics", "time_series")) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "绘图表达式为空")
+        if (clean.isEmpty() && kind !in setOf("statistics", "time_series", "geometry", "phasor", "matrix_transform")) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "绘图表达式为空")
         fun points(array: JsonArray?): List<Pair<Double, Double>> = (array ?: JsonArray(emptyList())).mapNotNull { element ->
             val obj = element as? JsonObject ?: return@mapNotNull null
             val x = obj.number("x") ?: return@mapNotNull null
