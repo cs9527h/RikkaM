@@ -70,6 +70,7 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4Parameter
 import me.rerere.rikkahub.data.ai.rm4.Rm4PowerConverterEngine
 import me.rerere.rikkahub.data.ai.rm4.Rm4PowerParams
 import me.rerere.rikkahub.data.ai.rm4.Rm4PowerTopology
+import me.rerere.rikkahub.data.ai.rm4.Rm4ProjectileResult
 import me.rerere.rikkahub.data.ai.rm4.Rm4SignalKind
 import me.rerere.rikkahub.data.ai.rm4.Rm4SimulatorEngine
 import me.rerere.rikkahub.data.ai.rm4.Rm4SvgSanitizer
@@ -84,6 +85,7 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4RichSegment
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceEngine
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceExport
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceOperations
+import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceResult
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceStatus
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceVariable
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock

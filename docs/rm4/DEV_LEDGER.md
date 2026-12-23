@@ -3,7 +3,7 @@
 基线：`master` @ `5c32709a1`（3.6.1）；开发分支：`feat/rm4-multimodal-workspace`；PR：#868（Draft）。
 审计后按真实工作项扩展为 RM4-001 至 RM4-114（114 项，含通用科学计算升级 10 项），不凑数；`完成` 表示生产代码与自动化测试已落盘，`部分` 表示仍有明确缺口，`外部阻塞` 表示只缺真实 API Key/外部服务，`待实现` 表示尚未完成。CI 与真机证据以 GitHub Actions run 和 `RM_RESUME.md` 为准，未通过不写成已验收。
 
-当前状态摘要（2026-12-22，通用科学计算架构升级轮次）：
+当前状态摘要（2026-12-23，最终集中清账轮次，重新审计后统计：完成 93、部分 16、外部阻塞 4、待实现 1）：
 - 新增 RM Science Engine：`Rm4Science.kt`（实数/高精度 BigDecimal/复数/矩阵/多项式符号求解与微积分/数值微分积分与 RK4 ODE/统计回归插值/单位量纲/奇异点提示/函数、隐式、参数、极坐标、向量场、等高线与三维曲面采样）、`Rm4RichProtocol` 的 `science_calc`/`science_plot` 动态协议与校验、`Rm4RichRenderer` 的滑块/选择器/输入框/开关控件与动态本地重算/绘图；新增 `Rm4ScienceEngineTest` 独立参考值测试。
 - 同步修复既有计算缺陷：`Rm4Expression` 变量键大小写不一致、并联 RLC 等效电阻/电抗与阻抗不一致、抛体 90° 边界被错误截断到 89°；补充 `Rm4InteractiveTest` 独立解析值断言。
 - 深度收尾轮次（2026-12-22）：
@@ -15,7 +15,7 @@
   - 绘图采样统一外部变量环境、不连续/渐近线切段、比例一致坐标、裁剪与刻度；渲染器后台线程 + 40ms 抖动 + 1.8s 超时 + 取消保护，避免阻塞主线程；科学块新增参数 `rememberSaveable` 恢复、恢复默认、结构化 `Rm4ScienceExport` 复制 JSON、通过系统文件选择器导出 JSON 文件，修复手工拼接 JSON 转义风险。
   - 回归测试扩展：`Rm4ScienceEngineTest` 新增优先级/单位/量纲/依赖/数值误差/采样测试，新增 `Rm4ScienceOperationsTest` 覆盖协议版本/显示与求值分离/27 操作矩阵与绘图/错误结构，新增 `Rm4ScienceExportTest` 覆盖转义与不伪造错误值。静态门禁、单测、Lint、APK 组装与 Android 8 兼容工作流在提交 `9c2a983d1` 全绿（CI build `51096336238`、Android 8 `51096336180`、RM-011 `51096336162`、Dead code `51096336172`、Regression `51096336276`、Chat scroll `51096336421`、RM-007 `51096336436`、PR path labels `51096336351`）。
   - 视觉/OCR 收尾：`ModelRoutingConfig` 新增 `visionTimeoutSeconds`（默认 90，生效范围 5..300 秒）与设置 UI/9 语言真实翻译；`effectiveVisionTimeoutMs` 用于辅助视觉/OCR 调用；`ocrBudgetRejection` 在调用前执行单请求预算硬门禁（手动指定 OCR 模型也不能绕过，未配价模型预算下拒绝），新增 `VisionTimeoutBudgetTest`。
-  - 统计：完成 96、部分 13、外部阻塞 4、待实现 1（RM4-040 的视觉超时可配置与 OCR 辅助调用预算硬拦截已落地；仍保留所有真实 API Key 外部阻塞与 RM4-104 独立终审/发布门禁）。高级公式排版/可选符号后端/完整学科能力包/全领域随机性质审查等仍如实标为部分。
+  - 最终集中清账轮次（2026-12-23）：提交 `4b750a02a`（性质测试/文档同步）、`9e39ef07e`（修复 Boost/反激/桥式公式、原理图、抛体/二次函数协议化入口）、`07bb598a2`（能力注册表、OCR 包更新回滚与公式横向滚动/全屏）、`1e9eda28d`（科学块/旧函数绘图统一走协议+无障碍语义）与仪器化渲染验收；CI `e5c8411f1` 八项工作流已全绿。重新审计发现 RM4-026/028/050 缺少端到端证据，已降级为「部分」；更新后统计：完成 93、部分 16、外部阻塞 4、待实现 1。独立外部审查仍未执行，已如实记录于 `docs/rm4/REVIEW_2026-12-23.md`。
 - 验证记录：科学引擎初版及修复（含多项式积分幂次、复数负零分支、协议测试包裹）在提交 `b367bd811` 的 GitHub Actions 全绿：CI build `51008734712`（Build/test/lint 与 4 组仪器化作业全部 success）、Android 8 `51008734618`、RM-011 `51008734629`、Dead code `51008734650`、Regression `51008734606`、Chat scroll `51008734743`、RM-007 `51008734709`、PR path labels `51008734594`。后续自适应积分、偏导、矩阵线性求解、math 复制/编号提交 `4b3abfe68` 亦全绿：CI build `51011962194`（Build/test/lint 与 4 组仪器化全部 success）、Android 8 `51011962229`、RM-011 `51011962295`、Dead code `51011962241`、Regression `51011962320`、Chat scroll `51011962236`、RM-007 `51011962265`、PR path labels `51011962199`。
 - `b1a7ba2d1` 修复原始编译/静态门禁错误；`fd15c0df0` 修复视觉断言并加入高分辨率局部裁剪与多图上下文标签。
 - `7853b4e7d` 交付离线 OCR 资源包、跨服务商隐私审批与真实媒体 Usage 记账，并修复 Kotlin 字符串/统计来源分支错误。
@@ -51,9 +51,9 @@
 | RM4-023 | 02 RM Vision | 局部裁剪生产挂载、每轮 4 次上限、缓存与错误码 | **完成** | ChatRequestFactory dynamicTools + Rm4ImageRegionTool | 仅本地 file:// 且主模型 IMAGE+TOOL |
 | RM4-024 | 02 RM Vision | 多图/长截图上下文关联与图片引用上限 | **完成** | Rm4VisionPlanner.boundedImageRefs + 单测 | — |
 | RM4-025 | 02 RM Vision | 本地 OCR 可选资源包，基础 APK 不内置模型 | **完成** | Rm4OcrPackManager / Rm4OcrPackSpecTest | 约 5.6MB 按需下载 |
-| RM4-026 | 02 RM Vision | 本地 OCR 下载进度/取消/重试/镜像/存储管理/删除 | **完成** | Rm4OcrPackManager + Rm4OcrPackDialog + 设置入口 | WebView 端到端待仪器化 |
+| RM4-026 | 02 RM Vision | 本地 OCR 下载进度/取消/重试/镜像/存储管理/删除 | **部分** | Rm4OcrPackManager + Rm4OcrPackDialog + 设置入口；新增更新失败回滚旧包与清理整个包目录（含旧版本残留） | 下载/更新/回滚/删除缺少可执行端到端测试，WASM 断网 E2E 未验证 |
 | RM4-027 | 02 RM Vision | 本地 OCR SHA-256 完整性校验与冗余下载源 | **完成** | 固定哈希/大小 + staging 原子替换 | 镜像仅 http/https |
-| RM4-028 | 02 RM Vision | 本地 OCR 离线 WebView 引擎（tesseract.js chi_sim fast） | **完成** | Rm4LocalOcrEngine + HTML 安全单测 | WASM 执行待真机/模拟器验收 |
+| RM4-028 | 02 RM Vision | 本地 OCR 离线 WebView 引擎（tesseract.js chi_sim fast） | **部分** | Rm4LocalOcrEngine + HTML 安全单测与载荷解析测试 | 尚无真实图片在模拟器/真机 WebView 中完成断网 WASM 识别与删除/重装 E2E，不得宣称已验收 |
 | RM4-029 | 02 RM Vision | 本地 OCR 优先、失败回退远程 OCR 模型 | **完成** | OcrTransformer.tryLocalOcr / resolveOcrModel | 无模型时回退 [Image] |
 | RM4-030 | 02 RM Vision | OCR 手写/公式/表格/电路/波形提示词增强 | **完成** | DEFAULT_OCR_PROMPT + OcrTransformer | 准确率待真实 Key 验收 |
 | RM4-031 | 02 RM Vision | OCR 与辅助视觉模型联合调度 | **部分** | 本地 OCR 置信度 <60 时经授权路由调用辅助视觉/OCR 模型并附本地结果校正，失败回退本地；`Rm4OcrFusionPolicy` 单测 | 高置信度主动复核与真实视觉 Key 联合效果待验收 |
@@ -75,7 +75,7 @@
 | RM4-047 | 03 RM Image | 取消任务与清理半成品 | **完成** | MediaCreationService.cancel + call cancelOnCancellation + 单测 | 远端已派发任务保留重试续查 |
 | RM4-048 | 03 RM Image | 失败重试与不可重试门禁 | **完成** | MediaCreationService.retry + MediaRetryGateTest | 真实错误码映射待 Key 抽样 |
 | RM4-049 | 03 RM Image | 历史记录/会话/版本回退 | **完成** | MediaCreationRepository + 仪器化测试 | — |
-| RM4-050 | 03 RM Image | 应用重启后的任务恢复 | **完成** | resumePending + mediaResumeDisposition + 单测 | 真实进程强杀待仪器化 |
+| RM4-050 | 03 RM Image | 应用重启后的任务恢复 | **部分** | resumePending + mediaResumeDisposition + 单测 | 真实进程终止/应用重启后的恢复与取消仅逻辑单测，缺仪器化进程级 E2E |
 | RM4-051 | 03 RM Image | 生图费用预算约束 | **完成** | ChatToolFactory 传 Rm4Budget | 币种随路由配置 |
 | RM4-052 | 03 RM Image | 生图跨服务商隐私默认逐次审批 | **完成** | needsApproval + ModelRouting + AssistantBasicPage | 免确认仍受预算约束 |
 | RM4-053 | 03 RM Image | 生图真实 token usage 记账 | **完成** | UsageRecorder.IMAGE_GENERATION + OpenAI provider + 单测 | 非 token 计费不伪造 |
@@ -131,12 +131,12 @@
 | RM4-103 | 06 体验与质量 | 统一 RM4 台账、路线图、架构文档与用户指南 | **完成** | docs/rm4/* + RM_RESUME.md | 随提交更新 |
 | RM4-104 | 06 体验与质量 | 独立测试/审查与 4.0 发布门禁 | **待实现** | CI build/Lint/单测/Android8/截图/回归工作流存在 | 未独立终审与用户批准前不发布 4.0，PR #868 Draft |
 | RM4-105 | 07 RM Science Engine | 通用交互式公式协议（AI 动态定义变量/单位/范围/依赖/控件/输出/绘图表达式/适用条件/说明） | **完成** | Rm4RichProtocol 的 `science_calc`/`science_plot`；`Rm4ScienceOperations` 版本化 27 操作协议与 `science_compute` 工具接入 LocalTools/预设/设置；渲染器本地重算、依赖错误、保存参数恢复、恢复默认、复制结果/复制 JSON/导出文件 | 未做真实模型遵循度抽样（无 Key） |
-| RM4-106 | 07 RM Science Engine | 通用公式系统（LaTeX/行内块级/分段/多行推导/方程组/矩阵行列式/极限导数积分级数/向量张量复数/化学式/编号引用/复制导出/流式恢复/长公式滚动） | **部分** | 既有 MarkdownBlock + LatexInline + MathBlock；协议 math/science_calc；rich math 复制 LaTeX；新增 `Rm4ScienceExport` 结构化 JSON、剪贴板与系统文件选择器导出文件及转义回归测试 | 引用语法、分段与多行模板专项、流式错误专项、长公式横向滚动、全屏查看与手机/平板深浅色大字号截图验收仍缺 |
+| RM4-106 | 07 RM Science Engine | 通用公式系统（LaTeX/行内块级/分段/多行推导/方程组/矩阵行列式/极限导数积分级数/向量张量复数/化学式/编号引用/复制导出/流式恢复/长公式滚动） | **部分** | 既有 MarkdownBlock + LatexInline；`MathBlock` 新增长公式横向滚动、全屏 Dialog、复制 LaTeX 与长公式入口；rich math 编号/复制；`Rm4ScienceExport` JSON/文件导出；新增 `Rm4SurfaceAcceptanceTest` 覆盖浅深色 100%/200% 字号渲染与全屏入口 | 编号引用解析/交叉引用、分段与多行模板、化学式、流式错误恢复与手机/平板真实截图基线仍缺 |
 | RM4-107 | 07 RM Science Engine | 通用计算引擎扩展（高精度/复数/矩阵/多项式符号/方程/导数偏导/符号与数值积分/ODE/概率统计/插值拟合/单位量纲/误差控制/奇异点） | **部分** | 严格表达式语义与未定义变量/定义域/除零错误；高精度负整数幂；复数；列主元/相对容差矩阵求逆与线性求解；方程回代残差校验；多项式符号求导/积分回验；Richardson 数值导数/偏导；自适应 Simpson 收敛与误差；ODE 双步长误差；统计/回归边界；七基本量纲/复合单位/温度/量纲表达式检查；依赖拓扑与循环检测；新增大量独立测试 | 任意符号化简、非多项式符号积分、严格误差认证、可选符号后端与正式能力包仍未完成，不支持时如实 UNSUPPORTED |
-| RM4-108 | 07 RM Science Engine | 可选计算后端、取消与复杂度/内存/采样限制 | **部分** | 表达式上限 512、请求 32KB、矩阵 64x64、绘图点/网格限额、协议数量/深度/字节限额；`capabilities` 操作列出内置能力与未安装可选后端；渲染器采样异步/1.8s 超时/取消 | 正式能力注册表、可选能力包安装/更新/完整性校验/卸载与大型计算取消仍未实现 |
+| RM4-108 | 07 RM Science Engine | 可选计算后端、取消与复杂度/内存/采样限制 | **部分** | 表达式上限 512、请求 32KB、矩阵 64x64、绘图点/网格限额；新增 `Rm4ScienceCapabilityRegistry` 正式能力注册表并由 `capabilities` 输出（含未安装后端状态校验）；渲染器采样异步/1.8s 超时/取消/节流 | 可选能力包实际安装/更新/完整性校验/卸载/降级与大型计算跨进程取消/内存硬限额仍未实现 |
 | RM4-109 | 07 RM Science Engine | 通用可视化扩展（2D多函数/隐函数/参数/极坐标/三维曲面/等高线/向量场/相量/统计分布/动态波形/几何/矩阵变换/时间序列/动画/表图联动） | **部分** | science_plot 支持 7 种模式、外部变量参数环境、不连续切段、等比例坐标/裁剪/刻度；渲染器后台采样与超时取消；既有 chart/waveform/circuit/power 组件 | 几何画板、相量图、矩阵变换、统计分布图、时间序列、交互动画、表图联动、tooltip/缓存复用未实现 |
 | RM4-110 | 07 RM Science Engine | 学科扩展架构与专业模块统一接入 | **部分** | 通用 Science Engine/27 操作协议与电路/RLC/电力电子/波形/抛体统一在 RM4 交互组件层；工具与提示词支持跨学科调用 | 尚无正式学科模块注册表与可选学科能力包；禁止只服务电力电子 |
-| RM4-111 | 07 RM Science Engine | 全领域公式准确性审查（独立参考值/解析解/数值基准/性质与随机测试，区分已验证/近似/不支持） | **部分** | 独立解析/手算值测试扩展至优先级/表达式错误/矩阵病态/数值积分误差/ODE 收敛/统计边界/温度与复合单位/量纲/依赖/采样切段；修复并联 RLC、90° 抛体、变量大小写、-2^2 优先级与默认 x=0 缺陷；VERIFIED 语义纠正为运行时回验 | 尚未审查全部既有图表/物理模拟器/电力电子原理图，缺第三方基准、随机性质测试与独立他人审查证据 |
+| RM4-111 | 07 RM Science Engine | 全领域公式准确性审查（独立参考值/解析解/数值基准/性质与随机测试，区分已验证/近似/不支持） | **部分** | 修复 Boost 开关节点电压、反激磁化平均电流、桥式双脉冲纹波/相位阶段及正激占空比上限；补齐全桥/半桥原理图组件元数据与绘制结构；新增 `Rm4SciencePropertyTest` 确定性随机性质测试（不等式/恒等式/矩阵残差/数值微积分/单位往返/量纲）与 `Rm4InteractiveTest` 随机功率平衡；协议化实数/函数采样测试 | 全部既有图表/模拟器/复杂公式尚未逐项独立复核；缺第三方基准、真实硬件/SPICE 对照与独立他人审查证据 |
 | RM4-112 | 07 RM Science Engine | 修复已发现既有计算缺陷（Rm4Expression 变量大小写、并联 RLC 等效阻抗、抛体 90°） | **完成** | 变量键统一小写归一；并联 RLC 存等效 R_eq/X_eq；抛体允许 0-90°；新增幂/一元负号优先级、未定义变量与除零错误；独立回归测试 | — |
-| RM4-113 | 07 RM Science Engine | 安全与轻量化（原生 Compose、安全声明式协议、无高权限代码、基础 APK<=25MB） | **部分** | 无 WebView/JS/反射求值；表达式/采样/协议/请求限额；CI Package slimming guards 与 APK 组装通过；新增工具仅本地确定性计算 | 未完成可选资源包机制，且尚未对 release APK 实测 <=25MB（当前仅 CI debug APK 产物） |
+| RM4-113 | 07 RM Science Engine | 安全与轻量化（原生 Compose、安全声明式协议、无高权限代码、基础 APK<=25MB） | **部分** | 科学计算本身为原生 Kotlin 纯函数，协议限额；OCR 资源包按需下载且 WebView 仅白名单本地资源、拒绝外部请求；CI Package slimming guards 通过 | 尚未对正式 release APK 做 <=25MB 实测（当前只有 CI debug APK 产物）；OCR WebView 隔离需真实设备复核 |
 | RM4-114 | 07 RM Science Engine | Science Engine 文档、提示词与 RM_RESUME 同步 | **完成** | Rm4RichUiPrompt 增加 science_calc/science_plot/science_compute 说明；更新 DEV_LEDGER/ROADMAP/ARCHITECTURE/USER_GUIDE/RM_RESUME | 随 CI 结果更新验证记录 |

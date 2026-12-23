@@ -15,10 +15,11 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichProtocol
@@ -96,9 +97,10 @@ class Rm4SurfaceAcceptanceTest {
             compose.onNodeWithContentDescription("电力电子拓扑原理图：full_bridge", substring = true).assertExists()
             compose.onNodeWithText("P = 10 W", substring = true).assertExists()
         }
-        compose.onNodeWithText("全屏").performClick()
+        compose.onNodeWithText("全屏").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
         compose.onNodeWithText("公式查看").assertExists()
-        compose.onNodeWithText("关闭").performClick()
+        compose.onNodeWithText("关闭").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         compose.onNodeWithText("公式查看").assertDoesNotExist()
     }
