@@ -159,6 +159,7 @@ private fun ModelSettingsPage(settings: Settings, vm: SettingVM, contentPadding:
         type = ModelType.CHAT,
     )
     var showOcrPack by remember { mutableStateOf(false) }
+    var showOptionalPacks by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -295,12 +296,20 @@ private fun ModelSettingsPage(settings: Settings, vm: SettingVM, contentPadding:
                     headlineContent = { Text(stringResource(R.string.setting_model_page_ocr_pack)) },
                     supportingContent = { Text(stringResource(R.string.setting_model_page_ocr_pack_desc)) },
                 )
+                item(
+                    onClick = { showOptionalPacks = true },
+                    headlineContent = { Text(stringResource(R.string.rm4_optional_pack_title)) },
+                    supportingContent = { Text(stringResource(R.string.rm4_optional_pack_entry_desc)) },
+                )
             }
         }
     }
 
     if (showOcrPack) {
         Rm4OcrPackDialog(onDismiss = { showOcrPack = false })
+    }
+    if (showOptionalPacks) {
+        Rm4OptionalPackDialog(onDismiss = { showOptionalPacks = false })
     }
 
     ModelListSheet(state = chatModel) {

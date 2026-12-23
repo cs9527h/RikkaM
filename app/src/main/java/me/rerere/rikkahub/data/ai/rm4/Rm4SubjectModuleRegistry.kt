@@ -27,7 +27,7 @@ object Rm4SubjectModuleRegistry {
             operations = listOf(
                 "evaluate_real", "evaluate_high_precision", "evaluate_complex",
                 "matrix_determinant", "matrix_inverse", "matrix_transpose", "matrix_multiply", "solve_linear", "solve_equation",
-                "symbolic_derivative", "symbolic_integral", "numerical_derivative", "partial_derivative",
+                "symbolic_derivative", "symbolic_integral", "symbolic_simplify", "numerical_derivative", "partial_derivative",
                 "numerical_integral", "adaptive_integral", "solve_ode",
                 "describe", "normal_cdf", "linear_regression", "lagrange_interpolate", "plot_sample",
             ),

@@ -52,6 +52,7 @@ object Rm4ScienceOperations {
         "solve_equation",
         "symbolic_derivative",
         "symbolic_integral",
+        "symbolic_simplify",
         "numerical_derivative",
         "partial_derivative",
         "numerical_integral",
@@ -769,6 +770,17 @@ object Rm4ScienceOperations {
                 displayLatex = displayLatex, structuredExpression = r.value, precision = r.precision,
             )
         }
+        "symbolic_simplify" -> {
+            val expression = args.requireString("expression")
+            val activeRules = Rm4OptionalPackRuntime.rules()
+            val r = Rm4Symbolic.simplifyExpression(expression, activeRules)
+            respond(
+                operation, r.status, r.message,
+                result = r.value?.let { JsonPrimitive(it) } ?: JsonNull,
+                displayLatex = displayLatex, structuredExpression = r.value,
+                precision = r.precision, errorEstimate = r.errorEstimate, assumptions = r.assumptions,
+            )
+        }
         "numerical_derivative", "partial_derivative" -> {
             val expression = args.requireString("expression")
             val variable = args.string("variable")?.takeIf { it.isNotBlank() } ?: "x"
@@ -908,7 +920,9 @@ object Rm4ScienceOperations {
                 put("registry_version", Rm4ScienceCapabilityRegistry.REGISTRY_VERSION)
                 put("subject_modules_version", Rm4SubjectModuleRegistry.VERSION)
                 put("subject_modules", Rm4SubjectModuleRegistry.toJsonArray())
-                put("capabilities", Rm4ScienceCapabilityRegistry.toJsonArray())
+                val installedCaps = Rm4OptionalPackRuntime.activeCapabilityIds()
+                put("capabilities", Rm4ScienceCapabilityRegistry.toJsonArray(installedCaps))
+                put("optional_packs", Rm4OptionalPackRuntime.toJsonArray())
             },
             precision = "能力探测不执行任何模型生成代码",
         )

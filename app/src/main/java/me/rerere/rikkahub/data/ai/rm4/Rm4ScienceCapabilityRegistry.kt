@@ -133,42 +133,78 @@ object Rm4ScienceCapabilityRegistry {
         ),
     )
 
+    /** 可选能力包允许声明的能力 ID 与其可提供的操作白名单；包不能越权声明未支持的操作。 */
+    val optionalPackCapabilityOperations: Map<String, List<String>> = mapOf(
+        "arbitrary_symbolic_algebra" to listOf("symbolic_simplify"),
+        "computer_algebra_optional_backend" to listOf("symbolic_simplify"),
+    )
+
     private val byId: Map<String, Rm4ScienceCapabilityDescriptor> = capabilities.associateBy { it.id }
 
     fun descriptor(id: String): Rm4ScienceCapabilityDescriptor? = byId[id]
 
-    fun isAvailable(id: String): Boolean {
-        val state = byId[id]?.availability ?: return false
-        return state == Rm4CapabilityAvailability.BUILTIN || state == Rm4CapabilityAvailability.BUILTIN_LIMITED
+    fun resolvedCapabilities(installedCapabilityIds: Set<String> = emptySet()): List<Rm4ScienceCapabilityDescriptor> =
+        capabilities.map { capability ->
+            val optionalOps = optionalPackCapabilityOperations[capability.id]
+            if (optionalOps != null && capability.id in installedCapabilityIds) {
+                capability.copy(
+                    availability = Rm4CapabilityAvailability.OPTIONAL_BACKEND,
+                    operations = optionalOps,
+                    description = "已安装并通过完整性校验的声明式可选能力包（不执行包内代码）",
+                )
+            } else {
+                capability
+            }
+        }
+
+    fun isAvailable(id: String, installedCapabilityIds: Set<String> = emptySet()): Boolean {
+        val state = resolvedCapabilities(installedCapabilityIds).firstOrNull { it.id == id }?.availability ?: return false
+        return state == Rm4CapabilityAvailability.BUILTIN ||
+            state == Rm4CapabilityAvailability.BUILTIN_LIMITED ||
+            state == Rm4CapabilityAvailability.OPTIONAL_BACKEND
     }
 
-    fun toJsonArray(): JsonArray = JsonArray(capabilities.map { capability ->
-        JsonObject(linkedMapOf(
-            "id" to JsonPrimitive(capability.id),
-            "title" to JsonPrimitive(capability.title),
-            "state" to JsonPrimitive(capability.availability.wireName),
-            "requires_resource_pack" to JsonPrimitive(capability.requiresResourcePack),
-            "operations" to JsonArray(capability.operations.map { JsonPrimitive(it) }),
-            "description" to JsonPrimitive(capability.description),
-        ))
-    })
+    fun toJsonArray(installedCapabilityIds: Set<String> = emptySet()): JsonArray =
+        JsonArray(resolvedCapabilities(installedCapabilityIds).map { capability ->
+            JsonObject(linkedMapOf(
+                "id" to JsonPrimitive(capability.id),
+                "title" to JsonPrimitive(capability.title),
+                "state" to JsonPrimitive(capability.availability.wireName),
+                "requires_resource_pack" to JsonPrimitive(capability.requiresResourcePack),
+                "operations" to JsonArray(capability.operations.map { JsonPrimitive(it) }),
+                "description" to JsonPrimitive(capability.description),
+            ))
+        })
 
     /** 所有已声明能力引用的操作必须在协议操作表中存在，未安装后端不得伪造操作。 */
-    fun validate(operationNames: Collection<String>): List<String> {
+    fun validate(
+        operationNames: Collection<String>,
+        installedCapabilityIds: Set<String> = emptySet(),
+    ): List<String> {
         val errors = mutableListOf<String>()
-        val ids = capabilities.map { it.id }
+        val resolved = resolvedCapabilities(installedCapabilityIds)
+        val ids = resolved.map { it.id }
         if (ids.size != ids.toSet().size) errors += "能力 ID 重复"
-        for (capability in capabilities) {
-            if (isAvailable(capability.id)) {
-                if (capability.operations.isEmpty()) errors += "${capability.id} 标为可用但未声明操作"
-                for (op in capability.operations) {
-                    if (op !in operationNames) errors += "${capability.id} 引用了未知操作 $op"
+        for (capability in resolved) {
+            when (capability.availability) {
+                Rm4CapabilityAvailability.BUILTIN, Rm4CapabilityAvailability.BUILTIN_LIMITED -> {
+                    if (capability.operations.isEmpty()) errors += "${capability.id} 标为可用但未声明操作"
+                    for (op in capability.operations) {
+                        if (op !in operationNames) errors += "${capability.id} 引用了未知操作 $op"
+                    }
+                    if (capability.requiresResourcePack) errors += "${capability.id} 需要资源包不应标为内置可用"
                 }
-            } else if (capability.operations.isNotEmpty()) {
-                errors += "${capability.id} 未安装却声明了可执行操作"
-            }
-            if (capability.requiresResourcePack && isAvailable(capability.id)) {
-                errors += "${capability.id} 需要资源包不应标为内置可用"
+                Rm4CapabilityAvailability.OPTIONAL_BACKEND -> {
+                    if (!capability.requiresResourcePack) errors += "${capability.id} 可选后端必须声明依赖资源包"
+                    if (capability.operations.isEmpty()) errors += "${capability.id} 可选后端已激活但未声明操作"
+                    for (op in capability.operations) {
+                        if (op !in operationNames) errors += "${capability.id} 引用了未知操作 $op"
+                    }
+                    if (capability.id !in installedCapabilityIds) errors += "${capability.id} 未安装却标为可选后端可用"
+                }
+                Rm4CapabilityAvailability.NOT_INSTALLED -> {
+                    if (capability.operations.isNotEmpty()) errors += "${capability.id} 未安装却声明了可执行操作"
+                }
             }
         }
         return errors

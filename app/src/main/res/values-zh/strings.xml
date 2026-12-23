@@ -2481,4 +2481,18 @@
   <string name="rm4_ocr_overlay_retry">重试</string>
   <string name="rm4_ocr_overlay_close">关闭</string>
   <string name="rm4_ocr_overlay_semantics">离线 OCR 结果：%1$s；共 %2$d 行，整体置信度 %3$d%%</string>
+    <string name="rm4_optional_pack_title">可选科学能力包</string>
+    <string name="rm4_optional_pack_entry_desc">管理声明式符号规则包；仅加载校验通过的 JSON 数据，不执行包内代码</string>
+    <string name="rm4_optional_pack_desc">安装后扩展符号化简规则；包内容仅作为纯数据解析并在本机隔离校验，不改变基础 APK。</string>
+    <string name="rm4_optional_pack_security_note">仅接受 https（本地测试回环地址除外）、同源 .json 文件与 SHA-256 校验；路径穿越与脚本将被拒绝。</string>
+    <string name="rm4_optional_pack_url_label">能力包清单 URL</string>
+    <string name="rm4_optional_pack_install">下载并安装</string>
+    <string name="rm4_optional_pack_installing">安装与校验中…</string>
+    <string name="rm4_optional_pack_install_success">安装并校验成功</string>
+    <string name="rm4_optional_pack_delete">卸载</string>
+    <string name="rm4_optional_pack_deleted">已卸载</string>
+    <string name="rm4_optional_pack_empty">尚未安装可选能力包</string>
+    <string name="rm4_optional_pack_verified">已校验</string>
+    <string name="rm4_optional_pack_unverified">未通过校验</string>
+    <string name="rm4_optional_pack_state_line">%1$s · %2$d 条规则</string>
 </resources>

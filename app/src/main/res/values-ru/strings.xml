@@ -2482,4 +2482,18 @@
   <string name="rm4_ocr_overlay_retry">Повторить</string>
   <string name="rm4_ocr_overlay_close">Закрыть</string>
   <string name="rm4_ocr_overlay_semantics">Результат офлайн-OCR: %1$s; строк: %2$d, общая уверенность %3$d%%</string>
+    <string name="rm4_optional_pack_title">Дополнительные научные пакеты</string>
+    <string name="rm4_optional_pack_entry_desc">Управление декларативными пакетами правил символьных преобразований; загружаются только проверенные JSON-данные без выполнения кода пакета</string>
+    <string name="rm4_optional_pack_desc">После установки добавляются правила символьного упрощения; содержимое разбирается как чистые данные и проверяется локально, базовый APK не изменяется.</string>
+    <string name="rm4_optional_pack_security_note">Разрешены только https (кроме локального loopback для тестов), одноимённые .json-файлы и проверка SHA-256; обход путей и скрипты отклоняются.</string>
+    <string name="rm4_optional_pack_url_label">URL манифеста пакета</string>
+    <string name="rm4_optional_pack_install">Скачать и установить</string>
+    <string name="rm4_optional_pack_installing">Установка и проверка…</string>
+    <string name="rm4_optional_pack_install_success">Установка и проверка выполнены</string>
+    <string name="rm4_optional_pack_delete">Удалить</string>
+    <string name="rm4_optional_pack_deleted">Удалено</string>
+    <string name="rm4_optional_pack_empty">Дополнительные пакеты не установлены</string>
+    <string name="rm4_optional_pack_verified">Проверено</string>
+    <string name="rm4_optional_pack_unverified">Не проверено</string>
+    <string name="rm4_optional_pack_state_line">%1$s · правил: %2$d</string>
 </resources>

@@ -2480,4 +2480,18 @@
   <string name="rm4_ocr_overlay_retry">Retry</string>
   <string name="rm4_ocr_overlay_close">Close</string>
   <string name="rm4_ocr_overlay_semantics">Offline OCR result: %1$s; %2$d lines, overall confidence %3$d%%</string>
+    <string name="rm4_optional_pack_title">Optional science packs</string>
+    <string name="rm4_optional_pack_entry_desc">Manage declarative symbolic rule packs; only verified JSON data is loaded and no pack code is executed</string>
+    <string name="rm4_optional_pack_desc">Installing adds symbolic simplification rules; content is parsed as pure data and checked locally without changing the base APK.</string>
+    <string name="rm4_optional_pack_security_note">Only https (except local test loopback), same-origin .json files, and SHA-256 verification are accepted; path traversal and scripts are rejected.</string>
+    <string name="rm4_optional_pack_url_label">Pack manifest URL</string>
+    <string name="rm4_optional_pack_install">Download and install</string>
+    <string name="rm4_optional_pack_installing">Installing and verifying…</string>
+    <string name="rm4_optional_pack_install_success">Installed and verified</string>
+    <string name="rm4_optional_pack_delete">Remove</string>
+    <string name="rm4_optional_pack_deleted">Removed</string>
+    <string name="rm4_optional_pack_empty">No optional packs installed</string>
+    <string name="rm4_optional_pack_verified">Verified</string>
+    <string name="rm4_optional_pack_unverified">Unverified</string>
+    <string name="rm4_optional_pack_state_line">%1$s · %2$d rules</string>
 </resources>

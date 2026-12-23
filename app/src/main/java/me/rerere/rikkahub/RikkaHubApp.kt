@@ -196,6 +196,15 @@ class RikkaHubApp : Application() {
         // 预热 SharedPreferences，避免首屏读偏好时在主线程做第一次磁盘读
         get<AppScope>().launch(Dispatchers.IO) { warmUpRikahubPreferences() }
 
+        // 恢复已安装的可选能力包（仅校验并加载声明式 JSON 规则，不执行包内代码）。
+        get<AppScope>().launch(Dispatchers.IO) {
+            delay(STARTUP_MAINTENANCE_DELAY_MS)
+            runCatching { me.rerere.rikkahub.data.ai.rm4.Rm4OptionalPackManager.reloadRuntime(this@RikkaHubApp) }
+                .onFailure { error ->
+                    Log.w(TAG, formatExceptionForLog("Startup.rm4OptionalPacks", error))
+                }
+        }
+
         // Load models.dev data for model capability matching, then refresh it in background
         updateModelsDev()
 

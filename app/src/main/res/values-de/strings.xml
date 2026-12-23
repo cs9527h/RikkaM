@@ -2482,4 +2482,18 @@
   <string name="rm4_ocr_overlay_retry">Erneut versuchen</string>
   <string name="rm4_ocr_overlay_close">Schließen</string>
   <string name="rm4_ocr_overlay_semantics">Offline-OCR-Ergebnis: %1$s; %2$d Zeilen, Gesamtkonfidenz %3$d%%</string>
+    <string name="rm4_optional_pack_title">Optionale Wissenschafts-Pakete</string>
+    <string name="rm4_optional_pack_entry_desc">Deklarative Pakete mit Regeln zur symbolischen Vereinfachung verwalten; nur geprüfte JSON-Daten werden geladen, Paketcode wird nicht ausgeführt</string>
+    <string name="rm4_optional_pack_desc">Nach der Installation werden Regeln zur symbolischen Vereinfachung ergänzt; Inhalte werden als reine Daten geparst und lokal geprüft, das Basis-APK bleibt unverändert.</string>
+    <string name="rm4_optional_pack_security_note">Nur https (außer lokalem Loopback für Tests), gleichursprüngliche .json-Dateien und SHA-256-Prüfung; Pfadmanipulation und Skripte werden abgelehnt.</string>
+    <string name="rm4_optional_pack_url_label">Manifest-URL des Pakets</string>
+    <string name="rm4_optional_pack_install">Herunterladen und installieren</string>
+    <string name="rm4_optional_pack_installing">Installation und Prüfung…</string>
+    <string name="rm4_optional_pack_install_success">Installation und Prüfung erfolgreich</string>
+    <string name="rm4_optional_pack_delete">Entfernen</string>
+    <string name="rm4_optional_pack_deleted">Entfernt</string>
+    <string name="rm4_optional_pack_empty">Keine optionalen Pakete installiert</string>
+    <string name="rm4_optional_pack_verified">Geprüft</string>
+    <string name="rm4_optional_pack_unverified">Nicht geprüft</string>
+    <string name="rm4_optional_pack_state_line">%1$s · %2$d Regeln</string>
 </resources>

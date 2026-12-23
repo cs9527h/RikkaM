@@ -2482,4 +2482,18 @@
   <string name="rm4_ocr_overlay_retry">다시 시도</string>
   <string name="rm4_ocr_overlay_close">닫기</string>
   <string name="rm4_ocr_overlay_semantics">오프라인 OCR 결과: %1$s, %2$d줄, 전체 신뢰도 %3$d%%</string>
+    <string name="rm4_optional_pack_title">선택형 과학 기능 팩</string>
+    <string name="rm4_optional_pack_entry_desc">선언형 기호 규칙 팩을 관리합니다. 검증된 JSON 데이터만 로드하며 팩 내부 코드는 실행하지 않습니다</string>
+    <string name="rm4_optional_pack_desc">설치하면 기호 단순화 규칙이 추가됩니다. 내용은 순수 데이터로 파싱·검증되며 기본 APK는 변경되지 않습니다.</string>
+    <string name="rm4_optional_pack_security_note">https(로컬 테스트 루프백 제외), 동일 출처 .json 파일 및 SHA-256 검증만 허용합니다. 경로 순회와 스크립트는 거부됩니다.</string>
+    <string name="rm4_optional_pack_url_label">팩 매니페스트 URL</string>
+    <string name="rm4_optional_pack_install">다운로드 및 설치</string>
+    <string name="rm4_optional_pack_installing">설치 및 검증 중…</string>
+    <string name="rm4_optional_pack_install_success">설치 및 검증 완료</string>
+    <string name="rm4_optional_pack_delete">제거</string>
+    <string name="rm4_optional_pack_deleted">제거됨</string>
+    <string name="rm4_optional_pack_empty">설치된 선택형 팩이 없습니다</string>
+    <string name="rm4_optional_pack_verified">검증됨</string>
+    <string name="rm4_optional_pack_unverified">미검증</string>
+    <string name="rm4_optional_pack_state_line">%1$s · 규칙 %2$d개</string>
 </resources>

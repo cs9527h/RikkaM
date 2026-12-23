@@ -2481,4 +2481,18 @@
   <string name="rm4_ocr_overlay_retry">ลองอีกครั้ง</string>
   <string name="rm4_ocr_overlay_close">ปิด</string>
   <string name="rm4_ocr_overlay_semantics">ผลลัพธ์ OCR แบบออฟไลน์: %1$s; %2$d บรรทัด ความเชื่อมั่นรวม %3$d%%</string>
+    <string name="rm4_optional_pack_title">แพ็กความสามารถวิทยาศาสตร์เสริม</string>
+    <string name="rm4_optional_pack_entry_desc">จัดการแพ็กกฎการลดรูปเชิงสัญลักษณ์แบบประกาศ; โหลดเฉพาะข้อมูล JSON ที่ผ่านการตรวจสอบและไม่รันโค้ดภายในแพ็ก</string>
+    <string name="rm4_optional_pack_desc">เมื่อติดตั้งจะเพิ่มกฎการลดรูปเชิงสัญลักษณ์ เนื้อหาถูกแยกวิเคราะห์เป็นข้อมูลล้วนและตรวจสอบในเครื่องโดยไม่เปลี่ยน APK พื้นฐาน</string>
+    <string name="rm4_optional_pack_security_note">รองรับเฉพาะ https (ยกเว้น loopback สำหรับทดสอบในเครื่อง), ไฟล์ .json แหล่งเดียวกัน และการตรวจสอบ SHA-256; จะปฏิเสธการลำดับเส้นทางและสคริปต์</string>
+    <string name="rm4_optional_pack_url_label">URL รายการแพ็ก</string>
+    <string name="rm4_optional_pack_install">ดาวน์โหลดและติดตั้ง</string>
+    <string name="rm4_optional_pack_installing">กำลังติดตั้งและตรวจสอบ…</string>
+    <string name="rm4_optional_pack_install_success">ติดตั้งและตรวจสอบสำเร็จ</string>
+    <string name="rm4_optional_pack_delete">ถอนการติดตั้ง</string>
+    <string name="rm4_optional_pack_deleted">ถอนการติดตั้งแล้ว</string>
+    <string name="rm4_optional_pack_empty">ยังไม่ได้ติดตั้งแพ็กเสริม</string>
+    <string name="rm4_optional_pack_verified">ตรวจสอบแล้ว</string>
+    <string name="rm4_optional_pack_unverified">ยังไม่ผ่านการตรวจสอบ</string>
+    <string name="rm4_optional_pack_state_line">%1$s · %2$d กฎ</string>
 </resources>

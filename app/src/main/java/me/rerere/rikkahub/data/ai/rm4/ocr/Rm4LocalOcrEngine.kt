@@ -233,11 +233,6 @@ object Rm4LocalOcrEngine {
                         mark("http-error:${errorResponse?.statusCode}:${request?.url?.lastPathSegment}")
                     }
 
-                    override fun onConsoleMessage(message: android.webkit.ConsoleMessage?): Boolean {
-                        mark("console:${message?.message()?.take(80)}")
-                        return true
-                    }
-
                     override fun shouldOverrideUrlLoading(
                         view: WebView,
                         request: WebResourceRequest,

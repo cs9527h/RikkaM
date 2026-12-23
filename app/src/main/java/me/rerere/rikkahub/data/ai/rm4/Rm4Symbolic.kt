@@ -384,4 +384,259 @@ object Rm4Symbolic {
             )
         }
     }
+    /** 可选符号规则包中的单条声明式重写规则，仅匹配 AST 并替换，不执行任何代码。 */
+    data class Rm4SymbolicRule(val pattern: String, val replacement: String, val description: String = "")
+
+    internal data class CompiledSymbolicRule(
+        val source: Rm4SymbolicRule,
+        val pattern: Expr,
+        val replacement: Expr,
+    )
+
+    private val WILDCARD_PATTERN = Regex("\\?([A-Za-z][A-Za-z0-9_]*)")
+    private const val WILDCARD_PREFIX = "rm4w_"
+    private const val MAX_RULES = 64
+    private const val MAX_RULE_STEPS = 48
+    private const val MAX_RULE_NODES = 800
+
+    private fun wildcardSource(source: String): String =
+        WILDCARD_PATTERN.replace(source.trim().lowercase()) { match ->
+            WILDCARD_PREFIX + match.groupValues[1]
+        }
+
+    private fun wildcardNames(source: String): Set<String> =
+        WILDCARD_PATTERN.findAll(source).map { WILDCARD_PREFIX + it.groupValues[1].lowercase() }.toSet()
+
+    private fun collectVars(expr: Expr): Set<String> = when (expr) {
+        is Expr.Num -> emptySet()
+        is Expr.Var -> setOf(expr.name)
+        is Expr.Neg -> collectVars(expr.value)
+        is Expr.Add -> collectVars(expr.left) + collectVars(expr.right)
+        is Expr.Sub -> collectVars(expr.left) + collectVars(expr.right)
+        is Expr.Mul -> collectVars(expr.left) + collectVars(expr.right)
+        is Expr.Div -> collectVars(expr.left) + collectVars(expr.right)
+        is Expr.Pow -> collectVars(expr.base) + collectVars(expr.exp)
+        is Expr.Func -> collectVars(expr.arg)
+    }
+
+    internal fun compileRules(rules: List<Rm4SymbolicRule>): Result<List<CompiledSymbolicRule>> = runCatching {
+        if (rules.size > MAX_RULES) throw IllegalArgumentException("规则数量超过 $MAX_RULES 上限")
+        rules.mapIndexed { index, rule ->
+            val rawPattern = rule.pattern.trim()
+            val rawReplacement = rule.replacement.trim()
+            if (rawPattern.isEmpty() || rawReplacement.isEmpty()) throw IllegalArgumentException("规则 ${index + 1} 不能为空")
+            if (rawPattern.length > 240 || rawReplacement.length > 240) throw IllegalArgumentException("规则 ${index + 1} 超过长度上限")
+            val patternWildcards = wildcardNames(rawPattern)
+            if (patternWildcards.isEmpty()) throw IllegalArgumentException("规则 ${index + 1} 模式必须包含 ?变量 通配符")
+            val patternSource = wildcardSource(rawPattern)
+            val replacementSource = wildcardSource(rawReplacement)
+            if ('?' in patternSource || '?' in replacementSource) throw IllegalArgumentException("规则 ${index + 1} 通配符格式错误")
+            val patternExpr = Parser(patternSource).parse()
+            val replacementExpr = Parser(replacementSource).parse()
+            val patternVars = collectVars(patternExpr)
+            val replacementVars = collectVars(replacementExpr)
+            val unknown = replacementVars.filterNot { it in patternVars }
+            if (unknown.isNotEmpty()) throw IllegalArgumentException("规则 ${index + 1} 替换式引用了模式中不存在的变量：${unknown.joinToString()}")
+            if (patternWildcards.isEmpty()) throw IllegalArgumentException("规则 ${index + 1} 缺少通配符")
+            CompiledSymbolicRule(rule, patternExpr, replacementExpr)
+        }
+    }
+
+    private fun matchSymbolic(pattern: Expr, target: Expr, binds: MutableMap<String, Expr>): Boolean = when (pattern) {
+        is Expr.Var -> {
+            if (pattern.name.startsWith(WILDCARD_PREFIX)) {
+                val existing = binds[pattern.name]
+                if (existing == null) {
+                    binds[pattern.name] = target
+                    true
+                } else {
+                    existing == target
+                }
+            } else {
+                target is Expr.Var && target.name == pattern.name
+            }
+        }
+        is Expr.Num -> target is Expr.Num && pattern.value == target.value
+        is Expr.Neg -> target is Expr.Neg && matchSymbolic(pattern.value, target.value, binds)
+        is Expr.Func -> target is Expr.Func && pattern.name == target.name && matchSymbolic(pattern.arg, target.arg, binds)
+        is Expr.Add -> target is Expr.Add && matchPair(pattern.left, pattern.right, target.left, target.right, binds)
+        is Expr.Sub -> target is Expr.Sub && matchPair(pattern.left, pattern.right, target.left, target.right, binds)
+        is Expr.Mul -> target is Expr.Mul && (matchPair(pattern.left, pattern.right, target.left, target.right, binds) ||
+            matchPair(pattern.left, pattern.right, target.right, target.left, binds))
+        is Expr.Div -> target is Expr.Div && matchPair(pattern.left, pattern.right, target.left, target.right, binds)
+        is Expr.Pow -> target is Expr.Pow && matchPair(pattern.base, pattern.exp, target.base, target.exp, binds)
+    }
+
+    private fun matchPair(
+        patternLeft: Expr,
+        patternRight: Expr,
+        targetLeft: Expr,
+        targetRight: Expr,
+        binds: MutableMap<String, Expr>,
+    ): Boolean {
+        val snapshot = binds.toMap()
+        if (matchSymbolic(patternLeft, targetLeft, binds) && matchSymbolic(patternRight, targetRight, binds)) return true
+        binds.clear()
+        binds.putAll(snapshot)
+        return false
+    }
+
+    private fun substituteSymbolic(expr: Expr, binds: Map<String, Expr>): Expr = when (expr) {
+        is Expr.Num -> expr
+        is Expr.Var -> binds[expr.name] ?: expr
+        is Expr.Neg -> Expr.Neg(substituteSymbolic(expr.value, binds))
+        is Expr.Add -> Expr.Add(substituteSymbolic(expr.left, binds), substituteSymbolic(expr.right, binds))
+        is Expr.Sub -> Expr.Sub(substituteSymbolic(expr.left, binds), substituteSymbolic(expr.right, binds))
+        is Expr.Mul -> Expr.Mul(substituteSymbolic(expr.left, binds), substituteSymbolic(expr.right, binds))
+        is Expr.Div -> Expr.Div(substituteSymbolic(expr.left, binds), substituteSymbolic(expr.right, binds))
+        is Expr.Pow -> Expr.Pow(substituteSymbolic(expr.base, binds), substituteSymbolic(expr.exp, binds))
+        is Expr.Func -> Expr.Func(expr.name, substituteSymbolic(expr.arg, binds))
+    }
+
+    private fun symbolicNodeCount(expr: Expr): Int = when (expr) {
+        is Expr.Num, is Expr.Var -> 1
+        is Expr.Neg -> 1 + symbolicNodeCount(expr.value)
+        is Expr.Func -> 1 + symbolicNodeCount(expr.arg)
+        is Expr.Add -> 1 + symbolicNodeCount(expr.left) + symbolicNodeCount(expr.right)
+        is Expr.Sub -> 1 + symbolicNodeCount(expr.left) + symbolicNodeCount(expr.right)
+        is Expr.Mul -> 1 + symbolicNodeCount(expr.left) + symbolicNodeCount(expr.right)
+        is Expr.Div -> 1 + symbolicNodeCount(expr.left) + symbolicNodeCount(expr.right)
+        is Expr.Pow -> 1 + symbolicNodeCount(expr.base) + symbolicNodeCount(expr.exp)
+    }
+
+    private fun rewriteSymbolicOnce(expr: Expr, rules: List<CompiledSymbolicRule>, depth: Int = 0): Pair<Expr, Boolean> {
+        if (depth > 64) return expr to false
+        for (rule in rules) {
+            val binds = linkedMapOf<String, Expr>()
+            if (matchSymbolic(rule.pattern, expr, binds)) {
+                val replaced = simplify(substituteSymbolic(rule.replacement, binds))
+                return replaced to true
+            }
+        }
+        return when (expr) {
+            is Expr.Num, is Expr.Var -> expr to false
+            is Expr.Neg -> {
+                val (value, hit) = rewriteSymbolicOnce(expr.value, rules, depth + 1)
+                (if (hit) Expr.Neg(value) else expr) to hit
+            }
+            is Expr.Func -> {
+                val (arg, hit) = rewriteSymbolicOnce(expr.arg, rules, depth + 1)
+                (if (hit) Expr.Func(expr.name, arg) else expr) to hit
+            }
+            is Expr.Add -> rewriteBinary(expr.left, expr.right, rules, depth) { a, b -> Expr.Add(a, b) }
+            is Expr.Sub -> rewriteBinary(expr.left, expr.right, rules, depth) { a, b -> Expr.Sub(a, b) }
+            is Expr.Mul -> rewriteBinary(expr.left, expr.right, rules, depth) { a, b -> Expr.Mul(a, b) }
+            is Expr.Div -> rewriteBinary(expr.left, expr.right, rules, depth) { a, b -> Expr.Div(a, b) }
+            is Expr.Pow -> rewriteBinary(expr.base, expr.exp, rules, depth) { a, b -> Expr.Pow(a, b) }
+        }
+    }
+
+    private fun rewriteBinary(
+        left: Expr,
+        right: Expr,
+        rules: List<CompiledSymbolicRule>,
+        depth: Int,
+        build: (Expr, Expr) -> Expr,
+    ): Pair<Expr, Boolean> {
+        val (newLeft, leftHit) = rewriteSymbolicOnce(left, rules, depth + 1)
+        if (leftHit) return build(newLeft, right) to true
+        val (newRight, rightHit) = rewriteSymbolicOnce(right, rules, depth + 1)
+        if (rightHit) return build(left, newRight) to true
+        return build(left, right) to false
+    }
+
+    /**
+     * 声明式符号化简：内置代数化简后，按已安装规则包最多应用 48 步 AST 重写。
+     * 不使用代码执行；可数值回验的表达式会标记 VERIFIED，含其他自由变量时诚实标 COMPUTED。
+     */
+    fun simplifyExpression(
+        expression: String,
+        rules: List<Rm4SymbolicRule> = emptyList(),
+    ): Rm4ScienceResult<String> {
+        val trimmed = expression.trim()
+        if (trimmed.isEmpty() || trimmed.length > Rm4RichProtocol.MAX_EXPRESSION) {
+            return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "表达式为空或超过长度上限")
+        }
+        val compiled = compileRules(rules).getOrElse { error ->
+            return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "符号规则无效：${error.message}")
+        }
+        val ast = try {
+            Parser(trimmed).parse()
+        } catch (e: SymbolicUnsupported) {
+            return Rm4ScienceResult(status = Rm4ScienceStatus.UNSUPPORTED, message = e.message ?: "不支持的符号结构")
+        } catch (e: SymbolicSyntax) {
+            return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "符号表达式语法错误：${e.message}")
+        } catch (_: Exception) {
+            return Rm4ScienceResult(status = Rm4ScienceStatus.UNSUPPORTED, message = "表达式无法进行符号化简")
+        }
+        var current = ast
+        var applied = 0
+        try {
+            while (applied < MAX_RULE_STEPS) {
+                val (next, hit) = rewriteSymbolicOnce(current, compiled)
+                if (!hit) break
+                current = simplify(next)
+                applied++
+                if (symbolicNodeCount(current) > MAX_RULE_NODES) {
+                    return Rm4ScienceResult(status = Rm4ScienceStatus.UNSUPPORTED, message = "规则重写后表达式规模超过安全上限")
+                }
+            }
+            if (applied >= MAX_RULE_STEPS) {
+                val (_, stillChanging) = rewriteSymbolicOnce(current, compiled)
+                if (stillChanging) {
+                    return Rm4ScienceResult(status = Rm4ScienceStatus.UNSUPPORTED, message = "规则重写超过最大步数上限，可能存在循环规则")
+                }
+            }
+        } catch (e: SymbolicUnsupported) {
+            return Rm4ScienceResult(status = Rm4ScienceStatus.UNSUPPORTED, message = e.message ?: "符号化简失败")
+        } catch (_: Exception) {
+            return Rm4ScienceResult(status = Rm4ScienceStatus.UNSUPPORTED, message = "符号规则应用失败")
+        }
+        val simplified = try {
+            render(current)
+        } catch (_: Exception) {
+            return Rm4ScienceResult(status = Rm4ScienceStatus.UNSUPPORTED, message = "符号化简结果渲染失败")
+        }
+        if (simplified.length > Rm4RichProtocol.MAX_EXPRESSION) {
+            return Rm4ScienceResult(status = Rm4ScienceStatus.UNSUPPORTED, message = "符号化简结果过长，已拒绝输出")
+        }
+        var checked = 0
+        var maxRelativeError = 0.0
+        for (x in listOf(-1.27, 0.73, 1.91, 2.37)) {
+            val originalValue = evaluate(trimmed, "x", x) ?: continue
+            val simplifiedValue = evaluate(simplified, "x", x) ?: continue
+            val scale = maxOf(1.0, abs(originalValue), abs(simplifiedValue))
+            val relative = abs(originalValue - simplifiedValue) / scale
+            if (!relative.isFinite() || relative > 1e-6) {
+                return Rm4ScienceResult(
+                    status = Rm4ScienceStatus.ERROR,
+                    message = "符号化简结果与原式数值回验不一致（相对偏差 $relative），已拒绝输出",
+                )
+            }
+            maxRelativeError = maxOf(maxRelativeError, relative)
+            checked++
+        }
+        return when {
+            applied == 0 -> Rm4ScienceResult(
+                value = simplified,
+                status = Rm4ScienceStatus.EXACT,
+                message = if (compiled.isEmpty()) "内置符号代数化简" else "内置符号代数化简（规则包未触发重写）",
+                assumptions = listOf("恒等代数变形；规则包未参与"),
+            )
+            checked >= 2 -> Rm4ScienceResult(
+                value = simplified,
+                status = Rm4ScienceStatus.VERIFIED,
+                message = "规则包应用 $applied 步，已通过 $checked 点数值回验（最大相对偏差 $maxRelativeError）",
+                errorEstimate = maxRelativeError,
+                assumptions = listOf("声明式 AST 规则；回验为有限采样点，不构成全局证明"),
+            )
+            else -> Rm4ScienceResult(
+                value = simplified,
+                status = Rm4ScienceStatus.COMPUTED,
+                message = "规则包应用 $applied 步；含其他自由变量或定义域未覆盖，未数值回验",
+                assumptions = listOf("声明式 AST 规则包声明为恒等变换，需使用者确认适用域"),
+            )
+        }
+    }
+
 }

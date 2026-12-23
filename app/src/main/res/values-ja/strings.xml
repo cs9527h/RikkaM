@@ -2482,4 +2482,18 @@
   <string name="rm4_ocr_overlay_retry">再試行</string>
   <string name="rm4_ocr_overlay_close">閉じる</string>
   <string name="rm4_ocr_overlay_semantics">オフライン OCR 結果：%1$s、%2$d 行、全体信頼度 %3$d%%</string>
+    <string name="rm4_optional_pack_title">オプション科学機能パック</string>
+    <string name="rm4_optional_pack_entry_desc">宣言型の数式簡約ルールパックを管理します。検証済み JSON データのみを読み込み、パッケージ内のコードは実行しません</string>
+    <string name="rm4_optional_pack_desc">インストールすると数式簡約ルールが追加されます。内容は純粋なデータとして解析・検証され、基本 APK は変更されません。</string>
+    <string name="rm4_optional_pack_security_note">https（ローカルテストのループバックを除く）、同一オリジンの .json ファイル、SHA-256 検証のみ許可します。パストラバーサルやスクリプトは拒否されます。</string>
+    <string name="rm4_optional_pack_url_label">パックマニフェスト URL</string>
+    <string name="rm4_optional_pack_install">ダウンロードしてインストール</string>
+    <string name="rm4_optional_pack_installing">インストールと検証中…</string>
+    <string name="rm4_optional_pack_install_success">インストールと検証に成功しました</string>
+    <string name="rm4_optional_pack_delete">アンインストール</string>
+    <string name="rm4_optional_pack_deleted">アンインストール済み</string>
+    <string name="rm4_optional_pack_empty">インストール済みのオプションパックはありません</string>
+    <string name="rm4_optional_pack_verified">検証済み</string>
+    <string name="rm4_optional_pack_unverified">未検証</string>
+    <string name="rm4_optional_pack_state_line">%1$s · %2$d 件のルール</string>
 </resources>

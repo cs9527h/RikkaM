@@ -2482,4 +2482,18 @@
   <string name="rm4_ocr_overlay_retry">إعادة المحاولة</string>
   <string name="rm4_ocr_overlay_close">إغلاق</string>
   <string name="rm4_ocr_overlay_semantics">نتيجة OCR دون اتصال: %1$s؛ %2$d سطرًا، الثقة الإجمالية %3$d%%</string>
+    <string name="rm4_optional_pack_title">حزم العلوم الاختيارية</string>
+    <string name="rm4_optional_pack_entry_desc">إدارة حزم قواعد التبسيط الرمزي التصريحية؛ تُحمَّل بيانات JSON المُتحقق منها فقط دون تنفيذ أي تعليمات برمجية داخل الحزمة</string>
+    <string name="rm4_optional_pack_desc">تؤدي التثبيت إلى إضافة قواعد تبسيط رمزي؛ يُحلَّل المحتوى كبيانات خالصة ويُتحقق منه محلياً دون تغيير APK الأساسي.</string>
+    <string name="rm4_optional_pack_security_note">يُسمح فقط بـ https (باستثناء الاسترجاع المحلي للاختبار)، وملفات .json من المصدر نفسه، والتحقق عبر SHA-256؛ تُرفض مسارات الاختراق والسكربتات.</string>
+    <string name="rm4_optional_pack_url_label">رابط بيان الحزمة</string>
+    <string name="rm4_optional_pack_install">تنزيل وتثبيت</string>
+    <string name="rm4_optional_pack_installing">جارٍ التثبيت والتحقق…</string>
+    <string name="rm4_optional_pack_install_success">تم التثبيت والتحقق بنجاح</string>
+    <string name="rm4_optional_pack_delete">إزالة</string>
+    <string name="rm4_optional_pack_deleted">تمت الإزالة</string>
+    <string name="rm4_optional_pack_empty">لا توجد حزم اختيارية مثبتة</string>
+    <string name="rm4_optional_pack_verified">تم التحقق</string>
+    <string name="rm4_optional_pack_unverified">لم يتم التحقق</string>
+    <string name="rm4_optional_pack_state_line">%1$s · %2$d قاعدة</string>
 </resources>
