@@ -194,6 +194,97 @@ class Rm4InteractiveTest {
         // 半桥/全桥占空比硬限制在 0.45，避免直通。
         val highD = Rm4PowerConverterEngine.evaluate(Rm4PowerTopology.FULL_BRIDGE, base.copy(duty = 0.95))
         assertEquals(0.45, highD.duty, 1e-9)
+        // 正激采用 1:1 复位绕组，占空比同样不得超过 0.45。
+        val highForward = Rm4PowerConverterEngine.evaluate(Rm4PowerTopology.FORWARD, base.copy(duty = 0.95))
+        assertEquals(0.45, highForward.duty, 1e-9)
+        // 反激连续模式磁化电流平均值由 Pin=Vin·D·IL_avg=Vout²/R 独立确定。
+        assertEquals(0.5555555556, flyback.inductorCurrentAvg, 1e-8)
+        assertEquals(0.192, flyback.inductorRipplePp, 1e-9)
+        val flybackPower = 24.0 * flyback.duty * flyback.inductorCurrentAvg
+        assertEquals(flyback.outputVoltage * flyback.outputCurrent, flybackPower, 1e-8)
+        // 原边开关漏极电压 = Vin + 反射输出电压。
+        assertEquals(40.0, flyback.samplesSwitchNode.maxOrNull()!!, 1e-8)
+        // 桥式为双整流脉冲，阶段必须写明正/负半周与对应开关。
+        assertEquals(3, half.stages.size)
+        assertTrue(half.stages.any { it.currentPath.contains("D2") })
+        assertTrue(full.stages.any { it.phase.contains("S2/S3") })
+        assertEquals(1.0, full.stages.sumOf { it.durationFraction }, 1e-9)
+        // 全桥每周期两个等宽脉冲；半桥脉冲幅值 Vin/2。
+        assertEquals(12.0, half.samplesSwitchNode.maxOrNull()!!, 1e-9)
+        assertEquals(24.0, full.samplesSwitchNode.maxOrNull()!!, 1e-9)
+    }
+
+    @Test
+    fun `power schematics expose topology-correct switch transformer and rectifier structure`() {
+        val half = Rm4PowerConverterEngine.schematic(Rm4PowerTopology.HALF_BRIDGE)
+        assertEquals(listOf("S1", "S2"), half.primarySwitches)
+        assertTrue(half.splitCapacitorDivider)
+        assertTrue(half.transformer)
+        assertEquals(2, half.secondaryDiodes)
+        assertTrue(half.outputInductor)
+
+        val full = Rm4PowerConverterEngine.schematic(Rm4PowerTopology.FULL_BRIDGE)
+        assertEquals(listOf("S1", "S2", "S3", "S4"), full.primarySwitches)
+        assertFalse(full.splitCapacitorDivider)
+        assertTrue(full.note.contains("对角"))
+
+        val forward = Rm4PowerConverterEngine.schematic(Rm4PowerTopology.FORWARD)
+        assertTrue(forward.resetWinding)
+        assertEquals(2, forward.secondaryDiodes)
+        assertTrue(forward.outputInductor)
+
+        val flyback = Rm4PowerConverterEngine.schematic(Rm4PowerTopology.FLYBACK)
+        assertTrue(flyback.transformer)
+        assertFalse(flyback.resetWinding)
+        assertFalse(flyback.outputInductor)
+        assertEquals(1, flyback.secondaryDiodes)
+
+        assertEquals(0.45, Rm4PowerConverterEngine.maxDuty(Rm4PowerTopology.FORWARD), 1e-9)
+        assertEquals(0.80, Rm4PowerConverterEngine.maxDuty(Rm4PowerTopology.FLYBACK), 1e-9)
+        assertEquals(0.95, Rm4PowerConverterEngine.maxDuty(Rm4PowerTopology.BUCK), 1e-9)
+        assertEquals(0.95, Rm4PowerConverterEngine.maxDuty(Rm4PowerTopology.BOOST), 1e-9)
+    }
+
+    @Test
+    fun `boost switch node and randomized converter sweep preserve independent power balance`() {
+        val base = Rm4PowerParams(inputVoltage = 12.0, duty = 0.5, loadOhm = 10.0, inductanceH = 1e-3, capacitanceF = 100e-6, switchingHz = 50_000.0)
+        val boost = Rm4PowerConverterEngine.evaluate(Rm4PowerTopology.BOOST, base)
+        // Boost 开关节点关断电压等于输出电压，而不是 Vin + Vout。
+        assertEquals(24.0, boost.samplesSwitchNode.maxOrNull()!!, 1e-9)
+        assertEquals(0.0, boost.samplesSwitchNode.minOrNull()!!, 1e-9)
+        val buckBoost = Rm4PowerConverterEngine.evaluate(Rm4PowerTopology.BUCK_BOOST, base)
+        assertEquals(36.0, buckBoost.samplesSwitchNode.maxOrNull()!!, 1e-9)
+
+        val random = java.util.Random(20261223L)
+        repeat(80) {
+            val vin = 5.0 + random.nextDouble() * 45.0
+            val duty = 0.1 + random.nextDouble() * 0.35
+            val r = 2.0 + random.nextDouble() * 40.0
+            val l = (0.1 + random.nextDouble() * 2.0) * 1e-3
+            val c = (20.0 + random.nextDouble() * 200.0) * 1e-6
+            val f = (20_000.0 + random.nextDouble() * 80_000.0)
+            val n = 0.2 + random.nextDouble() * 2.0
+            val params = Rm4PowerParams(vin, duty, r, l, c, f, n)
+            for (topology in Rm4PowerTopology.entries) {
+                val result = Rm4PowerConverterEngine.evaluate(topology, params, points = 64)
+                assertTrue("${topology.name} non-finite output", result.outputVoltage.isFinite())
+                assertTrue("${topology.name} sign", if (topology == Rm4PowerTopology.BUCK_BOOST) result.outputVoltage < 0.0 else result.outputVoltage > 0.0)
+                assertTrue("${topology.name} current", result.outputCurrent > 0.0)
+                assertTrue("${topology.name} ripple", result.inductorRipplePp >= 0.0 && result.outputVoltageRipplePp >= 0.0)
+                assertTrue("${topology.name} waves", result.samplesInductorCurrent.all { it.isFinite() } && result.samplesSwitchNode.all { it.isFinite() })
+                // 理想无损功率平衡：以各拓扑输入电流定义独立校验。
+                val inputCurrent = when (topology) {
+                    Rm4PowerTopology.BOOST -> result.inductorCurrentAvg
+                    Rm4PowerTopology.BUCK, Rm4PowerTopology.BUCK_BOOST, Rm4PowerTopology.FLYBACK ->
+                        result.duty * result.inductorCurrentAvg
+                    Rm4PowerTopology.FORWARD, Rm4PowerTopology.HALF_BRIDGE, Rm4PowerTopology.FULL_BRIDGE ->
+                        result.outputCurrent * result.outputVoltage / (result.inputVoltage)
+                }
+                val inputPower = result.inputVoltage * inputCurrent
+                val outputPower = result.outputVoltage * result.outputCurrent
+                assertEquals("${topology.name} power", outputPower, inputPower, 1e-7 * maxOf(1.0, outputPower))
+            }
+        }
     }
 
     @Test

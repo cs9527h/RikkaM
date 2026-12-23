@@ -465,18 +465,120 @@ data class Rm4PowerStage(
     val durationFraction: Double,
 )
 
+/**
+ * 拓扑原理图元数据：供 UI 绘制与单测共同校验，避免“计算是桥式、图却画成单管”的偏差。
+ * 开关编号约定：半桥 S1（上管）/S2（下管）；全桥左桥臂 S1/S2、右桥臂 S3/S4。
+ */
+data class Rm4PowerSchematic(
+    val topology: Rm4PowerTopology,
+    val primarySwitches: List<String>,
+    val transformer: Boolean,
+    val resetWinding: Boolean,
+    val splitCapacitorDivider: Boolean,
+    val secondaryDiodes: Int,
+    val outputInductor: Boolean,
+    val inputInductor: Boolean,
+    val note: String,
+)
+
 object Rm4PowerConverterEngine {
+    /** 各拓扑的最大占空比：桥式/正激（1:1 复位）限制在 0.45 防止直通与磁饱和。 */
+    fun maxDuty(topology: Rm4PowerTopology): Double = when (topology) {
+        Rm4PowerTopology.HALF_BRIDGE,
+        Rm4PowerTopology.FULL_BRIDGE,
+        Rm4PowerTopology.FORWARD,
+        -> 0.45
+        Rm4PowerTopology.FLYBACK -> 0.80
+        else -> 0.95
+    }
+
+    fun schematic(topology: Rm4PowerTopology): Rm4PowerSchematic = when (topology) {
+        Rm4PowerTopology.BUCK -> Rm4PowerSchematic(
+            topology = topology,
+            primarySwitches = listOf("S"),
+            transformer = false,
+            resetWinding = false,
+            splitCapacitorDivider = false,
+            secondaryDiodes = 1,
+            outputInductor = true,
+            inputInductor = false,
+            note = "单管 + 续流二极管 + 输出 LC",
+        )
+        Rm4PowerTopology.BOOST -> Rm4PowerSchematic(
+            topology = topology,
+            primarySwitches = listOf("S"),
+            transformer = false,
+            resetWinding = false,
+            splitCapacitorDivider = false,
+            secondaryDiodes = 1,
+            outputInductor = false,
+            inputInductor = true,
+            note = "输入电感 + 低边开关 + 升压二极管 + 输出电容",
+        )
+        Rm4PowerTopology.BUCK_BOOST -> Rm4PowerSchematic(
+            topology = topology,
+            primarySwitches = listOf("S"),
+            transformer = false,
+            resetWinding = false,
+            splitCapacitorDivider = false,
+            secondaryDiodes = 1,
+            outputInductor = false,
+            inputInductor = true,
+            note = "输入电感 + 低边开关 + 反相输出二极管 + 输出电容",
+        )
+        Rm4PowerTopology.FORWARD -> Rm4PowerSchematic(
+            topology = topology,
+            primarySwitches = listOf("S"),
+            transformer = true,
+            resetWinding = true,
+            splitCapacitorDivider = false,
+            secondaryDiodes = 2,
+            outputInductor = true,
+            inputInductor = false,
+            note = "单管正激 + 1:1 复位绕组 + 副边整流/续流二极管 + 输出 LC",
+        )
+        Rm4PowerTopology.FLYBACK -> Rm4PowerSchematic(
+            topology = topology,
+            primarySwitches = listOf("S"),
+            transformer = true,
+            resetWinding = false,
+            splitCapacitorDivider = false,
+            secondaryDiodes = 1,
+            outputInductor = false,
+            inputInductor = false,
+            note = "单管反激（耦合电感）+ 副边整流二极管 + 输出电容（无输出电感）",
+        )
+        Rm4PowerTopology.HALF_BRIDGE -> Rm4PowerSchematic(
+            topology = topology,
+            primarySwitches = listOf("S1", "S2"),
+            transformer = true,
+            resetWinding = false,
+            splitCapacitorDivider = true,
+            secondaryDiodes = 2,
+            outputInductor = true,
+            inputInductor = false,
+            note = "分压电容中点 + S1/S2 半桥 + 隔离变压器 + 副边全波整流 + 输出 LC",
+        )
+        Rm4PowerTopology.FULL_BRIDGE -> Rm4PowerSchematic(
+            topology = topology,
+            primarySwitches = listOf("S1", "S2", "S3", "S4"),
+            transformer = true,
+            resetWinding = false,
+            splitCapacitorDivider = false,
+            secondaryDiodes = 2,
+            outputInductor = true,
+            inputInductor = false,
+            note = "S1/S4 与 S2/S3 对角交替导通的全桥 + 隔离变压器 + 副边全波整流 + 输出 LC",
+        )
+    }
+
     /**
      * 理想无损 CCM 稳态计算。输出电压带符号：Buck-Boost 输出为负（反相）。
      * 波形用分段线性近似：电感电流三角波、输出电容充放电纹波、开关节点方波。
      */
     fun evaluate(topology: Rm4PowerTopology, input: Rm4PowerParams, points: Int = 160): Rm4PowerResult {
         val vin = input.inputVoltage.coerceIn(0.1, 1_000.0)
-        val maxDuty = when (topology) {
-            Rm4PowerTopology.HALF_BRIDGE, Rm4PowerTopology.FULL_BRIDGE -> 0.45
-            Rm4PowerTopology.FORWARD, Rm4PowerTopology.FLYBACK -> 0.80
-            else -> 0.95
-        }
+        val maxDuty = maxDuty(topology)
         val d = input.duty.coerceIn(0.05, maxDuty)
         val n = input.turnsRatio.coerceIn(0.1, 10.0)
         val r = input.loadOhm.coerceAtLeast(0.1)
@@ -517,8 +619,8 @@ object Rm4PowerConverterEngine {
             Rm4PowerTopology.FLYBACK -> {
                 val vout = vin * d / (1.0 - d) * n
                 val iout = vout / r
-                // 反激变压器原边等效平均电流（能量储存阶段）。
-                val il = iout * d / (1.0 - d) * n
+                // 连续模式下磁化电流（折算原边）的周期平均值：Pin = Vin·D·IL_avg = Vout²/R。
+                val il = iout * n / (1.0 - d)
                 val ripple = vin * d / (l * f)
                 val vRipple = iout * d / (c * f)
                 PowerCalc(vout, il, ripple, vRipple)
@@ -526,15 +628,18 @@ object Rm4PowerConverterEngine {
             Rm4PowerTopology.HALF_BRIDGE -> {
                 val vout = vin * d * n
                 val iout = vout / r
+                // 每个开关周期有正/负两个整流脉冲，脉宽均为 D·T，脉冲幅值 Vin·n/2。
                 val ripple = (vin * n / 2.0 - vout) * d / (l * f)
-                val vRipple = ripple / (8.0 * c * f)
+                // 输出电感纹波频率为 2f，电容纹波按 2f 计算。
+                val vRipple = ripple / (16.0 * c * f)
                 PowerCalc(vout, iout, ripple, vRipple)
             }
             Rm4PowerTopology.FULL_BRIDGE -> {
                 val vout = 2.0 * vin * d * n
                 val iout = vout / r
+                // 对角管每周期正/负各导通一次，副边整流脉冲幅值 Vin·n、脉宽 D·T。
                 val ripple = (vin * n - vout) * d / (l * f)
-                val vRipple = ripple / (8.0 * c * f)
+                val vRipple = ripple / (16.0 * c * f)
                 PowerCalc(vout, iout, ripple, vRipple)
             }
         }
@@ -550,26 +655,34 @@ object Rm4PowerConverterEngine {
         val samplesIl = ArrayList<Double>(count + 1)
         val samplesVout = ArrayList<Double>(count + 1)
         val samplesSwitch = ArrayList<Double>(count + 1)
+        val doublePulse = topology == Rm4PowerTopology.HALF_BRIDGE || topology == Rm4PowerTopology.FULL_BRIDGE
+        val pulsePeriod = if (doublePulse) 0.5 else 1.0
         for (index in 0..count) {
             val cycles = 2.0
             val x = index.toDouble() / count * cycles
             val phase = x - floor(x)
-            val on = phase < d
+            val local = if (doublePulse) phase - floor(phase / pulsePeriod) * pulsePeriod else phase
+            val on = local < d
+            val offWindow = pulsePeriod - d
             val il = if (on) {
-                ilMin + (ilMax - ilMin) * (phase / d)
+                ilMin + (ilMax - ilMin) * (local / d)
             } else {
-                ilMax - (ilMax - ilMin) * ((phase - d) / (1.0 - d))
+                ilMax - (ilMax - ilMin) * ((local - d) / offWindow)
             }
             samplesIl += il
-            // 电容充放电近似：开关导通阶段下降，关断阶段上升，幅值为峰峰值。
-            val rippleWave = if (on) deltaV * (0.5 - 0.5 * phase / d) else deltaV * (-0.5 + 0.5 * (phase - d) / (1.0 - d))
+            // 电容充放电近似：有效脉冲期间提供能量/电流下降，其余阶段由电容支撑，幅值为峰峰值。
+            val rippleWave = if (on) deltaV * (0.5 - 0.5 * local / d) else deltaV * (-0.5 + 0.5 * (local - d) / offWindow)
             samplesVout += out + rippleWave
             samplesSwitch += when (topology) {
-                Rm4PowerTopology.BUCK, Rm4PowerTopology.FULL_BRIDGE -> if (on) vin else 0.0
-                Rm4PowerTopology.BOOST, Rm4PowerTopology.BUCK_BOOST -> if (on) 0.0 else abs(out) + vin
+                Rm4PowerTopology.BUCK -> if (on) vin else 0.0
+                Rm4PowerTopology.BOOST -> if (on) 0.0 else abs(out)
+                Rm4PowerTopology.BUCK_BOOST -> if (on) 0.0 else abs(out) + vin
+                // 正激为副边整流后节点电压；反激为原边开关漏极电压（Vin + 反射输出电压）。
                 Rm4PowerTopology.FORWARD -> if (on) vin * n else 0.0
                 Rm4PowerTopology.FLYBACK -> if (on) 0.0 else vin + abs(out) / n
+                // 半桥/全桥为原边功率级施加在变压器绕组上的脉冲电压。
                 Rm4PowerTopology.HALF_BRIDGE -> if (on) vin / 2.0 else 0.0
+                Rm4PowerTopology.FULL_BRIDGE -> if (on) vin else 0.0
             }
         }
         val stages = when (topology) {
@@ -594,12 +707,14 @@ object Rm4PowerConverterEngine {
                 Rm4PowerStage("开关关断", "Ns → D → C∥R（磁芯释能）", 1.0 - d),
             )
             Rm4PowerTopology.HALF_BRIDGE -> listOf(
-                Rm4PowerStage("S1 导通", "C1 → S1 → Tp → C2；Ns → D1 → L → C∥R", d),
-                Rm4PowerStage("死区/续流", "L → C∥R → D → L；下一半周 S2 对称导通", 1.0 - d),
+                Rm4PowerStage("S1 正半周", "C1 → S1 → Tp → C2；Ns → D1 → L → C∥R", d),
+                Rm4PowerStage("S2 负半周", "C2 → S2 → Tp(反向) → C1；Ns(反向) → D2 → L → C∥R", d),
+                Rm4PowerStage("死区/副边续流", "L → C∥R → 副边整流管续流；原边 S1/S2 均关断", (1.0 - 2.0 * d).coerceAtLeast(0.0)),
             )
             Rm4PowerTopology.FULL_BRIDGE -> listOf(
-                Rm4PowerStage("S1/S4 导通", "Vin → S1 → Tp → S4 → GND；Ns → D → L → C∥R", d),
-                Rm4PowerStage("死区/续流", "L → C∥R → D → L；下一半周 S2/S3 对称导通", 1.0 - d),
+                Rm4PowerStage("S1/S4 正半周", "Vin → S1 → Tp → S4 → GND；Ns → D1 → L → C∥R", d),
+                Rm4PowerStage("S2/S3 负半周", "Vin → S3 → Tp(反向) → S2 → GND；Ns(反向) → D2 → L → C∥R", d),
+                Rm4PowerStage("死区/副边续流", "L → C∥R → 副边整流管续流；原边四管均关断", (1.0 - 2.0 * d).coerceAtLeast(0.0)),
             )
         }
         return Rm4PowerResult(

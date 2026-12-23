@@ -275,6 +275,63 @@ object Rm4ScienceOperations {
         }
     }
 
+    /**
+     * 动态交互组件统一入口：将抛体模拟封装为结构化 simulate_projectile 请求，
+     * 经 executeJson 的协议校验与响应路由后再回填 UI，而不是绕过协议直接调用底层引擎。
+     */
+    fun executeProjectile(v0: Double, angleDeg: Double, gravity: Double): Rm4ScienceResult<Rm4ProjectileResult> {
+        val request = buildJsonObject {
+            put("operation", "simulate_projectile")
+            put("v0", v0); put("angle_deg", angleDeg); put("gravity", gravity)
+        }.toString()
+        val response = executeJson(request)
+        val ok = response.string("status") != Rm4ScienceStatus.ERROR.name && response.string("status") != Rm4ScienceStatus.UNSUPPORTED.name
+        val result = response["result"] as? JsonObject
+        if (!ok || result == null) {
+            return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = response.string("message") ?: "抛体计算失败")
+        }
+        val trajectory = (result["trajectory"] as? JsonArray)?.mapNotNull { element ->
+            val point = element as? JsonObject ?: return@mapNotNull null
+            val x = point.number("x") ?: return@mapNotNull null
+            val y = point.number("y") ?: return@mapNotNull null
+            x to y
+        } ?: emptyList()
+        val projectile = Rm4ProjectileResult(
+            range = result.number("range") ?: return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "响应缺少 range"),
+            maxHeight = result.number("max_height") ?: return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "响应缺少 max_height"),
+            flightTime = result.number("flight_time") ?: return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "响应缺少 flight_time"),
+            trajectory = trajectory,
+        )
+        return Rm4ScienceResult(projectile, Rm4ScienceStatus.COMPUTED, "结构化 simulate_projectile 计算完成", errorEstimate = null, converged = true)
+    }
+
+    /** 动态二次函数组件统一走 plot_sample 结构化操作并解析分段点。 */
+    fun executeQuadraticPlot(a: Double, b: Double, c: Double, xMin: Double = -10.0, xMax: Double = 10.0, count: Int = 80): Rm4ScienceResult<List<Pair<Double, Double>>> {
+        val request = buildJsonObject {
+            put("operation", "plot_sample")
+            put("kind", "function")
+            put("expression", "a*x^2+b*x+c")
+            put("variables", buildJsonObject { put("a", a); put("b", b); put("c", c) })
+            put("x_min", xMin); put("x_max", xMax); put("count", count)
+        }.toString()
+        val response = executeJson(request)
+        val ok = response.string("status") != Rm4ScienceStatus.ERROR.name && response.string("status") != Rm4ScienceStatus.UNSUPPORTED.name
+        val result = response["result"] as? JsonObject
+        if (!ok || result == null) {
+            return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = response.string("message") ?: "函数采样失败")
+        }
+        val segments = result["segments"] as? JsonArray
+        val first = segments?.firstOrNull() as? JsonArray
+        val points = first?.mapNotNull { element ->
+            val point = element as? JsonObject ?: return@mapNotNull null
+            val x = point.number("x") ?: return@mapNotNull null
+            val y = point.number("y") ?: return@mapNotNull null
+            x to y
+        } ?: emptyList()
+        if (points.isEmpty()) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "函数采样无有效点")
+        return Rm4ScienceResult(points, Rm4ScienceStatus.COMPUTED, "结构化 plot_sample 采样完成", converged = true)
+    }
+
     private fun dispatch(operation: String, args: JsonObject, displayLatex: String?): JsonObject {
         return when (operation) {
         "evaluate_real" -> {

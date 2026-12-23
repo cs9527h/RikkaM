@@ -81,6 +81,7 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4RichProtocol
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichSegment
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceEngine
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceExport
+import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceOperations
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceStatus
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceVariable
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
@@ -1258,10 +1259,11 @@ private fun RichPowerConverter(block: Rm4RichBlock) {
     val topology = remember(block.kind) {
         Rm4PowerTopology.from(block.kind) ?: Rm4PowerTopology.BUCK
     }
+    val schematic = remember(topology) { Rm4PowerConverterEngine.schematic(topology) }
     val fallbackSpecs = remember(topology) {
         buildList {
             add(Rm4Parameter("Vin", 1.0, 100.0, 12.0, 1.0))
-            add(Rm4Parameter("D", 0.05, if (topology == Rm4PowerTopology.HALF_BRIDGE || topology == Rm4PowerTopology.FULL_BRIDGE) 0.45 else 0.95, 0.4, 0.05))
+            add(Rm4Parameter("D", 0.05, Rm4PowerConverterEngine.maxDuty(topology), 0.4, 0.05))
             add(Rm4Parameter("R", 1.0, 1000.0, 10.0, 1.0))
             add(Rm4Parameter("L", 0.01, 100.0, 0.1, 0.01))
             add(Rm4Parameter("C", 1.0, 10_000.0, 100.0, 1.0))
@@ -1306,7 +1308,7 @@ private fun RichPowerConverter(block: Rm4RichBlock) {
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(132.dp)
+                    .height(if (schematic.transformer) 178.dp else 140.dp)
                     .padding(RmSpace.Sm.value),
             ) {
                 drawPowerSchematic(topology, primary, secondary, grid)
@@ -1323,6 +1325,11 @@ private fun RichPowerConverter(block: Rm4RichBlock) {
                 if (result.ccm) " · 理想 CCM" else " · 接近/进入 DCM，CCM 公式仅供估算",
             style = MaterialTheme.typography.labelSmall,
             color = if (result.ccm) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+        )
+        Text(
+            "原理图：${schematic.note}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (result.stages.isNotEmpty()) {
             Text(
@@ -1343,38 +1350,77 @@ private fun DrawScope.drawPowerSchematic(
     secondary: Color,
     grid: Color,
 ) {
+    val spec = Rm4PowerConverterEngine.schematic(topology)
     val w = size.width
     val h = size.height
-    val left = w * 0.12f
-    val right = w * 0.88f
-    val top = h * 0.30f
-    val bottom = h * 0.80f
-    val stroke = max(2f, h * 0.022f)
+    val left = w * 0.085f
+    val right = w * 0.93f
+    val top = h * 0.25f
+    val bottom = h * 0.76f
+    val midY = (top + bottom) / 2f
+    val stroke = max(1.8f, h * 0.018f)
     val paint = android.graphics.Paint().apply {
         color = secondary.toArgb()
-        textSize = h * 0.14f
+        textSize = h * 0.105f
         isAntiAlias = true
     }
-    fun label(text: String, x: Float, y: Float) {
+
+    fun label(text: String, x: Float, y: Float, color: Color = secondary) {
+        paint.color = color.toArgb()
         drawContext.canvas.nativeCanvas.drawText(text, x, y, paint)
     }
-    fun wire(x1: Float, x2: Float, y: Float = top, color: Color = grid) {
+    fun wireH(x1: Float, x2: Float, y: Float = top, color: Color = grid) {
         drawLine(color, Offset(x1, y), Offset(x2, y), strokeWidth = stroke)
     }
-    fun source() {
-        val mid = (top + bottom) / 2f
-        val radius = h * 0.12f
-        drawLine(grid, Offset(left, top), Offset(left, mid - radius), strokeWidth = stroke)
-        drawLine(grid, Offset(left, mid + radius), Offset(left, bottom), strokeWidth = stroke)
-        drawCircle(primary, radius = radius, center = Offset(left, mid), style = Stroke(width = stroke))
-        label("Vin", left - w * 0.10f, top - h * 0.08f)
+    fun wireV(x: Float, y1: Float, y2: Float, color: Color = grid) {
+        drawLine(color, Offset(x, y1), Offset(x, y2), strokeWidth = stroke)
     }
-    fun switchNode(x: Float) {
-        drawLine(primary, Offset(x, top), Offset(x, bottom), strokeWidth = stroke)
-        drawLine(primary, Offset(x - w * 0.025f, top), Offset(x + w * 0.025f, top - h * 0.10f), strokeWidth = stroke * 1.4f)
-        label("S", x + w * 0.025f, top + h * 0.14f)
+    fun switchH(x1: Float, x2: Float, y: Float = top, name: String) {
+        val gap = (x2 - x1) * 0.22f
+        wireH(x1, x1 + gap, y)
+        wireH(x2 - gap, x2, y)
+        drawLine(primary, Offset(x1 + gap, y), Offset(x2 - gap, y - h * 0.055f), strokeWidth = stroke * 1.5f)
+        label(name, (x1 + x2) / 2f - w * 0.012f, y - h * 0.075f, primary)
     }
-    fun inductor(x1: Float, x2: Float) {
+    fun switchV(x: Float, y1: Float, y2: Float, name: String) {
+        val gap = (y2 - y1) * 0.18f
+        wireV(x, y1, y1 + gap)
+        wireV(x, y2 - gap, y2)
+        drawLine(primary, Offset(x, y1 + gap), Offset(x + w * 0.03f, y2 - gap), strokeWidth = stroke * 1.5f)
+        label(name, x + w * 0.04f, (y1 + y2) / 2f + h * 0.035f, primary)
+    }
+    fun diodeH(x1: Float, x2: Float, y: Float = top, name: String) {
+        val mid = (x1 + x2) / 2f
+        val half = minOf(w * 0.022f, (x2 - x1) * 0.30f)
+        wireH(x1, mid - half, y)
+        wireH(mid + half, x2, y)
+        val path = Path().apply {
+            moveTo(mid - half, y - half)
+            lineTo(mid - half, y + half)
+            lineTo(mid + half, y)
+            close()
+        }
+        drawPath(path, secondary)
+        drawLine(secondary, Offset(mid + half, y - half), Offset(mid + half, y + half), strokeWidth = stroke)
+        label(name, mid - w * 0.014f, y - h * 0.06f)
+    }
+    fun diodeV(x: Float, y1: Float, y2: Float, name: String, upward: Boolean = false) {
+        val mid = (y1 + y2) / 2f
+        val half = minOf(h * 0.075f, (y2 - y1) * 0.28f)
+        wireV(x, y1, mid - half)
+        wireV(x, mid + half, y2)
+        val dir = if (upward) -1f else 1f
+        val path = Path().apply {
+            moveTo(x - half, mid - half * dir)
+            lineTo(x + half, mid - half * dir)
+            lineTo(x, mid + half * dir)
+            close()
+        }
+        drawPath(path, secondary)
+        drawLine(secondary, Offset(x - half, mid - half * dir), Offset(x + half, mid - half * dir), strokeWidth = stroke)
+        label(name, x + w * 0.03f, mid + h * 0.035f)
+    }
+    fun inductorH(x1: Float, x2: Float, y: Float = top, name: String = "L") {
         val radius = (x2 - x1) / 8f
         for (coil in 0 until 4) {
             drawArc(
@@ -1382,137 +1428,240 @@ private fun DrawScope.drawPowerSchematic(
                 startAngle = 180f,
                 sweepAngle = 180f,
                 useCenter = false,
-                topLeft = Offset(x1 + coil * 2 * radius, top - radius),
+                topLeft = Offset(x1 + coil * 2 * radius, y - radius),
                 size = Size(2 * radius, 2 * radius),
                 style = Stroke(width = stroke),
             )
         }
-        label("L", (x1 + x2) / 2f - w * 0.015f, top - h * 0.16f)
+        label(name, (x1 + x2) / 2f - w * 0.012f, y - h * 0.085f)
     }
-    fun diodeVertical(x: Float) {
-        drawLine(grid, Offset(x, top), Offset(x, bottom), strokeWidth = stroke)
-        val half = w * 0.025f
-        val cy = (top + bottom) / 2f
-        val path = Path().apply {
-            moveTo(x - half, cy - half)
-            lineTo(x + half, cy - half)
-            lineTo(x, cy + half)
-            close()
+    fun transformer(cx: Float, bridge: Boolean = false, primaryEnd: Float = bottom) {
+        val px = cx - w * 0.035f
+        val sx = cx + w * 0.035f
+        val coilH = h * 0.085f
+        if (!bridge) {
+            for (coil in 0 until 3) {
+                drawArc(
+                    color = primary,
+                    startAngle = 270f,
+                    sweepAngle = 180f,
+                    useCenter = false,
+                    topLeft = Offset(px - coilH, top + coil * coilH),
+                    size = Size(coilH * 2f, coilH),
+                    style = Stroke(width = stroke),
+                )
+            }
+            wireV(px, top, primaryEnd, primary)
+        } else {
+            // 桥式原边绕组画在桥臂中点之间，避免误画成接地的单端绕组。
+            val start = cx - w * 0.065f
+            for (coil in 0 until 3) {
+                drawArc(
+                    color = primary,
+                    startAngle = 180f,
+                    sweepAngle = 180f,
+                    useCenter = false,
+                    topLeft = Offset(start + coil * w * 0.018f, midY),
+                    size = Size(w * 0.018f, h * 0.07f),
+                    style = Stroke(width = stroke),
+                )
+            }
         }
-        drawPath(path, secondary)
-        drawLine(secondary, Offset(x - half, cy - half), Offset(x + half, cy - half), strokeWidth = stroke)
-        label("D", x + w * 0.03f, cy + h * 0.06f)
-    }
-    fun diodeHorizontal(x1: Float, x2: Float) {
-        val cy = top
-        val mid = (x1 + x2) / 2f
-        val half = w * 0.024f
-        val path = Path().apply {
-            moveTo(mid - half, cy - half)
-            lineTo(mid - half, cy + half)
-            lineTo(mid + half, cy)
-            close()
+        for (coil in 0 until 3) {
+            drawArc(
+                color = secondary,
+                startAngle = 90f,
+                sweepAngle = 180f,
+                useCenter = false,
+                topLeft = Offset(sx - coilH, top + coil * coilH),
+                size = Size(coilH * 2f, coilH),
+                style = Stroke(width = stroke),
+            )
         }
-        drawPath(path, secondary)
-        drawLine(secondary, Offset(mid + half, cy - half), Offset(mid + half, cy + half), strokeWidth = stroke)
-        label("D", mid - w * 0.012f, top - h * 0.15f)
+        wireV(sx, top, bottom, secondary)
+        drawLine(grid, Offset(cx - w * 0.006f, top + h * 0.02f), Offset(cx - w * 0.006f, bottom - h * 0.02f), strokeWidth = stroke)
+        drawLine(grid, Offset(cx + w * 0.006f, top + h * 0.02f), Offset(cx + w * 0.006f, bottom - h * 0.02f), strokeWidth = stroke)
+        label("T", cx - w * 0.008f, top - h * 0.06f, primary)
     }
-    fun capacitorLoad(x: Float) {
-        val plate = w * 0.035f
-        val mid = (top + bottom) / 2f
-        drawLine(grid, Offset(x, top), Offset(x, mid - h * 0.035f), strokeWidth = stroke)
-        drawLine(grid, Offset(x, mid + h * 0.035f), Offset(x, bottom), strokeWidth = stroke)
-        drawLine(secondary, Offset(x - plate, mid - h * 0.035f), Offset(x + plate, mid - h * 0.035f), strokeWidth = stroke * 1.5f)
-        drawLine(secondary, Offset(x - plate, mid + h * 0.035f), Offset(x + plate, mid + h * 0.035f), strokeWidth = stroke * 1.5f)
-        label("C", x + w * 0.045f, mid)
+    fun capacitorV(x: Float, y: Float) {
+        val halfW = w * 0.032f
+        val gap = h * 0.026f
+        wireV(x, top, y - gap)
+        wireV(x, y + gap, bottom)
+        drawLine(secondary, Offset(x - halfW, y - gap), Offset(x + halfW, y - gap), strokeWidth = stroke * 1.4f)
+        drawLine(secondary, Offset(x - halfW, y + gap), Offset(x + halfW, y + gap), strokeWidth = stroke * 1.4f)
+        label("C", x + w * 0.038f, y)
     }
-    fun loadResistor(x: Float) {
-        val cy = (top + bottom) / 2f
-        val amp = w * 0.022f
-        val height = h * 0.24f
+    fun loadResistorV(x: Float) {
+        val amp = w * 0.018f
+        val height = h * 0.22f
         val path = Path().apply {
-            moveTo(x, cy - height / 2f)
+            moveTo(x, midY - height / 2f)
             val steps = 6
             for (step in 0..steps) {
-                val y = cy - height / 2f + height * step / steps
+                val y = midY - height / 2f + height * step / steps
                 lineTo(x + if (step % 2 == 0) -amp else amp, y)
             }
-            lineTo(x, cy + height / 2f)
+            lineTo(x, midY + height / 2f)
         }
-        drawLine(grid, Offset(x, top), Offset(x, cy - height / 2f), strokeWidth = stroke)
-        drawLine(grid, Offset(x, cy + height / 2f), Offset(x, bottom), strokeWidth = stroke)
+        wireV(x, top, midY - height / 2f)
+        wireV(x, midY + height / 2f, bottom)
         drawPath(path, primary, style = Stroke(width = stroke))
-        label("R", x + w * 0.035f, cy)
+        label("R", x + w * 0.03f, midY)
+    }
+    fun source() {
+        val radius = h * 0.10f
+        wireV(left, top, midY - radius)
+        wireV(left, midY + radius, bottom)
+        drawCircle(primary, radius = radius, center = Offset(left, midY), style = Stroke(width = stroke))
+        label("Vin", left - w * 0.055f, top - h * 0.055f)
+    }
+    fun outputStage(capX: Float, loadX: Float) {
+        capacitorV(capX, midY)
+        loadResistorV(loadX)
     }
 
-    // 公共：输入源与底部回路导线
     source()
-    drawLine(grid, Offset(left, bottom), Offset(right, bottom), strokeWidth = stroke)
+    if (spec.transformer) {
+        // 隔离拓扑原/副边不共地：底部回流线在变压器处断开。
+        wireH(left, w * 0.36f, bottom)
+        wireH(w * 0.43f, right, bottom)
+    } else {
+        wireH(left, right, bottom)
+    }
+
     when (topology) {
         Rm4PowerTopology.BUCK -> {
-            val swX = left + (right - left) * 0.30f
-            val l1 = left + (right - left) * 0.42f
-            val l2 = left + (right - left) * 0.62f
-            wire(left, swX - w * 0.025f)
-            drawLine(primary, Offset(swX - w * 0.025f, top), Offset(swX + w * 0.025f, top - h * 0.10f), strokeWidth = stroke * 1.4f)
-            wire(swX + w * 0.025f, l1)
-            label("S", swX, top + h * 0.18f)
-            inductor(l1, l2)
-            wire(l2, right)
-            diodeVertical(swX)
-            capacitorLoad(right - w * 0.10f)
-            loadResistor(right)
+            val sw1 = w * 0.20f
+            val sw2 = w * 0.30f
+            val l1 = w * 0.42f
+            val l2 = w * 0.62f
+            wireH(left, sw1)
+            switchH(sw1, sw2, name = "S")
+            wireH(sw2, l1)
+            inductorH(l1, l2)
+            wireH(l2, w * 0.80f)
+            diodeV(sw2, bottom, top, "D", upward = true)
+            outputStage(w * 0.80f, right)
         }
         Rm4PowerTopology.BOOST -> {
-            val l1 = left + (right - left) * 0.20f
-            val l2 = left + (right - left) * 0.42f
-            val switchX = l2
-            val d1 = left + (right - left) * 0.58f
-            val d2 = left + (right - left) * 0.78f
-            wire(left, l1)
-            inductor(l1, l2)
-            wire(l2, d1)
-            diodeHorizontal(d1, d2)
-            wire(d2, right)
-            switchNode(switchX)
-            capacitorLoad(right - w * 0.10f)
-            loadResistor(right)
+            val l1 = w * 0.16f
+            val l2 = w * 0.36f
+            val node = w * 0.41f
+            wireH(left, l1)
+            inductorH(l1, l2)
+            wireH(l2, node)
+            wireH(node, w * 0.54f)
+            diodeH(w * 0.54f, w * 0.66f, name = "D")
+            wireH(w * 0.66f, w * 0.80f)
+            switchV(node, top, bottom, "S")
+            outputStage(w * 0.80f, right)
         }
         Rm4PowerTopology.BUCK_BOOST -> {
-            val l1 = left + (right - left) * 0.20f
-            val l2 = left + (right - left) * 0.42f
-            val switchX = l2
-            wire(left, l1)
-            inductor(l1, l2)
-            switchNode(switchX)
-            // 反相输出：二极管从开关节点指向输出负端，负载回到参考地。
-            diodeVertical(switchX + (right - switchX) * 0.35f)
-            capacitorLoad(right - w * 0.10f)
-            loadResistor(right)
-            label("−", right + w * 0.06f, top + h * 0.08f)
+            val l1 = w * 0.16f
+            val l2 = w * 0.36f
+            val node = w * 0.43f
+            wireH(left, l1)
+            inductorH(l1, l2)
+            wireH(l2, node)
+            switchV(node, top, bottom, "S")
+            diodeV(w * 0.57f, bottom, top, "D", upward = true)
+            wireH(node, w * 0.80f)
+            outputStage(w * 0.80f, right)
+            label("−Vo", w * 0.80f, top - h * 0.055f, primary)
         }
-        Rm4PowerTopology.FORWARD, Rm4PowerTopology.FLYBACK,
-        Rm4PowerTopology.HALF_BRIDGE, Rm4PowerTopology.FULL_BRIDGE -> {
-            // 隔离拓扑简化示意：原边开关/绕组 → 变压器隔离 → 副边整流/滤波/负载。
-            val swX = left + (right - left) * 0.26f
-            val t1 = left + (right - left) * 0.40f
-            val t2 = left + (right - left) * 0.56f
-            val l1 = left + (right - left) * 0.64f
-            val l2 = left + (right - left) * 0.78f
-            wire(left, swX - w * 0.025f)
-            switchNode(swX)
-            wire(swX + w * 0.025f, t1)
-            drawLine(primary, Offset(t1, top), Offset(t1, bottom), strokeWidth = stroke)
-            drawLine(secondary, Offset(t2, top), Offset(t2, bottom), strokeWidth = stroke)
-            label("T", (t1 + t2) / 2f - w * 0.015f, top - h * 0.10f)
-            wire(t2, l1)
-            inductor(l1, l2)
-            wire(l2, right)
-            diodeVertical(swX + (right - swX) * 0.22f)
-            capacitorLoad(right - w * 0.10f)
-            loadResistor(right)
-            label(topology.wireName.uppercase(), left, bottom + h * 0.16f)
+        Rm4PowerTopology.FORWARD -> {
+            val sw1 = w * 0.16f
+            val sw2 = w * 0.25f
+            val tx = w * 0.40f
+            val px = tx - w * 0.035f
+            val sx = tx + w * 0.035f
+            wireH(left, sw1)
+            switchH(sw1, sw2, name = "S")
+            wireH(sw2, px)
+            // 复位绕组与复位二极管：将磁化能量回馈至 Vin，避免原边短路。
+            diodeV(w * 0.31f, top, bottom, "Dr")
+            label("Nr", w * 0.285f, midY - h * 0.02f, primary)
+            transformer(tx)
+            diodeH(sx, w * 0.58f, name = "D1")
+            diodeV(w * 0.58f, bottom, top, "D2", upward = true)
+            wireH(w * 0.58f, w * 0.64f)
+            inductorH(w * 0.64f, w * 0.78f)
+            wireH(w * 0.78f, w * 0.84f)
+            outputStage(w * 0.84f, right)
         }
+        Rm4PowerTopology.FLYBACK -> {
+            val tx = w * 0.39f
+            val px = tx - w * 0.035f
+            val sx = tx + w * 0.035f
+            wireH(left, px)
+            transformer(tx, primaryEnd = bottom - h * 0.10f)
+            // 原边开关为低边开关：磁化绕组下端经 S 回到原边地。
+            switchV(px, bottom - h * 0.10f, bottom, "S")
+            diodeH(sx, w * 0.58f, name = "D")
+            wireH(w * 0.58f, w * 0.84f)
+            outputStage(w * 0.84f, right)
+            label("无输出 L", w * 0.63f, top + h * 0.16f)
+        }
+        Rm4PowerTopology.HALF_BRIDGE -> {
+            val divX = w * 0.17f
+            val legX = w * 0.30f
+            val tx = w * 0.41f
+            val sx = tx + w * 0.035f
+            val halfW = w * 0.025f
+            // 分压电容 C1/C2 分别位于上/下半桥母线之间，中点接变压器原边一端。
+            val c1 = (top + midY) / 2f
+            val c2 = (midY + bottom) / 2f
+            wireV(divX, top, c1 - h * 0.02f)
+            wireV(divX, c1 + h * 0.02f, c2 - h * 0.02f)
+            wireV(divX, c2 + h * 0.02f, bottom)
+            listOf(c1, c2).forEach { cy ->
+                drawLine(secondary, Offset(divX - halfW, cy - h * 0.012f), Offset(divX + halfW, cy - h * 0.012f), strokeWidth = stroke)
+                drawLine(secondary, Offset(divX - halfW, cy + h * 0.012f), Offset(divX + halfW, cy + h * 0.012f), strokeWidth = stroke)
+            }
+            label("C1", divX - w * 0.04f, c1)
+            label("C2", divX - w * 0.04f, c2)
+            switchV(legX, top, midY, "S1")
+            switchV(legX, midY, bottom, "S2")
+            wireH(divX, legX, midY, primary)
+            wireH(legX, tx - w * 0.065f, midY, primary)
+            transformer(tx, bridge = true)
+            val d2y = bottom - h * 0.12f
+            diodeH(sx, w * 0.60f, top, "D1")
+            wireV(sx, bottom, d2y)
+            diodeH(w * 0.60f, sx, d2y, "D2")
+            wireV(w * 0.60f, d2y, top)
+            wireH(w * 0.60f, w * 0.64f)
+            inductorH(w * 0.64f, w * 0.78f)
+            wireH(w * 0.78f, w * 0.84f)
+            outputStage(w * 0.84f, right)
+        }
+        Rm4PowerTopology.FULL_BRIDGE -> {
+            val legA = w * 0.17f
+            val legB = w * 0.31f
+            val tx = w * 0.41f
+            val sx = tx + w * 0.035f
+            switchV(legA, top, midY, "S1")
+            switchV(legA, midY, bottom, "S2")
+            switchV(legB, top, midY, "S3")
+            switchV(legB, midY, bottom, "S4")
+            wireH(legA, legB, midY, primary)
+            wireH(legB, tx - w * 0.065f, midY, primary)
+            transformer(tx, bridge = true)
+            val d2y = bottom - h * 0.12f
+            diodeH(sx, w * 0.60f, top, "D1")
+            wireV(sx, bottom, d2y)
+            diodeH(w * 0.60f, sx, d2y, "D2")
+            wireV(w * 0.60f, d2y, top)
+            wireH(w * 0.60f, w * 0.64f)
+            inductorH(w * 0.64f, w * 0.78f)
+            wireH(w * 0.78f, w * 0.84f)
+            outputStage(w * 0.84f, right)
+            label("S1/S4 与 S2/S3 交替", w * 0.10f, bottom + h * 0.12f, primary)
+        }
+    }
+    if (spec.transformer) {
+        label("隔离变压器 · 副边整流", w * 0.44f, bottom + h * 0.12f)
     }
 }
 
@@ -1766,12 +1915,21 @@ private fun RichSimulator(block: Rm4RichBlock) {
                 }
                 val specs = block.parameters.ifEmpty { fallback }
                 var values by remember(block) { mutableStateOf(specs.associate { it.name to it.default }) }
-                val points = remember(values) {
-                    Rm4SimulatorEngine.quadratic(values["a"] ?: 1.0, values["b"] ?: 0.0, values["c"] ?: 0.0)
+                val sampled = remember(values) {
+                    Rm4ScienceOperations.executeQuadraticPlot(
+                        a = values["a"] ?: 1.0,
+                        b = values["b"] ?: 0.0,
+                        c = values["c"] ?: 0.0,
+                    )
                 }
                 ParameterSliders(specs, values, { name, value -> values = values + (name to value) })
-                Rm4WaveCanvas(samples = points.map { it.second })
-                Text("y = ax² + bx + c，拖动滑块实时更新图像。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val points = sampled.value
+                if (sampled.ok && points != null) {
+                    Rm4WaveCanvas(samples = points.map { it.second })
+                    Text("y = ax² + bx + c（经 plot_sample 结构化采样），拖动滑块实时更新图像。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    Text(sampled.message.ifBlank { "函数采样失败" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                }
             }
             else -> {
                 val fallback = remember {
@@ -1784,7 +1942,7 @@ private fun RichSimulator(block: Rm4RichBlock) {
                 val specs = block.parameters.ifEmpty { fallback }
                 var values by remember(block) { mutableStateOf(specs.associate { it.name to it.default }) }
                 val result = remember(values) {
-                    Rm4SimulatorEngine.projectile(
+                    Rm4ScienceOperations.executeProjectile(
                         v0 = values["v0"] ?: values["speed"] ?: 20.0,
                         angleDeg = values["angle"] ?: 45.0,
                         gravity = values["gravity"] ?: values["g"] ?: 9.8,
@@ -1796,12 +1954,17 @@ private fun RichSimulator(block: Rm4RichBlock) {
                     onChange = { name, value -> values = values + (name to value) },
                     unitOf = { name -> when (name) { "v0", "speed" -> " m/s"; "angle" -> "°"; "gravity", "g" -> " m/s²"; else -> "" } },
                 )
-                Rm4WaveCanvas(samples = result.trajectory.map { it.second })
-                Text(
-                    "射程 = ${formatRm4Number(result.range)} m · 最大高度 = ${formatRm4Number(result.maxHeight)} m · 飞行时间 = ${formatRm4Number(result.flightTime)} s",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                val projectile = result.value
+                if (result.ok && projectile != null) {
+                    Rm4WaveCanvas(samples = projectile.trajectory.map { it.second })
+                    Text(
+                        "射程 = ${formatRm4Number(projectile.range)} m · 最大高度 = ${formatRm4Number(projectile.maxHeight)} m · 飞行时间 = ${formatRm4Number(projectile.flightTime)} s（经 simulate_projectile 结构化计算）",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(result.message.ifBlank { "抛体计算失败" }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }

@@ -176,6 +176,29 @@ class Rm4ScienceOperationsTest {
     }
 
     @Test
+    fun `interactive component helpers route through structured protocol operations`() {
+        val projectile = Rm4ScienceOperations.executeProjectile(20.0, 45.0, 9.8)
+        assertTrue(projectile.ok)
+        val p = projectile.value!!
+        // 独立解析值：R = v² sin(2θ)/g = 400/9.8。
+        assertClose(400.0 / 9.8, p.range, 1e-7)
+        assertClose(400.0 / (4.0 * 9.8), p.maxHeight, 1e-7)
+        assertTrue(p.trajectory.size == 61)
+
+        val invalid = Rm4ScienceOperations.executeProjectile(20.0, 120.0, 9.8)
+        assertFalse(invalid.ok)
+        assertTrue(invalid.message.contains("90") || invalid.message.contains("抛体"))
+
+        val quadratic = Rm4ScienceOperations.executeQuadraticPlot(a = 2.0, b = -3.0, c = 1.0)
+        assertTrue(quadratic.ok)
+        val points = quadratic.value!!
+        assertEquals(81, points.size)
+        assertClose(-10.0, points.first().first, 1e-9)
+        assertClose(2.0 * 100.0 + 30.0 + 1.0, points.first().second, 1e-7)
+        assertClose(2.0 * 100.0 - 30.0 + 1.0, points.last().second, 1e-7)
+    }
+
+    @Test
     fun `invalid arguments produce structured errors without crashing`() {
         val badMatrix = run("""{"version":"1.0","operation":"matrix_inverse","matrix":[[1,2],[3]]}""")
         assertEquals("ERROR", badMatrix.text("status"))
