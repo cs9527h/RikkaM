@@ -3,7 +3,6 @@ package me.rerere.rikkahub.ui.components.richtext
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +49,6 @@ fun MathBlock(
     val textSize = fontSize.takeOrElse { style.fontSize }
     val textColor = style.color.takeOrElse { LocalContentColor.current }
     val isLongFormula = latex.length > 32 || latex.contains("\\\\") || latex.contains("\\begin") || latex.contains('\n')
-    val scrollState = rememberScrollState()
 
     Column(modifier = modifier) {
         Row(
@@ -59,11 +57,11 @@ fun MathBlock(
             horizontalArrangement = Arrangement.Center,
         ) {
             Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .horizontalScroll(scrollState),
+                modifier = Modifier.weight(1f),
                 contentAlignment = Alignment.CenterStart,
             ) {
+                // LatexBlock 自带横向滚动（BoxWithConstraints + horizontalScroll）；
+                // 外层不能再次添加 horizontalScroll，否则内层会收到无限最大宽度并抛异常。
                 LatexBlock(
                     latex = latex,
                     modifier = Modifier.padding(RmSpace.Sm.value),
@@ -122,9 +120,7 @@ fun MathBlock(
                             .verticalScroll(rememberScrollState()),
                     ) {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
+                            modifier = Modifier.fillMaxWidth(),
                             contentAlignment = Alignment.Center,
                         ) {
                             LatexBlock(
