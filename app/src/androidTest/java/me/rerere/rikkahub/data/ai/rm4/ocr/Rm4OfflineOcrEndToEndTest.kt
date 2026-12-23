@@ -14,6 +14,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,20 +23,22 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.SocketException
+import java.net.URL
 import java.security.MessageDigest
 import kotlin.concurrent.thread
 
 /**
  * 离线 OCR 资源包生命周期端到端测试：
  * 本地 HTTP 镜像下载（模拟资源包 CDN）→ SHA-256/大小校验 → 篡改检测 → 重新校验安装 →
- * 关闭服务器断网 → WebView 本地协议拦截加载脚本与模拟 WASM worker → bbox/置信度解析 →
+ * 关闭服务器断网 → WebView 经仅回环临时服务同源加载脚本与 Worker → bbox/置信度解析 →
  * 删除资源包后拒绝识别 → 重新下载安装后恢复识别。
  *
- * 资源包脚本使用固定大小的测试替身，真实 tesseract 模型文件不进入基础 APK 或测试 APK；
- * 正式清单的 SHA-256 与真实模型下载仍需真实资源包/外部网络验证。
+ * 生命周期用例使用固定大小的测试替身脚本；真实 tesseract.js/Worker/WASM/中文模型由 CI 注入
+ * 测试资产并由 realProductionPackRecognizesOfflineWhenStaged 真实执行，基础 APK 不包含它们。
  */
 @RunWith(AndroidJUnit4::class)
 class Rm4OfflineOcrEndToEndTest {
@@ -193,6 +196,53 @@ class Rm4OfflineOcrEndToEndTest {
         slow.stop()
     }
 
+    @Test
+    fun loopbackResourceServerServesOnlyWhitelistedAssetsWithMimeAndStops() = runBlocking {
+        val contents = fakePackContents()
+        val spec = fakeManifest(contents)
+        val server = startServer(contents)
+        Rm4OcrPackManager.setMirrorBase(context, server.baseUrl)
+        val installed = Rm4OcrPackManager.installManifest(context, spec)
+        assertTrue(installed.exceptionOrNull()?.message, installed.isSuccess)
+        server.stop()
+
+        val requests = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val loopback = Rm4OcrLoopbackServer(context) { relative -> requests += relative }
+        try {
+            assertTrue(loopback.origin.startsWith("http://127.0.0.1:"))
+            assertFalse(loopback.origin.contains("appassets.androidplatform.net"))
+            loopback.start("<html><body>loopback-ok</body></html>")
+
+            val html = httpGet("${loopback.origin}index.html")
+            assertEquals(200, html.status)
+            assertTrue(html.contentType.startsWith("text/html"))
+            assertEquals("<html><body>loopback-ok</body></html>", html.body.toString(Charsets.UTF_8))
+
+            val script = httpGet("${loopback.origin}pack/tesseract.min.js")
+            assertEquals(200, script.status)
+            assertEquals("application/javascript", script.contentType.substringBefore(';'))
+            assertArrayEquals(contents.getValue("tesseract.min.js"), script.body)
+
+            val model = httpGet("${loopback.origin}pack/tessdata/chi_sim.traineddata.gz")
+            assertEquals(200, model.status)
+            assertEquals("application/octet-stream", model.contentType.substringBefore(';'))
+            assertArrayEquals(contents.getValue("tessdata/chi_sim.traineddata.gz"), model.body)
+
+            val missing = httpGet("${loopback.origin}pack/not-in-whitelist.bin")
+            assertEquals(404, missing.status)
+            val port = URL(loopback.origin).port
+            val wrongPrefix = httpGet("http://127.0.0.1:$port/index.html")
+            assertEquals(404, wrongPrefix.status)
+            assertTrue(requests.contains("index.html"))
+            assertTrue(requests.contains("pack/tesseract.min.js"))
+            assertTrue(requests.any { it.startsWith("miss:") })
+        } finally {
+            loopback.close()
+        }
+        val afterClose = runCatching { httpGet("${loopback.origin}index.html") }
+        assertTrue("loopback OCR server must stop after recognition", afterClose.isFailure)
+    }
+
     /**
      * 真实生产资源包在 Android WebView 中执行断网 WASM 识别。
      * CI 用 scripts/ci/fetch-real-ocr-pack.sh 下载真实四文件后打包进 androidTest assets；
@@ -330,6 +380,27 @@ class Rm4OfflineOcrEndToEndTest {
                 size = bytes.size.toLong(),
             )
         }
+
+    private data class HttpGetResult(
+        val status: Int,
+        val contentType: String,
+        val body: ByteArray,
+    )
+
+    private fun httpGet(url: String): HttpGetResult {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.connectTimeout = 4_000
+        connection.readTimeout = 4_000
+        connection.requestMethod = "GET"
+        return try {
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.use { it.readBytes() } ?: ByteArray(0)
+            HttpGetResult(status, connection.contentType.orEmpty(), body)
+        } finally {
+            connection.disconnect()
+        }
+    }
 
     private fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
