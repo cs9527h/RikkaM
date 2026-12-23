@@ -12,6 +12,11 @@
   - `07bb598a2`：新增正式 `Rm4ScienceCapabilityRegistry` 并由 `capabilities` 输出；`MathBlock` 长公式横向滚动/全屏/复制 LaTeX（主题间距令牌通过 RM-011）；`Rm4OcrPackManager` 事务式更新回滚旧包、删除清理全版本目录。
   - `1e9eda28d`：`Rm4ScienceOperations.executeEvaluateReal/executeFunctionPlot` 协议入口；科学计算块、旧函数绘图、抛体/二次函数统一走结构化协议；后台 40ms 节流/1.8s 超时/取消；绘图与电路 Canvas 增加无障碍语义。
   - `310653400`：新增 `Rm4SurfaceAcceptanceTest`（浅/深色 × 100%/200% 字号真实渲染、非空白像素、画布语义、长公式全屏打开/关闭）；后续无功能提交修正该批次遗留的 `Rm4RichRenderer` 缺失导入并重新触发 CI。
+- 2026-12-23 最终清账续批（A/B/D 组生产与证据）：
+  - `77e65f38a`：新增 `Rm4RichContentHelpers.kt`（公式编号/交叉引用、化学式格式化、OCR 缓存策略）与 `Rm4SubjectModuleRegistry.kt`（五学科正式模块注册）；`Rm4RichRenderer` 接入公式引用、`chemistry` 富块、`statistics` 直方图与 `time_series` 折线；`Rm4ScienceOperations` 扩展统计/时间序列结构化采样；`OcrTransformer` 缓存升级为内容哈希+资源包/模型/提示词键并增加单飞去重；补充 `Rm4RichContentHelpersTest`、`Rm4ScienceAccuracyReferenceTest` 与 `MediaCreationRepositoryTest` 重建实例持久化用例。
+  - `5710aad7a`：修复统计直方图横轴范围表达式优先级；`2770f1067`：允许 statistics/time_series 无表达式采样并修正化学式测试断言；`9377635c4`：修正统计直方图样本总数断言为 4。
+  - 最新代码提交 `9377635c4` 的主 CI build `51292984511` 已全部 success（Build/test/lint、guards、主仪器化、misc、pr-only 等）；Android 8 run `51292984520` 首轮因模拟器启动后 `adb: device offline` 导致首个分片 cases=0 而失败，属基础设施瞬断而非代码失败；当前 PAT 无 Actions rerun 权限，通过后续文档提交重新触发验证，未伪造通过。
+  - 本轮仍不将 RM4-026/028/031/032/034/050/098/099/100/106/107/108/109/110/111/113 标为完成；新增代码只缩小对应缺口，缺口仍以 `docs/rm4/DEV_LEDGER.md` 与 `docs/rm4/REVIEW_2026-12-23.md` 为准。
 - 台账与审计：114 项重新复核后统计为**完成 93、部分 16、外部阻塞 4、待实现 1**；RM4-026/028/050 因缺真实端到端证据从完成降级为部分。新增 `docs/rm4/REVIEW_2026-12-23.md` 如实记录审查由同一开发 Agent 完成、**非独立他审**，并列明 RM3 120 项分布（0 未开发/6 开发中/99 代码完成/14 自动化验证通过/1 待真实环境/0 最终完成）及 001/020/075/079/114/115/120 欠账。
 - 通用科学计算升级（RM4-105～114）：`b367bd811`、`4b3abfe68` 已全绿；当前已具备高精度/复数/矩阵/多项式/数值微积分/ODE/统计/单位量纲/依赖拓扑、7 模式绘图、结构化 JSON/文件导出、参数保存恢复、长公式全屏/滚动、能力注册表和协议化交互组件。仍未完成：编号交叉引用/分段多行/化学式/流式恢复/真实截图基线、非多项式符号后端与严格误差认证、可选能力包安装/更新/校验/卸载/降级、几何/相量/矩阵变换/统计分布/时间序列/动画/表图联动、全领域他审。
 - 更早：`b95a7e7f8` 修复 OCR 弹窗 `LocalResources` Lint；`479f1156e` 修复 AndroidTest `FilesRepository` 导入/`AppScope` 与布局契约断言；`72591eace` 文档/OCR 单测。
