@@ -54,6 +54,8 @@ data class Rm4RichBlock(
     val plotExpressions: List<String> = emptyList(),
     /** matrix_transform 绘图使用的 2x2 线性变换矩阵（行优先）。 */
     val matrix: List<List<Double>> = emptyList(),
+    /** 科学绘图可选交互动画：按参数范围周期性推进变量并实时重采样。 */
+    val animation: Rm4PlotAnimation? = null,
 ) {
     val normalizedType: String get() = type.trim().lowercase()
 }
@@ -68,6 +70,16 @@ data class Rm4Parameter(
     val max: Double = 5.0,
     val default: Double = 1.0,
     val step: Double = 0.1,
+)
+
+@Serializable
+data class Rm4PlotAnimation(
+    val variable: String,
+    val min: Double,
+    val max: Double,
+    /** 每秒完成的参数往返周期数。 */
+    val speed: Double = 0.25,
+    val loop: Boolean = true,
 )
 
 @Serializable
@@ -389,6 +401,26 @@ object Rm4RichProtocol {
                 "science_plot" -> {
                     val plotKind = block.kind.ifBlank { "function" }.lowercase().replace('-', '_')
                     if (plotKind !in setOf("function", "implicit", "parametric", "polar", "vector_field", "contour", "surface3d", "statistics", "distribution", "time_series", "geometry", "phasor", "matrix_transform")) return "不支持的绘图类型 ${block.kind}"
+                    if (block.parameters.size > 6) return "科学绘图参数超过 6 个"
+                    val plotParamNames = mutableSetOf<String>()
+                    for (param in block.parameters) {
+                        if (!Regex("[A-Za-z_][A-Za-z0-9_]*").matches(param.name)) return "科学绘图参数名不合法：${param.name}"
+                        if (!plotParamNames.add(param.name)) return "科学绘图参数名重复：${param.name}"
+                        if (!param.min.isFinite() || !param.max.isFinite() || param.min >= param.max || !param.default.isFinite() || param.default < param.min || param.default > param.max) {
+                            return "科学绘图参数范围不合法：${param.name}"
+                        }
+                        if (!param.step.isFinite() || param.step <= 0.0) return "科学绘图参数步长不合法：${param.name}"
+                    }
+                    block.animation?.let { anim ->
+                        if (plotKind !in setOf("function", "implicit", "parametric", "polar", "vector_field", "contour")) {
+                            return "交互动画仅支持连续函数/隐函数/参数/极坐标/向量场/等高线绘图"
+                        }
+                        if (!Regex("[A-Za-z_][A-Za-z0-9_]*").matches(anim.variable)) return "动画变量名不合法：${anim.variable}"
+                        val declared = block.parameters.firstOrNull { it.name == anim.variable } ?: return "动画变量必须在 parameters 中声明：${anim.variable}"
+                        if (!anim.min.isFinite() || !anim.max.isFinite() || anim.max <= anim.min) return "动画范围必须是有限值且 max > min"
+                        if (anim.min < declared.min || anim.max > declared.max) return "动画范围必须位于参数 ${declared.name} 的范围内"
+                        if (!anim.speed.isFinite() || anim.speed <= 0.0 || anim.speed > 5.0) return "动画速度必须在 (0,5] 周期/秒"
+                    }
                     fun validPolygons(): String? {
                         if (block.series.isEmpty() || block.series.size > 6) return "几何图形需要 1-6 个点列"
                         if (block.series.any { s ->

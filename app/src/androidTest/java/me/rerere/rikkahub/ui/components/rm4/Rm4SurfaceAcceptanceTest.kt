@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.ui.components.rm4
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.captureToImage
@@ -26,11 +28,14 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichProtocol
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichSegment
 import me.rerere.rikkahub.ui.context.LocalSettings
 import org.junit.Assert.assertTrue
+import java.io.File
+import java.io.FileOutputStream
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,6 +55,7 @@ class Rm4SurfaceAcceptanceTest {
           {"type":"math","id":"eq-1","title":"长公式横向滚动与全屏","text":"\\int_{-\\infty}^{\\infty} e^{-x^{2}} dx = \\sqrt{\\pi} + a+b+c+d+e+f+g+h+i+j+k+l+m+n+o+p+q+r+s+t+u+v+w+x+y+z"},
           {"type":"science_calc","id":"calc-1","text":"联动计算","variables":[{"name":"a","default":2,"min":0,"max":10,"step":1,"label":"系数 a"},{"name":"b","default":3,"min":0,"max":10,"step":1,"label":"系数 b"}],"outputs":[{"name":"P","expression":"a*b+2^2","unit":"W","digits":4}]},
           {"type":"science_plot","id":"plot-1","kind":"function","expression":"sin(x)","xMin":-6.28,"xMax":6.28},
+          {"type":"science_plot","id":"anim-1","kind":"function","expression":"sin(x - t)","xMin":-6.28,"xMax":6.28,"parameters":[{"name":"t","min":0,"max":3.14,"default":0,"step":0.1}],"animation":{"variable":"t","min":0,"max":3.14,"speed":0.5,"loop":true}},
           {"type":"science_plot","id":"geom-1","kind":"geometry","series":[{"name":"三角形","x":[0,1,0],"values":[0,0,1]}]},
           {"type":"science_plot","id":"phasor-1","kind":"phasor","series":[{"name":"U","values":[3,4]}]},
           {"type":"science_plot","id":"matrix-1","kind":"matrix_transform","matrix":[[0,-1],[1,0]],"series":[{"name":"方形","x":[1,1,-1,-1],"values":[1,-1,-1,1]}]},
@@ -90,7 +96,7 @@ class Rm4SurfaceAcceptanceTest {
             }
         }
         compose.waitUntil(timeoutMillis = 6_000) {
-            listOf("科学绘图 function", "科学绘图 geometry", "科学绘图 phasor", "科学绘图 matrix_transform", "科学绘图 distribution").all { label ->
+            listOf("科学绘图 function", "科学绘图 geometry", "科学绘图 phasor", "科学绘图 matrix_transform", "科学绘图 distribution", "科学绘图动画 t").all { label ->
                 compose.onAllNodes(hasContentDescription(label, substring = true)).fetchSemanticsNodes().isNotEmpty()
             }
         }
@@ -100,7 +106,14 @@ class Rm4SurfaceAcceptanceTest {
                 fontScaleState.floatValue = scale
             }
             compose.waitForIdle()
-            val pixels = compose.onRoot().captureToImage().toPixelMap()
+            val rootImage = compose.onRoot().captureToImage()
+            val bitmap = rootImage.asAndroidBitmap()
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val dir = File(context.filesDir, "rm4-screens").also { it.mkdirs() }
+            val file = File(dir, "rm4-surface-${if (dark) "dark" else "light"}-font${scale.toInt()}x.png")
+            FileOutputStream(file).use { output -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, output) }
+            assertTrue("screenshot not saved: ${file.absolutePath}", file.isFile && file.length() > 0L)
+            val pixels = rootImage.toPixelMap()
             val distinct = mutableSetOf<Int>()
             var nonBackground = 0
             for (y in 0 until pixels.height step 8) {
@@ -112,15 +125,25 @@ class Rm4SurfaceAcceptanceTest {
             }
             assertTrue("dark=$dark scale=$scale rendered blank", nonBackground > 20 && distinct.size > 2)
             compose.onNodeWithContentDescription("科学绘图 geometry：三角形", substring = true).performScrollTo().assertExists()
+            compose.onNodeWithContentDescription("几何测量：三角形 面积", substring = true).performScrollTo().assertExists()
             compose.onNodeWithContentDescription("科学绘图 phasor：U", substring = true).performScrollTo().assertExists()
             compose.onNodeWithContentDescription("科学绘图 matrix_transform：方形", substring = true).performScrollTo().assertExists()
             compose.onNodeWithContentDescription("科学绘图 distribution：PDF；CDF", substring = true).performScrollTo().assertExists()
+            compose.onNodeWithContentDescription("科学绘图动画 t：已暂停", substring = true).performScrollTo().assertExists()
             compose.onNodeWithContentDescription("mu：", substring = true).performScrollTo().assertExists()
             compose.onNodeWithText("表图联动 · 值").performScrollTo().assertExists()
             compose.onNodeWithContentDescription("表格联动柱状图 值", substring = true).performScrollTo().assertExists()
             compose.onNodeWithContentDescription("电力电子拓扑原理图：half_bridge", substring = true).performScrollTo().assertExists()
             compose.onNodeWithContentDescription("电力电子拓扑原理图：full_bridge", substring = true).performScrollTo().assertExists()
             compose.onNodeWithText("P = 10.00 W", substring = true).performScrollTo().assertExists()
+        }
+        compose.onNodeWithText("播放动画").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitUntil(timeoutMillis = 3_000) {
+            compose.onAllNodes(hasContentDescription("科学绘图动画 t：播放中", substring = false)).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("暂停动画").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitUntil(timeoutMillis = 3_000) {
+            compose.onAllNodes(hasContentDescription("科学绘图动画 t：已暂停", substring = false)).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("全屏").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()

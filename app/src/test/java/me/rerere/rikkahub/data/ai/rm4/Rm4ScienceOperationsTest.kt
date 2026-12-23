@@ -376,7 +376,7 @@ class Rm4ScienceOperationsTest {
 
     @Test
     fun `subject module registry covers general disciplines and references only known operations`() {
-        val knownPlots = setOf("function", "implicit", "parametric", "polar", "vector_field", "contour", "surface3d", "statistics", "time_series", "geometry", "phasor", "matrix_transform")
+        val knownPlots = setOf("function", "implicit", "parametric", "polar", "vector_field", "contour", "surface3d", "statistics", "distribution", "time_series", "geometry", "phasor", "matrix_transform")
         val knownRenders = setOf("math", "table", "chemistry", "science_calc", "science_plot", "circuit", "waveform", "simulator", "chart", "details", "quiz", "text")
         val errors = Rm4SubjectModuleRegistry.validate(Rm4ScienceOperations.operationNames, knownPlots, knownRenders)
         assertTrue(errors.joinToString("; "), errors.isEmpty())

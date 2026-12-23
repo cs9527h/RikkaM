@@ -14,7 +14,7 @@ class Rm4OcrOverlayGeometryTest {
         assertEquals(607.5f, fit.height, 0.001f)
         assertEquals(656.25f, fit.top, 0.001f)
         assertEquals(33.75f, fit.mapX(10f, 320), 0.01f)
-        assertEquals(675.75f, fit.mapY(20f, 180), 0.01f)
+        assertEquals(723.75f, fit.mapY(20f, 180), 0.01f)
         assertEquals(675f, fit.mapX(200f, 320), 0.01f)
         assertEquals(858.75f, fit.mapY(60f, 180), 0.01f)
     }

@@ -59,10 +59,10 @@ object Rm4ScienceCapabilityRegistry {
         ),
         Rm4ScienceCapabilityDescriptor(
             id = "polynomial_symbolic",
-            title = "多项式符号微积分",
-            availability = Rm4CapabilityAvailability.BUILTIN_LIMITED,
+            title = "符号微积分",
+            availability = Rm4CapabilityAvailability.BUILTIN,
             operations = listOf("symbolic_derivative", "symbolic_integral"),
-            description = "内置多项式解析器，不声称支持任意符号代数",
+            description = "内置初等符号微分（四则/幂/三角/指数对数/根式复合）与多项式符号积分；任意代数化简与通用符号积分未支持时如实返回 UNSUPPORTED",
         ),
         Rm4ScienceCapabilityDescriptor(
             id = "numerical_calculus",

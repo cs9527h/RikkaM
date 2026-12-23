@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -57,6 +59,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
@@ -87,6 +92,7 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4ChemScript
 import me.rerere.rikkahub.data.ai.rm4.Rm4ChemistryFormatter
 import me.rerere.rikkahub.data.ai.rm4.Rm4EquationReferences
 import me.rerere.rikkahub.data.ai.rm4.Rm4Expression
+import me.rerere.rikkahub.data.ai.rm4.Rm4GeometryMath
 import me.rerere.rikkahub.data.ai.rm4.Rm4HistogramBin
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichBlock
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichDocument
@@ -658,11 +664,36 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
     val grid = MaterialTheme.colorScheme.outlineVariant
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainerLow
     val variant = MaterialTheme.colorScheme.onSurfaceVariant
-    val distributionSpecs = if (mode == "distribution") block.parameters.take(4) else emptyList()
-    var distributionValues by remember(block) { mutableStateOf(distributionSpecs.associate { it.name to it.default }) }
-    val plotEnv = if (distributionSpecs.isNotEmpty()) env + distributionValues else env
+    val plotSpecs = block.parameters.take(6)
+    var parameterValues by remember(block) { mutableStateOf(plotSpecs.associate { it.name to it.default }) }
+    val animation = block.animation?.takeIf { anim -> plotSpecs.any { it.name == anim.variable } }
+    var animationRunning by remember(block) { mutableStateOf(false) }
+    val plotEnv = env + parameterValues
     var plotData by remember { mutableStateOf<Rm4PlotData?>(null) }
     var plotError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(animationRunning, animation?.variable, animation?.min, animation?.max, animation?.speed, animation?.loop) {
+        val anim = animation ?: return@LaunchedEffect
+        if (!animationRunning) return@LaunchedEffect
+        val span = anim.max - anim.min
+        val initial = ((parameterValues[anim.variable] ?: anim.min) - anim.min) / span
+        val startNanos = withFrameNanos { it }
+        var lastSampleNanos = 0L
+        while (animationRunning) {
+            val frame = withFrameNanos { it }
+            val elapsed = (frame - startNanos) / 1_000_000_000.0
+            if ((frame - lastSampleNanos) >= 70_000_000L) {
+                val raw = initial + elapsed * anim.speed
+                val progress = if (anim.loop) raw - kotlin.math.floor(raw) else raw.coerceIn(0.0, 1.0)
+                val next = anim.min + span * progress
+                parameterValues = parameterValues + (anim.variable to next)
+                lastSampleNanos = frame
+                if (!anim.loop && progress >= 1.0) {
+                    animationRunning = false
+                    break
+                }
+            }
+        }
+    }
     LaunchedEffect(expressions, mode, xMin, xMax, yMin, yMax, plotEnv, block.xMin, block.xMax, block.yMin, block.yMax, block.series, block.values, block.labels, block.matrix) {
         plotData = null
         plotError = null
@@ -679,11 +710,32 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
     }
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
         if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
-        if (distributionSpecs.isNotEmpty()) {
+        if (animation != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth().semantics {
+                    contentDescription = "科学绘图动画 ${animation.variable}：${if (animationRunning) "播放中" else "已暂停"}"
+                },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+            ) {
+                OutlinedButton(onClick = { animationRunning = !animationRunning }) {
+                    Text(if (animationRunning) "暂停动画" else "播放动画")
+                }
+                Text(
+                    "${animation.variable} = ${formatRm4Number(parameterValues[animation.variable] ?: animation.min)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = variant,
+                )
+            }
+        }
+        if (plotSpecs.isNotEmpty()) {
             ParameterSliders(
-                specs = distributionSpecs,
-                values = distributionValues,
-                onChange = { name, value -> distributionValues = distributionValues + (name to value) },
+                specs = plotSpecs,
+                values = parameterValues,
+                onChange = { name, value ->
+                    parameterValues = parameterValues + (name to value)
+                    if (animation?.variable == name) animationRunning = false
+                },
             )
         }
         Surface(color = surfaceColor, shape = RoundedCornerShape(RmTheme.shapes.tiny.dp)) {
@@ -692,6 +744,8 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                 Box(modifier = Modifier.fillMaxWidth().height(190.dp).padding(RmSpace.Sm.value), contentAlignment = Alignment.Center) {
                     Text(plotError ?: "采样计算中…", style = MaterialTheme.typography.labelSmall, color = variant)
                 }
+            } else if (data.kind == "geometry") {
+                GeometryBoard(data, primary, secondary, grid, variant)
             } else {
                 Canvas(
                     modifier = Modifier
@@ -948,6 +1002,160 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
             style = MaterialTheme.typography.labelSmall,
             color = variant,
         )
+    }
+}
+
+
+private data class GeometryViewTransform(
+    val ox: Float, val oy: Float, val drawW: Float, val drawH: Float,
+    val xRange: Pair<Double, Double>, val yRange: Pair<Double, Double>,
+) {
+    fun sx(x: Double): Float = ox + ((x - xRange.first) / (xRange.second - xRange.first) * drawW).toFloat()
+    fun sy(y: Double): Float = oy + ((yRange.second - y) / (yRange.second - yRange.first) * drawH).toFloat()
+}
+
+private fun geometryViewTransform(
+    width: Float, height: Float,
+    xRange: Pair<Double, Double>, yRange: Pair<Double, Double>,
+): GeometryViewTransform? {
+    if (width <= 1f || height <= 1f) return null
+    val xSpan = (xRange.second - xRange.first).takeIf { it > 1e-12 } ?: return null
+    val ySpan = (yRange.second - yRange.first).takeIf { it > 1e-12 } ?: return null
+    val unit = minOf(width / xSpan, height / ySpan).toFloat()
+    val drawW = (xSpan * unit).toFloat()
+    val drawH = (ySpan * unit).toFloat()
+    return GeometryViewTransform((width - drawW) / 2f, (height - drawH) / 2f, drawW, drawH, xRange, yRange)
+}
+
+/** 交互式几何画板：顶点可拖动实时改形，面积/周长/边长标签随形状更新，支持一键重置。 */
+@Composable
+private fun GeometryBoard(
+    data: Rm4PlotData,
+    primary: Color,
+    secondary: Color,
+    grid: Color,
+    variant: Color,
+) {
+    var overrides by remember(data) { mutableStateOf<Map<Pair<Int, Int>, Pair<Double, Double>>>(emptyMap()) }
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    var dragging by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val polylines = data.polylines.mapIndexed { si, (name, pts) ->
+        name to pts.mapIndexed { pi, point -> overrides[si to pi] ?: point }
+    }
+    val measurement = polylines.joinToString("；") { (name, pts) ->
+        val area = Rm4GeometryMath.area(pts)
+        val perimeter = Rm4GeometryMath.perimeter(pts)
+        "$name 面积 ${formatRm4Number(area)} · 周长 ${formatRm4Number(perimeter)}"
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(190.dp)
+                .padding(RmSpace.Sm.value)
+                .onSizeChanged { canvasSize = it }
+                .semantics {
+                    val names = data.polylines.map { it.first }.ifEmpty { listOf("geometry") }
+                    contentDescription = "科学绘图 geometry：${names.joinToString("；")}"
+                }
+                .pointerInput(data, canvasSize) {
+                    val width = canvasSize.width.toFloat()
+                    val height = canvasSize.height.toFloat()
+                    val tr = geometryViewTransform(width, height, data.xRange, data.yRange) ?: return@pointerInput
+                    detectDragGestures(
+                        onDragStart = { pos ->
+                            var best: Pair<Int, Int>? = null
+                            var bestDistance = 30.dp.toPx()
+                            polylines.forEachIndexed { si, (_, pts) ->
+                                pts.forEachIndexed { pi, point ->
+                                    val d = hypot((tr.sx(point.first) - pos.x).toDouble(), (tr.sy(point.second) - pos.y).toDouble()).toFloat()
+                                    if (d <= bestDistance) { bestDistance = d; best = si to pi }
+                                }
+                            }
+                            dragging = best
+                        },
+                        onDrag = { change, _ ->
+                            val target = dragging
+                            if (target != null) {
+                                change.consume()
+                                val mapped = Rm4GeometryMath.screenToData(
+                                    change.position.x, change.position.y, width, height, data.xRange, data.yRange,
+                                )
+                                if (mapped != null) {
+                                    overrides = overrides + (target to mapped)
+                                }
+                            }
+                        },
+                        onDragEnd = { dragging = null },
+                        onDragCancel = { dragging = null },
+                    )
+                },
+        ) {
+            val tr = geometryViewTransform(size.width, size.height, data.xRange, data.yRange) ?: return@Canvas
+            val clipLeft = tr.ox; val clipTop = tr.oy; val clipRight = tr.ox + tr.drawW; val clipBottom = tr.oy + tr.drawH
+            for (i in 0..4) {
+                val gx = clipLeft + tr.drawW * i / 4f
+                val gy = clipTop + tr.drawH * i / 4f
+                drawLine(grid.copy(alpha = 0.35f), Offset(gx, clipTop), Offset(gx, clipBottom), strokeWidth = 1f)
+                drawLine(grid.copy(alpha = 0.35f), Offset(clipLeft, gy), Offset(clipRight, gy), strokeWidth = 1f)
+            }
+            val axisX = tr.sx(0.0); val axisY = tr.sy(0.0)
+            if (axisX in clipLeft..clipRight) drawLine(grid, Offset(axisX, clipTop), Offset(axisX, clipBottom), strokeWidth = 1.5f)
+            if (axisY in clipTop..clipBottom) drawLine(grid, Offset(clipLeft, axisY), Offset(clipRight, axisY), strokeWidth = 1.5f)
+            val tickPaint = android.graphics.Paint().apply {
+                color = variant.toArgb()
+                textSize = 9.dp.toPx()
+                isAntiAlias = true
+            }
+            clipRect(left = clipLeft, top = clipTop, right = clipRight, bottom = clipBottom) {
+                polylines.forEachIndexed { index, (_, pts) ->
+                    val color = if (index % 2 == 0) primary else secondary
+                    val path = Path()
+                    pts.forEachIndexed { i, (x, y) ->
+                        val px = tr.sx(x); val py = tr.sy(y)
+                        if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                    }
+                    if (pts.size >= 3) path.close()
+                    drawPath(path, color.copy(alpha = 0.16f))
+                    drawPath(path, color, style = Stroke(width = 2.4f))
+                    pts.forEachIndexed { i, (x, y) ->
+                        val px = tr.sx(x); val py = tr.sy(y)
+                        val active = dragging == (index to i)
+                        drawCircle(color, radius = if (active) 6f else 4f, center = Offset(px, py))
+                        if (pts.size <= 16) {
+                            val label = if (i < 26) ('A' + i).toString() else "${i + 1}"
+                            drawContext.canvas.nativeCanvas.drawText(label, px + 6f, py - 6f, tickPaint)
+                        }
+                    }
+                }
+            }
+            tickPaint.color = variant.toArgb()
+            drawContext.canvas.nativeCanvas.drawText(
+                String.format(java.util.Locale.US, "%.3g", data.xRange.first),
+                clipLeft, (size.height - 1f).coerceAtLeast(clipBottom + 10.dp.toPx()), tickPaint,
+            )
+            drawContext.canvas.nativeCanvas.drawText(
+                String.format(java.util.Locale.US, "%.3g", data.xRange.second),
+                (clipRight - 32.dp.toPx()).coerceAtLeast(clipLeft), (size.height - 1f).coerceAtLeast(clipBottom + 10.dp.toPx()), tickPaint,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = RmSpace.Sm.value),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+        ) {
+            Text(
+                "几何画板：$measurement" + if (dragging != null) " · 正在拖动" else "",
+                modifier = Modifier.weight(1f).semantics {
+                    contentDescription = "几何测量：$measurement" + if (dragging != null) " · 正在拖动" else ""
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = variant,
+            )
+            if (overrides.isNotEmpty()) {
+                TextButton(onClick = { overrides = emptyMap(); dragging = null }) { Text("重置几何") }
+            }
+        }
     }
 }
 

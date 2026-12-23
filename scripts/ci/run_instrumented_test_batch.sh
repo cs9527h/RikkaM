@@ -66,6 +66,21 @@ else
   fi
 fi
 
+# RM4 真实渲染截图：由 Rm4SurfaceAcceptanceTest 写入应用外部文件目录，归档到证据包。
+if [[ "$batch" == "rm4-surface" ]]; then
+  mkdir -p "$artifact/screenshots"
+  if adb shell run-as com.rikkahub.mate.debug test -d files/rm4-screens 2>/dev/null; then
+    for shot in $(adb shell run-as com.rikkahub.mate.debug ls files/rm4-screens 2>/dev/null | tr -d '\r'); do
+      case "$shot" in
+        *.png) adb exec-out run-as com.rikkahub.mate.debug cat "files/rm4-screens/$shot" > "$artifact/screenshots/$shot" ;;
+      esac
+    done
+  fi
+  if ! find "$artifact/screenshots" -name '*.png' -size +0c | grep -q .; then
+    echo "::warning title=截图证据缺失::未从模拟器拉取到 rm4-screens PNG 截图"
+  fi
+fi
+
 # 没有显式期望用例时，退回校验传入的类/包本身；避免“过滤条件对了但证据校验没参数”而失败。
 if (( $# > 0 )); then
   python3 scripts/ci/verify_android_test_results.py "$artifact/androidTest-results" "$@"

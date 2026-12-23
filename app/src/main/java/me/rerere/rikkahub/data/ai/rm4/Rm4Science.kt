@@ -517,8 +517,11 @@ object Rm4ScienceEngine {
     }
 
     fun symbolicDerivative(expression: String, variable: String = "x"): Rm4ScienceResult<String> {
-        val p = parsePolynomial(expression, variable) ?: return Rm4ScienceResult(status = Rm4ScienceStatus.UNSUPPORTED, message = "当前仅支持多项式符号求导")
-        return Rm4ScienceResult(p.derivative().format(variable), Rm4ScienceStatus.EXACT, "多项式符号求导（算法精确，未做独立外部验证）")
+        val p = parsePolynomial(expression, variable)
+        if (p != null) {
+            return Rm4ScienceResult(p.derivative().format(variable), Rm4ScienceStatus.EXACT, "多项式符号求导（算法精确，未做独立外部验证）")
+        }
+        return Rm4Symbolic.differentiate(expression, variable)
     }
 
     fun symbolicIntegral(expression: String, variable: String = "x"): Rm4ScienceResult<String> {
