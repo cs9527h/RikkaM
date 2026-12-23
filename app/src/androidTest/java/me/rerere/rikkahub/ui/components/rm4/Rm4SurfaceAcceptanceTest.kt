@@ -107,7 +107,7 @@ class Rm4SurfaceAcceptanceTest {
             assertTrue("dark=$dark scale=$scale rendered blank", nonBackground > 20 && distinct.size > 2)
             compose.onNodeWithContentDescription("电力电子拓扑原理图：half_bridge", substring = true).performScrollTo().assertExists()
             compose.onNodeWithContentDescription("电力电子拓扑原理图：full_bridge", substring = true).performScrollTo().assertExists()
-            compose.onNodeWithText("P = 10 W", substring = true).performScrollTo().assertExists()
+            compose.onNodeWithText("P = 10.00 W", substring = true).performScrollTo().assertExists()
         }
         compose.onNodeWithText("全屏").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
