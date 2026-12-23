@@ -65,8 +65,8 @@ def sha256_for(release: dict, repo: str, token: str) -> str | None:
     return match[1].lower() if match else None
 
 
-def bundled_note(version: str) -> dict | None:
-    path = ROOT / "app/src/main/assets/updates.json"
+def bundled_note(version: str, root: Path | None = None) -> dict | None:
+    path = (root or ROOT) / "app/src/main/assets/updates.json"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):

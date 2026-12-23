@@ -32,6 +32,7 @@ TEST_PATHS_PREFIXES = (
 GATE_SELF_PATHS = (
     "scripts/brand_whitelist.py",
     "scripts/check_brand_consistency.py",
+    "scripts/check_site_consistency.py",
 )
 
 # 解释改名规则/兼容策略的文档：正文必然引用旧名与旧资产名

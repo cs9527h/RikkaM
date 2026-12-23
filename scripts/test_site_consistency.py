@@ -23,7 +23,9 @@ def make_fixture(tmp: str) -> Path:
         shutil.copy(ROOT / "docs" / "releases" / f"{version}.md", root / "docs" / "releases" / f"{version}.md")
     (root / ".github" / "workflows").mkdir(parents=True)
     shutil.copy(ROOT / ".github" / "workflows" / "pages.yml", root / ".github" / "workflows" / "pages.yml")
+    shutil.copy(ROOT / ".github" / "workflows" / "sync-readme.yml", root / ".github" / "workflows" / "sync-readme.yml")
     (root / "scripts" / "ci").mkdir(parents=True)
+    shutil.copy(ROOT / "scripts" / "sync_site_release.py", root / "scripts" / "sync_site_release.py")
     shutil.copy(
         ROOT / "scripts" / "ci" / "check_workflow_permissions.py",
         root / "scripts" / "ci" / "check_workflow_permissions.py",
@@ -102,6 +104,45 @@ class SiteGateTest(unittest.TestCase):
     def test_local_refs_skips_external_links(self):
         html = '<a href="https://example.com">x</a><img src="./a.png"><a href="#top">t</a><a href="mailto:a@b.c">m</a>'
         self.assertEqual(gate.local_refs(html), ["./a.png"])
+
+    def test_detects_missing_auto_sync_markers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_fixture(tmp)
+            page = root / "website" / "index.html"
+            page.write_text(page.read_text(encoding="utf-8").replace('data-sync="sha256"', 'data-old="sha256"'), encoding="utf-8")
+            problems = gate.check_site(root)
+            self.assertTrue(any('data-sync="sha256"' in p for p in problems), problems)
+
+    def test_detects_missing_timeline_marker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_fixture(tmp)
+            page = root / "website" / "en" / "index.html"
+            page.write_text(page.read_text(encoding="utf-8").replace("<!-- SYNC-TIMELINE:END -->", ""), encoding="utf-8")
+            problems = gate.check_site(root)
+            self.assertTrue(any("SYNC-TIMELINE" in p for p in problems), problems)
+
+    def test_detects_release_sync_workflow_not_wired_to_site(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_fixture(tmp)
+            wf = root / ".github" / "workflows" / "sync-readme.yml"
+            wf.write_text(wf.read_text(encoding="utf-8").replace("scripts/sync_site_release.py", "scripts/other.py"), encoding="utf-8")
+            problems = gate.check_site(root)
+            self.assertTrue(any("sync_site_release.py" in p for p in problems), problems)
+
+    def test_detects_release_sync_workflow_without_pages_dispatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_fixture(tmp)
+            wf = root / ".github" / "workflows" / "sync-readme.yml"
+            wf.write_text(wf.read_text(encoding="utf-8").replace("gh workflow run pages.yml", "echo skip"), encoding="utf-8")
+            problems = gate.check_site(root)
+            self.assertTrue(any("gh workflow run pages.yml" in p for p in problems), problems)
+
+    def test_detects_invalid_translations_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_fixture(tmp)
+            (root / "website" / "assets" / "release-translations.json").write_text("{broken", encoding="utf-8")
+            problems = gate.check_site(root)
+            self.assertTrue(any("release-translations.json" in p for p in problems), problems)
 
 
 if __name__ == "__main__":

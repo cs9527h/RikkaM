@@ -1,0 +1,65 @@
+{
+  "3.6.1": {
+    "summary": "Public brand unified as RikkaM, preserving internal compatibility identifiers and the legacy updater upgrade path; historical download and signing evidence unchanged.",
+    "highlights": [
+      "Public brand name and repository URL unified as RikkaM across 9 in-app languages, About page, OAuth callback page, filenames and docs.",
+      "Updater recognizes both the official and transitional asset names, so older updaters (≤3.6.0) keep upgrading seamlessly.",
+      "Double-tap the floating panel title to return to the current conversation; message deletion keeps a single confirmation step.",
+      "Internal compatibility identifiers, upstream RikkaHub attribution and all historical release evidence remain intact."
+    ]
+  },
+  "3.6.0": {
+    "summary": "Bundles four focus areas from 2.4.0 (performance and stability, data safety, prompt cache, long-term memory) and fixes document previews hanging on the loading state.",
+    "highlights": [
+      "Long-term memory adds bidirectional everyday-scene lexicon entries and a frozen blind holdout set; tighter attribute constraints reduce false recalls.",
+      "Prompt-cache prefix stability hardened; third-party imports now use bounded streaming reads.",
+      "Fixed document previews hanging on the loading state; timeouts cancel and show an exportable message.",
+      "Added measurement baselines and regression contracts for long-session windowing and database hot paths."
+    ]
+  },
+  "3.5.2": {
+    "summary": "Replaced every remaining legacy in-app name with RikkaM across 9 languages, the About page, update flow, backups and browser.",
+    "highlights": [
+      "Replaced remaining legacy in-app name references with RikkaM across 9 languages, the About page, update flow, backups and built-in browser.",
+      "Default backup directory and update cache filenames stay compatible."
+    ]
+  },
+  "3.5.1": {
+    "summary": "Fixes a crash when opening the automation center caused by a missing dependency-injection binding.",
+    "highlights": [
+      "Fixed a crash when opening the automation center caused by a missing remote credential store binding.",
+      "Added a dependency-injection binding regression test."
+    ]
+  },
+  "3.5.0": {
+    "summary": "Unifies the app display name as RikkaM and adds multi-select import and new-folder creation to the file page.",
+    "highlights": [
+      "App display name unified as RikkaM; file page supports multi-select import and new folder creation.",
+      "Synced upstream safe-mode hint and completed localized file page messages."
+    ]
+  },
+  "3.4.0": {
+    "summary": "Parallel answers from multiple models, cross-scope search, browser site authorization and a terminal Git diff panel.",
+    "highlights": [
+      "Parallel answers from multiple models with write-back to a conversation; cross-scope search over messages, favorites, files, memory and tasks.",
+      "Browser site authorization and cookie snapshot restore; terminal Git status and per-file diff panel.",
+      "Release builds enable resource shrinking; synced upstream PRoot and temp-directory permission fixes."
+    ]
+  },
+  "3.3.0": {
+    "summary": "Quick commands on the history page, terminal Git workflows and stronger browser site data cleanup.",
+    "highlights": [
+      "Quick command palette on the history page with multi-keyword filtering and keyboard navigation.",
+      "Terminal Git workflow for status, diff, commit and confirmed push.",
+      "Browser site cleanup now clears root and current-path cookies as well as site storage."
+    ]
+  },
+  "3.2.0": {
+    "summary": "Rollback for preset extensions, explicit execution budgets and a leaner APK.",
+    "highlights": [
+      "Preset extensions gain version history, one-tap rollback and version pinning.",
+      "Chat execution adds concurrency slots, a 10-minute lease timeout and step/tool budgets; remote MCP adds timeouts and output limits.",
+      "Smaller APK: removed duplicate resources, compressed large icons and replaced the floating-window dependency."
+    ]
+  }
+}
