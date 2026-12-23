@@ -12,6 +12,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -71,6 +72,7 @@ import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import androidx.compose.ui.layout.ContentScale
@@ -382,10 +384,10 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
             Text("适用条件：" + block.assumptions.joinToString("；"), style = MaterialTheme.typography.labelSmall, color = variant)
         }
         if (block.outputs.isNotEmpty() || block.variables.isNotEmpty()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+                verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
             ) {
                 if (block.outputs.isNotEmpty()) {
                     TextButton(onClick = {
@@ -785,7 +787,7 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                     if (axisX in clipLeft..clipRight) drawLine(grid, Offset(axisX, clipTop), Offset(axisX, clipBottom), strokeWidth = 1.5f)
                     if (axisY in clipTop..clipBottom) drawLine(grid, Offset(clipLeft, axisY), Offset(clipRight, axisY), strokeWidth = 1.5f)
                     // 刻度标签（最小/最大与 0 轴）
-                    val tickTextSize = 9.dp.toPx()
+                    val tickTextSize = 9.sp.toPx()
                     val tickPaint = android.graphics.Paint().apply {
                         color = variant.toArgb()
                         textSize = tickTextSize
@@ -794,8 +796,8 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                     fun tick(value: Double): String = String.format(java.util.Locale.US, "%.3g", value)
                     drawContext.canvas.nativeCanvas.drawText(tick(data.xRange.first), clipLeft, (h - 1f).coerceAtLeast(clipBottom + 10.dp.toPx()), tickPaint)
                     drawContext.canvas.nativeCanvas.drawText(tick(data.xRange.second), (clipRight - 32.dp.toPx()).coerceAtLeast(clipLeft), (h - 1f).coerceAtLeast(clipBottom + 10.dp.toPx()), tickPaint)
-                    drawContext.canvas.nativeCanvas.drawText(tick(data.yRange.second), 1f, (clipTop + 9.dp.toPx()).coerceAtMost(h), tickPaint)
-                    drawContext.canvas.nativeCanvas.drawText(tick(data.yRange.first), 1f, (clipBottom - 1f).coerceAtMost(h), tickPaint)
+                    drawContext.canvas.nativeCanvas.drawText(tick(data.yRange.second), 4.dp.toPx(), (clipTop + 9.dp.toPx()).coerceAtMost(h), tickPaint)
+                    drawContext.canvas.nativeCanvas.drawText(tick(data.yRange.first), 4.dp.toPx(), (clipBottom - 1f).coerceAtMost(h), tickPaint)
                     clipRect(left = clipLeft, top = clipTop, right = clipRight, bottom = clipBottom) {
                         when (data.kind) {
                             "geometry" -> data.polylines.forEachIndexed { index, (_, pts) ->
@@ -1105,7 +1107,7 @@ private fun GeometryBoard(
             if (axisY in clipTop..clipBottom) drawLine(grid, Offset(clipLeft, axisY), Offset(clipRight, axisY), strokeWidth = 1.5f)
             val tickPaint = android.graphics.Paint().apply {
                 color = variant.toArgb()
-                textSize = 9.dp.toPx()
+                textSize = 9.sp.toPx()
                 isAntiAlias = true
             }
             clipRect(left = clipLeft, top = clipTop, right = clipRight, bottom = clipBottom) {
@@ -1259,7 +1261,7 @@ private fun RichTable(block: Rm4RichBlock) {
                 }
                 val paint = android.graphics.Paint().apply {
                     color = chartLabelColor.toArgb()
-                    textSize = 9.dp.toPx()
+                    textSize = 9.sp.toPx()
                     isAntiAlias = true
                 }
                 labels.take(6).forEachIndexed { index, label ->

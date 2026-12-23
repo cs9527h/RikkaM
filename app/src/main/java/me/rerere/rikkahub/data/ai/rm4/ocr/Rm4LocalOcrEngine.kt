@@ -370,8 +370,8 @@ object Rm4LocalOcrEngine {
                             view: WebView?,
                             detail: RenderProcessGoneDetail?,
                         ): Boolean {
-                            mark("renderer-gone:crash=${detail?.didCrash()}:pid=${detail?.renderProcessPid}")
-                            val reason = "渲染进程退出 crash=${detail?.didCrash()} pid=${detail?.renderProcessPid}"
+                            mark("renderer-gone:crash=${detail?.didCrash()}:priority=${detail?.rendererPriorityAtExit()}")
+                            val reason = "渲染进程退出 crash=${detail?.didCrash()} priority=${detail?.rendererPriorityAtExit()}"
                             finish(
                                 Result.failure(
                                     IllegalStateException(

@@ -110,6 +110,10 @@ class Rm4SurfaceAcceptanceTest {
                 fontScaleState.floatValue = scale
             }
             compose.waitForIdle()
+            // 四张截图固定回顶部同一视图，保证深浅色/字号之间的视觉审查可比；
+            // 下方仍有逐组件滚动与语义断言，不能只看截图存在。
+            compose.onNodeWithText("RM4 科学工作台验收").performScrollTo()
+            compose.waitForIdle()
             val rootImage = compose.onRoot().captureToImage()
             val bitmap = rootImage.asAndroidBitmap()
             val context = InstrumentationRegistry.getInstrumentation().targetContext

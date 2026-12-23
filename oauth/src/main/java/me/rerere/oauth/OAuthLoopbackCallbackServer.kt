@@ -166,19 +166,19 @@ class OAuthLoopbackCallbackServer(
     }
 
     /**
-     * 等监听真正可以 accept 再返回 redirect URI。
+     * 等监听真正可以 accept 并完整处理一次请求再返回 redirect URI。
      *
-     * `startSuspend(wait = false)` 返回时机与 accept 循环启动不同步，紧接着打开浏览器时
-     * 偶发 `ConnectException`（CI 上已复现）。这里只做一次有上界的就绪探测，超时不阻塞授权。
+     * 不能只做裸 TCP connect 后立即关闭：CI run 51367276313 中，裸探测后的首个请求成功，
+     * 随后的合法回调却持续 Connection refused（等待 15s），说明 Ktor CIO 在读取到
+     * 「连接成功但零字节 EOF」后与首个请求并发时存在监听被关闭的竞态。这里改为发送一个
+     * 带 `Connection: close` 的完整无效回调 HTTP 请求并读完 400 响应，确认请求管线就绪，
+     * 同时不触发任何待处理 state 或关闭副作用。
      */
     private suspend fun awaitLoopbackAccepting(port: Int) = withContext(Dispatchers.IO) {
         val startedAt = System.nanoTime()
         val deadline = startedAt + READY_TIMEOUT_MS * 1_000_000
         while (System.nanoTime() < deadline) {
-            val accepted = runCatching {
-                Socket().use { it.connect(InetSocketAddress(LOOPBACK_HOST, port), READY_PROBE_TIMEOUT_MS) }
-            }.isSuccess
-            if (accepted) return@withContext
+            if (probeLoopbackHttp(port)) return@withContext
             delay(20)
         }
         // 以前这里超时就静默返回，后续请求只能拿到 ConnectException，看不出是「没绑上」还是
@@ -188,6 +188,22 @@ class OAuthLoopbackCallbackServer(
             "OAuth 回环服务器在 ${waitedMs}ms 内未能在 $LOOPBACK_HOST:$port 上 accept 连接"
         )
     }
+
+    private fun probeLoopbackHttp(port: Int): Boolean = runCatching {
+        Socket().use { socket ->
+            socket.connect(InetSocketAddress(LOOPBACK_HOST, port), READY_PROBE_TIMEOUT_MS)
+            socket.soTimeout = READY_PROBE_TIMEOUT_MS
+            val request = "GET $callbackPath?oauth_probe=1 HTTP/1.1\r\n" +
+                "Host: $LOOPBACK_HOST:$port\r\n" +
+                "Connection: close\r\n\r\n"
+            socket.getOutputStream().apply {
+                write(request.toByteArray(Charsets.US_ASCII))
+                flush()
+            }
+            val response = socket.getInputStream().readBytes().toString(Charsets.ISO_8859_1)
+            response.substringBefore("\r\n").contains(" 400 ")
+        }
+    }.getOrDefault(false)
 
     private suspend fun handleCallback(call: ApplicationCall) {
         call.response.header(HttpHeaders.CacheControl, "no-store")
