@@ -29,11 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import me.rerere.bettertext.latex.LatexBlock
+import me.rerere.rikkahub.ui.theme.RmInset
 import me.rerere.rikkahub.ui.theme.RmSpace
 
 /** 块级公式：居中显示，长公式横向滚动，支持全屏查看与复制 LaTeX；字号和颜色默认跟随当前文字样式。 */
@@ -73,7 +73,7 @@ fun MathBlock(
             if (isLongFormula) {
                 TextButton(
                     onClick = { expanded = true },
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = RmSpace.Sm.dp, vertical = RmSpace.Hairline.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = RmSpace.Sm.value, vertical = RmSpace.Hairline.value),
                 ) {
                     Text("全屏", style = MaterialTheme.typography.labelSmall)
                 }
@@ -91,7 +91,7 @@ fun MathBlock(
                     .fillMaxSize()
                     .padding(RmSpace.Md.value),
                 color = MaterialTheme.colorScheme.surface,
-                tonalElevation = RmSpace.Tight.dp,
+                tonalElevation = RmInset.Tight.dp,
                 shape = MaterialTheme.shapes.large,
             ) {
                 Column(

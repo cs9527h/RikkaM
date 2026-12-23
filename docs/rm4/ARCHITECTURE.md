@@ -72,6 +72,6 @@ ChatRequestFactory.createContext
 - `Rm4RichRenderer`：Compose 原生控件与 Canvas 绘图；参数/依赖变化本地即时重算；绘图在 `Dispatchers.Default` 后台采样（40ms 抖动 + 1.8s 超时 + 取消），等比例坐标/裁剪/刻度/图例，不阻塞主线程或绘制阶段。
 - 视觉/OCR 收尾：`ModelRoutingConfig.visionTimeoutSeconds` 可配置辅助视觉/OCR 超时（5..300 秒，默认 90），`OcrTransformer` 预算门禁 `ocrBudgetRejection` 覆盖显式指定 OCR 模型，不能绕过单请求预算。
 - `Rm4ScienceCapabilityRegistry`：正式能力注册表 v1.0，声明内置/受限/未安装能力及操作列表，`capabilities` 操作直接输出并可校验未知操作/伪造未安装能力；可选能力包安装/更新/校验/卸载/降级仍为缺口。
-- 公式组件：`MathBlock` 支持长公式横向滚动、全屏 Dialog、复制 LaTeX；动态科学块/函数绘图/模拟器通过 `Rm4ScienceOperations` 结构化协议执行；绘图 Canvas 提供无障碍 contentDescription。
+- 公式组件：`MathBlock` 支持长公式横向滚动、全屏 Dialog、复制 LaTeX；动态科学块/函数绘图/模拟器通过 `Rm4ScienceOperations` 结构化协议执行（`executePlotSample` 覆盖 function/implicit/contour/parametric/polar/vector_field/surface3d）；绘图 Canvas 提供无障碍 contentDescription。
 - 电力电子：`Rm4PowerSchematic` 声明开关数量/分压电容/复位绕组/整流管/输出电感，供绘制与测试共用；半桥/全桥按双整流脉冲建模（输出纹波频率 2f），正激 1:1 复位限占空比 0.45，反激磁化平均电流满足功率平衡。
 - 边界：可选能力包安装/更新/校验/卸载/降级、大型计算跨进程取消/内存硬限额、任意符号化简/非多项式符号积分、严格误差认证、相量/几何/矩阵变换/统计分布/时间序列/动画/表图联动、完整公式排版与全领域独立审查仍是明确缺口。

@@ -21,6 +21,15 @@ import java.math.BigDecimal
  * 所有响应都带 protocol_version / status / verification / structured_expression / result / meta，
  * 以区分显示层公式与计算层表达式，并明确验证状态、单位、精度、误差与适用条件。
  */
+data class Rm4PlotSampleData(
+    val kind: String,
+    val functionSegments: List<Pair<String, List<List<Pair<Double, Double>>>>> = emptyList(),
+    val coordinateSegments: List<Pair<String, List<Pair<Pair<Double, Double>, Pair<Double, Double>>>>> = emptyList(),
+    val polylines: List<Pair<String, List<Pair<Double, Double>>>> = emptyList(),
+    val vectors: List<Rm4ScienceEngine.Rm4VectorSample> = emptyList(),
+    val surface: List<List<Double?>> = emptyList(),
+)
+
 object Rm4ScienceOperations {
     const val PROTOCOL_VERSION = "1.0"
     const val MAX_REQUEST_CHARS = 32_768
@@ -364,6 +373,130 @@ object Rm4ScienceOperations {
             trajectory = trajectory,
         )
         return Rm4ScienceResult(projectile, Rm4ScienceStatus.COMPUTED, "结构化 simulate_projectile 计算完成", errorEstimate = null, converged = true)
+    }
+
+    /**
+     * 通用科学绘图组件入口：所有模式都通过 plot_sample 结构化协议采样，渲染器不再直接调用引擎。
+     * 仅用于原生 Canvas 展示；返回分段/点/向量/曲面结构，失败时保持 ERROR 状态。
+     */
+    fun executePlotSample(
+        mode: String,
+        expressions: List<String>,
+        xMin: Double,
+        xMax: Double,
+        yMin: Double,
+        yMax: Double,
+        variables: Map<String, Double>,
+    ): Rm4ScienceResult<Rm4PlotSampleData> {
+        val kind = mode.trim().lowercase().replace('-', '_')
+        if (!xMin.isFinite() || !xMax.isFinite() || !yMin.isFinite() || !yMax.isFinite() || xMax <= xMin || yMax <= yMin) {
+            return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "绘图范围必须是有限值且 max > min")
+        }
+        val envJson = buildJsonObject { variables.forEach { (name, value) -> if (value.isFinite()) put(name, value) } }
+        val clean = expressions.map { it.trim() }.filter { it.isNotEmpty() }
+        if (clean.isEmpty()) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "绘图表达式为空")
+        fun points(array: JsonArray?): List<Pair<Double, Double>> = (array ?: JsonArray(emptyList())).mapNotNull { element ->
+            val obj = element as? JsonObject ?: return@mapNotNull null
+            val x = obj.number("x") ?: return@mapNotNull null
+            val y = obj.number("y") ?: return@mapNotNull null
+            if (x.isFinite() && y.isFinite()) x to y else null
+        }
+        fun baseRequest(reqKind: String): kotlinx.serialization.json.JsonObjectBuilder = buildJsonObject {
+            put("operation", "plot_sample")
+            put("kind", reqKind)
+            put("variables", envJson)
+            put("x_min", xMin); put("x_max", xMax); put("y_min", yMin); put("y_max", yMax)
+        }
+        fun execute(request: String): Pair<JsonObject, Rm4ScienceStatus> {
+            val response = executeJson(request)
+            val status = parseStatus(response)
+            val result = response["result"] as? JsonObject
+            if (result == null || status == Rm4ScienceStatus.ERROR || status == Rm4ScienceStatus.UNSUPPORTED) {
+                throw IllegalStateException(response.string("message") ?: "plot_sample 采样失败")
+            }
+            return result to status
+        }
+        try {
+            return when (kind) {
+                "implicit", "contour" -> {
+                    val expr = clean.first()
+                    val req = baseRequest(kind).also { b ->
+                        b.put("expression", expr); b.put("grid", 36); b.put("count", 36)
+                    }.toString()
+                    val (result, status) = execute(req)
+                    val segments = (result["segments"] as? JsonArray)?.mapNotNull { element ->
+                        val obj = element as? JsonObject ?: return@mapNotNull null
+                        val from = obj["from"] as? JsonObject ?: return@mapNotNull null
+                        val to = obj["to"] as? JsonObject ?: return@mapNotNull null
+                        val ax = from.number("x") ?: return@mapNotNull null; val ay = from.number("y") ?: return@mapNotNull null
+                        val bx = to.number("x") ?: return@mapNotNull null; val by = to.number("y") ?: return@mapNotNull null
+                        if (listOf(ax, ay, bx, by).all { it.isFinite() }) ((ax to ay) to (bx to by)) else null
+                    }.orEmpty()
+                    Rm4ScienceResult(Rm4PlotSampleData(kind = kind, coordinateSegments = listOf(expr to segments)), status, "结构化 plot_sample 采样完成")
+                }
+                "parametric" -> {
+                    val parts = if (clean.size >= 2) clean.take(2) else clean.first().split(';').map { it.trim() }.filter { it.isNotEmpty() }
+                    if (parts.size < 2) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "参数方程需要 x(t) 与 y(t) 两个表达式")
+                    val label = "(${parts[0]}, ${parts[1]})"
+                    val req = baseRequest(kind).also { b ->
+                        b.put("expression", parts[0]); b.put("expression2", parts[1]); b.put("count", 220)
+                    }.toString()
+                    val (result, status) = execute(req)
+                    val pts = points(result["points"] as? JsonArray)
+                    Rm4ScienceResult(Rm4PlotSampleData(kind = kind, polylines = listOf(label to pts)), status, "结构化 plot_sample 采样完成")
+                }
+                "polar" -> {
+                    val expr = clean.first()
+                    val req = baseRequest(kind).also { b -> b.put("expression", expr); b.put("count", 220) }.toString()
+                    val (result, status) = execute(req)
+                    val pts = points(result["points"] as? JsonArray)
+                    Rm4ScienceResult(Rm4PlotSampleData(kind = kind, polylines = listOf(expr to pts)), status, "结构化 plot_sample 采样完成")
+                }
+                "vector_field" -> {
+                    val parts = if (clean.size >= 2) clean.take(2) else clean.first().split(';').map { it.trim() }.filter { it.isNotEmpty() }
+                    if (parts.size < 2) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "向量场需要 u(x,y) 与 v(x,y) 两个表达式")
+                    val req = baseRequest(kind).also { b ->
+                        b.put("expression", parts[0]); b.put("expression2", parts[1]); b.put("grid", 9)
+                    }.toString()
+                    val (result, status) = execute(req)
+                    val vectors = (result["vectors"] as? JsonArray)?.mapNotNull { element ->
+                        val obj = element as? JsonObject ?: return@mapNotNull null
+                        val x = obj.number("x") ?: return@mapNotNull null; val y = obj.number("y") ?: return@mapNotNull null
+                        val u = obj.number("u") ?: return@mapNotNull null; val v = obj.number("v") ?: return@mapNotNull null
+                        if (listOf(x, y, u, v).all { it.isFinite() }) Rm4ScienceEngine.Rm4VectorSample(x, y, u, v) else null
+                    }.orEmpty()
+                    Rm4ScienceResult(Rm4PlotSampleData(kind = kind, vectors = vectors), status, "结构化 plot_sample 采样完成")
+                }
+                "surface3d" -> {
+                    val expr = clean.first()
+                    val req = baseRequest(kind).also { b -> b.put("expression", expr); b.put("grid", 16) }.toString()
+                    val (result, status) = execute(req)
+                    val surface = (result["surface"] as? JsonArray)?.map { row ->
+                        (row as? JsonArray)?.map { value ->
+                            (value as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.takeIf { it.isFinite() }
+                        }.orEmpty()
+                    }.orEmpty()
+                    Rm4ScienceResult(Rm4PlotSampleData(kind = kind, surface = surface), status, "结构化 plot_sample 采样完成")
+                }
+                "function", "" -> {
+                    val functions = mutableListOf<Pair<String, List<List<Pair<Double, Double>>>>>()
+                    var lastStatus = Rm4ScienceStatus.COMPUTED
+                    for (expr in clean.take(6)) {
+                        val req = baseRequest("function").also { b -> b.put("expression", expr); b.put("count", 220) }.toString()
+                        val (result, status) = execute(req)
+                        lastStatus = status
+                        val segments = (result["segments"] as? JsonArray)?.mapNotNull { seg ->
+                            points(seg as? JsonArray).takeIf { it.isNotEmpty() }
+                        }.orEmpty()
+                        functions += expr to segments
+                    }
+                    Rm4ScienceResult(Rm4PlotSampleData(kind = "function", functionSegments = functions), lastStatus, "结构化 plot_sample 采样完成")
+                }
+                else -> Rm4ScienceResult(status = Rm4ScienceStatus.UNSUPPORTED, message = "不支持的绘图类型：$mode")
+            }
+        } catch (_: Exception) {
+            return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "绘图采样失败")
+        }
     }
 
     /** 动态二次函数组件统一走 plot_sample 结构化操作并解析分段点。 */

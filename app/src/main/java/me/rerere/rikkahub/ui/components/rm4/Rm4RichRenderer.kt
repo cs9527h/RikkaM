@@ -91,6 +91,7 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceVariable
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
 import me.rerere.rikkahub.ui.components.richtext.ZoomableAsyncImage
 import me.rerere.rikkahub.ui.components.richtext.MathBlock
+import me.rerere.rikkahub.ui.theme.RmInset
 import me.rerere.rikkahub.ui.theme.RmSpace
 import me.rerere.rikkahub.ui.theme.RmTheme
 import kotlin.math.hypot
@@ -462,7 +463,7 @@ private fun paddedRange(values: List<Double>, fallbackMin: Double, fallbackMax: 
     return (lo - span * 0.08) to (hi + span * 0.08)
 }
 
-/** 纯采样函数，在 Dispatchers.Default 后台线程执行；不在 Compose 主线程或绘制阶段做长计算。 */
+/** 绘图采样通过结构化 plot_sample 协议执行（在 Dispatchers.Default 后台线程调用），渲染器不直接求值。 */
 private fun computePlotData(
     block: Rm4RichBlock,
     mode: String,
@@ -473,45 +474,43 @@ private fun computePlotData(
     yMax: Double,
     env: Map<String, Double>,
 ): Rm4PlotData {
+    val sampled = Rm4ScienceOperations.executePlotSample(
+        mode = mode,
+        expressions = expressions,
+        xMin = xMin, xMax = xMax, yMin = yMin, yMax = yMax,
+        variables = env,
+    )
+    val payload = sampled.value ?: throw IllegalStateException(sampled.message.ifBlank { "绘图采样失败" })
     return when (mode) {
         "implicit", "contour" -> {
-            val expr = expressions.firstOrNull().orEmpty()
-            val segs = Rm4ScienceEngine.sampleImplicitSegments(expr, xMin, xMax, yMin, yMax, 36, env)
-            Rm4PlotData(kind = mode, coordinateSegments = listOf(expr to segs), xRange = xMin to xMax, yRange = yMin to yMax)
+            Rm4PlotData(
+                kind = mode,
+                coordinateSegments = payload.coordinateSegments,
+                xRange = xMin to xMax,
+                yRange = yMin to yMax,
+            )
         }
         "parametric" -> {
-            val parts = if (expressions.size >= 2) expressions.take(2) else expressions.firstOrNull().orEmpty().split(';')
-            if (parts.size < 2) return Rm4PlotData(kind = mode, xRange = xMin to xMax, yRange = yMin to yMax)
-            val pts = Rm4ScienceEngine.sampleParametric(parts[0].trim(), parts[1].trim(), 0.0, 2 * Math.PI, 220, env)
-            val label = "(${parts[0].trim()}, ${parts[1].trim()})"
+            val pts = payload.polylines.firstOrNull()?.second.orEmpty()
             val xr = if (block.xMin != null || block.xMax != null) xMin to xMax else paddedRange(pts.map { it.first }, -1.0, 1.0)
             val yr = if (block.yMin != null || block.yMax != null) yMin to yMax else paddedRange(pts.map { it.second }, -1.0, 1.0)
-            Rm4PlotData(kind = mode, polylines = listOf(label to pts), xRange = xr, yRange = yr)
+            Rm4PlotData(kind = mode, polylines = payload.polylines, xRange = xr, yRange = yr)
         }
         "polar" -> {
-            val expr = expressions.firstOrNull().orEmpty()
-            val pts = Rm4ScienceEngine.samplePolar(expr, 0.0, 2 * Math.PI, 220, env)
+            val pts = payload.polylines.firstOrNull()?.second.orEmpty()
             val auto = paddedRange(pts.flatMap { listOf(it.first, it.second) }, -1.0, 1.0, symmetric = true)
             val xr = if (block.xMin != null || block.xMax != null) xMin to xMax else auto
             val yr = if (block.yMin != null || block.yMax != null) yMin to yMax else auto
-            Rm4PlotData(kind = mode, polylines = listOf(expr to pts), xRange = xr, yRange = yr)
+            Rm4PlotData(kind = mode, polylines = payload.polylines, xRange = xr, yRange = yr)
         }
         "vector_field" -> {
-            val parts = if (expressions.size >= 2) expressions.take(2) else expressions.firstOrNull().orEmpty().split(';')
-            val u = parts.getOrNull(0)?.trim().orEmpty()
-            val v = parts.getOrNull(1)?.trim().orEmpty()
-            val vectors = if (u.isNotBlank() && v.isNotBlank()) Rm4ScienceEngine.sampleVectorField(u, v, xMin, xMax, yMin, yMax, 9, env) else emptyList()
-            Rm4PlotData(kind = mode, vectors = vectors, xRange = xMin to xMax, yRange = yMin to yMax)
+            Rm4PlotData(kind = mode, vectors = payload.vectors, xRange = xMin to xMax, yRange = yMin to yMax)
         }
         "surface3d" -> {
-            val expr = expressions.firstOrNull().orEmpty()
-            val grid = Rm4ScienceEngine.sampleSurface(expr, xMin, xMax, yMin, yMax, 16, env)
-            Rm4PlotData(kind = mode, surface = grid, xRange = xMin to xMax, yRange = yMin to yMax)
+            Rm4PlotData(kind = mode, surface = payload.surface, xRange = xMin to xMax, yRange = yMin to yMax)
         }
         else -> {
-            val functions = expressions.take(6).map { expr ->
-                expr to Rm4ScienceEngine.sampleFunctionSegments(expr, xMin, xMax, 220, env)
-            }
+            val functions = payload.functionSegments
             val ys = functions.flatMap { (_, segs) -> segs.flatten().map { it.second } }
             val auto = if (ys.isEmpty()) (-10.0 to 10.0) else {
                 val lo = minOf(0.0, ys.min())
@@ -1027,7 +1026,7 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
             ) {
                 val w = size.width
                 val h = size.height
-                val pad = RmSpace.Snug.value.toFloat()
+                val pad = RmInset.Snug.dp.toPx()
                 val xSpan = (xMax - xMin).takeIf { it > 1e-12 } ?: 1.0
                 val ys = segments.flatten().map { it.second }.filter { it.isFinite() }
                 if (ys.isEmpty()) {

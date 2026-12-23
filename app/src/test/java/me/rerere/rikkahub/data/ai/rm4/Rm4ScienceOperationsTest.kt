@@ -215,6 +215,42 @@ class Rm4ScienceOperationsTest {
     }
 
     @Test
+    fun `generic plot protocol covers all plot modes and rejects invalid ranges`() {
+        val fn = Rm4ScienceOperations.executePlotSample("function", listOf("sin(x)", "x^2"), -3.0, 3.0, -2.0, 2.0, emptyMap())
+        assertTrue(fn.ok)
+        assertEquals(2, fn.value!!.functionSegments.size)
+        assertEquals(listOf("sin(x)", "x^2"), fn.value!!.functionSegments.map { it.first })
+
+        val implicit = Rm4ScienceOperations.executePlotSample("implicit", listOf("x^2+y^2-1"), -2.0, 2.0, -2.0, 2.0, emptyMap())
+        assertTrue(implicit.ok)
+        assertTrue(implicit.value!!.coordinateSegments.first().second.isNotEmpty())
+
+        val parametric = Rm4ScienceOperations.executePlotSample("parametric", listOf("cos(t)", "sin(t)"), -2.0, 2.0, -2.0, 2.0, emptyMap())
+        assertTrue(parametric.ok)
+        assertEquals(221, parametric.value!!.polylines.first().second.size)
+
+        val polar = Rm4ScienceOperations.executePlotSample("polar", listOf("cos(3*theta)"), -2.0, 2.0, -2.0, 2.0, emptyMap())
+        assertTrue(polar.ok)
+        assertEquals(221, polar.value!!.polylines.first().second.size)
+
+        val vector = Rm4ScienceOperations.executePlotSample("vector_field", listOf("y", "-x"), -1.0, 1.0, -1.0, 1.0, emptyMap())
+        assertTrue(vector.ok)
+        assertEquals(100, vector.value!!.vectors.size)
+
+        val surface = Rm4ScienceOperations.executePlotSample("surface3d", listOf("x^2+y^2"), -1.0, 1.0, -1.0, 1.0, emptyMap())
+        assertTrue(surface.ok)
+        assertEquals(17, surface.value!!.surface.size)
+        assertEquals(17, surface.value!!.surface.first().size)
+
+        val invalidRange = Rm4ScienceOperations.executePlotSample("function", listOf("x"), 1.0, 1.0, -1.0, 1.0, emptyMap())
+        assertFalse(invalidRange.ok)
+        val empty = Rm4ScienceOperations.executePlotSample("function", emptyList(), -1.0, 1.0, -1.0, 1.0, emptyMap())
+        assertFalse(empty.ok)
+        val unsupported = Rm4ScienceOperations.executePlotSample("unknown", listOf("x"), -1.0, 1.0, -1.0, 1.0, emptyMap())
+        assertEquals(Rm4ScienceStatus.UNSUPPORTED, unsupported.status)
+    }
+
+    @Test
     fun `capability registry is complete and never advertises uninstalled backends as executable`() {
         val errors = Rm4ScienceCapabilityRegistry.validate(Rm4ScienceOperations.operationNames)
         assertTrue(errors.joinToString("; "), errors.isEmpty())
