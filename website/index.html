@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RikkaM — 为 Android 打造的开源 AI 工作空间</title>
+  <meta name="description" content="RikkaM 是一款为 Android 打造的开源 AI 工作空间：连接你选择的模型，构建专属助手，让对话、长期记忆与文件在同一个应用中协同工作。最新正式版 v3.6.1。">
+  <meta name="theme-color" content="#080d1b">
+  <link rel="canonical" href="https://cs9527h.github.io/RikkaM/">
+  <link rel="alternate" hreflang="zh-CN" href="https://cs9527h.github.io/RikkaM/">
+  <link rel="alternate" hreflang="en" href="https://cs9527h.github.io/RikkaM/en/">
+  <link rel="alternate" hreflang="x-default" href="https://cs9527h.github.io/RikkaM/">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RikkaM">
+  <meta property="og:title" content="RikkaM — 为 Android 打造的开源 AI 工作空间">
+  <meta property="og:description" content="连接你选择的模型，构建专属助手，让对话、长期记忆与文件在同一个应用中协同工作。最新正式版 v3.6.1。">
+  <meta property="og:url" content="https://cs9527h.github.io/RikkaM/">
+  <meta property="og:image" content="https://cs9527h.github.io/RikkaM/assets/og.png">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="RikkaM — 为 Android 打造的开源 AI 工作空间">
+  <meta name="twitter:description" content="连接你选择的模型，构建专属助手，让对话、长期记忆与文件在同一个应用中协同工作。">
+  <meta name="twitter:image" content="https://cs9527h.github.io/RikkaM/assets/og.png">
+  <link rel="stylesheet" href="./assets/styles.css">
+  <script src="./assets/site.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "RikkaM",
+    "operatingSystem": "Android 8.0+",
+    "applicationCategory": "ProductivityApplication",
+    "softwareVersion": "3.6.1",
+    "datePublished": "2026-12-21",
+    "downloadUrl": "https://github.com/cs9527h/RikkaM/releases/download/v3.6.1/RikkaM-3.6.1.apk",
+    "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html" aria-label="RikkaM 首页">
+        <img src="./assets/icon.png" width="32" height="32" alt="">
+        <span>RikkaM</span>
+      </a>
+      <nav class="nav" id="site-nav" aria-label="主导航">
+        <a href="#features">功能</a>
+        <a href="#screenshots">截图</a>
+        <a href="#download">下载</a>
+        <a href="#changelog">更新日志</a>
+      </nav>
+      <div class="header-actions">
+        <div class="lang-switch" aria-label="语言">
+          <a href="./index.html" aria-current="page" lang="zh-CN">中</a>
+          <a href="./en/index.html" lang="en">EN</a>
+        </div>
+        <a class="btn-github" href="https://github.com/cs9527h/RikkaM" aria-label="在 GitHub 查看 RikkaM 源码">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          <span>GitHub</span>
+        </a>
+        <button class="nav-toggle" type="button" aria-label="打开导航" aria-expanded="false" aria-controls="site-nav">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow"><span class="dot" aria-hidden="true"></span>最新正式版 v3.6.1 · 2026-12-21</span>
+          <h1>为 Android 打造的开源 AI 工作空间</h1>
+          <p class="lede">连接你选择的模型，构建专属助手，让对话、长期记忆与文件在同一个应用中协同工作。</p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="https://github.com/cs9527h/RikkaM/releases/download/v3.6.1/RikkaM-3.6.1.apk">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>
+              下载 RikkaM 3.6.1（18.3 MB）
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/cs9527h/RikkaM">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+              查看开源代码
+            </a>
+          </div>
+          <div class="hero-meta">
+            <span class="chip">Android 8.0+</span>
+            <span class="chip">arm64-v8a + x86_64 通用包</span>
+            <span class="chip">AGPL-3.0 开源</span>
+            <span class="chip">无广告 · 数据本地优先</span>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <div class="phone-frame">
+            <img src="./assets/screenshots/chat.png" width="1291" height="2751" alt="RikkaM 聊天界面：与模型对话、消息操作与模型切换" fetchpriority="high">
+          </div>
+          <div class="float-card float-a" aria-hidden="true">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0-4 10.5V17a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-3.5A6 6 0 0 0 12 3Z"/><path d="M9 22h6"/></svg></span>
+            <span>长期记忆<small>本地提取 · 随时编辑</small></span>
+          </div>
+          <div class="float-card float-b" aria-hidden="true">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v5c0 4.6 3.4 8.3 8 9 4.6-.7 8-4.4 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+            <span>签名校验更新<small>SHA-256 · 包名 · 版本码</small></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="版本概览">
+      <div class="container stats-grid">
+        <div class="stat"><b>v3.6.1</b><span>最新正式版</span></div>
+        <div class="stat"><b>18.3 MB</b><span>单通用 APK</span></div>
+        <div class="stat"><b>Android 8.0+</b><span>minSdk 26 · targetSdk 37</span></div>
+        <div class="stat"><b>AGPL-3.0</b><span>开源许可</span></div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="kicker">核心能力</span>
+          <h2>你的模型、助手与文件，都在一个应用里</h2>
+          <p>RikkaM 基于 Kotlin、Jetpack Compose 与 Material 3 Expressive 构建，持续改进交互、性能与稳定性。</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="3"/></svg></div>
+            <h3>模型接入</h3>
+            <p>直连 OpenAI、Gemini、Claude 兼容接口、DeepSeek、NewAPI 及自定义 API 地址，无需额外网关。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg></div>
+            <h3>AI 助手</h3>
+            <p>自定义模型、头像、人格与提示词，支持 Markdown、TXT、JSON 规则导入及注入顺序设置。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12Z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg></div>
+            <h3>聊天体验</h3>
+            <p>会话搜索、消息分支、收藏、翻译、朗读、语音识别及个性化背景。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V18h6v-1.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z"/></svg></div>
+            <h3>长期记忆</h3>
+            <p>本地记忆提取、整理、编辑与召回，支持独立管理其他助手的记忆设置。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg></div>
+            <h3>文件管理</h3>
+            <p>按助手归类附件，搜索、筛选、预览、导出及关联保护清理；头像独立管理。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg></div>
+            <h3>文档预览</h3>
+            <p>图片缩放、PDF 翻页、文本与 Markdown，以及 DOCX、PPTX、EPUB 文字预览。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg></div>
+            <h3>备份迁移</h3>
+            <p>本机、WebDAV、S3 与自动备份，支持导入原版 RikkaHub、Chatbox、DeepSeek、Cherry Studio。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v5c0 4.6 3.4 8.3 8 9 4.6-.7 8-4.4 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+            <h3>应用更新</h3>
+            <p>多源回退下载，安装前校验 SHA-256、包名、版本码与签名。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-soft" id="screenshots">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="kicker">界面预览</span>
+          <h2>简洁、专注的 Material 3 Expressive 体验</h2>
+          <p>支持浅色与深色主题、动态配色与多种语言。点击图片可放大查看。</p>
+        </div>
+        <div class="shots">
+          <figure class="shot reveal">
+            <button type="button" aria-label="放大查看聊天界面截图">
+              <img src="./assets/screenshots/chat.png" width="1291" height="2751" alt="聊天界面：消息操作、模型标识与输入栏" loading="lazy">
+            </button>
+            <figcaption>聊天与消息操作</figcaption>
+          </figure>
+          <figure class="shot reveal">
+            <button type="button" aria-label="放大查看模型列表截图">
+              <img src="./assets/screenshots/models.png" width="1291" height="2751" alt="模型选择面板：收藏、模型能力标签与切换" loading="lazy">
+            </button>
+            <figcaption>多服务商模型切换</figcaption>
+          </figure>
+          <figure class="shot reveal">
+            <button type="button" aria-label="放大查看服务商配置截图">
+              <img src="./assets/screenshots/providers.png" width="1291" height="2751" alt="服务商页面：启用状态、模型数量与配置入口" loading="lazy">
+            </button>
+            <figcaption>服务商与模型配置</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="download">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="kicker">下载</span>
+          <h2>获取最新正式版 RikkaM 3.6.1</h2>
+          <p>官网仅提供已经正式发布的稳定版本。历史版本与完整资产可在 GitHub Releases 查看。</p>
+        </div>
+        <div class="download-wrap reveal">
+          <div class="download-card">
+            <h3>RikkaM 3.6.1 <span class="tag-stable">正式版</span></h3>
+            <p class="sub">2026-12-21 发布 · versionCode 116 · 公开品牌统一为 RikkaM，无缝兼容旧版更新器。</p>
+            <a class="btn btn-primary" href="https://github.com/cs9527h/RikkaM/releases/download/v3.6.1/RikkaM-3.6.1.apk">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>
+              下载安装包 APK
+            </a>
+            <p class="file-name">RikkaM-3.6.1.apk · 18.3 MB（19,172,289 字节）</p>
+            <div class="sha-box">
+              <div class="label">
+                <span>SHA-256 校验和</span>
+                <button class="copy-btn" type="button" data-copy-target="sha-zh" data-copy="复制" data-copied="已复制">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span class="copy-label">复制</span>
+                </button>
+              </div>
+              <code id="sha-zh">8b416a90d9f7de95dab45201aa190a09f027d6fb41c902aae513c917aabb6601</code>
+            </div>
+          </div>
+          <div class="download-info">
+            <h4>版本信息</h4>
+            <dl class="spec-list">
+              <div><dt>版本</dt><dd>v3.6.1（versionCode 116）</dd></div>
+              <div><dt>发布日期</dt><dd>2026-12-21</dd></div>
+              <div><dt>安装包</dt><dd>RikkaM-3.6.1.apk · 18.3 MB</dd></div>
+              <div><dt>支持架构</dt><dd>universal（arm64-v8a + x86_64）</dd></div>
+              <div><dt>系统要求</dt><dd>Android 8.0 及以上（minSdk 26）</dd></div>
+              <div><dt>应用包名</dt><dd>com.rikkahub.mate</dd></div>
+              <div><dt>开源许可</dt><dd>AGPL-3.0</dd></div>
+            </dl>
+            <div class="links">
+              <a href="https://github.com/cs9527h/RikkaM/releases">全部历史版本 →</a>
+              <a href="https://github.com/cs9527h/RikkaM/releases/tag/v3.6.1">v3.6.1 更新说明 →</a>
+              <a href="https://github.com/cs9527h/RikkaM/blob/master/docs/MATE_USER_GUIDE.md">使用指南 →</a>
+            </div>
+          </div>
+        </div>
+        <ol class="steps reveal" aria-label="安装步骤">
+          <li class="step"><b>下载 APK</b>点击上方按钮获取 RikkaM-3.6.1.apk。</li>
+          <li class="step"><b>允许安装</b>按系统提示允许浏览器或文件管理器「安装未知应用」。</li>
+          <li class="step"><b>配置模型</b>打开设置，添加服务商并填写 API 地址与凭据。</li>
+          <li class="step"><b>开始使用</b>创建助手并开始对话，或从旧版备份导入数据。</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section section-soft" id="changelog">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="kicker">更新日志</span>
+          <h2>近期正式版本</h2>
+          <p>以下均为已正式发布的稳定版本。完整记录请查看仓库中的 CHANGELOG_MATE.md。</p>
+        </div>
+        <div class="timeline">
+          <article class="release release-latest reveal">
+            <div class="release-head">
+              <span class="version-tag">v3.6.1</span>
+              <span class="badge-latest">最新正式版</span>
+              <span class="release-date">2026-12-21</span>
+            </div>
+            <ul>
+              <li>公开品牌名与仓库地址统一为 RikkaM，覆盖应用内 9 种语言、关于页、OAuth 回跳页、文件名与文档。</li>
+              <li>更新器同时识别正式名与过渡名资产，≤3.6.0 旧版更新器仍可无损升级。</li>
+              <li>悬浮面板标题区支持双击返回当前会话；删除消息保持单层确认。</li>
+              <li>保留内部兼容标识、上游 RikkaHub 署名与全部历史发布证据。</li>
+            </ul>
+          </article>
+          <article class="release reveal">
+            <div class="release-head"><span class="version-tag">v3.6.0</span><span class="release-date">2026-12-21</span></div>
+            <ul>
+              <li>长期记忆新增生活场景双向概念词表与冻结盲测集，收窄属性约束减少误召回。</li>
+              <li>提示词缓存前缀稳定性加固；第三方导入改为有界流式读取。</li>
+              <li>修复文档预览长时间停留在加载界面的问题，超时可取消并给出可导出提示。</li>
+              <li>长会话窗口与数据库热路径补齐测量基准与回归契约。</li>
+            </ul>
+          </article>
+          <article class="release reveal">
+            <div class="release-head"><span class="version-tag">v3.5.2</span><span class="release-date">2026-12-21</span></div>
+            <ul>
+              <li>应用内残留旧名称全部替换为 RikkaM，覆盖 9 种语言、关于页、更新流程、备份与内置浏览器。</li>
+              <li>备份默认目录与更新缓存文件名保持兼容不变。</li>
+            </ul>
+          </article>
+          <article class="release reveal">
+            <div class="release-head"><span class="version-tag">v3.5.1</span><span class="release-date">2026-12-21</span></div>
+            <ul>
+              <li>修复进入自动化中心时因远程节点凭据存储绑定缺失导致的崩溃。</li>
+              <li>新增依赖注入绑定回归测试，防止同类问题复发。</li>
+            </ul>
+          </article>
+          <article class="release reveal">
+            <div class="release-head"><span class="version-tag">v3.5.0</span><span class="release-date">2026-12-20</span></div>
+            <ul>
+              <li>应用显示名统一为 RikkaM；文件页支持多选导入与新建文件夹。</li>
+              <li>同步上游安全模式提示；补齐文件页多语言文案与错误提示。</li>
+            </ul>
+          </article>
+          <article class="release reveal">
+            <div class="release-head"><span class="version-tag">v3.4.0</span><span class="release-date">2026-12-20</span></div>
+            <ul>
+              <li>多模型并行回答并支持写回会话；跨范围搜索覆盖消息、收藏、文件、记忆与项目任务。</li>
+              <li>浏览器站点授权与清理前 Cookie 快照恢复；终端 Git 状态与逐文件差异面板。</li>
+              <li>发布构建开启资源缩减；同步上游 PRoot 与临时目录权限修复。</li>
+            </ul>
+          </article>
+          <article class="release reveal">
+            <div class="release-head"><span class="version-tag">v3.3.0</span><span class="release-date">2026-12-19</span></div>
+            <ul>
+              <li>历史页新增快捷命令面板，支持多关键词过滤与键盘导航。</li>
+              <li>终端 Git 工作流支持状态、差异、提交与推送确认。</li>
+              <li>浏览器站点清理覆盖根路径与当前路径 Cookie，并清理站点存储。</li>
+            </ul>
+          </article>
+          <article class="release reveal">
+            <div class="release-head"><span class="version-tag">v3.2.0</span><span class="release-date">2026-12-19</span></div>
+            <ul>
+              <li>预制扩展支持版本历史、一键回滚与固定版本。</li>
+              <li>聊天执行引入并发槽位、10 分钟租约超时与预算上限；远程 MCP 增加超时与输出上限。</li>
+              <li>安装包精简：移除重复资源、压缩大图标并替换悬浮窗依赖。</li>
+            </ul>
+          </article>
+        </div>
+        <p class="release-more"><a href="https://github.com/cs9527h/RikkaM/blob/master/CHANGELOG_MATE.md">查看完整更新日志 →</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="privacy">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="kicker">隐私与开源</span>
+          <h2>数据属于你，代码公开可查</h2>
+        </div>
+        <div class="trust-grid">
+          <article class="trust reveal">
+            <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v5c0 4.6 3.4 8.3 8 9 4.6-.7 8-4.4 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>本地优先</h3>
+            <p>RikkaM 不收集聊天、记忆、文件、模型与 API Key，也不保存 IP。聊天记录、附件与记忆保存在你的设备上。</p>
+          </article>
+          <article class="trust reveal">
+            <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/></svg>匿名使用统计</h3>
+            <p>匿名使用统计默认开启，可在「开发者选项」随时关闭或删除已上报数据。统计服务尚未部署到任何服务器，当前版本打开开关也不会发出请求。详见 <a href="https://github.com/cs9527h/RikkaM/blob/master/docs/TELEMETRY.md">匿名使用统计规范</a>。</p>
+          </article>
+          <article class="trust reveal">
+            <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2.5Z"/><path d="M8 7h8M8 11h6"/></svg>AGPL-3.0 开源</h3>
+            <p>源码公开在 <a href="https://github.com/cs9527h/RikkaM">GitHub</a>，基于 <a href="https://github.com/rikkahub/rikkahub">RikkaHub</a> 修改并独立维护，保留原作者版权与署名，采用 <a href="https://github.com/cs9527h/RikkaM/blob/master/LICENSE">AGPL-3.0</a> 许可。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a class="footer-brand" href="./index.html">
+            <img src="./assets/icon.png" width="34" height="34" alt="">
+            <span>RikkaM</span>
+          </a>
+          <p class="footer-about">为 Android 打造的开源 AI 工作空间。连接你选择的模型，构建专属助手，让对话、记忆与文件在同一个应用中协同工作。</p>
+        </div>
+        <div class="footer-col">
+          <h4>项目</h4>
+          <a href="https://github.com/cs9527h/RikkaM">GitHub 仓库</a>
+          <a href="https://github.com/cs9527h/RikkaM/releases">版本发布</a>
+          <a href="https://github.com/cs9527h/RikkaM/issues">问题反馈</a>
+          <a href="https://github.com/cs9527h/RikkaM/blob/master/CHANGELOG_MATE.md">更新日志</a>
+        </div>
+        <div class="footer-col">
+          <h4>文档</h4>
+          <a href="https://github.com/cs9527h/RikkaM/blob/master/docs/MATE_USER_GUIDE.md">使用指南</a>
+          <a href="https://github.com/cs9527h/RikkaM/blob/master/docs/DEVELOPMENT.md">开发与调试</a>
+          <a href="https://github.com/cs9527h/RikkaM/blob/master/docs/TELEMETRY.md">匿名使用统计</a>
+          <a href="https://github.com/cs9527h/RikkaM/blob/master/LICENSE">开源许可</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 RikkaM contributors · 基于 RikkaHub 修改并独立维护</span>
+        <span><a href="./index.html" style="color:#a9bada">简体中文</a> · <a href="./en/index.html" style="color:#a9bada">English</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="截图预览" aria-hidden="true">
+    <button class="lightbox-close" type="button" aria-label="关闭预览">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <img id="lightbox-img" alt="">
+  </div>
+</body>
+</html>

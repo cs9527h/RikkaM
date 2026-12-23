@@ -1,0 +1,51 @@
+name: Deploy RikkaM website
+
+# 官方静态官网（https://cs9527h.github.io/RikkaM/）的唯一部署入口。
+# 源文件位于 website/，无构建依赖；推送 master 上的 website/ 变更或手动触发时，
+# 校验站点与 README 中的最新正式版一致，再把 website/ 作为 Pages 产物发布。
+# 只拥有 Pages 发布所需的最小写权限，不触碰 APK、发布与更新机制。
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'website/**'
+      - 'scripts/check_site_consistency.py'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy static website
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify website matches latest stable release
+        run: python3 scripts/check_site_consistency.py
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload static site artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: website
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
