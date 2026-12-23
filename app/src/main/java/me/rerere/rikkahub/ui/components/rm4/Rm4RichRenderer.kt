@@ -42,7 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -676,12 +675,14 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
         if (!animationRunning) return@LaunchedEffect
         val span = anim.max - anim.min
         val initial = ((parameterValues[anim.variable] ?: anim.min) - anim.min) / span
-        val startNanos = withFrameNanos { it }
-        var lastSampleNanos = 0L
-        while (animationRunning) {
-            val frame = withFrameNanos { it }
+        val startNanos = System.nanoTime()
+        var lastSampleNanos = startNanos
+        while (true) {
+            // 固定 20fps 采样：比逐帧动画更省电，也避免 Composable 始终占用 Choreographer 帧导致测试/无障碍服务无法进入空闲。
+            kotlinx.coroutines.delay(50)
+            val frame = System.nanoTime()
             val elapsed = (frame - startNanos) / 1_000_000_000.0
-            if ((frame - lastSampleNanos) >= 70_000_000L) {
+            if ((frame - lastSampleNanos) >= 45_000_000L) {
                 val raw = initial + elapsed * anim.speed
                 val progress = if (anim.loop) raw - kotlin.math.floor(raw) else raw.coerceIn(0.0, 1.0)
                 val next = anim.min + span * progress
