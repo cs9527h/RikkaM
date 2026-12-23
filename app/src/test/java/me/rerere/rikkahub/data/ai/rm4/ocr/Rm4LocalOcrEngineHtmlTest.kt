@@ -15,6 +15,8 @@ class Rm4LocalOcrEngineHtmlTest {
         assertTrue(html.contains("workerBlobURL: false"))
         assertTrue(html.contains("cacheMethod: 'none'"))
         assertTrue(html.contains("RikkaMOcr.onResult"))
+        assertTrue(html.contains("window.__rm4OcrRun = async function()"))
+        assertTrue(html.contains("RikkaMOcr.onStage('head-bridge')"))
         // 除本地拦截源与 data URL 外不得出现任何远程地址。
         val withoutLocal = html
             .replace("https://appassets.androidplatform.net", "")

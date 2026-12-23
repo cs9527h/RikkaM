@@ -17,14 +17,17 @@ class Rm4SymbolicRulesTest {
     }
 
     @Test
-    fun `declarative rule pack simplifies pythagorean identity with numeric verification`() {
+    fun `declarative rule pack simplifies pythagorean identity with sampled numeric consistency`() {
         val rules = listOf(
             Rm4Symbolic.Rm4SymbolicRule("sin(?a)^2 + cos(?a)^2", "1", "pythagorean"),
         )
         val result = Rm4Symbolic.simplifyExpression("sin(x)^2 + cos(x)^2", rules)
-        assertEquals(Rm4ScienceStatus.VERIFIED, result.status)
+        assertEquals(Rm4ScienceStatus.COMPUTED, result.status)
         assertEquals("1", result.value)
         assertTrue(result.errorEstimate != null && result.errorEstimate!! < 1e-6)
+        assertTrue(result.message.contains("不构成严格符号等价"))
+        assertTrue(result.assumptions.any { it.contains("定义域") })
+        assertTrue(result.assumptions.any { it.contains("未做形式化符号等价证明") })
     }
 
     @Test
@@ -48,7 +51,7 @@ class Rm4SymbolicRulesTest {
             listOf(Rm4Symbolic.Rm4SymbolicRule("sin(?a)", "cos(?a)")),
         )
         assertEquals(Rm4ScienceStatus.ERROR, wrong.status)
-        assertTrue(wrong.message.contains("回验不一致"))
+        assertTrue(wrong.message.contains("数值抽样点不一致"))
     }
 
     @Test
@@ -79,7 +82,8 @@ class Rm4SymbolicRulesTest {
             val op = Rm4ScienceOperations.executeJson(
                 """{"version":"1.0","operation":"symbolic_simplify","expression":"sin(x)^2+cos(x)^2"}"""
             )
-            assertEquals("\"VERIFIED\"", op["status"].toString())
+            assertEquals("\"COMPUTED\"", op["status"].toString())
+            assertTrue(op.toString().contains("不构成严格符号等价"))
             assertEquals("\"1\"", op["result"].toString())
             assertTrue(Rm4ScienceCapabilityRegistry.validate(Rm4ScienceOperations.operationNames, setOf("arbitrary_symbolic_algebra")).isEmpty())
         } finally {

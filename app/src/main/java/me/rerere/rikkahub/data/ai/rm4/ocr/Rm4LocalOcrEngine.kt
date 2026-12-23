@@ -165,10 +165,12 @@ object Rm4LocalOcrEngine {
     @SuppressLint("SetJavaScriptEnabled")
     private suspend fun runWebViewOcr(context: Context, encoded: EncodedOcrImage): Result<Rm4LocalOcrResult> {
         val webView = WebView(context)
-        val diagnostics = java.util.concurrent.atomic.AtomicReference("stage=init")
+        val diagnostics = java.util.concurrent.CopyOnWriteArrayList<String>()
         fun mark(stage: String) {
-            diagnostics.set(stage.take(160))
+            if (diagnostics.size > 24) runCatching { diagnostics.removeAt(0) }
+            diagnostics.add(stage.take(140))
         }
+        fun diagnosticsText(): String = runCatching { diagnostics.joinToString(" | ").takeLast(700) }.getOrDefault("")
         val result = withTimeoutOrNull(OCR_TIMEOUT_MS) {
             suspendCancellableCoroutine<Result<Rm4LocalOcrResult>> { continuation ->
                 val finished = AtomicBoolean(false)
@@ -182,8 +184,8 @@ object Rm4LocalOcrEngine {
                     }
                 }
                 val bridge = OcrBridge(
-                    onStage = { stage -> mark("js:$stage") },
-                    callback = { payload ->
+                    stageSink = { stage -> mark("js:$stage") },
+                    resultSink = { payload ->
                         mark("bridge-result")
                         finish(parseLocalOcrPayload(payload, encoded.width, encoded.height))
                     },
@@ -223,6 +225,20 @@ object Rm4LocalOcrEngine {
 
                     override fun onPageFinished(view: WebView?, url: String?) {
                         mark("page-finished")
+                        val probeAndRun = """
+                            (function() {
+                              var b = (typeof RikkaMOcr !== 'undefined');
+                              var t = (typeof Tesseract !== 'undefined');
+                              var f = (typeof window.__rm4OcrRun === 'function');
+                              try { if (b) RikkaMOcr.onStage('eval:bridge=' + b + ',tess=' + t + ',fn=' + f); } catch (e) {}
+                              if (f) {
+                                try { window.__rm4OcrRun(); }
+                                catch (e) { try { if (b) RikkaMOcr.onStage('run-throw:' + e.message); } catch (_) {} }
+                              }
+                              return 'bridge=' + b + ',tess=' + t + ',fn=' + f;
+                            })()
+                        """.trimIndent()
+                        view?.evaluateJavascript(probeAndRun) { value -> mark("eval-result:$value") }
                     }
 
                     override fun onReceivedError(
@@ -253,13 +269,14 @@ object Rm4LocalOcrEngine {
                     }
                 }
                 val html = buildLocalOcrHtml(encoded.dataUrl, encoded.width, encoded.height)
+                runCatching { webView.onResume() }
                 runCatching { webView.resumeTimers() }
                 webView.loadDataWithBaseURL("$LOCAL_ORIGIN/", html, "text/html", "utf-8", null)
             }
         }
         return result
             ?: Result.failure<Rm4LocalOcrResult>(
-                IllegalStateException("离线识别超时（${diagnostics.get()?.take(220)}）")
+                IllegalStateException("离线识别超时（${diagnosticsText().take(700)}）")
             )
     }
 
@@ -331,9 +348,12 @@ object Rm4LocalOcrEngine {
         return """
             <!doctype html>
             <html><head><meta charset="utf-8">
+            <script>try { if (typeof RikkaMOcr !== 'undefined') RikkaMOcr.onStage('head-bridge'); } catch (e) {}</script>
             <script src="$LOCAL_ORIGIN/pack/tesseract.min.js"></script>
             </head><body><script>
-            (async function() {
+            window.__rm4OcrRun = async function() {
+              if (window.__rm4OcrStarted) return;
+              window.__rm4OcrStarted = true;
               try {
                 RikkaMOcr.onStage('inline-start');
                 const worker = await Tesseract.createWorker('chi_sim', 1, {
@@ -375,25 +395,25 @@ object Rm4LocalOcrEngine {
                   height: $imageHeight
                 }));
               } catch (e) {
-                RikkaMOcr.onStage('error:' + (e && e.message ? e.message : String(e)).slice(0, 100));
-                RikkaMOcr.onResult(JSON.stringify({ ok: false }));
+                try { RikkaMOcr.onStage('error:' + (e && e.message ? e.message : String(e)).slice(0, 100)); } catch (_) {}
+                try { RikkaMOcr.onResult(JSON.stringify({ ok: false })); } catch (_) {}
               }
-            })();
+            };
             </script></body></html>
         """.trimIndent()
     }
 }
-internal class OcrBridge(
-    private val onStage: (String) -> Unit,
-    private val callback: (String) -> Unit,
+class OcrBridge(
+    private val stageSink: (String) -> Unit,
+    private val resultSink: (String) -> Unit,
 ) {
     @JavascriptInterface
-    fun onStage(stage: String) {
-        runCatching { onStage(stage.take(120)) }
+    fun onStage(stage: String?) {
+        runCatching { stageSink(stage.orEmpty().take(120)) }
     }
 
     @JavascriptInterface
-    fun onResult(payload: String) {
-        callback(payload)
+    fun onResult(payload: String?) {
+        runCatching { resultSink(payload.orEmpty()) }
     }
 }

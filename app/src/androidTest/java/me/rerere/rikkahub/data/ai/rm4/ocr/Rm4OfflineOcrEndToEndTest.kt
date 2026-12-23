@@ -7,12 +7,15 @@ import android.graphics.Color
 import android.graphics.Paint
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -123,6 +126,72 @@ class Rm4OfflineOcrEndToEndTest {
         assertEquals(2, again.lines.size)
     }
 
+    @Test
+    fun failedUpdateKeepsPreviousPackAndDeleteRemovesOldVersionResidue() = runBlocking {
+        val contents = fakePackContents()
+        val goodSpec = fakeManifest(contents)
+        val server = startServer(contents)
+        Rm4OcrPackManager.setMirrorBase(context, server.baseUrl)
+        val installed = Rm4OcrPackManager.installManifest(context, goodSpec)
+        assertTrue(installed.exceptionOrNull()?.message, installed.isSuccess)
+        assertTrue(Rm4OcrPackManager.verifyManifest(context, goodSpec))
+
+        // 新版本清单校验和错误：下载后校验失败必须回滚/保留原包，不得破坏已安装内容。
+        val badSpec = goodSpec.mapIndexed { index, spec ->
+            if (index == 0) spec.copy(sha256 = "0".repeat(64)) else spec
+        }
+        val failed = Rm4OcrPackManager.installManifest(context, badSpec)
+        assertTrue("bad checksum update must fail", failed.isFailure)
+        assertTrue(Rm4OcrPackManager.isInstalled(context))
+        assertTrue(Rm4OcrPackManager.verifyManifest(context, goodSpec))
+
+        // 旧版本/降级残留目录与临时目录在删除时一并清理。
+        val residue = File(context.filesDir, "rm4_ocr_pack/legacy-3.x/old.bin")
+        residue.parentFile?.mkdirs()
+        residue.writeBytes(byteArrayOf(1, 2, 3))
+        val staging = File(context.cacheDir, "rm4_ocr_pack/staging/partial.bin")
+        staging.parentFile?.mkdirs()
+        staging.writeBytes(byteArrayOf(4, 5, 6))
+        assertTrue(Rm4OcrPackManager.delete(context))
+        assertFalse(File(context.filesDir, "rm4_ocr_pack").exists())
+        assertFalse(File(context.cacheDir, "rm4_ocr_pack").exists())
+
+        // 删除后重新安装恢复正常。
+        val reinstalled = Rm4OcrPackManager.installManifest(context, goodSpec)
+        assertTrue(reinstalled.exceptionOrNull()?.message, reinstalled.isSuccess)
+        assertTrue(Rm4OcrPackManager.verifyManifest(context, goodSpec))
+    }
+
+    @Test
+    fun cancellingDownloadCleansStagingAndAllowsRetry() = runBlocking {
+        val contents = fakePackContents()
+        val spec = fakeManifest(contents)
+        val slow = startServer(contents, slowPath = "tesseract.min.js", chunkDelayMs = 40)
+        Rm4OcrPackManager.setMirrorBase(context, slow.baseUrl)
+        val job = launch(Dispatchers.IO) {
+            Rm4OcrPackManager.installManifest(context, spec)
+        }
+        val staging = File(context.cacheDir, "rm4_ocr_pack/staging")
+        val partial = File(staging, "tesseract.min.js.part")
+        var waited = 0
+        while (job.isActive && !partial.exists() && waited < 10_000) {
+            delay(20)
+            waited += 20
+        }
+        assertTrue("download did not start", partial.exists() || !job.isActive)
+        job.cancel()
+        job.join()
+        assertFalse("cancelled install must clean staging", staging.exists())
+        assertFalse("cancelled install must not be marked installed", Rm4OcrPackManager.isInstalled(context))
+
+        val fast = startServer(contents)
+        Rm4OcrPackManager.setMirrorBase(context, fast.baseUrl)
+        val retried = Rm4OcrPackManager.installManifest(context, spec)
+        assertTrue(retried.exceptionOrNull()?.message, retried.isSuccess)
+        assertTrue(Rm4OcrPackManager.verifyManifest(context, spec))
+        slow.stop()
+    }
+
     /**
      * 真实生产资源包在 Android WebView 中执行断网 WASM 识别。
      * 资源由 CI 使用 scripts/ci/fetch-real-ocr-pack.sh 下载并校验后 adb push 到应用外部私有目录；
@@ -133,9 +202,12 @@ class Rm4OfflineOcrEndToEndTest {
         val fixtureDir = File(context.filesDir, "rm4-real-ocr")
         val staged = Rm4OcrPackSpec.files.all { spec ->
             val file = File(fixtureDir, spec.path)
-            file.isFile && file.length() == spec.size
+            file.isFile && file.length() == spec.size && sha256(file) == spec.sha256
         }
-        assumeTrue("real OCR pack fixture not staged; skipping on-device real WASM E2E", staged)
+        assertTrue(
+            "real OCR pack fixture must be staged under files/rm4-real-ocr with matching SHA-256; skipping is not acceptance",
+            staged,
+        )
         val realImage = File(context.cacheDir, "rm4-ocr-real-e2e.jpg")
         createRealSampleImage(realImage)
         val contents = Rm4OcrPackSpec.files.associate { spec -> spec.path to File(fixtureDir, spec.path).readBytes() }
@@ -179,8 +251,12 @@ class Rm4OfflineOcrEndToEndTest {
         bitmap.recycle()
     }
 
-    private fun startServer(contents: Map<String, ByteArray>): LocalPackServer {
-        val server = LocalPackServer(contents)
+    private fun startServer(
+        contents: Map<String, ByteArray>,
+        slowPath: String? = null,
+        chunkDelayMs: Long = 0,
+    ): LocalPackServer {
+        val server = LocalPackServer(contents, slowPath, chunkDelayMs)
         server.start()
         servers += server
         return server
@@ -231,7 +307,24 @@ class Rm4OfflineOcrEndToEndTest {
             )
         }
 
-    private class LocalPackServer(private val contents: Map<String, ByteArray>) {
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(32 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private class LocalPackServer(
+        private val contents: Map<String, ByteArray>,
+        private val slowPath: String? = null,
+        private val chunkDelayMs: Long = 0,
+    ) {
         private lateinit var socket: ServerSocket
         private var worker: Thread? = null
         val baseUrl: String get() = "http://127.0.0.1:${socket.localPort}/mirror"
@@ -278,7 +371,18 @@ class Rm4OfflineOcrEndToEndTest {
                                 output.write(
                                     ("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: ${payload.size}\r\nConnection: close\r\n\r\n").toByteArray()
                                 )
-                                output.write(payload)
+                                if (requestPath == slowPath && chunkDelayMs > 0) {
+                                    var offset = 0
+                                    while (offset < payload.size) {
+                                        val count = minOf(4096, payload.size - offset)
+                                        output.write(payload, offset, count)
+                                        output.flush()
+                                        offset += count
+                                        Thread.sleep(chunkDelayMs)
+                                    }
+                                } else {
+                                    output.write(payload)
+                                }
                             }
                             output.flush()
                             runCatching { connection.shutdownOutput() }

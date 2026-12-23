@@ -549,7 +549,8 @@ object Rm4Symbolic {
 
     /**
      * 声明式符号化简：内置代数化简后，按已安装规则包最多应用 48 步 AST 重写。
-     * 不使用代码执行；可数值回验的表达式会标记 VERIFIED，含其他自由变量时诚实标 COMPUTED。
+     * 不使用代码执行。规则包改写只做有限点数值一致性抽样（不是严格符号等价证明，
+     * 也不覆盖定义域/奇点/分支条件），因此结果最多标记 COMPUTED，绝不标记 VERIFIED。
      */
     fun simplifyExpression(
         expression: String,
@@ -612,7 +613,7 @@ object Rm4Symbolic {
             if (!relative.isFinite() || relative > 1e-6) {
                 return Rm4ScienceResult(
                     status = Rm4ScienceStatus.ERROR,
-                    message = "符号化简结果与原式数值回验不一致（相对偏差 $relative），已拒绝输出",
+                    message = "规则化简结果与原式在数值抽样点不一致（相对偏差 $relative），已拒绝输出",
                 )
             }
             maxRelativeError = maxOf(maxRelativeError, relative)
@@ -622,21 +623,28 @@ object Rm4Symbolic {
             applied == 0 -> Rm4ScienceResult(
                 value = simplified,
                 status = Rm4ScienceStatus.EXACT,
-                message = if (compiled.isEmpty()) "内置符号代数化简" else "内置符号代数化简（规则包未触发重写）",
-                assumptions = listOf("恒等代数变形；规则包未参与"),
+                message = if (compiled.isEmpty()) "内置符号代数化简（未做形式化证明）" else "内置符号代数化简（规则包未触发重写；未做形式化证明）",
+                assumptions = listOf("内置恒等代数变形；不是形式化符号证明", "未检查定义域、奇点与分支条件"),
             )
             checked >= 2 -> Rm4ScienceResult(
                 value = simplified,
-                status = Rm4ScienceStatus.VERIFIED,
-                message = "规则包应用 $applied 步，已通过 $checked 点数值回验（最大相对偏差 $maxRelativeError）",
+                status = Rm4ScienceStatus.COMPUTED,
+                message = "规则包应用 $applied 步；在 $checked 个抽样点与原式数值一致（最大相对偏差 $maxRelativeError），仅为有限数值抽样一致性，不构成严格符号等价或全定义域证明",
                 errorEstimate = maxRelativeError,
-                assumptions = listOf("声明式 AST 规则；回验为有限采样点，不构成全局证明"),
+                assumptions = listOf(
+                    "规则包为外部声明的 AST 重写规则，未做形式化符号等价证明",
+                    "仅抽样检查有限点 x，未覆盖定义域、奇点、分支割线与极限条件",
+                    "使用者必须确认每条规则的适用域；不得将数值一致当作恒等式证明",
+                ),
             )
             else -> Rm4ScienceResult(
                 value = simplified,
                 status = Rm4ScienceStatus.COMPUTED,
-                message = "规则包应用 $applied 步；含其他自由变量或定义域未覆盖，未数值回验",
-                assumptions = listOf("声明式 AST 规则包声明为恒等变换，需使用者确认适用域"),
+                message = "规则包应用 $applied 步；未能完成数值抽样（含其他自由变量、定义域外或不可求值点），未验证等价性",
+                assumptions = listOf(
+                    "规则包为外部声明的 AST 重写规则，未做形式化符号等价证明",
+                    "未检查定义域、奇点与分支条件；结果仅为规则改写输出，需使用者确认适用域",
+                ),
             )
         }
     }

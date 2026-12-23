@@ -55,7 +55,8 @@ class Rm4OptionalPackEndToEndTest {
         val simplifyV1 = Rm4ScienceOperations.executeJson(
             """{"version":"1.0","operation":"symbolic_simplify","expression":"sin(x)^2 + cos(x)^2"}"""
         )
-        assertEquals("\"VERIFIED\"", simplifyV1["status"].toString())
+        assertEquals("\"COMPUTED\"", simplifyV1["status"].toString())
+        assertTrue(simplifyV1.toString().contains("抽样"))
         assertEquals("\"1\"", simplifyV1["result"].toString())
 
         // 篡改已安装规则文件后深度校验失败；重载运行时不得继续宣称能力可用。
@@ -79,7 +80,7 @@ class Rm4OptionalPackEndToEndTest {
         val simplifyV2 = Rm4ScienceOperations.executeJson(
             """{"version":"1.0","operation":"symbolic_simplify","expression":"(x + 1) + 2"}"""
         )
-        assertEquals("\"VERIFIED\"", simplifyV2["status"].toString())
+        assertEquals("\"COMPUTED\"", simplifyV2["status"].toString())
         assertEquals("\"x + 3\"", simplifyV2["result"].toString())
 
         // 更新损坏包（SHA 不匹配）必须失败并保留已安装 v2。

@@ -36,6 +36,8 @@ import me.rerere.rikkahub.ui.theme.RmSpace
 @Composable
 fun Rm4OptionalPackDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val installSuccessMessage = stringResource(R.string.rm4_optional_pack_install_success)
+    val deletedMessage = stringResource(R.string.rm4_optional_pack_deleted)
     val scope = rememberCoroutineScope()
     var statuses by remember { mutableStateOf<List<Rm4OptionalPackState>>(emptyList()) }
     var url by remember { mutableStateOf("") }
@@ -98,8 +100,7 @@ fun Rm4OptionalPackDialog(onDismiss: () -> Unit) {
                                 progress = done to total.coerceAtLeast(1L)
                             }
                             failed = result.isFailure
-                            message = result.exceptionOrNull()?.message
-                                ?: context.getString(R.string.rm4_optional_pack_install_success)
+                            message = result.exceptionOrNull()?.message ?: installSuccessMessage
                             progress = null
                             busy = false
                             refresh()
@@ -158,7 +159,7 @@ fun Rm4OptionalPackDialog(onDismiss: () -> Unit) {
                                 scope.launch {
                                     Rm4OptionalPackManager.delete(context, state.packId)
                                     failed = false
-                                    message = context.getString(R.string.rm4_optional_pack_deleted)
+                                    message = deletedMessage
                                     busy = false
                                     refresh()
                                 }

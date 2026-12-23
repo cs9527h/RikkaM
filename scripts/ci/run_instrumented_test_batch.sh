@@ -18,6 +18,18 @@ case "$batch" in
   *) echo "Unknown instrumented test batch: $batch" >&2; exit 1 ;;
 esac
 
+archive_rm4_screens() {
+  [[ "$batch" == "rm4-surface" ]] || return 0
+  mkdir -p "$artifact/screenshots"
+  if adb shell run-as com.rikkahub.mate.debug test -d files/rm4-screens 2>/dev/null; then
+    for shot in $(adb shell run-as com.rikkahub.mate.debug ls files/rm4-screens 2>/dev/null | tr -d '\r'); do
+      case "$shot" in
+        *.png) adb exec-out run-as com.rikkahub.mate.debug cat "files/rm4-screens/$shot" > "$artifact/screenshots/$shot" ;;
+      esac
+    done
+  fi
+}
+
 results=app/build/outputs/androidTest-results
 reports=app/build/reports/androidTests
 artifact="app/build/instrumented-evidence/$batch"
@@ -26,23 +38,38 @@ artifact="app/build/instrumented-evidence/$batch"
 rm -rf -- "$results" "$reports" "$artifact"
 mkdir -p "$artifact"
 
-# RM4 真实 OCR 资源包夹具：仅当宿主存在已校验资源时推送到应用外部私有目录，缺失时测试会跳过而非伪造。
-if [[ "$batch" == "rm4-surface" && -d /tmp/rm4-real-ocr-pack ]]; then
-  if adb shell run-as com.rikkahub.mate.debug mkdir -p files/rm4-real-ocr/tessdata; then
-    for name in tesseract.min.js worker.min.js tesseract-core-simd-lstm.wasm.js; do
-      base64 "/tmp/rm4-real-ocr-pack/$name" | adb shell run-as com.rikkahub.mate.debug sh -c "base64 -d > files/rm4-real-ocr/$name" || echo "::warning title=真实OCR夹具推送失败::$name"
-    done
-    base64 /tmp/rm4-real-ocr-pack/tessdata/chi_sim.traineddata.gz | adb shell run-as com.rikkahub.mate.debug sh -c "base64 -d > files/rm4-real-ocr/tessdata/chi_sim.traineddata.gz" || echo "::warning title=真实OCR夹具推送失败::chi_sim.traineddata.gz"
-    adb shell run-as com.rikkahub.mate.debug ls -l files/rm4-real-ocr files/rm4-real-ocr/tessdata || true
-  else
-    echo "::warning title=真实OCR夹具推送失败::无法创建应用私有目录"
+# RM4 真实 OCR 资源包夹具：必须在 debug 应用安装之后部署到其私有目录（否则 run-as 报 unknown package）。
+# 只有在包含 Rm4OfflineOcrEndToEndTest 的批次才部署；测试本身要求夹具存在，不会把跳过当作通过。
+deploy_real_ocr_fixture() {
+  [[ "$batch" == "rm4-surface" ]] || return 0
+  local package_name=com.rikkahub.mate.debug
+  if [[ ! -d /tmp/rm4-real-ocr-pack ]]; then
+    echo "::error title=真实OCR夹具缺失::/tmp/rm4-real-ocr-pack 不存在，真实 WASM 用例必须失败而非跳过"
+    return 1
   fi
-fi
+  if ! adb shell pm list packages "$package_name" 2>/dev/null | tr -d '\r' | grep -q "^package:${package_name}$"; then
+    echo "debug 应用尚未安装，为部署 OCR 私有目录夹具先安装 GithubDebug"
+    bash scripts/ci/gradle-retry.sh ./gradlew :app:installGithubDebug --stacktrace --no-daemon || return 1
+  fi
+  adb shell run-as "$package_name" mkdir -p files/rm4-real-ocr/tessdata || return 1
+  for name in tesseract.min.js worker.min.js tesseract-core-simd-lstm.wasm.js; do
+    base64 "/tmp/rm4-real-ocr-pack/$name" | adb shell run-as "$package_name" sh -c "base64 -d > files/rm4-real-ocr/$name" || return 1
+  done
+  base64 /tmp/rm4-real-ocr-pack/tessdata/chi_sim.traineddata.gz | adb shell run-as "$package_name" sh -c "base64 -d > files/rm4-real-ocr/tessdata/chi_sim.traineddata.gz" || return 1
+  adb shell run-as "$package_name" ls -l files/rm4-real-ocr files/rm4-real-ocr/tessdata || true
+}
 
 if [[ "$selector" == classes ]]; then
   IFS=',' read -r -a class_list <<< "$target"
   gradle_status=0
   for class_name in "${class_list[@]}"; do
+    case "$class_name" in
+      *Rm4OfflineOcrEndToEndTest)
+        if ! deploy_real_ocr_fixture; then
+          echo "::error title=真实OCR夹具部署失败::$class_name 将因缺少真实夹具失败"
+        fi
+        ;;
+    esac
     rm -rf -- "$results" "$reports"
     run_status=0
     bash scripts/ci/gradle-retry.sh ./gradlew :app:connectedGithubDebugAndroidTest \
@@ -61,6 +88,10 @@ if [[ "$selector" == classes ]]; then
     fi
   done
   if (( gradle_status != 0 )); then
+    archive_rm4_screens
+    if ! find "$artifact/screenshots" -name '*.png' -size +0c | grep -q . 2>/dev/null; then
+      echo "::warning title=截图证据缺失::失败运行未能从模拟器拉取到 rm4-screens PNG 截图"
+    fi
     exit "$gradle_status"
   fi
 else
@@ -81,14 +112,7 @@ fi
 
 # RM4 真实渲染截图：由 Rm4SurfaceAcceptanceTest 写入应用外部文件目录，归档到证据包。
 if [[ "$batch" == "rm4-surface" ]]; then
-  mkdir -p "$artifact/screenshots"
-  if adb shell run-as com.rikkahub.mate.debug test -d files/rm4-screens 2>/dev/null; then
-    for shot in $(adb shell run-as com.rikkahub.mate.debug ls files/rm4-screens 2>/dev/null | tr -d '\r'); do
-      case "$shot" in
-        *.png) adb exec-out run-as com.rikkahub.mate.debug cat "files/rm4-screens/$shot" > "$artifact/screenshots/$shot" ;;
-      esac
-    done
-  fi
+  archive_rm4_screens
   if ! find "$artifact/screenshots" -name '*.png' -size +0c | grep -q .; then
     echo "::warning title=截图证据缺失::未从模拟器拉取到 rm4-screens PNG 截图"
   fi
