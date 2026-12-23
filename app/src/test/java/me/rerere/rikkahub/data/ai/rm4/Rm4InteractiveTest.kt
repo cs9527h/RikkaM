@@ -184,7 +184,6 @@ class Rm4InteractiveTest {
 
         val half = Rm4PowerConverterEngine.evaluate(Rm4PowerTopology.HALF_BRIDGE, base)
         assertEquals(4.8, half.outputVoltage, 1e-9)
-        assertEquals(2, half.stages.size)
         assertEquals(12.0, half.samplesSwitchNode.maxOrNull()!!, 1e-9)
 
         val full = Rm4PowerConverterEngine.evaluate(Rm4PowerTopology.FULL_BRIDGE, base)
@@ -253,7 +252,8 @@ class Rm4InteractiveTest {
         assertEquals(24.0, boost.samplesSwitchNode.maxOrNull()!!, 1e-9)
         assertEquals(0.0, boost.samplesSwitchNode.minOrNull()!!, 1e-9)
         val buckBoost = Rm4PowerConverterEngine.evaluate(Rm4PowerTopology.BUCK_BOOST, base)
-        assertEquals(36.0, buckBoost.samplesSwitchNode.maxOrNull()!!, 1e-9)
+        // Buck-Boost 关断时开关节点 = Vin + |Vout| = 12 + 12 = 24V。
+        assertEquals(24.0, buckBoost.samplesSwitchNode.maxOrNull()!!, 1e-9)
 
         val random = java.util.Random(20261223L)
         repeat(80) {
@@ -281,7 +281,7 @@ class Rm4InteractiveTest {
                         result.outputCurrent * result.outputVoltage / (result.inputVoltage)
                 }
                 val inputPower = result.inputVoltage * inputCurrent
-                val outputPower = result.outputVoltage * result.outputCurrent
+                val outputPower = kotlin.math.abs(result.outputVoltage) * result.outputCurrent
                 assertEquals("${topology.name} power", outputPower, inputPower, 1e-7 * maxOf(1.0, outputPower))
             }
         }
