@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
@@ -279,6 +280,66 @@ object Rm4ScienceOperations {
      * 动态交互组件统一入口：将抛体模拟封装为结构化 simulate_projectile 请求，
      * 经 executeJson 的协议校验与响应路由后再回填 UI，而不是绕过协议直接调用底层引擎。
      */
+    private fun parseStatus(response: JsonObject): Rm4ScienceStatus =
+        response.string("status")?.let { raw -> Rm4ScienceStatus.entries.firstOrNull { it.name == raw } } ?: Rm4ScienceStatus.ERROR
+
+    /** 科学计算块统一走 evaluate_real 协议并恢复状态/元数据，避免 UI 私有旁路求值。 */
+    fun executeEvaluateReal(expression: String, variables: Map<String, Double>): Rm4ScienceResult<Double> {
+        val request = buildJsonObject {
+            put("operation", "evaluate_real")
+            put("expression", expression)
+            put("variables", buildJsonObject { variables.forEach { (name, value) -> if (value.isFinite()) put(name, value) } })
+        }.toString()
+        val response = executeJson(request)
+        val status = parseStatus(response)
+        val meta = response["meta"] as? JsonObject
+        val value = (response["result"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
+        return Rm4ScienceResult(
+            value = value,
+            status = status,
+            message = response.string("message").orEmpty(),
+            unit = meta?.string("unit"),
+            precision = meta?.string("precision").orEmpty(),
+            errorEstimate = meta?.number("error_estimate"),
+            converged = (meta?.get("converged") as? JsonPrimitive)?.booleanOrNull,
+            assumptions = (meta?.get("assumptions") as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty(),
+        )
+    }
+
+    /** 动态函数绘图组件经 plot_sample 协议采样，保留不连续分段。 */
+    fun executeFunctionPlot(
+        expression: String,
+        variables: Map<String, Double>,
+        xMin: Double,
+        xMax: Double,
+        count: Int = 220,
+    ): Rm4ScienceResult<List<List<Pair<Double, Double>>>> {
+        val request = buildJsonObject {
+            put("operation", "plot_sample")
+            put("kind", "function")
+            put("expression", expression)
+            put("variables", buildJsonObject { variables.forEach { (name, value) -> if (value.isFinite()) put(name, value) } })
+            put("x_min", xMin); put("x_max", xMax); put("count", count)
+        }.toString()
+        val response = executeJson(request)
+        val status = parseStatus(response)
+        val result = response["result"] as? JsonObject
+        if (result == null || status == Rm4ScienceStatus.ERROR || status == Rm4ScienceStatus.UNSUPPORTED) {
+            return Rm4ScienceResult(status = status, message = response.string("message").orEmpty())
+        }
+        fun point(element: JsonElement?): Pair<Double, Double>? {
+            val obj = element as? JsonObject ?: return null
+            val x = obj.number("x") ?: return null
+            val y = obj.number("y") ?: return null
+            return if (x.isFinite() && y.isFinite()) x to y else null
+        }
+        val segments = (result["segments"] as? JsonArray)?.mapNotNull { seg ->
+            val points = (seg as? JsonArray)?.mapNotNull { point(it) }.orEmpty()
+            points.takeIf { it.isNotEmpty() }
+        }.orEmpty()
+        return Rm4ScienceResult(segments, status, response.string("message").orEmpty())
+    }
+
     fun executeProjectile(v0: Double, angleDeg: Double, gravity: Double): Rm4ScienceResult<Rm4ProjectileResult> {
         val request = buildJsonObject {
             put("operation", "simulate_projectile")

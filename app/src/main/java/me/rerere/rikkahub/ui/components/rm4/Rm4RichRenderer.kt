@@ -54,6 +54,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
@@ -259,7 +261,7 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
     }
     val env = dependencyResult.value ?: values
     val outputResults = remember(env, block.outputs) {
-        block.outputs.map { output -> output to Rm4ScienceEngine.evaluateReal(output.expression, env) }
+        block.outputs.map { output -> output to Rm4ScienceOperations.executeEvaluateReal(output.expression, env) }
     }
     val primary = MaterialTheme.colorScheme.primary
     val variant = MaterialTheme.colorScheme.onSurfaceVariant
@@ -561,7 +563,13 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                     Text(plotError ?: "采样计算中…", style = MaterialTheme.typography.labelSmall, color = variant)
                 }
             } else {
-                Canvas(modifier = Modifier.fillMaxWidth().height(190.dp).padding(RmSpace.Sm.value)) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(190.dp)
+                        .padding(RmSpace.Sm.value)
+                        .semantics { contentDescription = "科学绘图 $mode：${expressions.joinToString("；")}" },
+                ) {
                     val w = size.width; val h = size.height
                     val xSpan = (data.xRange.second - data.xRange.first).takeIf { it > 1e-12 } ?: 1.0
                     val ySpan = (data.yRange.second - data.yRange.first).takeIf { it > 1e-12 } ?: 1.0
@@ -985,45 +993,69 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
         mutableStateOf(block.parameters.associate { it.name to it.default })
     }
     val colors = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
-        if (block.title.isNotBlank()) Text(block.title, style = MaterialTheme.typography.titleSmall)
-        Canvas(Modifier.fillMaxWidth().height(220.dp)) {
-            val w = size.width
-            val h = size.height
-            val pad = 10f
-            val xMin = block.xMin ?: -10.0
-            val xMax = (block.xMax ?: 10.0).takeIf { it > xMin } ?: (xMin + 1.0)
-            val samples = 240
-            val vars = params.toMutableMap()
-            val raw = DoubleArray(samples) { i ->
-                val x = xMin + (xMax - xMin) * i / (samples - 1)
-                vars["x"] = x
-                Rm4Expression.evaluate(block.expression, vars) ?: Double.NaN
-            }
-            val finite = raw.filter { it.isFinite() }
-            if (finite.isEmpty()) {
-                drawLine(colors.error, Offset(pad, h / 2f), Offset(w - pad, h / 2f), strokeWidth = 2f)
-                return@Canvas
-            }
-            val yMin = min(0.0, finite.min())
-            val yMax = max(0.0, finite.max())
-            val ySpan = (yMax - yMin).takeIf { it > 0.0 } ?: 1.0
-            fun px(i: Int) = pad + (w - 2 * pad) * i / (samples - 1)
-            fun py(y: Double) = pad + ((yMax - y) / ySpan).toFloat() * (h - 2 * pad)
-            drawLine(colors.outlineVariant, Offset(pad, py(0.0)), Offset(w - pad, py(0.0)), strokeWidth = 1.2f)
-            val zeroX = pad + ((0.0 - xMin) / (xMax - xMin)).toFloat() * (w - 2 * pad)
-            drawLine(colors.outlineVariant, Offset(zeroX, pad), Offset(zeroX, h - pad), strokeWidth = 1.2f)
-            val path = Path()
-            var started = false
-            raw.forEachIndexed { i, y ->
-                if (y.isFinite()) {
-                    val yy = py(y)
-                    if (!started) { path.moveTo(px(i), yy); started = true } else path.lineTo(px(i), yy)
-                } else {
-                    started = false
+    val xMin = (block.xMin ?: -10.0).takeIf { it.isFinite() } ?: -10.0
+    val xMax = (block.xMax ?: 10.0).takeIf { it.isFinite() && it > xMin } ?: (xMin + 20.0)
+    var sampled by remember { mutableStateOf<Rm4ScienceResult<List<List<Pair<Double, Double>>>>?>(null) }
+    LaunchedEffect(block.expression, params, xMin, xMax) {
+        sampled = null
+        kotlinx.coroutines.delay(40)
+        sampled = runCatching {
+            withTimeoutOrNull(1800) {
+                withContext(Dispatchers.Default) {
+                    Rm4ScienceOperations.executeFunctionPlot(block.expression, params, xMin, xMax, 220)
                 }
             }
-            drawPath(path, colors.primary, style = Stroke(width = 3f))
+        }.getOrNull() ?: Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "函数采样超时或已取消")
+    }
+    val result = sampled
+    val segments = result?.value.orEmpty()
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+        if (block.title.isNotBlank()) Text(block.title, style = MaterialTheme.typography.titleSmall)
+        val description = "函数图像 ${block.expression}，参数 " +
+            params.entries.joinToString("，") { "${it.key}=${formatRm4Number(it.value)}" }
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = RoundedCornerShape(RmTheme.shapes.tiny.dp),
+        ) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .semantics { contentDescription = description },
+            ) {
+                val w = size.width
+                val h = size.height
+                val pad = RmSpace.Snug.value.toFloat()
+                val xSpan = (xMax - xMin).takeIf { it > 1e-12 } ?: 1.0
+                val ys = segments.flatten().map { it.second }.filter { it.isFinite() }
+                if (ys.isEmpty()) {
+                    drawLine(colors.error, Offset(pad, h / 2f), Offset(w - pad, h / 2f), strokeWidth = 2f)
+                    return@Canvas
+                }
+                val yMin = min(0.0, ys.min())
+                val yMax = max(0.0, ys.max())
+                val ySpan = (yMax - yMin).takeIf { it > 0.0 } ?: 1.0
+                fun px(x: Double) = pad + ((x - xMin) / xSpan).toFloat() * (w - 2 * pad)
+                fun py(y: Double) = pad + ((yMax - y) / ySpan).toFloat() * (h - 2 * pad)
+                drawLine(colors.outlineVariant, Offset(pad, py(0.0)), Offset(w - pad, py(0.0)), strokeWidth = 1.2f)
+                val zeroX = px(0.0)
+                if (zeroX in pad..(w - pad)) {
+                    drawLine(colors.outlineVariant, Offset(zeroX, pad), Offset(zeroX, h - pad), strokeWidth = 1.2f)
+                }
+                segments.forEach { points ->
+                    val path = Path()
+                    points.forEachIndexed { index, (x, y) ->
+                        val yy = py(y)
+                        if (index == 0) path.moveTo(px(x), yy) else path.lineTo(px(x), yy)
+                    }
+                    drawPath(path, colors.primary, style = Stroke(width = 3f))
+                }
+            }
+        }
+        if (result != null && !result.ok) {
+            Text(result.message.ifBlank { "函数采样失败" }, style = MaterialTheme.typography.labelSmall, color = colors.error)
+        } else if (result == null) {
+            Text("正在后台采样…", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
         block.parameters.forEach { parameter ->
             val current = params[parameter.name] ?: parameter.default
@@ -1309,7 +1341,8 @@ private fun RichPowerConverter(block: Rm4RichBlock) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(if (schematic.transformer) 178.dp else 140.dp)
-                    .padding(RmSpace.Sm.value),
+                    .padding(RmSpace.Sm.value)
+                    .semantics { contentDescription = "电力电子拓扑原理图：${topology.wireName}，${schematic.note}" },
             ) {
                 drawPowerSchematic(topology, primary, secondary, grid)
             }

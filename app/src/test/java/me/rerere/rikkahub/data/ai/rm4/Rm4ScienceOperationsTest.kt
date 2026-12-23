@@ -189,6 +189,22 @@ class Rm4ScienceOperationsTest {
         assertFalse(invalid.ok)
         assertTrue(invalid.message.contains("90") || invalid.message.contains("抛体"))
 
+        val evaluated = Rm4ScienceOperations.executeEvaluateReal("2^3+sin(0)", emptyMap())
+        assertTrue(evaluated.ok)
+        assertClose(8.0, evaluated.value!!, 1e-12)
+        assertEquals(Rm4ScienceStatus.COMPUTED, evaluated.status)
+        val divideByZero = Rm4ScienceOperations.executeEvaluateReal("1/0", emptyMap())
+        assertFalse(divideByZero.ok)
+        assertTrue(divideByZero.message.contains("除数") || divideByZero.message.contains("0"))
+
+        val parabola = Rm4ScienceOperations.executeFunctionPlot("x^2", emptyMap(), -2.0, 2.0, count = 40)
+        assertTrue(parabola.ok)
+        assertEquals(41, parabola.value!!.sumOf { it.size })
+        val hyperbola = Rm4ScienceOperations.executeFunctionPlot("1/x", emptyMap(), -1.0, 1.0, count = 40)
+        assertTrue(hyperbola.ok)
+        assertTrue("discontinuity should split segments", hyperbola.value!!.size > 1)
+        assertTrue(hyperbola.value!!.flatten().all { it.first.isFinite() && it.second.isFinite() })
+
         val quadratic = Rm4ScienceOperations.executeQuadraticPlot(a = 2.0, b = -3.0, c = 1.0)
         assertTrue(quadratic.ok)
         val points = quadratic.value!!
