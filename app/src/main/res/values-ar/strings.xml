@@ -2471,4 +2471,15 @@
   <string name="feedback_announcement_expand">Show full announcement</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">Image generation</string>
+  <string name="rm4_ocr_overlay_action">تحديد موضع النص باستخدام OCR دون اتصال</string>
+  <string name="rm4_ocr_overlay_title">موضع نص OCR</string>
+  <string name="rm4_ocr_overlay_hide_boxes">إخفاء الإطارات</string>
+  <string name="rm4_ocr_overlay_show_boxes">إظهار الإطارات</string>
+  <string name="rm4_ocr_overlay_copy_text">نسخ النص</string>
+  <string name="rm4_ocr_overlay_copied">تم نسخ نص OCR</string>
+  <string name="rm4_ocr_overlay_loading">جارٍ التعرّف على النص دون اتصال…</string>
+  <string name="rm4_ocr_overlay_failed">فشل OCR دون اتصال</string>
+  <string name="rm4_ocr_overlay_retry">إعادة المحاولة</string>
+  <string name="rm4_ocr_overlay_close">إغلاق</string>
+  <string name="rm4_ocr_overlay_semantics">نتيجة OCR دون اتصال: %1$s؛ %2$d سطرًا، الثقة الإجمالية %3$d%%</string>
 </resources>

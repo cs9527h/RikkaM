@@ -2471,4 +2471,15 @@
   <string name="feedback_announcement_expand">Show full announcement</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">Image generation</string>
+  <string name="rm4_ocr_overlay_action">オフライン OCR で文字を位置特定</string>
+  <string name="rm4_ocr_overlay_title">OCR 文字の位置</string>
+  <string name="rm4_ocr_overlay_hide_boxes">枠を隠す</string>
+  <string name="rm4_ocr_overlay_show_boxes">枠を表示</string>
+  <string name="rm4_ocr_overlay_copy_text">テキストをコピー</string>
+  <string name="rm4_ocr_overlay_copied">OCR テキストをコピーしました</string>
+  <string name="rm4_ocr_overlay_loading">オフラインで文字を認識中…</string>
+  <string name="rm4_ocr_overlay_failed">オフライン OCR に失敗しました</string>
+  <string name="rm4_ocr_overlay_retry">再試行</string>
+  <string name="rm4_ocr_overlay_close">閉じる</string>
+  <string name="rm4_ocr_overlay_semantics">オフライン OCR 結果：%1$s、%2$d 行、全体信頼度 %3$d%%</string>
 </resources>

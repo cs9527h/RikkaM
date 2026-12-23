@@ -2470,4 +2470,15 @@
   <string name="feedback_announcement_expand">展開全文</string>
   <string name="feedback_announcement_collapse">收合</string>
   <string name="stats_page_source_image_generation">圖像生成</string>
+  <string name="rm4_ocr_overlay_action">使用離線 OCR 定位文字</string>
+  <string name="rm4_ocr_overlay_title">OCR 文字定位</string>
+  <string name="rm4_ocr_overlay_hide_boxes">隱藏框線</string>
+  <string name="rm4_ocr_overlay_show_boxes">顯示框線</string>
+  <string name="rm4_ocr_overlay_copy_text">複製文字</string>
+  <string name="rm4_ocr_overlay_copied">已複製 OCR 文字</string>
+  <string name="rm4_ocr_overlay_loading">正在離線辨識文字…</string>
+  <string name="rm4_ocr_overlay_failed">離線 OCR 辨識失敗</string>
+  <string name="rm4_ocr_overlay_retry">重試</string>
+  <string name="rm4_ocr_overlay_close">關閉</string>
+  <string name="rm4_ocr_overlay_semantics">離線 OCR 結果：%1$s；共 %2$d 行，整體信心度 %3$d%%</string>
 </resources>

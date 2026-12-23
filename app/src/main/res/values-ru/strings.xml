@@ -2471,4 +2471,15 @@
   <string name="feedback_announcement_expand">Show full announcement</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">Image generation</string>
+  <string name="rm4_ocr_overlay_action">Найти текст с помощью офлайн-OCR</string>
+  <string name="rm4_ocr_overlay_title">Расположение текста OCR</string>
+  <string name="rm4_ocr_overlay_hide_boxes">Скрыть рамки</string>
+  <string name="rm4_ocr_overlay_show_boxes">Показать рамки</string>
+  <string name="rm4_ocr_overlay_copy_text">Копировать текст</string>
+  <string name="rm4_ocr_overlay_copied">Текст OCR скопирован</string>
+  <string name="rm4_ocr_overlay_loading">Распознавание текста офлайн…</string>
+  <string name="rm4_ocr_overlay_failed">Ошибка офлайн-OCR</string>
+  <string name="rm4_ocr_overlay_retry">Повторить</string>
+  <string name="rm4_ocr_overlay_close">Закрыть</string>
+  <string name="rm4_ocr_overlay_semantics">Результат офлайн-OCR: %1$s; строк: %2$d, общая уверенность %3$d%%</string>
 </resources>

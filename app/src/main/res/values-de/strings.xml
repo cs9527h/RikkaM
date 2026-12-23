@@ -2471,4 +2471,15 @@
   <string name="feedback_announcement_expand">Show full announcement</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">Image generation</string>
+  <string name="rm4_ocr_overlay_action">Text mit Offline-OCR lokalisieren</string>
+  <string name="rm4_ocr_overlay_title">OCR-Textposition</string>
+  <string name="rm4_ocr_overlay_hide_boxes">Rahmen ausblenden</string>
+  <string name="rm4_ocr_overlay_show_boxes">Rahmen anzeigen</string>
+  <string name="rm4_ocr_overlay_copy_text">Text kopieren</string>
+  <string name="rm4_ocr_overlay_copied">OCR-Text kopiert</string>
+  <string name="rm4_ocr_overlay_loading">Text wird offline erkannt…</string>
+  <string name="rm4_ocr_overlay_failed">Offline-OCR fehlgeschlagen</string>
+  <string name="rm4_ocr_overlay_retry">Erneut versuchen</string>
+  <string name="rm4_ocr_overlay_close">Schließen</string>
+  <string name="rm4_ocr_overlay_semantics">Offline-OCR-Ergebnis: %1$s; %2$d Zeilen, Gesamtkonfidenz %3$d%%</string>
 </resources>

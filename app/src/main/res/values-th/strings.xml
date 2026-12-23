@@ -2470,4 +2470,15 @@
   <string name="feedback_announcement_expand">Show full announcement</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">Image generation</string>
+  <string name="rm4_ocr_overlay_action">ระบุตำแหน่งข้อความด้วย OCR แบบออฟไลน์</string>
+  <string name="rm4_ocr_overlay_title">ตำแหน่งข้อความ OCR</string>
+  <string name="rm4_ocr_overlay_hide_boxes">ซ่อนกรอบ</string>
+  <string name="rm4_ocr_overlay_show_boxes">แสดงกรอบ</string>
+  <string name="rm4_ocr_overlay_copy_text">คัดลอกข้อความ</string>
+  <string name="rm4_ocr_overlay_copied">คัดลอกข้อความ OCR แล้ว</string>
+  <string name="rm4_ocr_overlay_loading">กำลังรู้จำข้อความแบบออฟไลน์…</string>
+  <string name="rm4_ocr_overlay_failed">OCR แบบออฟไลน์ล้มเหลว</string>
+  <string name="rm4_ocr_overlay_retry">ลองอีกครั้ง</string>
+  <string name="rm4_ocr_overlay_close">ปิด</string>
+  <string name="rm4_ocr_overlay_semantics">ผลลัพธ์ OCR แบบออฟไลน์: %1$s; %2$d บรรทัด ความเชื่อมั่นรวม %3$d%%</string>
 </resources>

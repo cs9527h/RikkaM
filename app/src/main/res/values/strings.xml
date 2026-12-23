@@ -2469,4 +2469,15 @@
   <string name="feedback_announcement_expand">Show full announcement</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">Image generation</string>
+  <string name="rm4_ocr_overlay_action">Locate text with offline OCR</string>
+  <string name="rm4_ocr_overlay_title">OCR text location</string>
+  <string name="rm4_ocr_overlay_hide_boxes">Hide boxes</string>
+  <string name="rm4_ocr_overlay_show_boxes">Show boxes</string>
+  <string name="rm4_ocr_overlay_copy_text">Copy text</string>
+  <string name="rm4_ocr_overlay_copied">OCR text copied</string>
+  <string name="rm4_ocr_overlay_loading">Recognizing text offline…</string>
+  <string name="rm4_ocr_overlay_failed">Offline OCR failed</string>
+  <string name="rm4_ocr_overlay_retry">Retry</string>
+  <string name="rm4_ocr_overlay_close">Close</string>
+  <string name="rm4_ocr_overlay_semantics">Offline OCR result: %1$s; %2$d lines, overall confidence %3$d%%</string>
 </resources>

@@ -2471,4 +2471,15 @@
   <string name="feedback_announcement_expand">Show full announcement</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">Image generation</string>
+  <string name="rm4_ocr_overlay_action">오프라인 OCR로 텍스트 위치 찾기</string>
+  <string name="rm4_ocr_overlay_title">OCR 텍스트 위치</string>
+  <string name="rm4_ocr_overlay_hide_boxes">상자 숨기기</string>
+  <string name="rm4_ocr_overlay_show_boxes">상자 표시</string>
+  <string name="rm4_ocr_overlay_copy_text">텍스트 복사</string>
+  <string name="rm4_ocr_overlay_copied">OCR 텍스트를 복사했습니다</string>
+  <string name="rm4_ocr_overlay_loading">오프라인으로 텍스트 인식 중…</string>
+  <string name="rm4_ocr_overlay_failed">오프라인 OCR 실패</string>
+  <string name="rm4_ocr_overlay_retry">다시 시도</string>
+  <string name="rm4_ocr_overlay_close">닫기</string>
+  <string name="rm4_ocr_overlay_semantics">오프라인 OCR 결과: %1$s, %2$d줄, 전체 신뢰도 %3$d%%</string>
 </resources>
