@@ -80,6 +80,7 @@ ALLOWED_WRITES: dict[str, dict[str, dict[str, str]]] = {
 # 格式：文件名 -> (触发器集合, 写权限集合 "job:scope")
 WORKFLOW_MANIFEST: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "apk-size.yml": (frozenset({"workflow_dispatch", "pull_request"}), frozenset()),
+    "rm4-release-candidate.yml": (frozenset({"push", "workflow_dispatch"}), frozenset()),
     "rm010-startup-benchmark.yml": (frozenset({"workflow_dispatch", "pull_request"}), frozenset()),
     "rm007-background-wakeup.yml": (frozenset({"workflow_dispatch", "pull_request"}), frozenset()),
     "rm011-expressive-inventory.yml": (frozenset({"pull_request", "workflow_dispatch"}), frozenset()),
