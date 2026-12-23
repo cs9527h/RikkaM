@@ -12,6 +12,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -122,6 +123,62 @@ class Rm4OfflineOcrEndToEndTest {
         assertEquals(2, again.lines.size)
     }
 
+    /**
+     * 真实生产资源包在 Android WebView 中执行断网 WASM 识别。
+     * 资源由 CI 使用 scripts/ci/fetch-real-ocr-pack.sh 下载并校验后 adb push 到应用外部私有目录；
+     * 未提供时跳过（assumeTrue），不伪造通过。
+     */
+    @Test
+    fun realProductionPackRecognizesOfflineWhenStaged() = runBlocking {
+        val fixtureDir = File(context.getExternalFilesDir(null) ?: context.filesDir, "rm4-real-ocr")
+        val staged = Rm4OcrPackSpec.files.all { spec ->
+            val file = File(fixtureDir, spec.path)
+            file.isFile && file.length() == spec.size
+        }
+        assumeTrue("real OCR pack fixture not staged; skipping on-device real WASM E2E", staged)
+        val realImage = File(context.cacheDir, "rm4-ocr-real-e2e.jpg")
+        createRealSampleImage(realImage)
+        val contents = Rm4OcrPackSpec.files.associate { spec -> spec.path to File(fixtureDir, spec.path).readBytes() }
+        val server = startServer(contents)
+        Rm4OcrPackManager.setMirrorBase(context, server.baseUrl)
+        try {
+            val installed = Rm4OcrPackManager.install(context)
+            assertTrue(installed.exceptionOrNull()?.message, installed.isSuccess)
+            assertTrue(Rm4OcrPackManager.isInstalled(context))
+            assertTrue(Rm4OcrPackManager.verifyInstalled(context))
+            // 关闭本地镜像服务器后再识别，证明页面不使用网络。
+            server.stop()
+            val result = Rm4LocalOcrEngine.recognize(context, realImage).getOrElse {
+                error("real WASM OCR failed: ${it.message}")
+            }
+            val compact = result.text.replace(Regex("\\s+"), "")
+            assertTrue("real OCR text=${result.text}", compact.contains("2026") || compact.contains("测试") || compact.contains("离线"))
+            assertTrue("real OCR confidence=${result.confidence}", result.confidence > 0)
+            assertTrue("real OCR lines=${result.lines.size}", result.lines.isNotEmpty())
+            assertEquals(900, result.imageWidth)
+            assertEquals(240, result.imageHeight)
+            assertTrue(result.lines.all { it.left >= 0 && it.top >= 0 && it.right <= 900 && it.bottom <= 240 })
+        } finally {
+            server.stop()
+            Rm4OcrPackManager.delete(context)
+            Rm4OcrPackManager.setMirrorBase(context, null)
+            realImage.delete()
+        }
+    }
+
+    private fun createRealSampleImage(file: File) {
+        val bitmap = Bitmap.createBitmap(900, 240, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(Color.WHITE)
+        Paint().apply {
+            color = Color.BLACK
+            textSize = 64f
+            isAntiAlias = true
+        }.also { canvas.drawText("离线识别测试 2026", 40f, 145f, it) }
+        FileOutputStream(file).use { output -> bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output) }
+        bitmap.recycle()
+    }
+
     private fun startServer(contents: Map<String, ByteArray>): LocalPackServer {
         val server = LocalPackServer(contents)
         server.start()
@@ -198,6 +255,16 @@ class Rm4OfflineOcrEndToEndTest {
                                     if (c != '\r'.code) append(c.toChar())
                                 }
                             }
+                            // 排空请求头再响应，避免未读字节导致 close 时发送 TCP RST，客户端偶发 Connection reset。
+                            while (true) {
+                                var lineLength = 0
+                                while (true) {
+                                    val c = input.read()
+                                    if (c < 0 || c == '\n'.code) break
+                                    if (c != '\r'.code) lineLength++
+                                }
+                                if (lineLength == 0) break
+                            }
                             val requestPath = requestLine.split(' ').getOrNull(1)?.substringBefore('?')?.removePrefix("/mirror/${Rm4OcrPackSpec.VERSION}/")
                             val payload = requestPath?.let(contents::get)
                             val output = connection.getOutputStream()
@@ -214,6 +281,7 @@ class Rm4OfflineOcrEndToEndTest {
                                 output.write(payload)
                             }
                             output.flush()
+                            runCatching { connection.shutdownOutput() }
                         }
                     }
                 }

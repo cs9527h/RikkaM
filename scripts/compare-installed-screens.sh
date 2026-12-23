@@ -108,8 +108,25 @@ if [ -z "$candidate_apk" ]; then
   exit 1
 fi
 test -s baseline.apk || { echo "ERROR: pinned baseline APK is missing"; exit 1; }
+collect_perf() {
+  local package=$1 label=$2
+  # RM3-114 同机模拟器基线：冷启动已由 capture() 采集 5 次；这里补充内存、渲染帧统计与 swipe 交互帧。
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+  adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+  adb shell dumpsys meminfo "$package" > "evidence/$label-meminfo.txt" 2>&1 || true
+  adb shell dumpsys gfxinfo "$package" reset >/dev/null 2>&1 || true
+  for _step in {1..4}; do
+    adb shell input swipe 540 1500 540 500 180 >/dev/null 2>&1 || true
+    sleep 1
+    adb shell input swipe 540 500 540 1500 180 >/dev/null 2>&1 || true
+    sleep 1
+  done
+  adb shell dumpsys gfxinfo "$package" > "evidence/$label-gfxinfo.txt" 2>&1 || true
+}
+
 adb install -g baseline.apk || { echo "baseline install failed"; exit 1; }
 capture com.rikkahub.mate baseline
+collect_perf com.rikkahub.mate baseline
 if [ "$mode" = signed ]; then
   python3 scripts/upgrade_data_contract.py prepare
 else
@@ -117,6 +134,7 @@ else
 fi
 adb install -r "$candidate_apk" || { echo "candidate install failed"; exit 1; }
 capture "$candidate_package" candidate
+collect_perf "$candidate_package" candidate
 if [ "$mode" = signed ]; then
   # 版本号从构建脚本读取，避免每次改版本都要手改这里的常量。
   expected_code=$(sed -n 's/.*versionCode *= *\([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -1)
@@ -138,3 +156,55 @@ for label in ("baseline", "candidate"):
         raise SystemExit(label + " lacks five valid cold-start measurements")
     print(label, "cold start TotalTime ms", values, "median", statistics.median(values))
 PY
+
+python3 - <<'METRICS'
+import json, pathlib, re, statistics
+summary = {"note": "API35 x86_64 模拟器同机基线；仅数值指标，不含界面文本；真机/耗电分布仍未验收", "device": {}}
+labels = ("baseline", "candidate")
+def parse_cold(label):
+    values = []
+    for path in sorted(pathlib.Path("evidence").glob(label + "-cold-*.txt")):
+        m = re.search(r"^TotalTime:\s*(\d+)", path.read_text(), re.M)
+        if m: values.append(int(m.group(1)))
+    return values
+def parse_meminfo(label):
+    p = pathlib.Path(f"evidence/{label}-meminfo.txt")
+    if not p.exists(): return {}
+    t = p.read_text(errors="ignore")
+    out = {}
+    m = re.search(r"TOTAL\s+PSS:\s*(\d+)", t)
+    if not m:
+        m = re.search(r"^\s*TOTAL\s+(\d+)", t, re.M)
+    if not m:
+        m = re.search(r"Total PSS by process:.*?\n.*?\s(\d+)\s+KB:", t, re.S)
+    if m: out["total_pss_kb"] = int(m.group(1))
+    mj = re.search(r"Java Heap:\s*(\d+)", t)
+    if mj: out["java_heap_kb"] = int(mj.group(1))
+    mn = re.search(r"Native Heap:\s*(\d+)", t)
+    if mn: out["native_heap_kb"] = int(mn.group(1))
+    return out
+def parse_gfxinfo(label):
+    p = pathlib.Path(f"evidence/{label}-gfxinfo.txt")
+    if not p.exists(): return {}
+    t = p.read_text(errors="ignore")
+    out = {}
+    m = re.search(r"Total frames rendered:\s*(\d+)", t)
+    if m: out["total_frames_rendered"] = int(m.group(1))
+    m = re.search(r"Janky frames:\s*(\d+)", t)
+    if m: out["janky_frames"] = int(m.group(1))
+    for key, pattern in (("p50_ms", r"50th percentile:\s*(\d+)"), ("p90_ms", r"90th percentile:\s*(\d+)"), ("p95_ms", r"95th percentile:\s*(\d+)"), ("p99_ms", r"99th percentile:\s*(\d+)")):
+        m = re.search(pattern, t)
+        if m: out[key] = int(m.group(1))
+    return out
+for label in labels:
+    cold = parse_cold(label)
+    summary[label] = {
+        "cold_start_ms": cold,
+        "cold_start_median_ms": statistics.median(cold) if cold else None,
+        "memory": parse_meminfo(label),
+        "render_frames": parse_gfxinfo(label),
+    }
+out = pathlib.Path("evidence/perf-summary.json")
+out.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
+print("perf summary written to", out)
+METRICS

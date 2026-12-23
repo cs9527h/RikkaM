@@ -26,6 +26,13 @@ artifact="app/build/instrumented-evidence/$batch"
 rm -rf -- "$results" "$reports" "$artifact"
 mkdir -p "$artifact"
 
+# RM4 真实 OCR 资源包夹具：仅当宿主存在已校验资源时推送到应用外部私有目录，缺失时测试会跳过而非伪造。
+if [[ "$batch" == "rm4-surface" && -d /tmp/rm4-real-ocr-pack ]]; then
+  adb shell mkdir -p /sdcard/Android/data/com.rikkahub.mate.debug/files/rm4-real-ocr/tessdata || true
+  adb push /tmp/rm4-real-ocr-pack/tesseract.min.js /tmp/rm4-real-ocr-pack/worker.min.js /tmp/rm4-real-ocr-pack/tesseract-core-simd-lstm.wasm.js /sdcard/Android/data/com.rikkahub.mate.debug/files/rm4-real-ocr/ >/dev/null 2>&1 || true
+  adb push /tmp/rm4-real-ocr-pack/tessdata/chi_sim.traineddata.gz /sdcard/Android/data/com.rikkahub.mate.debug/files/rm4-real-ocr/tessdata/ >/dev/null 2>&1 || true
+fi
+
 if [[ "$selector" == classes ]]; then
   IFS=',' read -r -a class_list <<< "$target"
   gradle_status=0
