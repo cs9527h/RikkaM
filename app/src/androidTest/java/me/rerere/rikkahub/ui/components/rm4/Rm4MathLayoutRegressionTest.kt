@@ -21,9 +21,11 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -124,10 +126,10 @@ class Rm4MathLayoutRegressionTest {
         assertRootHasPixels("normal scale nested rich media")
         compose.runOnIdle { fontScale = 2f }
         compose.waitForIdle()
-        compose.onNodeWithText("▸ 展开推导").performClick()
+        compose.onNodeWithText("▸ 展开推导").performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithText("▾ 展开推导").assertExists()
-        assertTrue(compose.onAllNodesWithText("全屏").fetchSemanticsNodes().isNotEmpty())
+        compose.onAllNodesWithText("全屏").onFirst().performScrollTo().assertExists()
         assertRootHasPixels("200% nested rich media")
     }
 

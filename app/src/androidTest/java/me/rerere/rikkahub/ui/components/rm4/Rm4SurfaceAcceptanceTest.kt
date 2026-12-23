@@ -3,6 +3,8 @@ package me.rerere.rikkahub.ui.components.rm4
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -20,6 +22,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -74,7 +77,8 @@ class Rm4SurfaceAcceptanceTest {
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background),
+                            .background(MaterialTheme.colorScheme.background)
+                            .verticalScroll(rememberScrollState()),
                     ) {
                         Rm4DocumentView(doc)
                     }
@@ -101,11 +105,11 @@ class Rm4SurfaceAcceptanceTest {
                 }
             }
             assertTrue("dark=$dark scale=$scale rendered blank", nonBackground > 20 && distinct.size > 2)
-            compose.onNodeWithContentDescription("电力电子拓扑原理图：half_bridge", substring = true).assertExists()
-            compose.onNodeWithContentDescription("电力电子拓扑原理图：full_bridge", substring = true).assertExists()
-            compose.onNodeWithText("P = 10 W", substring = true).assertExists()
+            compose.onNodeWithContentDescription("电力电子拓扑原理图：half_bridge", substring = true).performScrollTo().assertExists()
+            compose.onNodeWithContentDescription("电力电子拓扑原理图：full_bridge", substring = true).performScrollTo().assertExists()
+            compose.onNodeWithText("P = 10 W", substring = true).performScrollTo().assertExists()
         }
-        compose.onNodeWithText("全屏").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.onNodeWithText("全屏").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
         compose.onNodeWithText("公式查看").assertExists()
         compose.onNodeWithText("关闭").performSemanticsAction(SemanticsActions.OnClick) { it() }
