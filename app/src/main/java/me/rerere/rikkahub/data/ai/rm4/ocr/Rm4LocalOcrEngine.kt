@@ -9,7 +9,9 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Base64
 import android.util.Log
+import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -198,6 +200,12 @@ object Rm4LocalOcrEngine {
                     cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
                 }
                 webView.addJavascriptInterface(bridge, "RikkaMOcr")
+                webView.webChromeClient = object : WebChromeClient() {
+                    override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
+                        mark("console:${consoleMessage?.message()?.take(100)}")
+                        return true
+                    }
+                }
                 webView.webViewClient = object : WebViewClient() {
                     override fun shouldInterceptRequest(
                         view: WebView,
@@ -245,6 +253,7 @@ object Rm4LocalOcrEngine {
                     }
                 }
                 val html = buildLocalOcrHtml(encoded.dataUrl, encoded.width, encoded.height)
+                runCatching { webView.resumeTimers() }
                 webView.loadDataWithBaseURL("$LOCAL_ORIGIN/", html, "text/html", "utf-8", null)
             }
         }
@@ -374,7 +383,7 @@ object Rm4LocalOcrEngine {
         """.trimIndent()
     }
 }
-private class OcrBridge(
+internal class OcrBridge(
     private val onStage: (String) -> Unit,
     private val callback: (String) -> Unit,
 ) {

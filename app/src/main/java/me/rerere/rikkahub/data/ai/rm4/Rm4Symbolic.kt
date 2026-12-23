@@ -387,7 +387,7 @@ object Rm4Symbolic {
     /** 可选符号规则包中的单条声明式重写规则，仅匹配 AST 并替换，不执行任何代码。 */
     data class Rm4SymbolicRule(val pattern: String, val replacement: String, val description: String = "")
 
-    internal data class CompiledSymbolicRule(
+    private data class CompiledSymbolicRule(
         val source: Rm4SymbolicRule,
         val pattern: Expr,
         val replacement: Expr,
@@ -419,7 +419,9 @@ object Rm4Symbolic {
         is Expr.Func -> collectVars(expr.arg)
     }
 
-    internal fun compileRules(rules: List<Rm4SymbolicRule>): Result<List<CompiledSymbolicRule>> = runCatching {
+    internal fun validateRules(rules: List<Rm4SymbolicRule>): Result<Unit> = compileRules(rules).map { }
+
+    private fun compileRules(rules: List<Rm4SymbolicRule>): Result<List<CompiledSymbolicRule>> = runCatching {
         if (rules.size > MAX_RULES) throw IllegalArgumentException("规则数量超过 $MAX_RULES 上限")
         rules.mapIndexed { index, rule ->
             val rawPattern = rule.pattern.trim()

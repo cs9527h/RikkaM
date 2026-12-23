@@ -29,10 +29,10 @@ class Rm4SymbolicRulesTest {
 
     @Test
     fun `rule application is bounded and rejects invalid or non-equivalent rules`() {
-        val noWildcard = Rm4Symbolic.compileRules(listOf(Rm4Symbolic.Rm4SymbolicRule("x + x", "2*x")))
+        val noWildcard = Rm4Symbolic.validateRules(listOf(Rm4Symbolic.Rm4SymbolicRule("x + x", "2*x")))
         assertTrue(noWildcard.isFailure)
 
-        val unknownVar = Rm4Symbolic.compileRules(
+        val unknownVar = Rm4Symbolic.validateRules(
             listOf(Rm4Symbolic.Rm4SymbolicRule("?a + 0", "?b"))
         )
         assertTrue(unknownVar.isFailure)

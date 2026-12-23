@@ -229,7 +229,7 @@ object Rm4OptionalPackManager {
             val description = (obj["description"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.take(160) ?: ""
             Rm4Symbolic.Rm4SymbolicRule(pattern, replacement, description)
         }
-        Rm4Symbolic.compileRules(rules).getOrElse { throw IllegalArgumentException("规则校验失败：${it.message}") }
+        Rm4Symbolic.validateRules(rules).getOrElse { throw IllegalArgumentException("规则校验失败：${it.message}") }
         return rules
     }
 
