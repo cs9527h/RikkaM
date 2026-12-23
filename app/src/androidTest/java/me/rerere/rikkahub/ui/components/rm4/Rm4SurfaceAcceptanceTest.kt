@@ -5,12 +5,12 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -21,13 +21,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
@@ -88,13 +89,19 @@ class Rm4SurfaceAcceptanceTest {
                 MaterialExpressiveTheme(
                     colorScheme = if (darkState.value) darkColorScheme() else lightColorScheme(),
                 ) {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background)
-                            .verticalScroll(rememberScrollState()),
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                        contentColor = MaterialTheme.colorScheme.onBackground,
                     ) {
-                        Rm4DocumentView(doc)
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .testTag("rm4-surface-root")
+                                .verticalScroll(rememberScrollState()),
+                        ) {
+                            Rm4DocumentView(doc)
+                        }
                     }
                 }
             }
@@ -114,7 +121,8 @@ class Rm4SurfaceAcceptanceTest {
             // 下方仍有逐组件滚动与语义断言，不能只看截图存在。
             compose.onNodeWithText("RM4 科学工作台验收").performScrollTo()
             compose.waitForIdle()
-            val rootImage = compose.onRoot().captureToImage()
+            val rootImage = compose.onNodeWithTag("rm4-surface-root").captureToImage()
+            val titleBounds = compose.onNodeWithText("RM4 科学工作台验收").fetchSemanticsNode().boundsInRoot
             val bitmap = rootImage.asAndroidBitmap()
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             val dir = File(context.filesDir, "rm4-screens").also { it.mkdirs() }
@@ -146,6 +154,26 @@ class Rm4SurfaceAcceptanceTest {
                 }
             }
             assertTrue("dark=$dark scale=$scale rendered blank", nonBackground > 20 && distinct.size > 2)
+            // 视觉审查发现深色主题曾出现黑字落在深色背景上（测试宿主缺少 Surface/LocalContentColor）。
+            // 直接检查标题区域真实像素的亮度跨度，浅/深色和 200% 字号都必须保持可读对比度。
+            val x0 = titleBounds.left.toInt().coerceIn(0, pixels.width - 1)
+            val y0 = titleBounds.top.toInt().coerceIn(0, pixels.height - 1)
+            val x1 = titleBounds.right.toInt().coerceIn(x0 + 1, pixels.width)
+            val y1 = titleBounds.bottom.toInt().coerceIn(y0 + 1, pixels.height)
+            var minLum = 1f
+            var maxLum = 0f
+            for (y in y0 until y1 step 2) {
+                for (x in x0 until x1 step 2) {
+                    val c = pixels[x, y]
+                    val lum = 0.2126f * c.red + 0.7152f * c.green + 0.0722f * c.blue
+                    if (lum < minLum) minLum = lum
+                    if (lum > maxLum) maxLum = lum
+                }
+            }
+            assertTrue(
+                "dark=$dark scale=$scale title contrast too low: min=$minLum max=$maxLum",
+                maxLum - minLum > 0.35f,
+            )
             compose.onNodeWithContentDescription("科学绘图 geometry：三角形", substring = true).performScrollTo().assertExists()
             compose.onNodeWithContentDescription("几何测量：三角形 面积", substring = true).performScrollTo().assertExists()
             compose.onNodeWithContentDescription("科学绘图 phasor：U", substring = true).performScrollTo().assertExists()

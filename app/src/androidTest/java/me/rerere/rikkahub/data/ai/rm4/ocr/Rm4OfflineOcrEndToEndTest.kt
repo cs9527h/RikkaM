@@ -233,8 +233,8 @@ class Rm4OfflineOcrEndToEndTest {
             val port = URL(loopback.origin).port
             val wrongPrefix = httpGet("http://127.0.0.1:$port/index.html")
             assertEquals(404, wrongPrefix.status)
-            assertTrue(requests.contains("index.html"))
-            assertTrue(requests.contains("pack/tesseract.min.js"))
+            assertTrue(requests.toString(), requests.contains("index.html"))
+            assertTrue(requests.toString(), requests.contains("tesseract.min.js"))
             assertTrue(requests.any { it.startsWith("miss:") })
         } finally {
             loopback.close()
