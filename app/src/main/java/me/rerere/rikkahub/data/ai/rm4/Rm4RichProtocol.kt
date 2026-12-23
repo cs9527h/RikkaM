@@ -52,6 +52,8 @@ data class Rm4RichBlock(
     val dependencies: Map<String, String> = emptyMap(),
     val assumptions: List<String> = emptyList(),
     val plotExpressions: List<String> = emptyList(),
+    /** matrix_transform 绘图使用的 2x2 线性变换矩阵（行优先）。 */
+    val matrix: List<List<Double>> = emptyList(),
 ) {
     val normalizedType: String get() = type.trim().lowercase()
 }
@@ -386,7 +388,15 @@ object Rm4RichProtocol {
                 }
                 "science_plot" -> {
                     val plotKind = block.kind.ifBlank { "function" }.lowercase().replace('-', '_')
-                    if (plotKind !in setOf("function", "implicit", "parametric", "polar", "vector_field", "contour", "surface3d", "statistics", "time_series")) return "不支持的绘图类型 ${block.kind}"
+                    if (plotKind !in setOf("function", "implicit", "parametric", "polar", "vector_field", "contour", "surface3d", "statistics", "time_series", "geometry", "phasor", "matrix_transform")) return "不支持的绘图类型 ${block.kind}"
+                    fun validPolygons(): String? {
+                        if (block.series.isEmpty() || block.series.size > 6) return "几何图形需要 1-6 个点列"
+                        if (block.series.any { s ->
+                                s.x.size < 2 || s.values.size != s.x.size || s.x.size > MAX_CHART_POINTS ||
+                                    s.x.any { !it.isFinite() } || s.values.any { !it.isFinite() }
+                            }) return "几何点列 x/y 长度必须一致、至少 2 点且不超过 $MAX_CHART_POINTS"
+                        return null
+                    }
                     if (plotKind == "statistics") {
                         val samples = block.values.ifEmpty { block.series.flatMap { it.values } }
                         if (samples.isEmpty() || samples.size > MAX_CHART_POINTS) return "统计图样本数量必须在 1..$MAX_CHART_POINTS"
@@ -398,6 +408,15 @@ object Rm4RichProtocol {
                             return "时间序列 x/y 长度必须一致且不超过 $MAX_CHART_POINTS"
                         }
                         if (series.any { s -> s.x.any { !it.isFinite() } || s.values.any { !it.isFinite() } }) return "时间序列包含非有限值"
+                    } else if (plotKind == "geometry") {
+                        validPolygons()?.let { return it }
+                    } else if (plotKind == "phasor") {
+                        if (block.series.isEmpty() || block.series.size > 12) return "相量图需要 1-12 个二维向量"
+                        if (block.series.any { it.values.size != 2 || it.values.any { v -> !v.isFinite() } }) return "相量图每个向量需提供 [实部, 虚部] 两个有限值"
+                    } else if (plotKind == "matrix_transform") {
+                        if (block.matrix.size != 2 || block.matrix.any { it.size != 2 }) return "矩阵变换需要 2x2 矩阵"
+                        if (block.matrix.any { row -> row.any { !it.isFinite() } }) return "矩阵变换包含非有限值"
+                        validPolygons()?.let { return it }
                     } else {
                         val expressions = block.plotExpressions.ifEmpty { listOfNotNull(block.expression.takeIf { it.isNotBlank() }) + block.series.map { it.name }.filter { it.isNotBlank() } }
                         if (expressions.isEmpty() || expressions.size > 6) return "科学绘图表达式为 0 或超过 6 个"

@@ -28,6 +28,8 @@ data class Rm4PlotSampleData(
     val functionSegments: List<Pair<String, List<List<Pair<Double, Double>>>>> = emptyList(),
     val coordinateSegments: List<Pair<String, List<Pair<Pair<Double, Double>, Pair<Double, Double>>>>> = emptyList(),
     val polylines: List<Pair<String, List<Pair<Double, Double>>>> = emptyList(),
+    val referencePolylines: List<Pair<String, List<Pair<Double, Double>>>> = emptyList(),
+    val phasorVectors: List<Pair<String, Pair<Double, Double>>> = emptyList(),
     val vectors: List<Rm4ScienceEngine.Rm4VectorSample> = emptyList(),
     val surface: List<List<Double?>> = emptyList(),
     val histogram: List<Rm4HistogramBin> = emptyList(),
@@ -394,6 +396,7 @@ object Rm4ScienceOperations {
         values: List<Double> = emptyList(),
         series: List<Rm4Series> = emptyList(),
         labels: List<String> = emptyList(),
+        matrix: List<List<Double>> = emptyList(),
     ): Rm4ScienceResult<Rm4PlotSampleData> {
         val kind = mode.trim().lowercase().replace('-', '_')
         if (!xMin.isFinite() || !xMax.isFinite() || !yMin.isFinite() || !yMax.isFinite() || xMax <= xMin || yMax <= yMin) {
@@ -419,14 +422,26 @@ object Rm4ScienceOperations {
             }
         }
         val labelsJson = buildJsonArray { labels.take(12).forEach { add(JsonPrimitive(it.take(128))) } }
+        val matrixJson = buildJsonArray {
+            matrix.take(2).forEach { row -> add(buildJsonArray { row.take(2).forEach { add(JsonPrimitive(it)) } }) }
+        }
         fun baseRequest(reqKind: String, configure: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit): String = buildJsonObject {
             put("operation", "plot_sample")
             put("kind", reqKind)
             put("variables", envJson)
             put("x_min", xMin); put("x_max", xMax); put("y_min", yMin); put("y_max", yMax)
             put("values", valuesJson); put("series", seriesJson); put("labels", labelsJson)
+            put("matrix", matrixJson)
             configure()
         }.toString()
+        fun readPolySeries(array: JsonArray?): List<Pair<String, List<Pair<Double, Double>>>> = (array ?: JsonArray(emptyList())).mapNotNull { element ->
+            val obj = element as? JsonObject ?: return@mapNotNull null
+            val name = obj.string("name")?.takeIf { it.isNotBlank() } ?: "图形"
+            val xs = (obj["x"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> !p.isString }?.doubleOrNull }.orEmpty()
+            val ys = (obj["y"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> !p.isString }?.doubleOrNull }.orEmpty()
+            if (xs.size != ys.size || xs.isEmpty()) return@mapNotNull null
+            name to xs.zip(ys).filter { (x, y) -> x.isFinite() && y.isFinite() }
+        }
         fun execute(request: String): Pair<JsonObject, Rm4ScienceStatus> {
             val response = executeJson(request)
             val status = parseStatus(response)
@@ -527,6 +542,31 @@ object Rm4ScienceOperations {
                         name to xs.zip(ys).filter { (x, y) -> x.isFinite() && y.isFinite() }
                     }.orEmpty()
                     Rm4ScienceResult(Rm4PlotSampleData(kind = "time_series", polylines = lines), status, "结构化 plot_sample 时间序列完成")
+                }
+                "geometry" -> {
+                    val req = baseRequest("geometry") {}
+                    val (result, status) = execute(req)
+                    val lines = readPolySeries(result["polylines"] as? JsonArray)
+                    Rm4ScienceResult(Rm4PlotSampleData(kind = "geometry", polylines = lines), status, "结构化 plot_sample 几何图形完成")
+                }
+                "phasor" -> {
+                    val req = baseRequest("phasor") {}
+                    val (result, status) = execute(req)
+                    val vectors = (result["phasors"] as? JsonArray)?.mapNotNull { element ->
+                        val obj = element as? JsonObject ?: return@mapNotNull null
+                        val name = obj.string("name")?.takeIf { it.isNotBlank() } ?: "相量"
+                        val re = obj.number("re") ?: return@mapNotNull null
+                        val im = obj.number("im") ?: return@mapNotNull null
+                        if (re.isFinite() && im.isFinite()) name to (re to im) else null
+                    }.orEmpty()
+                    Rm4ScienceResult(Rm4PlotSampleData(kind = "phasor", phasorVectors = vectors), status, "结构化 plot_sample 相量图完成")
+                }
+                "matrix_transform" -> {
+                    val req = baseRequest("matrix_transform") {}
+                    val (result, status) = execute(req)
+                    val transformed = readPolySeries(result["polylines"] as? JsonArray)
+                    val reference = readPolySeries(result["reference"] as? JsonArray)
+                    Rm4ScienceResult(Rm4PlotSampleData(kind = "matrix_transform", polylines = transformed, referencePolylines = reference), status, "结构化 plot_sample 矩阵变换完成")
                 }
                 "function", "" -> {
                     val functions = mutableListOf<Pair<String, List<List<Pair<Double, Double>>>>>()
@@ -871,7 +911,89 @@ object Rm4ScienceOperations {
         val yMin = args.optionalNumber("y_min", -10.0); val yMax = args.optionalNumber("y_max", 10.0)
         fun pointJson(p: Pair<Double, Double>): JsonObject = buildJsonObject { put("x", p.first); put("y", p.second) }
         val result: JsonElement
+        fun polylineJson(lines: List<Pair<String, List<Pair<Double, Double>>>>): JsonArray = buildJsonArray {
+            lines.take(6).forEach { (name, points) ->
+                add(buildJsonObject {
+                    put("name", name.take(128))
+                    put("x", buildJsonArray { points.take(2000).forEach { add(JsonPrimitive(it.first)) } })
+                    put("y", buildJsonArray { points.take(2000).forEach { add(JsonPrimitive(it.second)) } })
+                })
+            }
+        }
+        fun inputPolylines(): String? {
+            val list = (args["series"] as? JsonArray)?.mapNotNull { element ->
+                val obj = element as? JsonObject ?: return@mapNotNull null
+                val name = obj.string("name")?.takeIf { it.isNotBlank() }?.take(128) ?: "图形"
+                val rawX = obj["x"] as? JsonArray ?: return@mapNotNull null
+                val rawY = (obj["values"] ?: obj["y"]) as? JsonArray ?: return@mapNotNull null
+                if (rawX.size() != rawY.size() || rawX.size() < 2 || rawX.size() > Rm4RichProtocol.MAX_CHART_POINTS) return "几何点列 x/y 长度必须一致、至少 2 点且不超过 ${Rm4RichProtocol.MAX_CHART_POINTS}"
+                val xs = rawX.map { (it as? JsonPrimitive)?.takeIf { p -> !p.isString }?.doubleOrNull ?: Double.NaN }
+                val ys = rawY.map { (it as? JsonPrimitive)?.takeIf { p -> !p.isString }?.doubleOrNull ?: Double.NaN }
+                if (xs.any { !it.isFinite() } || ys.any { !it.isFinite() }) return "几何点列包含非有限值"
+                name to xs.zip(ys)
+            }.orEmpty()
+            if (list.isEmpty() || list.size > 6) return "几何点列需要 1-6 组"
+            return null
+        }
         when (kind) {
+            "geometry" -> {
+                inputPolylines()?.let { throw ScienceArgException(it) }
+                val lines = (args["series"] as? JsonArray)?.map { element ->
+                    val obj = element as JsonObject
+                    val name = obj.string("name")?.takeIf { it.isNotBlank() }?.take(128) ?: "图形"
+                    val xs = (obj["x"] as? JsonArray).orEmpty().map { (it as? JsonPrimitive)?.doubleOrNull ?: Double.NaN }
+                    val ys = ((obj["values"] ?: obj["y"]) as? JsonArray).orEmpty().map { (it as? JsonPrimitive)?.doubleOrNull ?: Double.NaN }
+                    name to xs.zip(ys)
+                }.orEmpty()
+                result = buildJsonObject {
+                    put("kind", kind)
+                    put("polylines", polylineJson(lines))
+                }
+            }
+            "phasor" -> {
+                val raw = (args["series"] as? JsonArray)?.mapNotNull { element ->
+                    val obj = element as? JsonObject ?: return@mapNotNull null
+                    val name = obj.string("name")?.takeIf { it.isNotBlank() }?.take(128) ?: "相量"
+                    val pair = (obj["values"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> !p.isString }?.doubleOrNull }
+                    if (pair == null || pair.size != 2 || pair.any { !it.isFinite() }) throw ScienceArgException("相量图每个向量需提供 [实部, 虚部] 两个有限值")
+                    Triple(name, pair[0], pair[1])
+                }.orEmpty()
+                if (raw.isEmpty() || raw.size > 12) throw ScienceArgException("相量图需要 1-12 个二维向量")
+                result = buildJsonObject {
+                    put("kind", kind)
+                    put("phasors", buildJsonArray {
+                        raw.forEach { (name, re, im) -> add(buildJsonObject { put("name", name); put("re", re); put("im", im) }) }
+                    })
+                }
+            }
+            "matrix_transform" -> {
+                inputPolylines()?.let { throw ScienceArgException(it) }
+                val rows = (args["matrix"] as? JsonArray)?.map { row ->
+                    (row as? JsonArray)?.map { cell ->
+                        (cell as? JsonPrimitive)?.takeIf { p -> !p.isString }?.doubleOrNull ?: Double.NaN
+                    }.orEmpty()
+                }.orEmpty()
+                if (rows.size != 2 || rows.any { it.size != 2 } || rows.any { row -> row.any { !it.isFinite() } }) {
+                    throw ScienceArgException("矩阵变换需要 2x2 有限矩阵")
+                }
+                val a = rows[0][0]; val b = rows[0][1]; val c = rows[1][0]; val d = rows[1][1]
+                val reference = mutableListOf<Pair<String, List<Pair<Double, Double>>>>()
+                val transformed = mutableListOf<Pair<String, List<Pair<Double, Double>>>>()
+                (args["series"] as JsonArray).forEach { element ->
+                    val obj = element as JsonObject
+                    val name = obj.string("name")?.takeIf { it.isNotBlank() }?.take(128) ?: "图形"
+                    val xs = (obj["x"] as JsonArray).map { (it as? JsonPrimitive)?.doubleOrNull ?: Double.NaN }
+                    val ys = ((obj["values"] ?: obj["y"]) as JsonArray).map { (it as? JsonPrimitive)?.doubleOrNull ?: Double.NaN }
+                    val points = xs.zip(ys)
+                    reference += name to points
+                    transformed += name to points.map { (x, y) -> (a * x + b * y) to (c * x + d * y) }
+                }
+                result = buildJsonObject {
+                    put("kind", kind)
+                    put("reference", polylineJson(reference))
+                    put("polylines", polylineJson(transformed))
+                }
+            }
             "function" -> {
                 val expression = args.requireString("expression")
                 val segments = Rm4ScienceEngine.sampleFunctionSegments(expression, xMin, xMax, count, vars)

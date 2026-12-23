@@ -17,7 +17,7 @@ data class Rm4SubjectModuleDescriptor(
 
 object Rm4SubjectModuleRegistry {
     const val VERSION = "1.0"
-    const val SUPPORTED_PLOT_KINDS = "function,implicit,parametric,polar,vector_field,contour,surface3d,statistics,time_series"
+    const val SUPPORTED_PLOT_KINDS = "function,implicit,parametric,polar,vector_field,contour,surface3d,statistics,time_series,geometry,phasor,matrix_transform"
 
     val modules: List<Rm4SubjectModuleDescriptor> = listOf(
         Rm4SubjectModuleDescriptor(
@@ -31,7 +31,7 @@ object Rm4SubjectModuleRegistry {
                 "numerical_integral", "adaptive_integral", "solve_ode",
                 "describe", "normal_cdf", "linear_regression", "lagrange_interpolate", "plot_sample",
             ),
-            plotKinds = listOf("function", "implicit", "parametric", "polar", "contour", "surface3d", "statistics", "time_series"),
+            plotKinds = listOf("function", "implicit", "parametric", "polar", "contour", "surface3d", "statistics", "time_series", "geometry", "matrix_transform"),
             renderKinds = listOf("math", "table", "chemistry"),
             description = "通用代数、微积分、矩阵、统计与函数/隐式/参数曲线可视化",
         ),
@@ -43,7 +43,7 @@ object Rm4SubjectModuleRegistry {
                 "evaluate_real", "numerical_derivative", "partial_derivative", "numerical_integral", "adaptive_integral",
                 "solve_ode", "convert_unit", "dimension_of", "check_dimensions", "resolve_variables", "simulate_projectile", "plot_sample",
             ),
-            plotKinds = listOf("function", "parametric", "polar", "vector_field", "contour", "surface3d", "time_series"),
+            plotKinds = listOf("function", "parametric", "polar", "vector_field", "contour", "surface3d", "time_series", "geometry", "phasor", "matrix_transform"),
             renderKinds = listOf("math", "table", "science_calc", "circuit", "waveform", "simulator"),
             description = "量纲检查、运动/场可视化与通用物理模拟，不依赖预设学科模板",
         ),
@@ -74,7 +74,7 @@ object Rm4SubjectModuleRegistry {
                 "numerical_derivative", "numerical_integral", "adaptive_integral", "solve_ode",
                 "convert_unit", "dimension_of", "check_dimensions", "resolve_variables", "plot_sample",
             ),
-            plotKinds = listOf("function", "parametric", "polar", "vector_field", "contour", "time_series"),
+            plotKinds = listOf("function", "parametric", "polar", "vector_field", "contour", "time_series", "geometry", "phasor", "matrix_transform"),
             renderKinds = listOf("math", "table", "science_calc", "circuit", "waveform"),
             description = "矩阵/微分方程/相量与通用工程图，不把非工科问题强制映射为电路模板",
         ),

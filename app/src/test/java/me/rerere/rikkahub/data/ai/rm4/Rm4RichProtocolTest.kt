@@ -185,5 +185,9 @@ class Rm4RichProtocolTest {
         assertTrue(badSeries.segments.filterIsInstance<Rm4RichSegment.Invalid>().single().reason.contains("时间序列"))
         val badStats = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"science_plot\",\"kind\":\"statistics\",\"values\":[]}]}\n```")
         assertTrue(badStats.segments.filterIsInstance<Rm4RichSegment.Invalid>().single().reason.contains("统计图"))
+        val geometry = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"science_plot\",\"kind\":\"geometry\",\"series\":[{\"name\":\"g\",\"x\":[0,1,0],\"values\":[0,0,1]}]},{\"type\":\"science_plot\",\"kind\":\"phasor\",\"series\":[{\"name\":\"u\",\"values\":[1,2]}]},{\"type\":\"science_plot\",\"kind\":\"matrix_transform\",\"matrix\":[[0,-1],[1,0]],\"series\":[{\"x\":[1,1],\"values\":[1,-1]}]}]}\n```")
+        assertTrue(geometry.errors.joinToString("; "), geometry.errors.isEmpty())
+        val badMatrix = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"science_plot\",\"kind\":\"matrix_transform\",\"matrix\":[[0,-1]],\"series\":[{\"x\":[1,1],\"values\":[1,-1]}]}]}\n```")
+        assertTrue(badMatrix.segments.filterIsInstance<Rm4RichSegment.Invalid>().single().reason.contains("2x2"))
     }
 }

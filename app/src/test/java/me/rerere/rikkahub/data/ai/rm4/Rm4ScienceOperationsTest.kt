@@ -314,8 +314,69 @@ class Rm4ScienceOperationsTest {
     }
 
     @Test
+    fun `geometry phasor and matrix transform plot sample are deterministic`() {
+        val geometry = run("""{"version":"1.0","operation":"plot_sample","kind":"geometry","series":[{"name":"三角形","x":[0,1,0],"values":[0,0,1]}]}""")
+        assertEquals("APPROXIMATE", geometry.text("status"))
+        val lines = geometry.obj("result").arr("polylines")
+        assertEquals(1, lines.size)
+        val tri = lines.first() as JsonObject
+        assertEquals("三角形", tri.text("name"))
+        assertEquals(listOf(0.0, 1.0, 0.0), tri.arr("x").map { it.jsonPrimitive.doubleOrNull!! })
+        assertEquals(listOf(0.0, 0.0, 1.0), tri.arr("y").map { it.jsonPrimitive.doubleOrNull!! })
+
+        val phasor = run("""{"version":"1.0","operation":"plot_sample","kind":"phasor","series":[{"name":"U","values":[3,4]},{"name":"I","values":[1,-2]}]}""")
+        assertEquals("APPROXIMATE", phasor.text("status"))
+        val vectors = phasor.obj("result").arr("phasors")
+        assertEquals(2, vectors.size)
+        val u = vectors.first() as JsonObject
+        assertEquals("U", u.text("name"))
+        assertEquals(3.0, u.double("re"), 0.0)
+        assertEquals(4.0, u.double("im"), 0.0)
+
+        val transform = run("""{"version":"1.0","operation":"plot_sample","kind":"matrix_transform","matrix":[[0,-1],[1,0]],"series":[{"name":"方形","x":[1,1,-1,-1],"values":[1,-1,-1,1]}]}""")
+        assertEquals("APPROXIMATE", transform.text("status"))
+        val transformed = transform.obj("result").arr("polylines").first() as JsonObject
+        assertEquals(listOf(-1.0, 1.0, 1.0, -1.0), transformed.arr("x").map { it.jsonPrimitive.doubleOrNull!! })
+        assertEquals(listOf(1.0, 1.0, -1.0, -1.0), transformed.arr("y").map { it.jsonPrimitive.doubleOrNull!! })
+        val reference = transform.obj("result").arr("reference").first() as JsonObject
+        assertEquals(listOf(1.0, 1.0, -1.0, -1.0), reference.arr("x").map { it.jsonPrimitive.doubleOrNull!! })
+
+        val apiGeometry = Rm4ScienceOperations.executePlotSample(
+            mode = "geometry",
+            expressions = emptyList(),
+            xMin = -2.0, xMax = 2.0, yMin = -2.0, yMax = 2.0,
+            variables = emptyMap(),
+            series = listOf(Rm4Series(name = "正方形", x = listOf(1.0, 1.0, -1.0, -1.0), values = listOf(1.0, -1.0, -1.0, 1.0))),
+        )
+        assertTrue(apiGeometry.ok)
+        assertEquals(4, apiGeometry.value!!.polylines.single().second.size)
+        val apiPhasor = Rm4ScienceOperations.executePlotSample(
+            mode = "phasor",
+            expressions = emptyList(),
+            xMin = -1.0, xMax = 1.0, yMin = -1.0, yMax = 1.0,
+            variables = emptyMap(),
+            series = listOf(Rm4Series(name = "A", values = listOf(1.0, 2.0))),
+        )
+        assertTrue(apiPhasor.ok)
+        assertEquals("A" to (1.0 to 2.0), apiPhasor.value!!.phasorVectors.single())
+        val apiTransform = Rm4ScienceOperations.executePlotSample(
+            mode = "matrix_transform",
+            expressions = emptyList(),
+            xMin = -2.0, xMax = 2.0, yMin = -2.0, yMax = 2.0,
+            variables = emptyMap(),
+            series = listOf(Rm4Series(name = "线段", x = listOf(1.0, 2.0), values = listOf(0.0, 0.0))),
+            matrix = listOf(listOf(2.0, 0.0), listOf(0.0, 3.0)),
+        )
+        assertTrue(apiTransform.ok)
+        assertEquals(listOf(2.0 to 0.0, 4.0 to 0.0), apiTransform.value!!.polylines.single().second)
+        assertEquals(listOf(1.0 to 0.0, 2.0 to 0.0), apiTransform.value!!.referencePolylines.single().second)
+        val badShape = run("""{"version":"1.0","operation":"plot_sample","kind":"matrix_transform","matrix":[[1,0]],"series":[{"x":[0,1],"values":[0,1]}]}""")
+        assertEquals("ERROR", badShape.text("status"))
+    }
+
+    @Test
     fun `subject module registry covers general disciplines and references only known operations`() {
-        val knownPlots = setOf("function", "implicit", "parametric", "polar", "vector_field", "contour", "surface3d", "statistics", "time_series")
+        val knownPlots = setOf("function", "implicit", "parametric", "polar", "vector_field", "contour", "surface3d", "statistics", "time_series", "geometry", "phasor", "matrix_transform")
         val knownRenders = setOf("math", "table", "chemistry", "science_calc", "science_plot", "circuit", "waveform", "simulator", "chart", "details", "quiz", "text")
         val errors = Rm4SubjectModuleRegistry.validate(Rm4ScienceOperations.operationNames, knownPlots, knownRenders)
         assertTrue(errors.joinToString("; "), errors.isEmpty())

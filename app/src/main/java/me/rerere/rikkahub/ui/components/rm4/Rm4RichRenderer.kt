@@ -51,6 +51,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -492,6 +493,8 @@ private data class Rm4PlotData(
     val functionSegments: List<Pair<String, List<List<Pair<Double, Double>>>>> = emptyList(),
     val coordinateSegments: List<Pair<String, List<Pair<Pair<Double, Double>, Pair<Double, Double>>>>> = emptyList(),
     val polylines: List<Pair<String, List<Pair<Double, Double>>>> = emptyList(),
+    val referencePolylines: List<Pair<String, List<Pair<Double, Double>>>> = emptyList(),
+    val phasorVectors: List<Pair<String, Pair<Double, Double>>> = emptyList(),
     val vectors: List<Rm4ScienceEngine.Rm4VectorSample> = emptyList(),
     val surface: List<List<Double?>> = emptyList(),
     val histogram: List<Rm4HistogramBin> = emptyList(),
@@ -531,6 +534,7 @@ private fun computePlotData(
         values = block.values,
         series = block.series,
         labels = block.labels,
+        matrix = block.matrix,
     )
     val payload = sampled.value ?: throw IllegalStateException(sampled.message.ifBlank { "绘图采样失败" })
     return when (mode) {
@@ -582,6 +586,32 @@ private fun computePlotData(
             val yr = if (block.yMin != null || block.yMax != null) yMin to yMax else autoY
             Rm4PlotData(kind = mode, polylines = payload.polylines, xRange = xr, yRange = yr)
         }
+        "geometry" -> {
+            val points = payload.polylines.flatMap { it.second }
+            val auto = paddedRange(points.flatMap { listOf(it.first, it.second) }, -1.0, 1.0, symmetric = true)
+            val xr = if (block.xMin != null || block.xMax != null) xMin to xMax else auto
+            val yr = if (block.yMin != null || block.yMax != null) yMin to yMax else auto
+            Rm4PlotData(kind = mode, polylines = payload.polylines, xRange = xr, yRange = yr)
+        }
+        "phasor" -> {
+            val values = payload.phasorVectors.flatMap { listOf(it.second.first, it.second.second) } + 0.0
+            val auto = paddedRange(values, -1.0, 1.0, symmetric = true)
+            val xr = if (block.xMin != null || block.xMax != null) xMin to xMax else auto
+            val yr = if (block.yMin != null || block.yMax != null) yMin to yMax else auto
+            Rm4PlotData(kind = mode, phasorVectors = payload.phasorVectors, xRange = xr, yRange = yr)
+        }
+        "matrix_transform" -> {
+            val all = (payload.polylines + payload.referencePolylines).flatMap { it.second }
+            val auto = paddedRange(all.flatMap { listOf(it.first, it.second) }, -1.0, 1.0, symmetric = true)
+            val xr = if (block.xMin != null || block.xMax != null) xMin to xMax else auto
+            val yr = if (block.yMin != null || block.yMax != null) yMin to yMax else auto
+            Rm4PlotData(
+                kind = mode,
+                polylines = payload.polylines,
+                referencePolylines = payload.referencePolylines,
+                xRange = xr, yRange = yr,
+            )
+        }
         else -> {
             val functions = payload.functionSegments
             val ys = functions.flatMap { (_, segs) -> segs.flatten().map { it.second } }
@@ -614,7 +644,7 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
     val variant = MaterialTheme.colorScheme.onSurfaceVariant
     var plotData by remember { mutableStateOf<Rm4PlotData?>(null) }
     var plotError by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(expressions, mode, xMin, xMax, yMin, yMax, env, block.xMin, block.xMax, block.yMin, block.yMax, block.series, block.values, block.labels) {
+    LaunchedEffect(expressions, mode, xMin, xMax, yMin, yMax, env, block.xMin, block.xMax, block.yMin, block.yMax, block.series, block.values, block.labels, block.matrix) {
         plotData = null
         plotError = null
         // 节流/去抖：滑杆快速变化时取消上一轮并合并短时间内的重复采样。
@@ -642,7 +672,14 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                         .fillMaxWidth()
                         .height(190.dp)
                         .padding(RmSpace.Sm.value)
-                        .semantics { contentDescription = "科学绘图 $mode：${expressions.ifEmpty { block.labels + block.series.map { it.name } }.joinToString("；")}" },
+                        .semantics {
+                            val labelNames = when (mode) {
+                                "phasor" -> data.phasorVectors.map { it.first }
+                                "geometry", "matrix_transform" -> data.polylines.map { it.first }
+                                else -> expressions.ifEmpty { block.labels + block.series.map { it.name } }
+                            }
+                            contentDescription = "科学绘图 $mode：${labelNames.ifEmpty { listOf(mode) }.joinToString("；")}"
+                        },
                 ) {
                     val w = size.width; val h = size.height
                     val xSpan = (data.xRange.second - data.xRange.first).takeIf { it > 1e-12 } ?: 1.0
@@ -680,6 +717,45 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                     drawContext.canvas.nativeCanvas.drawText(tick(data.yRange.first), 1f, (clipBottom - 1f).coerceAtMost(h), tickPaint)
                     clipRect(left = clipLeft, top = clipTop, right = clipRight, bottom = clipBottom) {
                         when (data.kind) {
+                            "geometry" -> data.polylines.forEachIndexed { index, (_, pts) ->
+                                val color = if (index % 2 == 0) primary else secondary
+                                val path = Path()
+                                pts.forEachIndexed { i, (x, y) ->
+                                    val px = sx(x); val py = sy(y)
+                                    if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                                }
+                                if (pts.size >= 3) path.close()
+                                drawPath(path, color.copy(alpha = 0.16f))
+                                drawPath(path, color, style = Stroke(width = 2.4f))
+                                pts.forEach { (x, y) -> drawCircle(color, radius = 3f, center = Offset(sx(x), sy(y))) }
+                            }
+                            "matrix_transform" -> {
+                                data.referencePolylines.forEach { (_, pts) ->
+                                    val ref = Path()
+                                    pts.forEachIndexed { i, (x, y) -> if (i == 0) ref.moveTo(sx(x), sy(y)) else ref.lineTo(sx(x), sy(y)) }
+                                    if (pts.size >= 3) ref.close()
+                                    drawPath(ref, variant, style = Stroke(width = 1.5f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))))
+                                }
+                                data.polylines.forEachIndexed { index, (_, pts) ->
+                                    val color = if (index % 2 == 0) primary else secondary
+                                    val path = Path()
+                                    pts.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(sx(x), sy(y)) else path.lineTo(sx(x), sy(y)) }
+                                    if (pts.size >= 3) path.close()
+                                    drawPath(path, color.copy(alpha = 0.16f))
+                                    drawPath(path, color, style = Stroke(width = 2.4f))
+                                    pts.forEach { (x, y) -> drawCircle(color, radius = 3f, center = Offset(sx(x), sy(y))) }
+                                }
+                            }
+                            "phasor" -> {
+                                val originX = sx(0.0); val originY = sy(0.0)
+                                data.phasorVectors.forEachIndexed { index, (name, reim) ->
+                                    val color = if (index % 2 == 0) primary else secondary
+                                    val tipX = sx(reim.first); val tipY = sy(reim.second)
+                                    drawLine(color, Offset(originX, originY), Offset(tipX, tipY), strokeWidth = 2.6f)
+                                    drawCircle(color, radius = 4f, center = Offset(tipX, tipY))
+                                    drawContext.canvas.nativeCanvas.drawText(name, tipX + 6f, tipY - 6f, tickPaint)
+                                }
+                            }
                             "implicit", "contour" -> data.coordinateSegments.forEach { (_, segments) ->
                                 segments.forEach { (a, b) ->
                                     drawLine(
