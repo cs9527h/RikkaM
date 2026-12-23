@@ -569,7 +569,7 @@ private fun computePlotData(
                 kind = mode,
                 histogram = payload.histogram,
                 summary = payload.summary,
-                xRange = lo to hi.takeIf { it > lo } ?: (lo + 1.0),
+                xRange = lo to (hi.takeIf { it > lo } ?: (lo + 1.0)),
                 yRange = 0.0 to (maxCount * 1.15),
             )
         }
