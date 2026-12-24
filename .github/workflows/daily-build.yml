@@ -272,6 +272,7 @@ jobs:
         run: |
           python3 scripts/ci/check_strings_parity.py
           python3 scripts/test_check_strings_parity.py
+          python3 scripts/ci/check_rm4_i18n.py
       - name: Brand consistency gate
         # 3.6.1 品牌迁移：公开位置回退旧品牌名、盲改内部兼容标识、删掉上游署名或历史证据都会被拦下。
         run: |
@@ -588,6 +589,17 @@ jobs:
           bash scripts/ci/pnpm-install.sh
       - name: Install Android SDK packages
         run: bash scripts/ci/install-android-sdk.sh
+      - name: Prepare real OCR pack fixture and package test assets
+        run: |
+          bash scripts/ci/fetch-real-ocr-pack.sh /tmp/rm4-real-ocr-pack
+          dest=app/src/androidTest/assets/rm4-real-ocr-assets
+          rm -rf "$dest"
+          mkdir -p "$dest"
+          cp /tmp/rm4-real-ocr-pack/tesseract.min.js /tmp/rm4-real-ocr-pack/worker.min.js \
+             /tmp/rm4-real-ocr-pack/tesseract-core-simd-lstm.wasm.js "$dest/"
+          # 扁平化并用 .bin 扩展名承载 gzip 模型，避免打包器把嵌套 .gz 资产排除；测试运行时恢复 tessdata/chi_sim.traineddata.gz 路径。
+          cp /tmp/rm4-real-ocr-pack/tessdata/chi_sim.traineddata.gz "$dest/chi_sim.traineddata.bin"
+          ls -l "$dest"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -599,8 +611,9 @@ jobs:
           arch: x86_64
           script: |
             bash scripts/ci/run_instrumented_test_batch.sh layout-guards 'me.rerere.rikkahub.ui.a11y.NarrowViewportLayoutTest,me.rerere.rikkahub.ui.components.file.ManagedPdfNavigationTest,me.rerere.rikkahub.ui.pages.backup.BackupBusyDialogLayoutTest,me.rerere.rikkahub.ui.pages.setting.ManagedFileExportContractTest,me.rerere.rikkahub.utils.UpdateMainThreadInstrumentedTest' me.rerere.rikkahub.ui.a11y.NarrowViewportLayoutTest me.rerere.rikkahub.ui.components.file.ManagedPdfNavigationTest me.rerere.rikkahub.ui.pages.backup.BackupBusyDialogLayoutTest me.rerere.rikkahub.ui.pages.setting.ManagedFileExportContractTest me.rerere.rikkahub.utils.UpdateMainThreadInstrumentedTest
-            bash scripts/ci/run_instrumented_test_batch.sh media-guards 'me.rerere.rikkahub.data.repository.MediaCreationRepositoryTest,me.rerere.rikkahub.ui.pages.mediacreation.MediaComposerInteractionTest,me.rerere.rikkahub.data.ai.transformers.PlaceholderTransformerTest' me.rerere.rikkahub.data.repository.MediaCreationRepositoryTest me.rerere.rikkahub.ui.pages.mediacreation.MediaComposerInteractionTest me.rerere.rikkahub.data.ai.transformers.PlaceholderTransformerTest
+            bash scripts/ci/run_instrumented_test_batch.sh media-guards 'me.rerere.rikkahub.data.repository.MediaCreationRepositoryTest,me.rerere.rikkahub.data.repository.MediaCreationProcessRecoveryTest,me.rerere.rikkahub.ui.pages.mediacreation.MediaComposerInteractionTest,me.rerere.rikkahub.data.ai.transformers.PlaceholderTransformerTest' me.rerere.rikkahub.data.repository.MediaCreationRepositoryTest me.rerere.rikkahub.data.repository.MediaCreationProcessRecoveryTest me.rerere.rikkahub.ui.pages.mediacreation.MediaComposerInteractionTest me.rerere.rikkahub.data.ai.transformers.PlaceholderTransformerTest
             bash scripts/ci/run_instrumented_test_batch.sh browser 'me.rerere.rikkahub.ui.pages.browser.BrowserTakeoverInstrumentedTest,me.rerere.rikkahub.ui.pages.browser.BrowserFileTransferInstrumentedTest,me.rerere.rikkahub.ui.pages.browser.BrowserTraceStoreInstrumentedTest,me.rerere.rikkahub.ui.pages.browser.BrowserProfileIsolationTest' me.rerere.rikkahub.ui.pages.browser.BrowserTakeoverInstrumentedTest me.rerere.rikkahub.ui.pages.browser.BrowserFileTransferInstrumentedTest me.rerere.rikkahub.ui.pages.browser.BrowserTraceStoreInstrumentedTest me.rerere.rikkahub.ui.pages.browser.BrowserProfileIsolationTest
+            bash scripts/ci/run_instrumented_test_batch.sh rm4-surface 'me.rerere.rikkahub.ui.components.rm4.Rm4SurfaceAcceptanceTest,me.rerere.rikkahub.ui.components.rm4.Rm4MathLayoutRegressionTest,me.rerere.rikkahub.data.ai.rm4.ocr.Rm4OfflineOcrEndToEndTest,me.rerere.rikkahub.data.ai.rm4.Rm4OptionalPackEndToEndTest,me.rerere.rikkahub.ui.components.rm4.Rm4LongSessionStressTest' me.rerere.rikkahub.ui.components.rm4.Rm4SurfaceAcceptanceTest me.rerere.rikkahub.ui.components.rm4.Rm4MathLayoutRegressionTest me.rerere.rikkahub.data.ai.rm4.ocr.Rm4OfflineOcrEndToEndTest me.rerere.rikkahub.data.ai.rm4.Rm4OptionalPackEndToEndTest me.rerere.rikkahub.ui.components.rm4.Rm4LongSessionStressTest
       - uses: actions/upload-artifact@v4
         if: always()
         with:

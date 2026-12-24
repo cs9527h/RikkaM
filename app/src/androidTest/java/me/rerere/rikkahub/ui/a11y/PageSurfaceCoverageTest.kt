@@ -46,6 +46,8 @@ import me.rerere.rikkahub.ui.pages.assistant.AssistantPage
 import me.rerere.rikkahub.ui.pages.backup.BackupPage
 import me.rerere.rikkahub.ui.pages.extensions.ExtensionsPage
 import me.rerere.rikkahub.ui.pages.history.HistoryPage
+import me.rerere.rikkahub.ui.pages.parallel.ParallelAnswerPage
+import me.rerere.rikkahub.ui.pages.search.SearchPage
 import me.rerere.rikkahub.ui.pages.setting.SettingPage
 import me.rerere.rikkahub.ui.pages.stats.StatsPage
 import me.rerere.tts.model.PlaybackState
@@ -180,4 +182,12 @@ class PageSurfaceCoverageTest {
 
     @Test
     fun historyPageRendersInEveryThemeAndFontScale() = assertMatrix("历史会话页") { HistoryPage() }
+
+    // RM3-001：此前缺口明确列出设置、搜索、并行回答三个关键页面；设置页已有上方用例，
+    // 这里补齐搜索页与并行回答页在浅/深色 × 100%/200% 下的真实渲染验收。
+    @Test
+    fun searchPageRendersInEveryThemeAndFontScale() = assertMatrix("搜索页") { SearchPage() }
+
+    @Test
+    fun parallelAnswerPageRendersInEveryThemeAndFontScale() = assertMatrix("并行回答页") { ParallelAnswerPage() }
 }

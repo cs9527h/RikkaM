@@ -1,6 +1,8 @@
 package me.rerere.rikkahub.ui.components.richtext
 
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +15,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -23,11 +26,15 @@ import coil3.request.placeholder
 import coil3.size.Precision
 import coil3.size.Scale
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.ai.rm4.ocr.Rm4OcrPackManager
+import me.rerere.rikkahub.ui.components.rm4.Rm4OcrOverlayDialog
 import me.rerere.rikkahub.ui.components.ui.ImagePreviewDialog
 import me.rerere.rikkahub.ui.modifier.shimmer
 import me.rerere.rikkahub.ui.theme.LocalDarkMode
 import me.rerere.rikkahub.utils.ImageDecodeSizing
 import me.rerere.ui.components.LocalExportContext
+import me.rerere.hugeicons.HugeIcons
+import me.rerere.hugeicons.stroke.Search01
 
 @Composable
 fun ZoomableAsyncImage(
@@ -47,6 +54,7 @@ fun ZoomableAsyncImage(
     decodeHeight: Dp? = null,
 ) {
     var showImageViewer by remember { mutableStateOf(false) }
+    var showOcrOverlay by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val placeholder = if(LocalDarkMode.current) R.drawable.placeholder_dark else R.drawable.placeholder
     val export = LocalExportContext.current
@@ -91,8 +99,32 @@ fun ZoomableAsyncImage(
         },
     )
     if (showImageViewer) {
-        ImagePreviewDialog(images = listOf(model ?: "")) {
+        val previewImage = model.orEmpty()
+        ImagePreviewDialog(
+            images = listOf(previewImage),
+            actions = {
+                if (previewImage.startsWith("file:") && Rm4OcrPackManager.isInstalled(context)) {
+                    IconButton(
+                        onClick = {
+                            showImageViewer = false
+                            showOcrOverlay = true
+                        },
+                    ) {
+                        Icon(
+                            HugeIcons.Search01,
+                            contentDescription = stringResource(R.string.rm4_ocr_overlay_action),
+                            tint = androidx.compose.ui.graphics.Color.White,
+                        )
+                    }
+                }
+            },
+        ) {
             showImageViewer = false
+        }
+    }
+    if (showOcrOverlay && model != null) {
+        Rm4OcrOverlayDialog(imageUrl = model) {
+            showOcrOverlay = false
         }
     }
 }

@@ -126,7 +126,11 @@ class OpenAIMediaGenerationProvider(
             },
             createdAtEpochSeconds = root.long("created"),
             usage = root.obj("usage")?.let {
-                MediaGenerationUsage(totalTokens = it.long("total_tokens"))
+                MediaGenerationUsage(
+                    inputTokens = it.long("input_tokens"),
+                    outputTokens = it.long("output_tokens"),
+                    totalTokens = it.long("total_tokens"),
+                )
             },
             // data 里是整张图片的 base64，不放进 metadata
             metadata = JsonObject(root - "data"),

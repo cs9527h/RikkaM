@@ -19,4 +19,9 @@ data class MediaGenerationModel(
     val kind: MediaKind,
     val displayName: String = "",
     val id: Uuid = Uuid.random(),
+    /**
+     * RM4：单张图片的预计费用，用于和助手「单次请求预算」比较。
+     * null 表示未配置价格；在用户启用预算且币种按预算币种理解时，价格未知的模型不会被自动调用。
+     */
+    val estimatedCostPerImage: Double? = null,
 )

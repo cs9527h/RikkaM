@@ -14,9 +14,31 @@ case "$batch" in
   # `a11y-guards|adaptive-guards|draft-guards|ai-tools` 是 2026-12-12 新增的「原本只在
   # pull_request 专属 workflow 里跑」的批次：那条 workflow 只在 PR 改动相关文件时触发，
   # 合进 master 之后这些类再也没有执行过（详见 docs/audit/2026-12-12-pr-only-gates-promotion.md）。
-  startup-guards|image-guards|chat-pages|file-guards|media-guards|layout-guards|a11y-guards|adaptive-guards|draft-guards|ai-tools|browser|documents) selector=classes ;;
+  startup-guards|image-guards|chat-pages|file-guards|media-guards|layout-guards|a11y-guards|adaptive-guards|draft-guards|ai-tools|browser|documents|rm4-surface) selector=classes ;;
   *) echo "Unknown instrumented test batch: $batch" >&2; exit 1 ;;
 esac
+
+archive_rm4_screens() {
+  [[ "$batch" == "rm4-surface" ]] || return 0
+  mkdir -p "$artifact/screenshots"
+  # connectedAndroidTest 结束会卸载应用清理私有目录，因此优先从公共 Pictures 拉取。
+  if adb shell test -d /sdcard/Pictures/RikkaM-RM4 2>/dev/null; then
+    for shot in $(adb shell ls /sdcard/Pictures/RikkaM-RM4 2>/dev/null | tr -d '\r'); do
+      case "$shot" in
+        *.png) adb exec-out cat "/sdcard/Pictures/RikkaM-RM4/$shot" > "$artifact/screenshots/$shot" ;;
+      esac
+    done
+  fi
+  if adb shell run-as com.rikkahub.mate.debug test -d files/rm4-screens 2>/dev/null; then
+    for shot in $(adb shell run-as com.rikkahub.mate.debug ls files/rm4-screens 2>/dev/null | tr -d '\r'); do
+      case "$shot" in
+        *.png) adb exec-out run-as com.rikkahub.mate.debug cat "files/rm4-screens/$shot" > "$artifact/screenshots/$shot" ;;
+      esac
+    done
+  fi
+  # 清理可能的空文件，避免大小门禁被 0 字节 PNG 绕过。
+  find "$artifact/screenshots" -name '*.png' -size 0c -delete 2>/dev/null || true
+}
 
 results=app/build/outputs/androidTest-results
 reports=app/build/reports/androidTests
@@ -48,6 +70,10 @@ if [[ "$selector" == classes ]]; then
     fi
   done
   if (( gradle_status != 0 )); then
+    archive_rm4_screens
+    if ! find "$artifact/screenshots" -name '*.png' -size +0c | grep -q . 2>/dev/null; then
+      echo "::warning title=截图证据缺失::失败运行未能从模拟器拉取到 rm4-screens PNG 截图"
+    fi
     exit "$gradle_status"
   fi
 else
@@ -63,6 +89,14 @@ else
   done
   if (( gradle_status != 0 )); then
     exit "$gradle_status"
+  fi
+fi
+
+# RM4 真实渲染截图：由 Rm4SurfaceAcceptanceTest 写入应用外部文件目录，归档到证据包。
+if [[ "$batch" == "rm4-surface" ]]; then
+  archive_rm4_screens
+  if ! find "$artifact/screenshots" -name '*.png' -size +0c | grep -q .; then
+    echo "::warning title=截图证据缺失::未从模拟器拉取到 rm4-screens PNG 截图"
   fi
 fi
 

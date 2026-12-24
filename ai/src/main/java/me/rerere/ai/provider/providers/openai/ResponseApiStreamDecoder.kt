@@ -20,7 +20,9 @@ import me.rerere.ai.util.json
 import me.rerere.ai.util.parseErrorDetail
 import me.rerere.common.http.jsonObjectOrNull
 
-internal class ResponseApiStreamDecoder : StreamChunkDecoder {
+internal class ResponseApiStreamDecoder(
+    private val trustEncryptedReasoning: Boolean = false,
+) : StreamChunkDecoder {
     private val state = ResponseStreamState()
 
     override fun accept(event: SseEvent): DecodeResult {
@@ -103,9 +105,11 @@ internal class ResponseApiStreamDecoder : StreamChunkDecoder {
                     "function_call_output" -> functionCallOutput(item)
                     "image_generation_call" -> state.startImage(id)
                     "reasoning" -> {
+                        val encrypted = item["encrypted_content"]?.jsonPrimitive?.contentOrNull
                         state.reasoningMetadata[id] = OpenAIReasoningMetadata(
                             reasoningId = id,
-                            encryptedContent = item["encrypted_content"]?.jsonPrimitive?.contentOrNull,
+                            encryptedContent = encrypted,
+                            trustedForReplay = trustEncryptedReasoning && !encrypted.isNullOrBlank(),
                         ).toMetadata()
                         emptyList()
                     }
@@ -122,9 +126,11 @@ internal class ResponseApiStreamDecoder : StreamChunkDecoder {
                 val id = item.itemIdOrCallId() ?: error("chunk id not found")
                 when (type) {
                     "reasoning" -> {
+                        val encrypted = item["encrypted_content"]?.jsonPrimitive?.contentOrNull
                         val metadata = OpenAIReasoningMetadata(
                             reasoningId = id,
-                            encryptedContent = item["encrypted_content"]?.jsonPrimitive?.contentOrNull,
+                            encryptedContent = encrypted,
+                            trustedForReplay = trustEncryptedReasoning && !encrypted.isNullOrBlank(),
                         ).toMetadata()
                         state.reasoningMetadata[id] = metadata
                         state.endReasoningItem(id, metadata)

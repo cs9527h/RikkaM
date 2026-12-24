@@ -1,5 +1,7 @@
 package me.rerere.ai.ui
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -36,12 +38,23 @@ data class ClaudeReasoningMetadata(
 /**
  * OpenAI Responses API reasoning item 的元数据, 回传时需要携带 id 和 encrypted_content
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class OpenAIReasoningMetadata(
     @SerialName("reasoning_id")
     val reasoningId: String? = null,
     @SerialName("encrypted_content")
     val encryptedContent: String? = null,
+    /**
+     * 该加密推理内容是否由可信官方 OpenAI/Codex 后端签发。
+     * 旧会话没有该字段时默认为 false，请求转换时按摘要安全回放，避免把第三方伪造的
+     * encrypted_content 发送给严格校验的官方接口。
+     *
+     * 默认值不写出，保持历史会话与 trace 快照的序列化格式不变；仅在可信时写入 true。
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("reasoning_trusted")
+    val trustedForReplay: Boolean = false,
 ) : PartMetadata
 
 /**

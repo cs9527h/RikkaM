@@ -2,6 +2,7 @@ package me.rerere.ai.provider.providers.openai
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -12,10 +13,12 @@ import me.rerere.ai.core.MessageRole
 import me.rerere.ai.core.ReasoningLevel
 import me.rerere.ai.core.Tool
 import me.rerere.ai.provider.BuiltInTools
+import me.rerere.ai.provider.CustomBody
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelAbility
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.TextGenerationParams
+import me.rerere.ai.provider.providers.chatgpt.CODEX_CAPABILITIES
 import me.rerere.ai.ui.OpenAIReasoningMetadata
 import me.rerere.ai.ui.ReasoningType
 import me.rerere.ai.ui.ServerToolMetadata
@@ -54,6 +57,11 @@ class ResponseApiRequestMessageTest {
     private fun invokeBuildMessages(messages: List<UIMessage>): JsonArray {
         return api.buildMessages(messages)
     }
+
+    private fun invokeBuildMessages(
+        messages: List<UIMessage>,
+        capabilities: ResponseProviderCapabilities,
+    ): JsonArray = api.buildMessages(messages, capabilities)
 
     private fun invokeBuildRequestBody(
         providerSetting: ProviderSetting.OpenAI,
@@ -334,15 +342,46 @@ class ResponseApiRequestMessageTest {
     }
 
     @Test
-    fun `encrypted reasoning should not replay plaintext content`() {
+    fun `encrypted reasoning from trusted official backend keeps encrypted content without plaintext content`() {
+        val reasoningItem = invokeBuildMessages(
+            listOf(
+                UIMessage(
+                    role = MessageRole.ASSISTANT,
+                    parts = listOf(UIMessagePart.Reasoning(
+                        reasoning = "plaintext reasoning",
+                        metadata = OpenAIReasoningMetadata(
+                            reasoningId = "rs_1",
+                            encryptedContent = "encrypted",
+                            trustedForReplay = true,
+                        ).toMetadata(),
+                        reasoningType = ReasoningType.REASONING_TEXT,
+                    )),
+                ),
+            ),
+            ResponseProviderCapabilities(trustsEncryptedReasoning = true),
+        ).single().jsonObject
+
+        assertEquals("reasoning", reasoningItem["type"]?.jsonPrimitive?.content)
+        assertEquals("rs_1", reasoningItem["id"]?.jsonPrimitive?.content)
+        assertEquals("encrypted", reasoningItem["encrypted_content"]?.jsonPrimitive?.content)
+        assertFalse(reasoningItem.containsKey("content"))
+        assertEquals(
+            "plaintext reasoning",
+            reasoningItem["summary"]?.jsonArray?.single()?.jsonObject?.get("text")?.jsonPrimitive?.content,
+        )
+    }
+
+    @Test
+    fun `untrusted encrypted reasoning is downgraded to summary without id encrypted content or content`() {
         val reasoningItem = invokeBuildMessages(listOf(
             UIMessage(
                 role = MessageRole.ASSISTANT,
                 parts = listOf(UIMessagePart.Reasoning(
-                    reasoning = "plaintext reasoning",
+                    reasoning = "third party reasoning",
                     metadata = OpenAIReasoningMetadata(
                         reasoningId = "rs_1",
-                        encryptedContent = "encrypted",
+                        encryptedContent = "fake-signature",
+                        trustedForReplay = false,
                     ).toMetadata(),
                     reasoningType = ReasoningType.REASONING_TEXT,
                 )),
@@ -350,31 +389,166 @@ class ResponseApiRequestMessageTest {
         )).single().jsonObject
 
         assertEquals("reasoning", reasoningItem["type"]?.jsonPrimitive?.content)
-        assertEquals("rs_1", reasoningItem["id"]?.jsonPrimitive?.content)
-        assertEquals("encrypted", reasoningItem["encrypted_content"]?.jsonPrimitive?.content)
+        assertEquals(
+            "third party reasoning",
+            reasoningItem["summary"]?.jsonArray?.single()?.jsonObject?.get("text")?.jsonPrimitive?.content,
+        )
         assertFalse(reasoningItem.containsKey("content"))
+        assertFalse(reasoningItem.containsKey("encrypted_content"))
+        assertFalse(reasoningItem.containsKey("id"))
     }
 
     @Test
-    fun `unencrypted reasoning should replay plaintext content`() {
-        val reasoningItem = invokeBuildMessages(listOf(
+    fun `empty reasoning without summary or encrypted content is skipped`() {
+        val items = invokeBuildMessages(listOf(
+            UIMessage.user("hello"),
             UIMessage(
                 role = MessageRole.ASSISTANT,
                 parts = listOf(UIMessagePart.Reasoning(
-                    reasoning = "plaintext reasoning",
-                    metadata = OpenAIReasoningMetadata(reasoningId = "rs_1").toMetadata(),
+                    reasoning = "",
+                    metadata = OpenAIReasoningMetadata(
+                        reasoningId = "rs_empty",
+                        encryptedContent = "untrusted",
+                    ).toMetadata(),
                     reasoningType = ReasoningType.REASONING_TEXT,
                 )),
             ),
-        )).single().jsonObject
+            UIMessage.user("next"),
+        ))
+        assertEquals(2, items.size)
+        assertTrue(items.none { it.jsonObject["type"]?.jsonPrimitive?.content == "reasoning" })
+    }
 
-        val content = reasoningItem["content"]?.jsonArray
-        assertEquals(1, content?.size)
-        assertEquals(
-            "plaintext reasoning",
-            content?.single()?.jsonObject?.get("text")?.jsonPrimitive?.content,
+    @Test
+    fun `historical third party reasoning tools and images produce valid strict codex request`() {
+        val history = listOf(
+            UIMessage.user("帮我看下这张图和上一次工具结果"),
+            UIMessage(
+                role = MessageRole.USER,
+                parts = listOf(
+                    UIMessagePart.Text("历史图片消息"),
+                    UIMessagePart.Image(url = "data:image/png;base64,AAAA"),
+                ),
+            ),
+            UIMessage(
+                role = MessageRole.ASSISTANT,
+                parts = listOf(
+                    UIMessagePart.Reasoning(
+                        reasoning = "旧模型的可见推理文本",
+                        metadata = OpenAIReasoningMetadata(
+                            reasoningId = "third_party_1",
+                            encryptedContent = "third-party-encrypted",
+                            trustedForReplay = false,
+                        ).toMetadata(),
+                        reasoningType = ReasoningType.REASONING_TEXT,
+                    ),
+                    UIMessagePart.Text("先查一下再回答"),
+                    createExecutedTool("call_history", "lookup", """{"id": 1}""", "工具输出"),
+                ),
+            ),
+            UIMessage(
+                role = MessageRole.USER,
+                parts = listOf(
+                    UIMessagePart.Text("继续"),
+                    UIMessagePart.Image(url = "data:image/png;base64,BBBB"),
+                ),
+            ),
         )
-        assertFalse(reasoningItem.containsKey("encrypted_content"))
+        val before = history.toString()
+
+        val body = api.buildRequestBody(
+            capabilities = ResponseProviderCapabilities(
+                systemMessageRole = "developer",
+                supportsSamplingParams = false,
+                alwaysIncludeEncryptedContent = true,
+                supportsDocumentInput = false,
+                trustsEncryptedReasoning = true,
+            ),
+            messages = listOf(UIMessage.system("sys")) + history,
+            params = TextGenerationParams(model = Model(modelId = "gpt-6.2", abilities = listOf(ModelAbility.REASONING, ModelAbility.TOOL))),
+            stream = true,
+        )
+
+        assertTrue(ResponsesRequestValidator.validate(body).toString(), ResponsesRequestValidator.validate(body).isEmpty())
+        val input = body["input"]!!.jsonArray
+        val reasoningItems = input.map { it.jsonObject }.filter { it["type"]?.jsonPrimitive?.content == "reasoning" }
+        assertEquals(1, reasoningItems.size)
+        val reasoning = reasoningItems.single()
+        assertFalse("reasoning must not carry non-empty content", reasoning.containsKey("content"))
+        assertFalse("third-party encrypted content must be dropped", reasoning.containsKey("encrypted_content"))
+        assertFalse("third-party reasoning id must be dropped", reasoning.containsKey("id"))
+        assertEquals(
+            "旧模型的可见推理文本",
+            reasoning["summary"]?.jsonArray?.single()?.jsonObject?.get("text")?.jsonPrimitive?.content,
+        )
+        assertTrue(input.any { item ->
+            val obj = item.jsonObject
+            obj["role"]?.jsonPrimitive?.content == "user" &&
+                obj["content"] is JsonArray &&
+                (obj["content"] as JsonArray).any { part ->
+                    part.jsonObject["type"]?.jsonPrimitive?.content == "input_image" &&
+                        part.jsonObject["image_url"]?.jsonPrimitive?.content == "data:image/png;base64,BBBB"
+                }
+        })
+        assertEquals("original history must remain intact", before, history.toString())
+    }
+
+    @Test
+    fun `request validator rejects reasoning content and dangling tool output`() {
+        val invalid = buildJsonObject {
+            put("input", kotlinx.serialization.json.buildJsonArray {
+                add(buildJsonObject {
+                    put("type", "reasoning")
+                    put("content", kotlinx.serialization.json.buildJsonArray {
+                        add(buildJsonObject {
+                            put("type", "reasoning_text")
+                            put("text", "bad")
+                        })
+                    })
+                })
+                add(buildJsonObject {
+                    put("type", "function_call_output")
+                    put("call_id", "missing_call")
+                    put("output", "result")
+                })
+                add(buildJsonObject {
+                    put("role", "assistant")
+                    put("content", kotlinx.serialization.json.buildJsonArray {})
+                })
+            })
+        }
+        val errors = ResponsesRequestValidator.validate(invalid)
+        assertTrue(errors.any { it.contains("reasoning") && it.contains("content") })
+        assertTrue(errors.any { it.contains("找不到对应的前置 function_call") })
+        assertTrue(errors.any { it.contains("数组不能为空") })
+    }
+
+    @Test
+    fun `request body validation blocks invalid custom input before sending`() {
+        val params = TextGenerationParams(
+            model = Model(modelId = "gpt-6.2"),
+            customBody = listOf(
+                CustomBody(
+                    "input",
+                    kotlinx.serialization.json.buildJsonArray {
+                        add(buildJsonObject {
+                            put("type", "reasoning")
+                            put("content", kotlinx.serialization.json.buildJsonArray {
+                                add(buildJsonObject {
+                                    put("type", "reasoning_text")
+                                    put("text", "invalid")
+                                })
+                            })
+                        })
+                    },
+                )
+            ),
+        )
+        val result = runCatching {
+            api.buildRequestBody(CODEX_CAPABILITIES, emptyList(), params, stream = true)
+        }
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()?.message?.contains("请求结构校验失败") == true)
     }
 
     @Test

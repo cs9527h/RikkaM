@@ -83,11 +83,13 @@ import me.rerere.hugeicons.stroke.MusicNote03
 import me.rerere.hugeicons.stroke.Video01
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
+import me.rerere.rikkahub.data.datastore.ChatLayoutMode
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.AssistantAffectScope
 import me.rerere.rikkahub.data.model.MessageNode
 import me.rerere.rikkahub.data.model.replaceRegexes
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
+import me.rerere.rikkahub.ui.components.rm4.Rm4MessageContent
 import me.rerere.rikkahub.ui.components.richtext.SelectableContent
 import me.rerere.rikkahub.ui.components.richtext.ZoomableAsyncImage
 import me.rerere.rikkahub.ui.components.richtext.buildMarkdownPreviewHtml
@@ -235,9 +237,11 @@ fun ChatMessage(
     val settings = LocalSettings.current.displaySetting
     val chatFontFamily = LocalChatFontFamily.current ?: rememberChatFontFamily(settings)
     // 与上游一致：按当前 LocalTextStyle 的字号/行高缩放，用户字号比例仍然生效。
+    val layoutMode = settings.chatLayoutMode
+    val layoutFontScale = settings.fontSizeRatio * layoutMode.fontScale
     val textStyle = LocalTextStyle.current.copy(
-        fontSize = LocalTextStyle.current.fontSize * settings.fontSizeRatio,
-        lineHeight = LocalTextStyle.current.lineHeight * settings.fontSizeRatio,
+        fontSize = LocalTextStyle.current.fontSize * layoutFontScale,
+        lineHeight = LocalTextStyle.current.lineHeight * layoutFontScale * layoutMode.lineHeightScale,
         fontFamily = chatFontFamily
     )
     var showActionsSheet by remember { mutableStateOf(false) }
@@ -251,7 +255,7 @@ fun ChatMessage(
     val colorScheme = MaterialTheme.colorScheme
     val spacing = RmTheme.spacing
     // RM-013：对齐与缩进由 ChatMessageVisualHierarchy 统一给出，内容 / 操作 / 元信息共用一条对齐边
-    val visual = ChatMessageVisualHierarchy.specFor(message.role, RmTheme.chat)
+    val visual = ChatMessageVisualHierarchy.specFor(message.role, RmTheme.chat, layoutMode)
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = visual.horizontalAlignment,
@@ -645,9 +649,18 @@ private fun MessagePartsBlock(
                                     )
                                 }
                             } else {
-                                if (settings.displaySetting.showAssistantBubble) {
+                                val showAssistantBubble = if (settings.displaySetting.chatLayoutMode == ChatLayoutMode.CLASSIC) {
+                                    settings.displaySetting.showAssistantBubble
+                                } else {
+                                    false
+                                }
+                                if (showAssistantBubble) {
                                     val content = assistantVisibleText
-                                    val splitByParagraph = settings.displaySetting.splitAssistantBubbleByParagraph
+                                    // RM4 富媒体协议块必须整体解析，不能按空行拆散 JSON。
+                                    val hasRichProtocol = remember(content) {
+                                        content.contains("```rm4-ui") || content.contains("~~~rm4-ui")
+                                    }
+                                    val splitByParagraph = settings.displaySetting.splitAssistantBubbleByParagraph && !hasRichProtocol
                                     // 拆成多个气泡只影响显示，消息本身还是一条
                                     val paragraphs = remember(content, splitByParagraph) {
                                         if (splitByParagraph) {
@@ -669,7 +682,7 @@ private fun MessagePartsBlock(
                                                     onLongPress = { onMessageLongPress(paragraph) },
                                                     modifier = if (streamingText) Modifier else Modifier.animateContentSize(),
                                                 ) {
-                                                    MarkdownBlock(
+                                                    Rm4MessageContent(
                                                         content = paragraph,
                                                         streaming = streamingText && index == paragraphs.lastIndex,
                                                         onClickCitation = handleClickCitation,
@@ -679,7 +692,7 @@ private fun MessagePartsBlock(
                                         }
                                     }
                                 } else {
-                                    MarkdownBlock(
+                                    Rm4MessageContent(
                                         content = assistantVisibleText,
                                         streaming = streamingText,
                                         onClickCitation = handleClickCitation,

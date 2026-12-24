@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERSION: '3.6.1'
+  VERSION: '4.0.0'
   EXPECTED_CERT_SHA256: 'e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a'
 
 jobs:
@@ -205,7 +205,7 @@ jobs:
           [ "$size" -le 25000000 ] || { echo "::error::Universal APK exceeds 25 MB"; exit 1; }
           test -x "$APKANALYZER"
           test "$("$APKANALYZER" manifest version-name "$apk")" = "$VERSION"
-          test "$("$APKANALYZER" manifest version-code "$apk")" -gt 115
+          test "$("$APKANALYZER" manifest version-code "$apk")" -gt 116
           base=$(basename "$apk")
           abis=$(unzip -l "$apk" | awk '{print $4}' | grep -o 'lib/[^/]*/' | cut -d/ -f2 | sort -u | tr '\n' ' ')
           echo "--- $base abis: $abis"
@@ -333,10 +333,9 @@ jobs:
     name: Verify signed upgrade from 0.2.4
     needs: build
     # A verified candidate can be tested even if lint is red; publish still requires build SUCCESS.
-    # 升级截图只有一个用途：publish 的最终门禁。push（或内部候选 dispatch 且跳过模拟器）
-    # 都走不到 publish（publish 的 shell gate 要求 workflow_dispatch + master + build/upgrade 全绿），
-    # 再起第二台模拟器纯属浪费（成功运行的实测 2.2~2.7 分钟，且要占一个 KVM 名额）。
-    if: always() && needs.build.outputs.signed_apk_ready == 'true' && inputs.skip_instrumented != true && github.event_name == 'workflow_dispatch'
+    # 升级截图只服务于 publish 的最终门禁：master 上的正式版本提交（或手动 dispatch）必须同时有
+    # build/upgrade 全绿才会进入发布；其他分支 push 或跳过模拟器的内部候选仍被 shell gate 拦住。
+    if: always() && needs.build.outputs.signed_apk_ready == 'true' && inputs.skip_instrumented != true && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -377,7 +376,7 @@ jobs:
     # 不再依赖 job 级表达式聚合 needs/inputs/vars：job 永远进入，第一步用 shell 显式求值并打印
     # 全部输入，后续每个步骤只在 gate=true 时执行。内部候选（skip_instrumented=true）会让
     # upgrade=skipped，gate 自然为 false；push 构建同理，不会发布。
-    # job 级只保留 push / dispatch-on-master 两道入口；是否真正发布仍由 shell gate 判断。
+    # job 级保留 push / dispatch-on-master 入口；是否真正发布仍由 shell gate 判断（仅 master 且 build/upgrade 全绿）。
     if: always() && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'))
     runs-on: ubuntu-latest
     permissions:
@@ -401,7 +400,8 @@ jobs:
           set -euo pipefail
           publish=false
           if [ "$BUILD_RESULT" = success ] && [ "$UPGRADE_RESULT" = success ] \
-             && [ "$EVENT_NAME" = workflow_dispatch ] && [ "$REF" = refs/heads/master ]; then
+             && { [ "$EVENT_NAME" = workflow_dispatch ] || [ "$EVENT_NAME" = push ]; } \
+             && [ "$REF" = refs/heads/master ]; then
             publish=true
           fi
           # 授权绑定目标版本：门禁时刻源码 versionName 必须与待发布 VERSION 一致，

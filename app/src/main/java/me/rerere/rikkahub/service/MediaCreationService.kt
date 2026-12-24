@@ -37,6 +37,9 @@ import me.rerere.mediagen.provider.providers.MediaGenerationApiException
 import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.MEDIA_CREATION_NOTIFICATION_CHANNEL_ID
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.ai.UsageRecorder
+import me.rerere.rikkahub.data.ai.UsageSource
+import me.rerere.rikkahub.data.ai.UsageTag
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.files.MediaCreationFiles
 import me.rerere.rikkahub.data.model.MediaCreationAsset
@@ -81,6 +84,8 @@ data class MediaCreationSubmission(
     val prompt: String,
     val params: MediaCreationParams,
     val assets: List<MediaCreationAsset>,
+    /** 助手内工具调用时传入归属；手动媒体创作页提交时为 null，仍按 IMAGE_GENERATION 记账。 */
+    val usageTag: UsageTag? = null,
 )
 
 /**
@@ -98,8 +103,10 @@ class MediaCreationService(
     private val manager: MediaGenerationManager,
     private val remoteFileStore: RemoteFileStore,
     private val okHttpClient: OkHttpClient,
+    private val usageRecorder: UsageRecorder,
 ) {
     private val jobs = ConcurrentHashMap<Uuid, Job>()
+    private val usageTags = ConcurrentHashMap<Uuid, UsageTag>()
     private val transitions = MediaCreationTransitions()
 
     /**
@@ -149,6 +156,7 @@ class MediaCreationService(
                 job.cancel()
                 throw e
             }
+            submission.usageTag?.let { usageTags[record.id] = it }
             progressTracker.report(record.id, MediaTaskProgress(MediaCreationStatus.PREPARING))
             job.start()
             record
@@ -258,20 +266,24 @@ class MediaCreationService(
                         readActive = { repository.getRecord(snapshot.id)?.takeIf { it.status.isActive } },
                     ) { record ->
                         if (jobs.containsKey(record.id)) return@resumeActive
-                        if (record.taskId != null) {
-                            register(record.id, record.sessionId)?.start()
-                        } else {
-                            repository.updateRecord(record.id) { current ->
-                                if (current.status.isActive && current.taskId == null) {
-                                    current.copy(
-                                        status = MediaCreationStatus.FAILED,
-                                        error = context.getString(R.string.media_creation_error_interrupted),
-                                        failureKind = MediaFailureKind.INTERRUPTED,
-                                    )
-                                } else {
-                                    current
+                        when (mediaResumeDisposition(record.status, record.taskId)) {
+                            MediaResumeDisposition.RESUME_TASK -> {
+                                register(record.id, record.sessionId)?.start()
+                            }
+                            MediaResumeDisposition.MARK_INTERRUPTED -> {
+                                repository.updateRecord(record.id) { current ->
+                                    if (current.status.isActive && current.taskId == null) {
+                                        current.copy(
+                                            status = MediaCreationStatus.FAILED,
+                                            error = context.getString(R.string.media_creation_error_interrupted),
+                                            failureKind = MediaFailureKind.INTERRUPTED,
+                                        )
+                                    } else {
+                                        current
+                                    }
                                 }
                             }
+                            MediaResumeDisposition.SKIP -> Unit
                         }
                     }
                 }
@@ -323,6 +335,9 @@ class MediaCreationService(
             }
         } finally {
             progressTracker.clear(recordId)
+            if (repository.getRecord(recordId)?.status?.isActive != true) {
+                usageTags.remove(recordId)
+            }
         }
         repository.getRecord(recordId)?.let(::notifyFinished)
     }
@@ -388,6 +403,16 @@ class MediaCreationService(
                     failureKind = null,
                 )
             }
+        }
+        if (outputs.isNotEmpty()) {
+            task.usage?.let { usage ->
+                usageRecorder.recordMediaUsage(
+                    tag = usageTags.remove(record.id) ?: UsageTag(UsageSource.IMAGE_GENERATION),
+                    providerId = record.providerId,
+                    modelName = record.modelId,
+                    usage = usage,
+                )
+            } ?: usageTags.remove(record.id)
         }
     }
 
@@ -714,6 +739,22 @@ class MediaCreationService(
         internal fun pollDelay(failures: Int): Duration =
             (POLL_INTERVAL * (1 shl failures.coerceIn(0, 4))).coerceAtMost(MAX_POLL_INTERVAL)
     }
+}
+
+/** 应用重启后一条历史记录应如何恢复：有服务端任务 ID 就接着查，否则标记被中断。 */
+internal enum class MediaResumeDisposition {
+    RESUME_TASK,
+    MARK_INTERRUPTED,
+    SKIP,
+}
+
+internal fun mediaResumeDisposition(
+    status: MediaCreationStatus,
+    taskId: String?,
+): MediaResumeDisposition = when {
+    !status.isActive -> MediaResumeDisposition.SKIP
+    taskId != null -> MediaResumeDisposition.RESUME_TASK
+    else -> MediaResumeDisposition.MARK_INTERRUPTED
 }
 
 internal fun MediaGenerationStatus.toCreationStatus(current: MediaCreationStatus): MediaCreationStatus = when (this) {

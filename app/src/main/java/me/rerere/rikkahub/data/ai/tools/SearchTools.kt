@@ -3,9 +3,14 @@ package me.rerere.rikkahub.data.ai.tools
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import me.rerere.ai.core.Tool
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.rikkahub.data.datastore.Settings
@@ -82,6 +87,56 @@ fun createSearchTools(settings: Settings): Set<Tool> {
                             JsonObject(map)
                         }
                     listOf(UIMessagePart.Text(results.toString()))
+                }
+            )
+        )
+
+        add(
+            Tool(
+                name = "search_images",
+                description = """
+                    Search the web specifically for images that can serve as visual references.
+                    Use when the user asks for pictures/examples or when a real object, place, product or diagram
+                    needs an authentic visual reference. Do not use this for charts, circuit schematics or math plots —
+                    draw those deterministically with rm4-ui components instead.
+                    Returns images[] with {id, index, url}; embed relevant results in the reply with ![caption](url),
+                    and never fabricate or rewrite image URLs.
+                """.trimIndent(),
+                parameters = {
+                    val options = settings.searchServices.getOrElse(
+                        index = settings.searchServiceSelected,
+                        defaultValue = { SearchServiceOptions.DEFAULT }
+                    )
+                    val service = SearchService.getService(options)
+                    service.parameters(options)
+                },
+                execute = { args ->
+                    val options = settings.searchServices.getOrElse(
+                        index = settings.searchServiceSelected,
+                        defaultValue = { SearchServiceOptions.DEFAULT }
+                    )
+                    val service = SearchService.getService(options)
+                    val result = service.search(
+                        params = args.jsonObject,
+                        commonOptions = settings.searchCommonOptions,
+                        serviceOptions = options,
+                    ).getOrThrow().copy(retrievedAt = Clock.System.now().toString())
+                    val images = buildJsonArray {
+                        result.images.forEachIndexed { index, url ->
+                            add(buildJsonObject {
+                                put("id", "img${index + 1}")
+                                put("index", index + 1)
+                                put("url", url)
+                            })
+                        }
+                    }
+                    val payload = buildJsonObject {
+                        put("query", args.jsonObject["query"]?.jsonPrimitive?.contentOrNull ?: "")
+                        put("retrievedAt", result.retrievedAt ?: "")
+                        put("images", images)
+                        if (result.images.isEmpty()) put("note", "No images returned; answer without fabricating visuals.")
+                    }
+                    listOf(UIMessagePart.Text(payload.toString()))
                 }
             )
         )

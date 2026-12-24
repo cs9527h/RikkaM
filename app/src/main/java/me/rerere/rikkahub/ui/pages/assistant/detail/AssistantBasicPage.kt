@@ -43,6 +43,7 @@ import me.rerere.ai.provider.ModelType
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.db.entity.WorkspaceEntity
 import me.rerere.rikkahub.data.model.Assistant
+import me.rerere.rikkahub.data.ai.rm4.Rm4RoutingMode
 import me.rerere.rikkahub.ui.components.ai.ModelField
 import me.rerere.rikkahub.ui.components.ai.ModelListSheet
 import me.rerere.rikkahub.ui.components.ai.ReasoningButton
@@ -487,6 +488,74 @@ internal fun AssistantBasicContent(
                 supportingContent = { Text(stringResource(R.string.assistant_page_model_routing_desc)) },
             )
             if (assistant.modelRouting.enabled) {
+                switchItem(
+                    checked = assistant.modelRouting.allowCrossProviderVision,
+                    onCheckedChange = { allow ->
+                        onUpdate(assistant.copy(modelRouting = assistant.modelRouting.copy(allowCrossProviderVision = allow)))
+                    },
+                    headlineContent = { Text("允许跨服务商视觉/OCR 辅助模型") },
+                    supportingContent = { Text("默认关闭：图片只发送给主模型所在服务商；手动指定的 OCR 模型视为已授权。开启后 RM4 才可按能力选择其他服务商的视觉模型。") },
+                )
+                formItem(
+                    headlineContent = { Text(stringResource(R.string.assistant_page_vision_timeout)) },
+                    supportingContent = { Text(stringResource(R.string.assistant_page_vision_timeout_desc)) },
+                ) {
+                    var timeoutText by remember(assistant.id) {
+                        mutableStateOf(assistant.modelRouting.visionTimeoutSeconds?.toString() ?: "")
+                    }
+                    OutlinedTextField(
+                        value = timeoutText,
+                        onValueChange = { text ->
+                            val normalized = text.filter { it.isDigit() }.take(4)
+                            timeoutText = normalized
+                            onUpdate(
+                                assistant.copy(
+                                    modelRouting = assistant.modelRouting.copy(
+                                        visionTimeoutSeconds = normalized.toIntOrNull()?.takeIf { it > 0 }
+                                    )
+                                )
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text(stringResource(R.string.assistant_page_vision_timeout_default)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                    )
+                }
+                switchItem(
+                    checked = assistant.modelRouting.allowCrossProviderImageGeneration,
+                    onCheckedChange = { allow ->
+                        onUpdate(assistant.copy(modelRouting = assistant.modelRouting.copy(allowCrossProviderImageGeneration = allow)))
+                    },
+                    headlineContent = { Text("允许生图/改图免确认发送") },
+                    supportingContent = { Text("默认关闭：每次付费生图或携带参考图的改图调用都会先请求确认；开启后由助手自动发往您配置的图像服务商，仍受单请求费用预算约束。") },
+                )
+                formItem(
+                    headlineContent = { Text("调度引擎") },
+                    supportingContent = { Text("传统：按成本/速度/质量加权；RM4 自动：主模型能胜任时保留主模型，否则按任务能力调度；RM4 手动：仅用下方指定模型。") },
+                ) {
+                    val routingModeOptions = listOf("LEGACY") + Rm4RoutingMode.entries.map { it.name }
+                    Select(
+                        options = routingModeOptions,
+                        selectedOption = assistant.modelRouting.rm4Mode?.name ?: "LEGACY",
+                        onOptionSelected = { value ->
+                            val mode = if (value == "LEGACY") null else runCatching { Rm4RoutingMode.valueOf(value) }.getOrNull()
+                            onUpdate(assistant.copy(modelRouting = assistant.modelRouting.copy(rm4Mode = mode)))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        optionToString = { value ->
+                            when (value) {
+                                "LEGACY" -> "传统加权路由"
+                                "AUTO" -> "RM4 自动（推荐）"
+                                "ECONOMY" -> "RM4 经济优先"
+                                "QUALITY" -> "RM4 质量优先"
+                                "PRIMARY_ONLY" -> "RM4 仅主模型"
+                                "MANUAL" -> "RM4 手动指定"
+                                else -> value
+                            }
+                        },
+                    )
+                }
                 formItem(
                     headlineContent = { Text(stringResource(R.string.assistant_page_routing_weights)) },
                     supportingContent = { Text(stringResource(R.string.assistant_page_routing_weights_desc)) },

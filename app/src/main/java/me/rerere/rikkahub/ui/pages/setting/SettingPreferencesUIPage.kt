@@ -54,6 +54,7 @@ import me.rerere.hugeicons.stroke.Delete02
 import me.rerere.hugeicons.stroke.FileImport
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.datastore.ChatFontFamily
+import me.rerere.rikkahub.data.datastore.ChatLayoutMode
 import me.rerere.rikkahub.data.datastore.DisplaySetting
 import me.rerere.rikkahub.data.files.FileFolders
 import me.rerere.rikkahub.data.files.FileUtils
@@ -143,13 +144,50 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                         supportingContent = { Text(stringResource(R.string.setting_display_page_show_user_avatar_desc)) },
                         headlineContent = { Text(stringResource(R.string.setting_display_page_show_user_avatar_title)) },
                     )
-                    switchItem(
-                        checked = displaySetting.showAssistantBubble,
-                        onCheckedChange = { updateDisplaySetting(displaySetting.copy(showAssistantBubble = it)) },
-                        supportingContent = { Text(stringResource(R.string.setting_display_page_show_assistant_bubble_desc)) },
-                        headlineContent = { Text(stringResource(R.string.setting_display_page_show_assistant_bubble_title)) },
-                    )
-                    if (displaySetting.showAssistantBubble) {
+                    formItem(
+                        headlineContent = { Text(stringResource(R.string.setting_chat_layout_mode)) },
+                    ) {
+                        ConnectedChoiceButtons(
+                            options = ChatLayoutMode.entries,
+                            selected = displaySetting.chatLayoutMode,
+                            onSelect = { mode -> updateDisplaySetting(displaySetting.copy(chatLayoutMode = mode)) },
+                            minHeight = 48.dp,
+                        ) { mode, selected ->
+                            Text(
+                                text = stringResource(
+                                    when (mode) {
+                                        ChatLayoutMode.CLASSIC -> R.string.setting_chat_layout_classic
+                                        ChatLayoutMode.COMPACT -> R.string.setting_chat_layout_compact
+                                        ChatLayoutMode.COMFORTABLE -> R.string.setting_chat_layout_comfortable
+                                    }
+                                ),
+                                fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
+                            )
+                        }
+                    }
+                    if (displaySetting.chatLayoutMode == ChatLayoutMode.CLASSIC) {
+                        switchItem(
+                            checked = displaySetting.showAssistantBubble,
+                            onCheckedChange = { updateDisplaySetting(displaySetting.copy(showAssistantBubble = it)) },
+                            supportingContent = { Text(stringResource(R.string.setting_display_page_show_assistant_bubble_desc)) },
+                            headlineContent = { Text(stringResource(R.string.setting_display_page_show_assistant_bubble_title)) },
+                        )
+                    } else {
+                        formItem(
+                            headlineContent = {
+                                Text(
+                                    stringResource(
+                                        if (displaySetting.chatLayoutMode == ChatLayoutMode.COMPACT) {
+                                            R.string.setting_chat_layout_compact_desc
+                                        } else {
+                                            R.string.setting_chat_layout_comfortable_desc
+                                        }
+                                    )
+                                )
+                            },
+                        ) { }
+                    }
+                    if (displaySetting.showAssistantBubble && displaySetting.chatLayoutMode == ChatLayoutMode.CLASSIC) {
                         switchItem(
                             checked = displaySetting.splitAssistantBubbleByParagraph,
                             onCheckedChange = {
@@ -159,6 +197,12 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                             headlineContent = { Text(stringResource(R.string.setting_display_page_split_assistant_bubble_title)) },
                         )
                     }
+                    switchItem(
+                        checked = displaySetting.enableRichUi,
+                        onCheckedChange = { updateDisplaySetting(displaySetting.copy(enableRichUi = it)) },
+                        supportingContent = { Text(stringResource(R.string.setting_rich_ui_desc)) },
+                        headlineContent = { Text(stringResource(R.string.setting_rich_ui_title)) },
+                    )
                     formItem(
                         headlineContent = { Text(stringResource(R.string.setting_display_page_bubble_opacity_title)) },
                         trailingContent = { CardGroupValue("${(displaySetting.bubbleOpacity * 100).roundToInt()}%") },

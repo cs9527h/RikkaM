@@ -44,7 +44,7 @@ val appModule = module {
     }
 
     single {
-        LocalTools(get(), get(), get(), get(), get(), get())
+        LocalTools(get(), get(), get(), get(), get(), get(), get(), get(), get())
     }
 
     single {
@@ -156,6 +156,7 @@ val appModule = module {
     single {
         ChatRequestFactory(
             context = get(),
+            filesManager = get(),
             providerManager = get(),
             usageRecorder = get(),
             createTools = get<ChatToolFactory>()::createTools,
@@ -196,6 +197,7 @@ val appModule = module {
             manager = get(),
             remoteFileStore = get(),
             okHttpClient = get(),
+            usageRecorder = get(),
         )
     }
 

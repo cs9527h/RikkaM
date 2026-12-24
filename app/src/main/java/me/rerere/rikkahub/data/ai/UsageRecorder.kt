@@ -15,6 +15,7 @@ import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.provider.TextGenerationResult
 import me.rerere.ai.ui.StreamChunk
 import me.rerere.ai.ui.UIMessage
+import me.rerere.mediagen.model.MediaGenerationUsage
 import me.rerere.rikkahub.data.db.dao.UsageRecordDAO
 import me.rerere.rikkahub.data.db.entity.UsageRecordEntity
 import me.rerere.rikkahub.data.ai.diagnostics.RequestDiagnosticsStore
@@ -34,6 +35,7 @@ enum class UsageSource {
     OCR,
     DAILY_QUOTE,
     PARALLEL,
+    IMAGE_GENERATION,
 }
 
 /** 记录用量时附带的归属信息 */
@@ -88,6 +90,40 @@ class UsageRecorder(
         scope.launch {
             runCatchingCancellable { dao.insert(record) }
                 .onFailure { Log.w(TAG, formatExceptionForLog("usage.persist", it)) }
+        }
+    }
+
+    /**
+     * 记录媒体生成服务商真实回报的 Token 用量；没有真实 usage 时不写入伪造数据。
+     * 生图/改图与手动媒体创作共用 IMAGE_GENERATION 来源，助手内调用额外带 assistant/conversation 归属。
+     */
+    fun recordMediaUsage(
+        tag: UsageTag,
+        providerId: Uuid,
+        modelName: String,
+        usage: MediaGenerationUsage,
+    ) {
+        val promptTokens = usage.inputTokens?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt() ?: 0
+        val completionTokens = (usage.outputTokens ?: usage.totalTokens)
+            ?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt() ?: 0
+        if (promptTokens <= 0 && completionTokens <= 0) return
+        val record = UsageRecordEntity(
+            createdAt = System.currentTimeMillis(),
+            source = tag.source.name,
+            providerId = providerId.toString(),
+            modelId = null,
+            modelName = modelName,
+            assistantId = tag.assistantId?.toString(),
+            conversationId = tag.conversationId?.toString(),
+            promptTokens = promptTokens,
+            completionTokens = completionTokens,
+            cachedTokens = 0,
+            cacheWriteTokens = 0,
+            reasoningTokens = 0,
+        )
+        scope.launch {
+            runCatchingCancellable { dao.insert(record) }
+                .onFailure { Log.w(TAG, formatExceptionForLog("usage.media.persist", it)) }
         }
     }
 

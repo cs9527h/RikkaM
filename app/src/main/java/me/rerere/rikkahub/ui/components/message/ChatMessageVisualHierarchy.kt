@@ -2,9 +2,11 @@ package me.rerere.rikkahub.ui.components.message
 
 import androidx.compose.ui.Alignment
 import me.rerere.ai.core.MessageRole
+import me.rerere.rikkahub.data.datastore.ChatLayoutMode
 import me.rerere.rikkahub.ui.a11y.AccessibilityPolicy
 import me.rerere.rikkahub.ui.theme.RmChatTokens
 import me.rerere.rikkahub.ui.theme.RmSpace
+import kotlin.math.abs
 
 /**
  * RM-013：聊天消息区的视觉层级。
@@ -142,6 +144,7 @@ object ChatMessageVisualHierarchy {
     fun specFor(
         role: MessageRole,
         chat: RmChatTokens = RmChatTokens(),
+        layoutMode: ChatLayoutMode = ChatLayoutMode.CLASSIC,
     ): ChatMessageVisualSpec = ChatMessageVisualSpec(
         contentAlignment = when (role) {
             MessageRole.USER -> ChatContentAlignment.End
@@ -151,11 +154,11 @@ object ChatMessageVisualHierarchy {
             MessageRole.USER -> chat.userContentStartInset
             else -> RmSpace.None
         },
-        paragraphGap = chat.bubbleParagraphGap,
+        paragraphGap = scaleSpace(chat.bubbleParagraphGap, layoutMode.blockGapScale),
         layerOrder = layerOrder,
         metaPlacement = ChatMetaPlacement.InlineWithActionsAtOutwardEdge,
         metaGap = chat.messageMetaGap,
-        contentBlockGap = chat.contentBlockGap,
+        contentBlockGap = scaleSpace(chat.contentBlockGap, layoutMode.blockGapScale),
         contentBlocksFlowVertically = true,
         timeStampMaxLines = 1,
         timeStampTruncationOrder = listOf("year", "date", "time"),
@@ -165,4 +168,14 @@ object ChatMessageVisualHierarchy {
 
     /** 某一层的下标，供断言与「谁在谁上面」的判断使用。 */
     fun indexOf(layer: ChatMessageLayer): Int = layerOrder.indexOf(layer)
+
+    /**
+     * 按聊天排版模式缩放内容块/气泡间距，吸附到最近的设计令牌档位。
+     * 经典模式原样返回，不改变既有视觉基线。
+     */
+    fun scaleSpace(space: RmSpace, scale: Float): RmSpace {
+        if (scale == 1f) return space
+        val target = space.dp * scale
+        return RmSpace.entries.minByOrNull { abs(it.dp - target) } ?: space
+    }
 }

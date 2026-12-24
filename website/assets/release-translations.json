@@ -1,4 +1,13 @@
 {
+  "4.0.0": {
+    "summary": "Multimodal rich media, universal science calculation and offline OCR arrive with the same package, signing key and data compatibility.",
+    "highlights": [
+      "New multimodal rich-media workspace: rich message cards, formula numbering and cross-references, chemistry formulas, scrollable/fullscreen/copyable long formulas, geometry board, phasor diagram, matrix transform, continuous distributions, time series, parameter animation and table-chart linking.",
+      "Universal science calculation and plotting: high precision, complex numbers, matrices, polynomial symbolic solving, calculus and ODE numerics, statistics, units and function/implicit/parametric/polar/vector-field/contour/3D surface plots.",
+      "Offline OCR resource pack with on-demand download, real offline WASM recognition, cancel/rollback/delete/reinstall and line-level boxes; image generation and editing support cancellation, history and restart recovery.",
+      "Keeps the same package name, signing key, database compatibility, Android 8.0+, arm64-v8a + x86_64 universal APK and nine languages; remaining unverified items and known limits are documented truthfully."
+    ]
+  },
   "3.6.1": {
     "summary": "Public brand unified as RikkaM, preserving internal compatibility identifiers and the legacy updater upgrade path; historical download and signing evidence unchanged.",
     "highlights": [

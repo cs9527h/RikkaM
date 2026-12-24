@@ -4,9 +4,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -28,6 +25,7 @@ import me.rerere.ai.provider.TextGenerationResult
 import me.rerere.ai.provider.providers.claude.ClaudeProvider
 import me.rerere.ai.ui.StreamChunk
 import me.rerere.ai.ui.UIMessage
+import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.data.ai.ChatRequestFactory
 import me.rerere.rikkahub.data.ai.ChatTurnContext
 import me.rerere.rikkahub.data.ai.UsageRecorder
@@ -39,6 +37,8 @@ import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.db.AppDatabase
 import me.rerere.rikkahub.data.db.AppDatabaseFactory
 import me.rerere.rikkahub.data.db.entity.WorkspaceEntity
+import me.rerere.rikkahub.data.files.FilesManager
+import me.rerere.rikkahub.data.repository.FilesRepository
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.Conversation
 import me.rerere.rikkahub.data.model.ConversationConfig
@@ -81,7 +81,7 @@ class PromptPrefixRequestTest {
     private lateinit var setting: ProviderSetting.OpenAI
     private lateinit var assistant: Assistant
     private lateinit var model: Model
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = AppScope()
 
     private val systemPrompt = "你是 Rikkahub-M 的测试助手，回答简短。"
 
@@ -111,6 +111,7 @@ class PromptPrefixRequestTest {
         )
         factory = ChatRequestFactory(
             context = context,
+            filesManager = FilesManager(context, FilesRepository(database.managedFileDao()), scope),
             providerManager = providers,
             usageRecorder = UsageRecorder(database.usageRecordDao(), scope),
             createTools = { _, current, _, _, _ -> toolsFor(current) },

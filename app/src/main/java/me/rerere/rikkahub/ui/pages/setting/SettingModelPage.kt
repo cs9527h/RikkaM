@@ -17,6 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -155,6 +158,8 @@ private fun ModelSettingsPage(settings: Settings, vm: SettingVM, contentPadding:
         providers = settings.providers,
         type = ModelType.CHAT,
     )
+    var showOcrPack by remember { mutableStateOf(false) }
+    var showOptionalPacks by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -286,8 +291,25 @@ private fun ModelSettingsPage(settings: Settings, vm: SettingVM, contentPadding:
                     iconContainerColor = containerColor,
                     iconContentColor = contentColor,
                 )
+                item(
+                    onClick = { showOcrPack = true },
+                    headlineContent = { Text(stringResource(R.string.setting_model_page_ocr_pack)) },
+                    supportingContent = { Text(stringResource(R.string.setting_model_page_ocr_pack_desc)) },
+                )
+                item(
+                    onClick = { showOptionalPacks = true },
+                    headlineContent = { Text(stringResource(R.string.rm4_optional_pack_title)) },
+                    supportingContent = { Text(stringResource(R.string.rm4_optional_pack_entry_desc)) },
+                )
             }
         }
+    }
+
+    if (showOcrPack) {
+        Rm4OcrPackDialog(onDismiss = { showOcrPack = false })
+    }
+    if (showOptionalPacks) {
+        Rm4OptionalPackDialog(onDismiss = { showOptionalPacks = false })
     }
 
     ModelListSheet(state = chatModel) {

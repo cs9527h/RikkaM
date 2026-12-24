@@ -13,10 +13,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import check_site_consistency as site_gate  # noqa: E402
 import sync_site_release as sync  # noqa: E402
 
-EXPECTED_VERSIONS = ("3.6.1", "3.6.0", "3.5.2", "3.5.1", "3.5.0", "3.4.0", "3.3.0", "3.2.0")
+EXPECTED_VERSIONS = ("4.0.0", "3.6.1", "3.6.0", "3.5.2", "3.5.1", "3.5.0", "3.4.0", "3.3.0")
 
 
-def fake_release(version="3.7.0", date="2026-12-25", size=20123456) -> dict:
+def fake_release(version="4.0.1", date="2026-12-25", size=20123456) -> dict:
     apk = f"RikkaM-{version}.apk"
     return {
         "tag_name": f"v{version}",
@@ -29,15 +29,15 @@ def fake_release(version="3.7.0", date="2026-12-25", size=20123456) -> dict:
     }
 
 
-def make_fixture(tmp: str, version="3.7.0", version_code=117, updates_entry=None) -> Path:
+def make_fixture(tmp: str, version="4.0.1", version_code=118, updates_entry=None) -> Path:
     root = Path(tmp)
     shutil.copy(ROOT / "README.md", root / "README.md")
     shutil.copytree(ROOT / "website", root / "website")
     shutil.copytree(ROOT / "docs" / "releases", root / "docs" / "releases")
     (root / "app" / "src" / "main" / "assets").mkdir(parents=True)
     gradle = (ROOT / "app" / "build.gradle.kts").read_text(encoding="utf-8")
-    gradle = gradle.replace("versionCode = 116", f"versionCode = {version_code}")
-    gradle = gradle.replace('versionName = "3.6.1"', f'versionName = "{version}"')
+    gradle = gradle.replace("versionCode = 117", f"versionCode = {version_code}")
+    gradle = gradle.replace('versionName = "4.0.0"', f'versionName = "{version}"')
     (root / "app" / "build.gradle.kts").write_text(gradle, encoding="utf-8")
     if updates_entry is None:
         (root / "app" / "src" / "main" / "assets" / "updates.json").write_text('{"releases": []}', encoding="utf-8")
@@ -64,11 +64,11 @@ def update_readme_fixture(root: Path, release: dict, sha: str) -> None:
     version = release["tag_name"].lstrip("v")
     published = release["published_at"][:10]
     size_mb = f"{release['_apk_size'] / (1024 * 1024):.1f} MB"
-    text = text.replace("v3.6.1", f"v{version}")
-    text = text.replace("2026-12-21", published)
-    text = text.replace("RikkaM-3.6.1.apk", release["_apk"])
-    text = text.replace("18.3 MB", size_mb)
-    text = text.replace("8b416a90d9f7de95dab45201aa190a09f027d6fb41c902aae513c917aabb6601", sha)
+    text = text.replace("v4.0.0", f"v{version}")
+    text = text.replace("2026-12-24", published)
+    text = text.replace("RikkaM-4.0.0.apk", release["_apk"])
+    text = text.replace("18.6 MB", size_mb)
+    text = text.replace("0772cfa3a36fa3720c7b997d1d0bdf433ae1c0563cea8ccab1ac6d8593dc94bf", sha)
     (root / "README.md").write_text(text, encoding="utf-8")
 
 
@@ -79,17 +79,17 @@ class SyncSiteTest(unittest.TestCase):
         self.assertEqual(len(items), 4)
 
     def test_strip_summary_prefix_handles_full_and_ascii_colon(self):
-        self.assertEqual(sync.strip_summary_prefix("3.7.0：摘要内容", "3.7.0"), "摘要内容")
-        self.assertEqual(sync.strip_summary_prefix("3.7.0: summary", "3.7.0"), "summary")
-        self.assertEqual(sync.strip_summary_prefix("没有前缀", "3.7.0"), "没有前缀")
+        self.assertEqual(sync.strip_summary_prefix("4.0.1：摘要内容", "4.0.1"), "摘要内容")
+        self.assertEqual(sync.strip_summary_prefix("4.0.1: summary", "4.0.1"), "summary")
+        self.assertEqual(sync.strip_summary_prefix("没有前缀", "4.0.1"), "没有前缀")
 
     def test_sync_updates_every_dynamic_field_and_timeline(self):
         with tempfile.TemporaryDirectory() as tmp:
             release = fake_release()
             sha = "a" * 64
             root = make_fixture(tmp, updates_entry={
-                "version": "3.7.0",
-                "summary": "3.7.0：自动化同步测试摘要。",
+                "version": "4.0.1",
+                "summary": "4.0.1：自动化同步测试摘要。",
                 "body": "### 新增\n\n- 要点甲\n- 要点乙\n- 要点丙\n",
             })
             changed = sync.sync_site(root, release, sha)
@@ -97,25 +97,25 @@ class SyncSiteTest(unittest.TestCase):
             zh = (root / "website" / "index.html").read_text(encoding="utf-8")
             en = (root / "website" / "en" / "index.html").read_text(encoding="utf-8")
             for page in (zh, en):
-                self.assertIn('"softwareVersion": "3.7.0"', page)
+                self.assertIn('"softwareVersion": "4.0.1"', page)
                 self.assertIn('"datePublished": "2026-12-25"', page)
-                self.assertIn("https://github.com/cs9527h/RikkaM/releases/download/v3.7.0/RikkaM-3.7.0.apk", page)
-                self.assertIn("RikkaM-3.7.0.apk", page)
+                self.assertIn("https://github.com/cs9527h/RikkaM/releases/download/v4.0.1/RikkaM-4.0.1.apk", page)
+                self.assertIn("RikkaM-4.0.1.apk", page)
                 self.assertIn("19.2 MB", page)
                 self.assertIn("20,123,456", page)
-                self.assertIn("117", page)
-                self.assertNotIn('<span data-sync="vversion">v3.6.1</span>', page)
+                self.assertIn("118", page)
+                self.assertNotIn('<span data-sync="vversion">v4.0.0</span>', page)
             self.assertIn("自动化同步测试摘要。", zh)
             self.assertIn("要点甲", zh)
-            self.assertNotIn("3.7.0：自动化同步测试摘要", zh)
+            self.assertNotIn("4.0.1：自动化同步测试摘要", zh)
             self.assertIn("Stable release published on 2026-12-25", en)
             # 新条目置顶并带 latest 标记，旧最新条目退休，时间线保持 8 条上限
             self.assertEqual(zh.count('class="release release-latest reveal"'), 1)
-            self.assertIn('<span class="version-tag">v3.7.0</span>', zh)
+            self.assertIn('<span class="version-tag">v4.0.1</span>', zh)
             self.assertIn("最新正式版", zh)
-            self.assertNotIn("v3.2.0", zh)
-            self.assertNotIn("v3.2.0", en)
-            self.assertIn("v3.3.0", zh)
+            self.assertNotIn("v3.3.0", zh)
+            self.assertNotIn("v3.3.0", en)
+            self.assertIn("v3.4.0", zh)
             self.assertEqual(zh.count("badge-latest"), 1)
 
     def test_sync_uses_english_translation_override(self):
@@ -124,7 +124,7 @@ class SyncSiteTest(unittest.TestCase):
             import json
             trans_path = root / "website" / "assets" / "release-translations.json"
             data = json.loads(trans_path.read_text(encoding="utf-8"))
-            data["3.7.0"] = {
+            data["4.0.1"] = {
                 "summary": "Automated sync release summary.",
                 "highlights": ["English highlight one.", "English highlight two."],
             }
@@ -140,8 +140,8 @@ class SyncSiteTest(unittest.TestCase):
     def test_sync_falls_back_to_release_notes_markdown_for_chinese_bullets(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = make_fixture(tmp)
-            (root / "docs" / "releases" / "3.7.0.md").write_text(
-                "# RikkaM 3.7.0\n\n## 本版内容\n\n- **正式说明要点**：来自 docs/releases\n- 第二条\n",
+            (root / "docs" / "releases" / "4.0.1.md").write_text(
+                "# RikkaM 4.0.1\n\n## 本版内容\n\n- **正式说明要点**：来自 docs/releases\n- 第二条\n",
                 encoding="utf-8",
             )
             sync.sync_site(root, fake_release(), "c" * 64)
@@ -168,22 +168,21 @@ class SyncSiteTest(unittest.TestCase):
             self.assertEqual((root / "website" / "en" / "index.html").read_text(encoding="utf-8"), en_before)
 
     def test_current_release_is_noop_on_repository(self):
+        import json
+        updates = json.loads((ROOT / "app" / "src" / "main" / "assets" / "updates.json").read_text(encoding="utf-8"))
+        current_entry = updates["releases"][0]
         release = {
-            "tag_name": "v3.6.1",
-            "published_at": "2026-12-21T13:26:23Z",
+            "tag_name": "v4.0.0",
+            "published_at": "2026-12-24T10:00:00Z",
             "body": "",
-            "_apk": "RikkaM-3.6.1.apk",
-            "_apk_size": 19172289,
-            "_apk_url": "https://github.com/cs9527h/RikkaM/releases/download/v3.6.1/RikkaM-3.6.1.apk",
+            "_apk": "RikkaM-4.0.0.apk",
+            "_apk_size": 19520409,
+            "_apk_url": "https://github.com/cs9527h/RikkaM/releases/download/v4.0.0/RikkaM-4.0.0.apk",
         }
         with tempfile.TemporaryDirectory() as tmp:
-            root = make_fixture(tmp, version="3.6.1", version_code=116, updates_entry={
-                "version": "3.6.1",
-                "summary": "3.6.1：公开品牌统一为 RikkaM，同时保留内部兼容标识与旧版更新器升级通道，历史下载与签名证据不变。",
-                "body": "### 新增\n\n- 占位\n",
-            })
+            root = make_fixture(tmp, version="4.0.0", version_code=117, updates_entry=current_entry)
             zh_before = (root / "website" / "index.html").read_text(encoding="utf-8")
-            self.assertEqual(sync.sync_site(root, release, "8b416a90d9f7de95dab45201aa190a09f027d6fb41c902aae513c917aabb6601"), [])
+            self.assertEqual(sync.sync_site(root, release, "0772cfa3a36fa3720c7b997d1d0bdf433ae1c0563cea8ccab1ac6d8593dc94bf"), [])
             self.assertEqual((root / "website" / "index.html").read_text(encoding="utf-8"), zh_before)
 
     def test_synced_site_passes_consistency_gate(self):
@@ -191,8 +190,8 @@ class SyncSiteTest(unittest.TestCase):
             root = make_fixture(tmp)
             release = fake_release()
             sha = "f" * 64
-            (root / "docs" / "releases" / "3.7.0.md").write_text(
-                "# RikkaM 3.7.0\n\n- 测试发布说明\n", encoding="utf-8"
+            (root / "docs" / "releases" / "4.0.1.md").write_text(
+                "# RikkaM 4.0.1\n\n- 测试发布说明\n", encoding="utf-8"
             )
             sync.sync_site(root, release, sha)
             # 同步工作流里 README 由 sync_readme_release.py 一起更新
@@ -201,9 +200,9 @@ class SyncSiteTest(unittest.TestCase):
 
     def test_rejects_gradle_version_mismatch(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = make_fixture(tmp, version="3.7.0")
+            root = make_fixture(tmp, version="4.0.1")
             gradle = root / "app" / "build.gradle.kts"
-            gradle.write_text(gradle.read_text(encoding="utf-8").replace('versionName = "3.7.0"', 'versionName = "3.6.1"'), encoding="utf-8")
+            gradle.write_text(gradle.read_text(encoding="utf-8").replace('versionName = "4.0.1"', 'versionName = "3.6.1"'), encoding="utf-8")
             with self.assertRaises(ValueError):
                 sync.sync_site(root, fake_release(), "1" * 64)
 

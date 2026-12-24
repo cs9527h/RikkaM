@@ -1,0 +1,161 @@
+name: RM4 release candidate
+
+# 只构建并验证「不公开发布」的签名候选 APK：签名、包名、双 ABI、Android 8 最低版本、体积门禁、
+# 与已发布 0.2.4 的同包覆盖升级及数据保留。没有任何 Release 写入或上传发布步骤。
+on:
+  push:
+    branches:
+      - feat/rm4-multimodal-workspace
+    paths:
+      - 'scripts/ci/rm4_release_candidate_trigger.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rm4-release-candidate-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  EXPECTED_CERT_SHA256: 'e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a'
+
+jobs:
+  candidate:
+    name: Build signed RM4 candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    env:
+      GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare web-ui build tools
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.15.0 --activate
+          bash scripts/ci/pnpm-install.sh
+      - name: Install Android SDK packages
+        run: bash scripts/ci/install-android-sdk.sh
+      - name: Restore release keystore from secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MATE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.MATE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MATE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "${KEYSTORE_BASE64:-}" || { echo "::error::MATE_KEYSTORE_BASE64 secret is missing"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keys/rikkahubm-release.jks"
+          test -s "$RUNNER_TEMP/keys/rikkahubm-release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/keys/rikkahubm-release.jks"
+            printf 'storePassword=%s\n' "$STORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$KEY_PASSWORD"
+          } >> local.properties
+          chmod 600 local.properties "$RUNNER_TEMP/keys/rikkahubm-release.jks"
+      - name: Build signed release candidate
+        run: bash scripts/ci/gradle-retry.sh ./gradlew :app:assembleGithubRelease --stacktrace --no-daemon
+      - name: Verify candidate package, signature, ABIs, Android 8 and size
+        run: |
+          set -euo pipefail
+          APK_DIR=app/build/outputs/apk/github/release
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          APKSIGNER=$(find "$SDK_ROOT/build-tools" -name apksigner | sort | tail -1)
+          APKANALYZER=$(find "$SDK_ROOT" -name apkanalyzer | sort | tail -1)
+          test -x "$APKSIGNER"
+          test -x "$APKANALYZER"
+          shopt -s nullglob
+          apks=("$APK_DIR"/*.apk)
+          [ "${#apks[@]}" -eq 1 ] || { echo "::error::Expected exactly one universal release APK"; exit 1; }
+          apk=${apks[0]}
+          VERSION=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | head -1 | sed -E 's/.*"([^"]+)"/\1/')
+          CODE=$(grep -oE 'versionCode = [0-9]+' app/build.gradle.kts | head -1 | grep -oE '[0-9]+')
+          size=$(stat -c%s "$apk")
+          echo "Signed universal candidate APK: $size B (limit 25000000 B)"
+          [ "$size" -le 25000000 ] || { echo "::error::Candidate APK exceeds 25 MB"; exit 1; }
+          test "$("$APKANALYZER" manifest version-name "$apk")" = "$VERSION"
+          test "$("$APKANALYZER" manifest version-code "$apk")" = "$CODE"
+          pkg=$("$APKANALYZER" manifest application-id "$apk")
+          test "$pkg" = "com.rikkahub.mate" || { echo "::error::package=$pkg"; exit 1; }
+          min_sdk=$("$APKANALYZER" manifest min-sdk "$apk")
+          test "$min_sdk" -le 26 || { echo "::error::minSdk=$min_sdk breaks Android 8 support"; exit 1; }
+          abis=$(unzip -l "$apk" | awk '{print $4}' | grep -o 'lib/[^/]*/' | cut -d/ -f2 | sort -u | tr '\n' ' ')
+          echo "abis: $abis"; echo "minSdk: $min_sdk"; echo "package: $pkg"
+          case "$abis" in *arm64-v8a*) ;; *) echo "::error::missing arm64-v8a"; exit 1;; esac
+          case "$abis" in *x86_64*) ;; *) echo "::error::missing x86_64"; exit 1;; esac
+          "$APKSIGNER" verify --print-certs "$apk" > /tmp/sig.txt
+          cert=$(grep 'certificate SHA-256 digest' /tmp/sig.txt | head -1 | awk '{print $NF}' | tr -d ':' | tr 'A-F' 'a-f')
+          [ "$cert" = "$EXPECTED_CERT_SHA256" ] || { echo "::error::cert=$cert != expected"; exit 1; }
+          mkdir -p dist
+          cp "$apk" "dist/RikkaM-${VERSION}.apk"
+          (cd dist && sha256sum "RikkaM-${VERSION}.apk") > dist/SHA256SUMS.txt
+          {
+            echo "== RM4 release candidate (not published) =="
+            echo "commit: ${{ github.sha }}"
+            echo "package: $pkg"
+            echo "versionName: $VERSION"
+            echo "versionCode: $CODE"
+            echo "minSdk: $min_sdk"
+            echo "abis: $abis"
+            echo "size: $size B (limit 25000000 B)"
+            cat /tmp/sig.txt
+          } | tee dist/APK_SIGNING.txt
+          python3 scripts/ci/apk_size_report.py "$apk" | tee dist/APK_SIZE.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RM4-release-candidate-apk
+          path: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
+            dist/APK_SIGNING.txt
+            dist/APK_SIZE.md
+          if-no-files-found: error
+          retention-days: 14
+
+  upgrade:
+    name: Verify signed in-place upgrade from 0.2.4
+    needs: candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: RM4-release-candidate-apk
+          path: dist
+      - name: Obtain pinned baseline
+        run: |
+          curl --fail --location --retry 2 https://github.com/cs9527h/RikkaM/releases/download/v0.2.4/Rikkahub-M-0.2.4.apk -o baseline.apk
+          echo 'a634efbdc42dedb37ca5507a65a0cc88b18ab7b33c65ca979a3d63b99f84f13f  baseline.apk' | sha256sum -c -
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          script: bash scripts/compare-installed-screens.sh signed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: RM4-release-candidate-upgrade-screens
+          path: evidence/
+          if-no-files-found: error

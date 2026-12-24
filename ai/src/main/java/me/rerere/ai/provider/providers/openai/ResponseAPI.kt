@@ -152,7 +152,7 @@ class ResponseAPI(
 
             val bodyStr = response.body.string()
             val bodyJson = json.parseToJsonElement(bodyStr).jsonObject
-            parseResponseOutput(bodyJson)
+            parseResponseOutput(bodyJson, endpoint.capabilities.trustsEncryptedReasoning)
         }
     }
 
@@ -177,7 +177,7 @@ class ResponseAPI(
 
         if (!params.privateRequest) logRequestBody(TAG, "streamText") { json.encodeToString(requestBody) }
 
-        val decoder = ResponseApiStreamDecoder()
+        val decoder = ResponseApiStreamDecoder(endpoint.capabilities.trustsEncryptedReasoning)
 
         fun sendChunks(chunks: Iterable<StreamChunk>) {
             chunks.forEach { chunk ->
@@ -239,7 +239,7 @@ class ResponseAPI(
         params: TextGenerationParams,
         stream: Boolean
     ): JsonObject {
-        return buildJsonObject {
+        val body = buildJsonObject {
             put("model", params.model.modelId)
             put("stream", stream)
             put("store", false)
@@ -266,7 +266,7 @@ class ResponseAPI(
                         put("content", systemPrompt)
                     })
                 }
-                buildMessages(messages, capabilities.supportsDocumentInput).forEach { add(it) }
+                buildMessages(messages, capabilities).forEach { add(it) }
             }
 
             // reasoning
@@ -336,12 +336,22 @@ class ResponseAPI(
                 }
             }
         }.mergeCustomBody(params.customBody)
+        ResponsesRequestValidator.requireValid(body)
+        return body
     }
 
     internal fun buildMessages(
         messages: List<UIMessage>,
         supportsDocumentInput: Boolean = true,
-    ) = buildJsonArray {
+    ): JsonArray = buildMessages(
+        messages,
+        ResponseProviderCapabilities(supportsDocumentInput = supportsDocumentInput),
+    )
+
+    internal fun buildMessages(
+        messages: List<UIMessage>,
+        capabilities: ResponseProviderCapabilities,
+    ): JsonArray = buildJsonArray {
         messages
             .filter { message ->
                 message.role != MessageRole.SYSTEM && (
@@ -353,16 +363,16 @@ class ResponseAPI(
             }
             .forEach { message ->
                 if (message.role == MessageRole.ASSISTANT) {
-                    addAssistantItems(message, supportsDocumentInput)
+                    addAssistantItems(message, capabilities)
                 } else {
-                    addUserItems(message, supportsDocumentInput)
+                    addUserItems(message, capabilities.supportsDocumentInput)
                 }
             }
     }
 
     private fun JsonArrayBuilder.addAssistantItems(
         message: UIMessage,
-        supportsDocumentInput: Boolean = true,
+        capabilities: ResponseProviderCapabilities,
     ) {
         val groups = groupPartsByToolBoundary(message.parts)
         val contentBuffer = mutableListOf<UIMessagePart>()
@@ -384,7 +394,7 @@ class ResponseAPI(
                                     addContentItem(MessageRole.ASSISTANT, contentBuffer)
                                     contentBuffer.clear()
                                 }
-                                // 输出 reasoning item
+                                // 同一 reasoning_id 的 summary/content 是同一个响应的分片，合并成一个 input item。
                                 val reasoningParts = if (reasoningId == null) {
                                     listOf(part)
                                 } else {
@@ -392,37 +402,52 @@ class ResponseAPI(
                                         it.metadataAs<OpenAIReasoningMetadata>()?.reasoningId == reasoningId
                                     }
                                 }
+                                val metadata = reasoningParts.firstNotNullOfOrNull {
+                                    it.metadataAs<OpenAIReasoningMetadata>()
+                                }
+                                val trustedEncrypted = metadata?.encryptedContent
+                                    ?.takeIf {
+                                        capabilities.trustsEncryptedReasoning &&
+                                            metadata?.trustedForReplay == true &&
+                                            it.isNotBlank()
+                                    }
+                                val summaryTexts = reasoningParts
+                                    .filter { it.reasoningType == ReasoningType.SUMMARY_TEXT }
+                                    .map { it.reasoning }
+                                    .filter { it.isNotBlank() }
+                                    .ifEmpty {
+                                        // 跨模型/跨模式历史里可能只有明文的 reasoning_text：
+                                        // 严格 Responses/Codex 后端不接受非空 reasoning.content，转成合法的 summary 继续回放。
+                                        reasoningParts
+                                            .filter { it.reasoningType == ReasoningType.REASONING_TEXT }
+                                            .map { it.reasoning }
+                                            .filter { it.isNotBlank() }
+                                    }
+                                // 没有可信加密内容也没有可回放摘要时，跳过该 reasoning item，
+                                // 避免发送空 reasoning 或伪造 id/encrypted_content。
+                                if (trustedEncrypted == null && summaryTexts.isEmpty()) {
+                                    return@forEach
+                                }
                                 add(buildJsonObject {
                                     put("type", "reasoning")
-                                    reasoningId?.let { put("id", it) }
+                                    // 只有可信官方加密内容才保留 provider 签发的 id；否则不带 id，
+                                    // 防止旧会话中的第三方 id 被严格后端拒绝。
+                                    if (trustedEncrypted != null) {
+                                        reasoningId?.let { put("id", it) }
+                                    }
                                     put("summary", buildJsonArray {
-                                        reasoningParts
-                                            .filter { it.reasoningType == ReasoningType.SUMMARY_TEXT }
-                                            .filter { it.reasoning.isNotEmpty() }
-                                            .forEach {
-                                                add(buildJsonObject {
-                                                    put("type", "summary_text")
-                                                    put("text", it.reasoning)
-                                                })
-                                            }
+                                        summaryTexts.forEach {
+                                            add(buildJsonObject {
+                                                put("type", "summary_text")
+                                                put("text", it)
+                                            })
+                                        }
                                     })
-                                    val encryptedContent = reasoningMetadata?.encryptedContent
-                                    val content = reasoningParts
-                                        .filter { it.reasoningType == ReasoningType.REASONING_TEXT }
-                                        .filter { it.reasoning.isNotEmpty() }
-                                    if (encryptedContent == null && content.isNotEmpty()) {
-                                        put("content", buildJsonArray {
-                                            content.forEach {
-                                                add(buildJsonObject {
-                                                    put("type", "reasoning_text")
-                                                    put("text", it.reasoning)
-                                                })
-                                            }
-                                        })
+                                    if (trustedEncrypted != null) {
+                                        put("encrypted_content", trustedEncrypted)
                                     }
-                                    encryptedContent?.let {
-                                        put("encrypted_content", it)
-                                    }
+                                    // 注意：不写 content。官方 Responses/Codex 要求 reasoning.content
+                                    // 数组最大长度为 0，写入明文会产生 input[i].content array too long。
                                 })
                             }
 
@@ -459,7 +484,8 @@ class ResponseAPI(
                     }
 
                     // 同一批并发工具调用需先输出全部 function_call，再输出对应结果。
-                    group.tools.forEach { tool ->
+                    val usableTools = group.tools.filter { it.toolCallId.isNotBlank() && it.toolName.isNotBlank() }
+                    usableTools.forEach { tool ->
                         add(buildJsonObject {
                             put("type", "function_call")
                             put("call_id", tool.toolCallId)
@@ -468,7 +494,7 @@ class ResponseAPI(
                             put("arguments", tool.inputAsJson().toString())
                         })
                     }
-                    group.tools.forEach { tool ->
+                    usableTools.forEach { tool ->
                         add(buildJsonObject {
                             put("type", "function_call_output")
                             put("call_id", tool.toolCallId)
@@ -491,24 +517,22 @@ class ResponseAPI(
                                                 put("type", "input_text")
                                                 put("text", part.text)
                                             })
-                                            is UIMessagePart.Document -> add(documentContentItem(part, supportsDocumentInput))
+                                            is UIMessagePart.Document -> add(documentContentItem(part, capabilities.supportsDocumentInput))
                                             else -> {}
                                         }
                                     }
                                 }
                             } else {
-                                put(
-                                    "output",
-                                    tool.output.joinToString("\n") { part ->
-                                        when (part) {
-                                            is UIMessagePart.Text -> part.text
-                                            is UIMessagePart.Document -> part.encodeDocument().getOrNull()
-                                                ?.asTextOrNotice()
-                                                ?: "[Document output omitted: ${part.fileName}]"
-                                            else -> ""
-                                        }
-                                    }.trim()
-                                )
+                                val textOutput = tool.output.joinToString("\n") { part ->
+                                    when (part) {
+                                        is UIMessagePart.Text -> part.text
+                                        is UIMessagePart.Document -> part.encodeDocument().getOrNull()
+                                            ?.asTextOrNotice()
+                                            ?: "[Document output omitted: ${part.fileName}]"
+                                        else -> ""
+                                    }
+                                }.trim()
+                                put("output", textOutput.ifBlank { "[empty tool output]" })
                             }
                         })
                     }
@@ -645,7 +669,10 @@ class ResponseAPI(
         })
     }
 
-    internal fun parseResponseOutput(jsonObject: JsonObject): TextGenerationResult {
+    internal fun parseResponseOutput(
+        jsonObject: JsonObject,
+        trustEncryptedReasoning: Boolean = false,
+    ): TextGenerationResult {
         val outputs = jsonObject["output"]?.jsonArray ?: error("output not found")
         val parts = arrayListOf<UIMessagePart>()
 
@@ -654,9 +681,11 @@ class ResponseAPI(
             val type = output["type"]?.jsonPrimitive?.content ?: error("output type not found")
             when (type) {
                 "reasoning" -> {
+                    val encrypted = output["encrypted_content"]?.jsonPrimitive?.contentOrNull
                     val reasoningMetadata = OpenAIReasoningMetadata(
                         reasoningId = output["id"]?.jsonPrimitive?.contentOrNull,
-                        encryptedContent = output["encrypted_content"]?.jsonPrimitive?.contentOrNull,
+                        encryptedContent = encrypted,
+                        trustedForReplay = trustEncryptedReasoning && !encrypted.isNullOrBlank(),
                     ).toMetadata()
                     val reasoningPartStart = parts.size
                     output["summary"]?.jsonArray.orEmpty().map { it.jsonObject }.forEach { part ->
@@ -862,6 +891,8 @@ internal data class ResponseProviderCapabilities(
     val alwaysIncludeEncryptedContent: Boolean = false,
     // 是否接受 input_file 文档块；只有确认支持的 OpenAI Responses 后端才置 true
     val supportsDocumentInput: Boolean = true,
+    // 是否为可信官方 OpenAI/Codex 后端：只有这类后端签发的 encrypted_content 才允许回放
+    val trustsEncryptedReasoning: Boolean = false,
     // 推理档位对应的 reasoning.effort（参数依次是档位、模型 id），返回 null 时不带
     val reasoningEffort: (
         ReasoningLevel,
@@ -870,12 +901,214 @@ internal data class ResponseProviderCapabilities(
 )
 
 internal fun resolveResponseProviderCapabilities(host: String): ResponseProviderCapabilities {
-    return when (host) {
-        "ark.cn-beijing.volces.com" -> ResponseProviderCapabilities(
+    return when {
+        host == "api.openai.com" || host.endsWith(".openai.com") -> ResponseProviderCapabilities(
+            trustsEncryptedReasoning = true,
+        )
+        host == "ark.cn-beijing.volces.com" -> ResponseProviderCapabilities(
             supportsReasoningSummary = false,
             supportEncryptedContent = false
         )
-
         else -> ResponseProviderCapabilities()
     }
+}
+
+/**
+ * Responses API 请求发送前的结构校验。
+ *
+ * 重点拦住会让官方网关直接 400 的历史兼容问题：
+ * - reasoning item 的 content 必须不存在或为空数组（官方严格限制最大长度 0）；
+ * - 空 reasoning item（没有 summary 也没有 encrypted_content）；
+ * - 没有对应 function_call 的 function_call_output，或残留未闭合的 function_call；
+ * - role 消息空 content / 非法内容块类型 / 非法工具调用字段。
+ */
+internal object ResponsesRequestValidator {
+    private val DIRECT_ROLES = setOf("user", "assistant", "developer", "system")
+
+    fun requireValid(body: JsonObject) {
+        val errors = validate(body)
+        if (errors.isNotEmpty()) {
+            throw IllegalArgumentException("Responses 请求结构校验失败: ${errors.first()}")
+        }
+    }
+
+    fun validate(body: JsonObject): List<String> {
+        val errors = mutableListOf<String>()
+        val input = body["input"]
+        if (input !is JsonArray) {
+            return listOf("input 必须是数组")
+        }
+        val pendingCalls = linkedSetOf<String>()
+
+        input.forEachIndexed { index, element ->
+            val item = element as? JsonObject
+            if (item == null) {
+                errors += "input[$index] 必须是 JSON 对象"
+                return@forEachIndexed
+            }
+            val type = item.stringValue("type")
+            if (type == null || type == "message") {
+                validateMessage(index, item, errors)
+            } else {
+                when (type) {
+                    "reasoning" -> validateReasoning(index, item, errors)
+                    "function_call" -> validateFunctionCall(index, item, pendingCalls, errors)
+                    "function_call_output" -> validateFunctionCallOutput(index, item, pendingCalls, errors)
+                    else -> Unit
+                }
+            }
+        }
+        if (pendingCalls.isNotEmpty()) {
+            errors += "function_call 缺少对应 function_call_output: ${pendingCalls.joinToString()}"
+        }
+        return errors
+    }
+
+    private fun validateReasoning(index: Int, item: JsonObject, errors: MutableList<String>) {
+        val content = item["content"]
+        if (content != null && content != JsonNull) {
+            if (content !is JsonArray) {
+                errors += "input[$index].content 必须是数组"
+            } else if (content.isNotEmpty()) {
+                errors += "input[$index].content 不允许非空 reasoning 内容（最大长度 0，实际 ${content.size})"
+            }
+        }
+        val summary = item["summary"]
+        var summaryCount = 0
+        if (summary != null && summary != JsonNull) {
+            if (summary !is JsonArray) {
+                errors += "input[$index].summary 必须是数组"
+            } else {
+                summaryCount = summary.size
+                summary.forEachIndexed { summaryIndex, summaryElement ->
+                    val summaryItem = summaryElement as? JsonObject
+                    if (summaryItem == null) {
+                        errors += "input[$index].summary[$summaryIndex] 必须是对象"
+                    } else if (summaryItem.stringValue("type") != "summary_text") {
+                        errors += "input[$index].summary[$summaryIndex].type 必须是 summary_text"
+                    } else if (summaryItem.stringValue("text") == null) {
+                        errors += "input[$index].summary[$summaryIndex].text 必须是字符串"
+                    }
+                }
+            }
+        }
+        val encrypted = item.stringValue("encrypted_content")
+        if (encrypted != null && encrypted.isBlank()) {
+            errors += "input[$index].encrypted_content 不能为空字符串"
+        }
+        if (encrypted.isNullOrBlank() && summaryCount == 0) {
+            errors += "input[$index] reasoning item 既没有 encrypted_content 也没有 summary"
+        }
+    }
+
+    private fun validateMessage(index: Int, item: JsonObject, errors: MutableList<String>) {
+        val role = item.stringValue("role")
+        if (role == null || role !in DIRECT_ROLES) {
+            errors += "input[$index].role 非法或缺失${role?.let { "：$it" } ?: ""}"
+            return
+        }
+        val content = item["content"]
+        when (content) {
+            is JsonPrimitive -> {
+                if (!content.isString || content.contentOrNull.isNullOrEmpty()) {
+                    errors += "input[$index].content 文本不能为空"
+                }
+            }
+            is JsonArray -> {
+                if (content.isEmpty()) {
+                    errors += "input[$index].content 数组不能为空"
+                    return
+                }
+                val allowed = when (role) {
+                    "user" -> setOf("input_text", "input_image", "input_file")
+                    "assistant" -> setOf("output_text")
+                    else -> setOf("input_text")
+                }
+                content.forEachIndexed { contentIndex, partElement ->
+                    val part = partElement as? JsonObject
+                    if (part == null) {
+                        errors += "input[$index].content[$contentIndex] 必须是对象"
+                        return@forEachIndexed
+                    }
+                    val partType = part.stringValue("type")
+                    if (partType == null || partType !in allowed) {
+                        errors += "input[$index].content[$contentIndex].type 对 $role 不合法：$partType"
+                    } else {
+                        when (partType) {
+                            "input_text", "output_text" -> if (part.stringValue("text") == null) {
+                                errors += "input[$index].content[$contentIndex].text 缺失"
+                            }
+                            "input_image" -> if (part.stringValue("image_url").isNullOrBlank()) {
+                                errors += "input[$index].content[$contentIndex].image_url 缺失"
+                            }
+                            "input_file" -> if (part.stringValue("file_data").isNullOrBlank() && part.stringValue("file_id").isNullOrBlank()) {
+                                errors += "input[$index].content[$contentIndex] 缺少 file_data/file_id"
+                            }
+                        }
+                    }
+                }
+            }
+            else -> errors += "input[$index] role 消息缺少 content"
+        }
+    }
+
+    private fun validateFunctionCall(index: Int, item: JsonObject, pendingCalls: MutableSet<String>, errors: MutableList<String>) {
+        val callId = item.stringValue("call_id")
+        if (callId.isNullOrBlank()) {
+            errors += "input[$index].call_id 缺失"
+        }
+        val name = item.stringValue("name")
+        if (name.isNullOrBlank()) {
+            errors += "input[$index].name 缺失"
+        }
+        val arguments = item.stringValue("arguments")
+        if (arguments == null) {
+            errors += "input[$index].arguments 必须是字符串"
+        } else {
+            val parsed = runCatching { json.parseToJsonElement(arguments) }.isSuccess
+            if (!parsed) errors += "input[$index].arguments 不是合法 JSON"
+        }
+        if (!callId.isNullOrBlank()) {
+            if (!pendingCalls.add(callId)) errors += "input[$index].call_id 重复：$callId"
+        }
+    }
+
+    private fun validateFunctionCallOutput(index: Int, item: JsonObject, pendingCalls: MutableSet<String>, errors: MutableList<String>) {
+        val callId = item.stringValue("call_id")
+        if (callId.isNullOrBlank()) {
+            errors += "input[$index].call_id 缺失"
+        } else if (!pendingCalls.remove(callId)) {
+            errors += "input[$index].call_id 找不到对应的前置 function_call：$callId"
+        }
+        when (val output = item["output"]) {
+            is JsonPrimitive -> if (!output.isString || output.contentOrNull.isNullOrBlank()) {
+                errors += "input[$index].output 文本不能为空"
+            }
+            is JsonArray -> {
+                if (output.isEmpty()) {
+                    errors += "input[$index].output 数组不能为空"
+                } else {
+                    output.forEachIndexed { outputIndex, outputElement ->
+                        val part = outputElement as? JsonObject
+                        val partType = part?.stringValue("type")
+                        if (part == null) {
+                            errors += "input[$index].output[$outputIndex] 必须是对象"
+                        } else if (partType !in setOf("input_text", "input_image", "input_file")) {
+                            errors += "input[$index].output[$outputIndex].type 不合法：$partType"
+                        } else if (partType == "input_text" && part.stringValue("text") == null) {
+                            errors += "input[$index].output[$outputIndex].text 缺失"
+                        } else if (partType == "input_image" && part.stringValue("image_url").isNullOrBlank()) {
+                            errors += "input[$index].output[$outputIndex].image_url 缺失"
+                        } else if (partType == "input_file" && part.stringValue("file_data").isNullOrBlank() && part.stringValue("file_id").isNullOrBlank()) {
+                            errors += "input[$index].output[$outputIndex] 缺少 file_data/file_id"
+                        }
+                    }
+                }
+            }
+            else -> errors += "input[$index].output 缺失或类型不合法"
+        }
+    }
+
+    private fun JsonObject.stringValue(key: String): String? =
+        (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
 }

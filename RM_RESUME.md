@@ -1,3 +1,33 @@
+
+# RikkaM 4.0 Resume / Codex 接管说明（2026-12-23）
+
+- 仓库：`https://github.com/cs9527h/RikkaM`，分支：`feat/rm4-multimodal-workspace`，PR #868（**Draft**，未经用户批准不发布 4.0）。
+- 最新代码全绿基线：`e5cadb6c9`（主 CI run `51374896268` 全部 success：Build/test/lint、guards、pr-only、misc、主仪器化；Android 8 `51374896105`、RM-021 `51374896149`、Dead code `51374896202`、RM-011 `51374896151`、Regression `51374896136`、RM-007 `51374896692`、PR path labels `51374896127` 均 success）。文档与台账收尾提交 `242f13d1c` 的 CI build run `51380466005` 全部 success（全部 job success，仅两个按路径/历史条件正常 skipped）。
+- 最新提交栈（新→旧）：
+  - `e5cadb6c9`：修正 `Rm4OfflineOcrEndToEndTest` 回环请求断言为白名单相对路径 `tesseract.min.js`；截图测试改用 `Surface/onBackground` 修复深色黑字宿主问题、增加标题像素亮度跨度断言、截图前统一回顶部；更新候选构建 trigger。
+  - `4f5ecd033`：品牌门禁 `GATE_SELF_PATHS` 加入 `scripts/check_site_consistency.py`。
+  - `3c0630d7c`：合并 base `bba1e98e7`（官网静态站），解决 PR 合并结果上的品牌门禁。
+  - `c2f3facef`：`Rm4LocalOcrEngine` 渲染进程退出改用 `rendererPriorityAtExit()`；OAuth 回环就绪探测改为完整 HTTP 400 请求避免 CIO 零字节 EOF 竞态；`Rm4RichRenderer` 操作行 `FlowRow`、Canvas 刻度 `sp`、Y 轴标签内移。
+  - `b62b5fabb`：RM3/RM4 文档矩阵与台账；`952086e8a`：真实 OCR 回环白名单服务与脱敏诊断；`f00ed6fe6`：OCR 夹具扁平化。
+- **真实离线 OCR WASM 已通过**：`952086e8a` 引入 `Rm4OcrLoopbackServer`（仅 127.0.0.1 随机 16 字节 nonce 前缀、白名单页面/pack、MIME/no-store/nosniff、GET/HEAD、识别结束关闭）；`Rm4LocalOcrEngine` WebView 仅放行回环与本地 scheme、WebAssembly/SIMD 预检、脱敏阶段错误码（`ENGINE_SCRIPT_LOAD_FAILED`/`WASM_LOAD_FAILED`/`LANGUAGE_LOAD_FAILED`/`WORKER_INIT_FAILED`/`RECOGNIZE_FAILED` 等）、`onRenderProcessGone` 记录 `didCrash`/`rendererPriorityAtExit`。CI 用 `scripts/ci/fetch-real-ocr-pack.sh` 注入真实四文件 fixture，API35 WebView 在停止镜像服务器后真实识别文字/置信度/行 bbox（900×240），不 mock Tesseract、不 `assumeTrue` 跳过。`e5cadb6c9` misc job `158729353378`：`Rm4OfflineOcrEndToEndTest` 5/5 通过（真实生产包断网识别、下载校验/删除重装、更新失败保留旧包并清理残留、取消下载清理 staging 并重试、回环白名单/MIME/关闭）。
+- 其他关键仪器化通过（同 job）：`Rm4OptionalPackEndToEndTest#lifecycleInstallVerifyUpdateRollbackDeleteReinstallAndSecurity`；`Rm4SurfaceAcceptanceTest#rendersAcrossLightDarkAndFontScaleWithSemanticsAndFullscreenFormula`；`Rm4MathLayoutRegressionTest` 3/3（短公式、长公式全屏/复制/200%、多行矩阵/嵌套富媒体）；`Rm4LongSessionStressTest#scrollsLongRichSessionAtNormalAndDoubleFontScaleWithSemantics`。
+- **非公开 release 候选 APK 实测**（`RM4 release candidate` run `51374875435`，candidate job `158729074750`、upgrade job `158740872879` 均 success，commit `e5cadb6c9`）：
+  - `RikkaM-3.6.1.apk` 19,518,937 B（<25,000,000 B 门禁），SHA-256 `8d571c513fed4e7d3b1b429e36e60d0dc9e1d6530a2596cba5b4792bd6933831`。
+  - 包名 `com.rikkahub.mate`、versionName `3.6.1`/versionCode `116`、minSdk `26`、ABI `arm64-v8a`+`x86_64`；V2 证书 SHA-256 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`（与历史签名一致）。
+  - `signed-upgrade-data.json`：0.2.4(v10)→当前(v116) 原位覆盖升级 passed，旧数据库 `mate_liyu_v1.db`、legacy 备份和私有文件 SHA-256 保留（scope 为 legacy DB/sidecar/备份/合成文件，不是聊天语义迁移）；`perf-summary.json` 记录 API35 同机基线（冷启动 median 2085→2185ms、p95 150→117ms、PSS 76382→77260KB，仅模拟器非真机耗电）。
+- **截图视觉审查**：全绿 misc artifact `CI-instrumented-misc` 含 `rm4-surface/screenshots/rm4-surface-{light,dark}-font{1x,2x}.png`（320×640）；已逐张目视+像素检查：深色为浅字深底、200% 标题/按钮换行无裁切、公式/滑块/全屏入口可读，标题亮度跨度断言通过；底部 48px 灰带是测试宿主系统导航 scrim 叠在滚动内容上的伪影，1080×2400 覆盖升级截图 `candidate-yes.png` 深色导航栏正常融合。仍无手机/平板真机人工截图与 TalkBack 真人朗读。
+- **台账与审计**：`docs/rm4/DEV_LEDGER.md` 当前 114 项：**完成 104、部分 5、外部阻塞 4、待实现 1**（本轮基于真实证据关闭 026/028/113）。剩余部分：**031**（高置信度主动复核入口/真实视觉 Key 联合效果）、**034**（普通视觉模型级缓存/命中率统计）、**107**（非多项式符号积分、无规则任意符号化简、严格误差认证、通用符号后端）、**108**（大计算跨进程取消/内存硬限额/通用数值后端）、**111**（全领域逐项独立复核、第三方基准、SPICE/硬件对照、独立他审）。外部阻塞：**017/036/059/102**（缺真实视觉/生图/OCR/联网 API Key）。待实现：**104**（独立终审/4.0 发布门禁）。
+- **RM3 120 项**：`docs/rm3-delivery-matrix.json`、`docs/RM3_DELIVERY_MATRIX.md`、`docs/RM3_DELIVERY_LEDGER.md` 摘要一致：未开发 0、开发中 1（079）、代码完成 99、自动化验证通过 16、待真实环境验收 4（020/114/115/120）、最终验收完成 0。不得把 99 项“代码完成”写成专项验收完成；020 缺真实 Key，114 缺真机性能/耗电，115 缺完整设备矩阵，120 缺用户批准/跨设备复跑，079 跨应用取消依赖真机无障碍。
+- **审查性质**：全部清账、测试、截图审查与候选实测由同一 Agent 在同一环境完成，**不是独立第三方/独立上下文审查**；`docs/rm4/REVIEW_2026-12-23.md` 已如实写明审查限制、最新 run/APK/截图证据、修复缺陷与未闭合缺口。
+- 当前工作树：`docs/RM3_DELIVERY_LEDGER.md`、`docs/rm4/DEV_LEDGER.md`、`docs/rm4/REVIEW_2026-12-23.md`、`RM_RESUME.md` 已提交在 `242f13d1c` 并推送，代码/测试均在 `e5cadb6c9`；无未提交代码改动。候选 workflow 仅由 `scripts/ci/rm4_release_candidate_trigger.txt` 路径触发，文档提交不会重跑候选（最新候选/升级证据仍对应 commit `e5cadb6c9`）；若需更新候选则更新时间戳再推送。
+- 本地环境：JDK17 `/home/user/jdk17`、Android SDK `/home/user/android-sdk`；4GB 内存优先静态门禁 + Python 单测，正式构建/仪器化依赖 GitHub Actions。提交前静态门禁：`python3 scripts/check_brand_consistency.py`、`python3 scripts/ci/check_diagnostic_redaction.py --check`、`python3 scripts/ci/check_module_boundaries.py`、`python3 scripts/ci/check_strings_parity.py`、`python3 scripts/ci/check_db_schemas.py`、`python3 scripts/ci/check_workflow_permissions.py`、`python3 scripts/ci/check_ledger_progress.py`、`python3 scripts/rm3_delivery_matrix.py --check`（实际参数以脚本为准）。
+- 推送与查询：PAT 仅在 `/tmp/tok.txt`（绝不输出；不够权限时从 assignment.md 恢复，PAT 仅 actions=read 无 rerun/dispatch）。推送：`TOK=$(cat /tmp/tok.txt) && timeout 90 git push -q "https://x-access-token:${TOK}@github.com/cs9527h/RikkaM.git" HEAD:feat/rm4-multimodal-workspace`。查询：`curl -s -H "Authorization: Bearer $TOK" "https://api.github.com/repos/cs9527h/RikkaM/commits/<sha>/check-runs?per_page=100"`，以及 `actions/runs?branch=feat/rm4-multimodal-workspace&per_page=10`。
+- 下一步：提交并推送上述文档，确认最终文档提交 CI 全绿并把真实 run ID 写回台账；此后只剩不可替代的外部条件（真实 API Key、真机/平板人工验收与真机安全/性能复核、独立第三方审查、用户批准发布）。未经用户批准保持 PR #868 Draft，不发布 4.0。
+
+---
+
+# 以下为历史 RM 3.x 恢复记录
+
 # RM 3.1 恢复入口
 
 > 最后更新：2026-12-21，3.5.2 已发布；分支 `feat/rm-3.1-full`

@@ -15,3 +15,4 @@ local.properties
 __pycache__/
 *.py[cod]
 tools/update-mirror/out/
+app/src/androidTest/assets/rm4-real-ocr-assets/

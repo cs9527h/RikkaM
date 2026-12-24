@@ -15,6 +15,7 @@ import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.provider.TextGenerationResult
 import me.rerere.ai.ui.StreamChunk
 import me.rerere.ai.ui.UIMessage
+import me.rerere.mediagen.model.MediaGenerationUsage
 import me.rerere.rikkahub.data.db.dao.DayCount
 import me.rerere.rikkahub.data.db.dao.ModelUsage
 import me.rerere.rikkahub.data.db.dao.SourceUsage
@@ -84,6 +85,41 @@ class UsageRecorderTest {
         assertEquals(3, chunks.size)
         val record = dao.records.single()
         assertEquals(listOf(10, 5, 3), listOf(record.promptTokens, record.completionTokens, record.cachedTokens))
+    }
+
+    @Test
+    fun `recordMediaUsage writes real image generation token usage with source tag`() = runTest {
+        val mediaTag = UsageTag(UsageSource.IMAGE_GENERATION, assistantId = Uuid.random(), conversationId = Uuid.random())
+        val providerId = Uuid.random()
+
+        recorder().recordMediaUsage(
+            tag = mediaTag,
+            providerId = providerId,
+            modelName = "gpt-image-1",
+            usage = MediaGenerationUsage(inputTokens = 120, outputTokens = 340, totalTokens = 460),
+        )
+        testScheduler.advanceUntilIdle()
+
+        val record = dao.records.single()
+        assertEquals(UsageSource.IMAGE_GENERATION.name, record.source)
+        assertEquals(providerId.toString(), record.providerId)
+        assertEquals("gpt-image-1", record.modelName)
+        assertEquals(mediaTag.assistantId.toString(), record.assistantId)
+        assertEquals(mediaTag.conversationId.toString(), record.conversationId)
+        assertEquals(listOf(120, 340), listOf(record.promptTokens, record.completionTokens))
+    }
+
+    @Test
+    fun `recordMediaUsage ignores missing token usage instead of fabricating usage`() = runTest {
+        recorder().recordMediaUsage(
+            tag = UsageTag(UsageSource.IMAGE_GENERATION),
+            providerId = Uuid.random(),
+            modelName = "gpt-image-1",
+            usage = MediaGenerationUsage(inputImageCount = 1),
+        )
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(dao.records.isEmpty())
     }
 
     @Test
