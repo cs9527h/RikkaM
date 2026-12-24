@@ -1,24 +1,32 @@
 # RM4 开发台账（RikkaM 4.0）
 
-基线：`master` @ `6c149f238`（4.0.0 正式发布并自动同步 README/官网后；发布目标提交 `43ad0fbad`，tag `v4.0.0`）；PR：#868 已合并，4.0.0 已由用户批准正式发布。
+基线：`master` @ `a1f7df79e`（4.0.1 正式发布并自动同步 README/官网后；4.0.1 发布目标提交 `d8808a4c5`，tag `v4.0.1`；4.0.0 发布目标提交 `43ad0fbad`，tag `v4.0.0`）；PR：#868、#871 均已合并，4.0.1 已由用户批准正式发布。
 审计后按真实工作项扩展为 RM4-001 至 RM4-114（114 项，含通用科学计算升级 10 项），不凑数；`完成` 表示生产代码与自动化测试已落盘，`部分` 表示仍有明确缺口，`外部阻塞` 表示只缺真实 API Key/外部服务，`待实现` 表示尚未完成。CI 与真机证据以 GitHub Actions run 和 `RM_RESUME.md` 为准，未通过不写成已验收。
 
 ### 2026-12-24 发布状态
 
-当前状态摘要（2026-12-24，RikkaM 4.0.0 正式发布完成：**完成 104、部分 6、外部阻塞 4、待实现 0**）：
+当前状态摘要（2026-12-24，RikkaM 4.0.1 正式发布完成；计数口径沿用 4.0.0 正式发布基线：**完成 104、部分 6、外部阻塞 4、待实现 0**）：
 - 正式发布 run `51495368455`（commit `43ad0fbad`，push master）全部 success：真实 OCR 夹具注入后在 API35 仪器化中通过 `realProductionPackRecognizesOfflineWhenStaged`，Android Lint 通过，签名构建、包名/签名/双 ABI/版本 guard、0.2.4→4.0.0 覆盖升级、GitHub Release 与国内镜像发布校验均成功。
 - GitHub Release `v4.0.0`（stable，非 draft/pre-release）资产：`RikkaM-4.0.0.apk` 与 `Rikkahub-M-4.0.0.apk` 同字节 **19,520,509 B（18.6 MB，<25,000,000 B）**，SHA-256 `e3c801c7b5369fde5682635a56efeb61ce805ef9d82219c39a9996cbed398f49`；`mapping-4.0.0.zip` 15,713,124 B / `1fe70df6…b561ee9`；`SHA256SUMS.txt`、`APK_SIGNING.txt` 已上传；独立 `apksigner` 验证 V2 通过、证书 `e4b90a5f…f2c94a`，`aapt2` 确认 `com.rikkahub.mate` / 4.0.0 / 117 / minSdk 26 / arm64-v8a+x86_64。
 - 国内镜像 `manifest.json` 最新稳定版唯一为 4.0.0（19520509 B / `e3c801c7…8f49`），正式名与兼容名下载均 200 且字节一致，`verify_update_mirror.py` 通过；`Sync README release block` run `51502985451` 成功并生成 `6c149f238`，Pages run `51503034315` 成功，线上中英文官网实测含 4.0.0/18.6 MB/正式 SHA。
 - Regression evidence run `51495368451` 的 16 个历史修复缺测欠账已由 `50e5564dd` 解决：新增 `scripts/test_rm4_release_regressions.py`（10 项）、补 `Rm4ScienceEngineTest`/`Rm4InteractiveTest`/`Rm4RichProtocolTest` 真实回归，并在 `rm072_exceptions.tsv` 登记真实证据映射（不改审计脚本、不重写历史、不伪造豁免）；脚本测试 502 项通过，run `51501442908` success。
 - 状态分布：104 项完成；部分 6 项 = 031/034/104/107/108/111（104 仅剩独立第三方审查/独立终审缺口，用户已批准发布且自动化发布门禁已完成，不计为完全验收）；外部阻塞 4 项 = 017/036/059/102（真实 API Key）；待实现 0。RM3 台账仍维持开发中 1/079、代码完成 99、自动化验证 16、待真实环境 4/020/114/115/120，未新增验收。
 
-### 2026-12-24 RikkaM 4.0.1 用户体验专项候选（未发布）
+### 2026-12-24 RikkaM 4.0.1 用户体验专项正式发布（已发布）
+
+- PR #871 已转正并合并至 master（merge commit `d8808a4c5`）；发布前置提交 `370fdf1a4` 补齐 `docs/perf/baseline.json` 4.0.1、4.0.1 说明正式口径/英文标题层级、`updates.json` 正式文案与官网英文翻译，PR 检查全部 success（CI `51571680886`、Android 8 `51571680953`、RM-020 `51571680925`、RM-018 `51571680933`、Regression `51571680926`、Dead code `51571680968`、APK size `51571680836` 等）。
+- 正式发布 run `51575042365`（push master @ `d8808a4c5`）全部 success：build `159402908896`（真实 OCR 夹具/API35 仪器化/Lint/签名/ABI/包名/版本校验）、upgrade `159426605887`（0.2.4→4.0.1 原位覆盖升级）、publish `159428232745`（Release 创建与国内镜像部署校验）。GitHub Release `v4.0.1` stable，published_at `2026-12-24T12:13:59Z`，目标 `d8808a4c5`。
+- 正式资产：`RikkaM-4.0.1.apk` 与 `Rikkahub-M-4.0.1.apk` 各 19,552,493 B（18.6 MB）且字节一致，SHA-256 `f59b49e8e1f8ca787fe367b5824ca149e140baef1547344075590c4ebd853fe3`；`mapping-4.0.1.zip` 15,772,629 B / `917741ad88b09c7c540fd94065eab8ffb78e406196cdafa4f0acabaccf44a808`；`SHA256SUMS.txt`/`APK_SIGNING.txt` 已上传；独立下载校验和一致。本地 `apksigner` V2 证书 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`；`aapt2` 确认 `com.rikkahub.mate`、4.0.1/118、minSdk 26、targetSdk 37、`arm64-v8a x86_64`。
+- 镜像 `manifest.json`（81 条，updatedAt `2026-12-24T12:14:40Z`）最新稳定版为 4.0.1（19552493 B / `f59b49e8…3fe3` / publishedAt `12:14:10Z`），双名 APK 与 Release 资产逐字节一致；`Sync README release block` run `51582854599` success 生成 `a1f7df79e`，Pages run `51582920527` success，README/中英文官网实测含 4.0.1、18.6 MB、正式 SHA 与下载链接；`v4.0.0` 历史 Release 资产未覆盖。
+- 台账计数口径不变：完成 104、部分 6（031/034/104/107/108/111）、外部阻塞 4（017/036/059/102）、待实现 0；RM3 欠账未关闭。RM4-104 仍为“部分”，仅记录自动化发布门禁与正式发布完成，独立第三方审查仍缺。
+
+### 2026-12-24 RikkaM 4.0.1 用户体验专项候选（历史候选记录，已正式发布）
 
 - 基于用户上传的 RikkaM 4.0 真机录屏，分支 `ux/4.0.1-ux-optimization`、Draft PR #871 完成 4.0.1 候选；未扩大功能范围，4.0.0 Release/镜像/官网保持不变。
 - 最终稳定性微调：`f392f74d8` 将两处仪器化验收测试中等待异步绘图的 `waitUntil` 上限由 6s 调到 15s（保留全部断言与语义检查，仅应对模拟器负载抖动；不改变生产代码与候选 APK）。
 - 核心实现：`Rm4PlotMath.kt`（函数轴变量归一化与明确错误、nice 刻度/自动缩放/等比例判定、视口/触摸最近点、三维透视旋转缩放）、`Rm4ExplanationConsistency.kt`（一致性抽检 + SI 前缀/角度/百分比换算、舍入容差、算式片段/不兼容单位防误报、详情数值去尾零）、`Rm4Science.kt`/`Rm4ScienceOperations.kt`/`Rm4ScienceTool.kt`（`normal_cdf` 一般正态/别名/字符串、高分辨率采样与明确错误）、`Rm4RichRenderer.kt`（双轴分布、调色板/图例/触摸提示、三维交互、紧凑/折叠参数、Buck 导通关断/路径高亮/节点标注/局部波形放大、一致性提示条、嵌套图去重标题、200% 字号滑块标签自适应与公式元信息 FlowRow、`Rm4WaveCanvas` 非有限首点保护）、`Background.kt`/`ChatPage.kt`（渐变/图片遮罩与顶部栏对比度）、`Rm4RichUiPrompt.kt`（横轴 `x`、`normal_cdf` 与一致性提示约定）。
 - 自动化证据（commit `a222b37c6`）：CI `51528145542` 全 job success；`Rm4UxRegressionTest` 7/7、`Rm4UxAcceptanceTest` 2/2（含手势冲突回归）；Android 8 `51528145781`、RM-020 折叠屏 `51528145678`、Dead code `51528145583`、RM-011 `51528145919`、Regression `51528145537`、Dependency audit `51528145535`、APK size `51528145596` 均 success。真实截图 `rm4-ux-401-{top,function,circuit,wave,surface3d,consistency}.png` 与 `rm4-surface-{light,dark}-font{1x,2x}.png` 已逐张查看并核对文案/曲线/交互/200% 布局。
-- 非公开候选 APK：`RikkaM-4.0.1.apk` 19,552,021 B（<25,000,000 B）、SHA-256 `895496cbb13854605fe64e66aa4204c5b412c682581a669d49188cd0399c5f93`、4.0.1/118、`com.rikkahub.mate`、minSdk 26、`arm64-v8a x86_64`、V2 证书 `e4b90a5f…f2c94a`；0.2.4(v10)→4.0.1(v118) 覆盖升级 passed（旧 DB/备份保留，仅模拟器指标）。候选 run `51528137083` success。PR #871 保持 Draft，4.0.1 未发布；RM4 台账 114 项计数口径与 4.0.0 发布基线不因候选改变，RM3 欠账未关闭。
+- 非公开候选 APK：`RikkaM-4.0.1.apk` 19,552,021 B（<25,000,000 B）、SHA-256 `895496cbb13854605fe64e66aa4204c5b412c682581a669d49188cd0399c5f93`、4.0.1/118、`com.rikkahub.mate`、minSdk 26、`arm64-v8a x86_64`、V2 证书 `e4b90a5f…f2c94a`；0.2.4(v10)→4.0.1(v118) 覆盖升级 passed（旧 DB/备份保留，仅模拟器指标）。候选 run `51528137083` success。候选阶段 PR #871 为 Draft；随后已按顶部正式发布记录完成合并与发布。RM4 台账 114 项计数口径不变，RM3 欠账未关闭。
 
 ### 2026-12-23 历史摘要（发布前快照；其中“不发布 4.0 / PR Draft”已被 2026-12-24 发布取代）
 当前状态摘要（2026-12-23，最终集中清账轮次，真实 OCR E2E 与候选 APK 实测后统计：完成 104、部分 5、外部阻塞 4、待实现 1）：
@@ -150,7 +158,7 @@
 | RM4-101 | 06 体验与质量 | Android 8.0 兼容 CI 与 API26 模拟器证据 | **完成** | RM Android 8 compatibility evidence workflow | 真机矩阵待补 |
 | RM4-102 | 06 体验与质量 | 真实 API 验收（视觉/生图/OCR/联网） | **外部阻塞** | 无 Key 依赖开发与测试已推进 | 严格标记待验收 |
 | RM4-103 | 06 体验与质量 | 统一 RM4 台账、路线图、架构文档与用户指南 | **完成** | docs/rm4/* + RM_RESUME.md | 随提交更新 |
-| RM4-104 | 06 体验与质量 | 独立测试/审查与 4.0 发布门禁 | **部分** | 用户已批准 4.0.0 正式发布；release run `51495368455` 全部 success（构建/Lint/仪器化/0.2.4 覆盖升级/GitHub Release/镜像）；官网与更新源已核验；发布流程见 `docs/releases/4.0.0.md` | 仍缺独立第三方/独立上下文审查；不得把发布门禁通过写成独立审查完成 |
+| RM4-104 | 06 体验与质量 | 独立测试/审查与 4.0 发布门禁 | **部分** | 用户已批准 4.0.0/4.0.1 正式发布；4.0.1 release run `51575042365` 全部 success（构建/Lint/仪器化/0.2.4 覆盖升级/GitHub Release/镜像）；官网与更新源已核验；发布流程见 `docs/releases/4.0.1.md` 与 `4.0.0.md` | 仍缺独立第三方/独立上下文审查；不得把发布门禁通过写成独立审查完成 |
 | RM4-105 | 07 RM Science Engine | 通用交互式公式协议（AI 动态定义变量/单位/范围/依赖/控件/输出/绘图表达式/适用条件/说明） | **完成** | Rm4RichProtocol 的 `science_calc`/`science_plot`；`Rm4ScienceOperations` 版本化 27 操作协议与 `science_compute` 工具接入 LocalTools/预设/设置；渲染器本地重算、依赖错误、保存参数恢复、恢复默认、复制结果/复制 JSON/导出文件 | 未做真实模型遵循度抽样（无 Key） |
 | RM4-106 | 07 RM Science Engine | 通用公式系统（LaTeX/行内块级/分段/多行推导/方程组/矩阵行列式/极限导数积分级数/向量张量复数/化学式/编号引用/复制导出/流式恢复/长公式滚动） | **完成** | `MathBlock` 保留 BetterText 内置横向滚动、全屏 Dialog、复制 LaTeX，移除外层重复滚动；`Rm4EquationReferences` 按文档顺序编号并解析 `\ref`/`\eqref`/`[[eq:id]]`；`Rm4ChemistryFormatter` 渲染元素下标/电荷/反应箭头并接入 `chemistry` 富块；`Rm4RichUiPrompt` 提供 `aligned`/`cases` 多行与分段模板指南（单测断言）；流式未闭合 `rm4-ui` 块隐藏并在闭合后解析（`dropUnclosedRichBlock` 单测）；`Rm4SurfaceAcceptanceTest`/`Rm4MathLayoutRegressionTest` 覆盖 200% 全屏/复制/嵌套 | 手机/平板真机人工截图属外部设备验收 |
 | RM4-107 | 07 RM Science Engine | 通用计算引擎扩展（高精度/复数/矩阵/多项式符号/方程/导数偏导/符号与数值积分/ODE/概率统计/插值拟合/单位量纲/误差控制/奇异点） | **部分** | 严格表达式语义/定义域错误；高精度负整数幂；复数；列主元矩阵求逆/求解；方程回代残差；多项式符号求导/积分回验；Richardson 数值导数/偏导；自适应 Simpson；ODE 双步长误差；统计/回归边界；七基本量纲与复合/温度单位及量纲检查；依赖拓扑/循环检测；`symbolic_simplify` 支持显式规则重写并对抽样一致性/定义域限制如实标注 `COMPUTED`，不再宣称严格符号等价；大量独立参考值/性质测试 | 非多项式符号积分与无规则任意符号化简、严格误差认证及通用符号后端仍缺，不支持时返回 UNSUPPORTED |

@@ -30,11 +30,22 @@ def fake_release(version="4.0.1", date="2026-12-25", size=20123456) -> dict:
     }
 
 
-def make_fixture(tmp: str, version="4.0.1", version_code=118, updates_entry=None) -> Path:
+def make_fixture(tmp: str, version="4.0.1", version_code=118, updates_entry=None, strip_current=True) -> Path:
     root = Path(tmp)
     shutil.copy(ROOT / "README.md", root / "README.md")
     shutil.copytree(ROOT / "website", root / "website")
     shutil.copytree(ROOT / "docs" / "releases", root / "docs" / "releases")
+    if strip_current:
+        # 仓库官网已经是当前正式版；多数用例模拟“发布新版本”的同步，先移除该版本的
+        # 时间线条目，避免被 sync_timeline 的幂等守卫当成已同步。
+        pattern = re.compile(
+            r'<article class="release[^"]*">(?:(?!</article>).)*?'
+            r'<span class="version-tag">v' + re.escape(version) + r'</span>.*?</article>\s*',
+            re.S,
+        )
+        for page in ("website/index.html", "website/en/index.html"):
+            target = root / page
+            target.write_text(pattern.sub("", target.read_text(encoding="utf-8"), count=1), encoding="utf-8")
     (root / "docs" / "releases" / f"{version}.md").unlink(missing_ok=True)
     (root / "app" / "src" / "main" / "assets").mkdir(parents=True)
     gradle = (ROOT / "app" / "build.gradle.kts").read_text(encoding="utf-8")
@@ -174,17 +185,17 @@ class SyncSiteTest(unittest.TestCase):
     def test_current_release_is_noop_on_repository(self):
         import json
         updates = json.loads((ROOT / "app" / "src" / "main" / "assets" / "updates.json").read_text(encoding="utf-8"))
-        current_entry = next(entry for entry in updates["releases"] if entry.get("version") == "4.0.0")
+        current_entry = next(entry for entry in updates["releases"] if entry.get("version") == "4.0.1")
         release = {
-            "tag_name": "v4.0.0",
-            "published_at": "2026-12-24T10:00:00Z",
+            "tag_name": "v4.0.1",
+            "published_at": "2026-12-24T12:13:59Z",
             "body": "",
-            "_apk": "RikkaM-4.0.0.apk",
-            "_apk_size": 19520509,
-            "_apk_url": "https://github.com/cs9527h/RikkaM/releases/download/v4.0.0/RikkaM-4.0.0.apk",
+            "_apk": "RikkaM-4.0.1.apk",
+            "_apk_size": 19552493,
+            "_apk_url": "https://github.com/cs9527h/RikkaM/releases/download/v4.0.1/RikkaM-4.0.1.apk",
         }
         with tempfile.TemporaryDirectory() as tmp:
-            root = make_fixture(tmp, version="4.0.0", version_code=117, updates_entry=current_entry)
+            root = make_fixture(tmp, version="4.0.1", version_code=118, updates_entry=current_entry, strip_current=False)
             zh_before = (root / "website" / "index.html").read_text(encoding="utf-8")
             current_sha = site_gate.parse_release_block(root)["sha256"]
             self.assertEqual(sync.sync_site(root, release, current_sha), [])
