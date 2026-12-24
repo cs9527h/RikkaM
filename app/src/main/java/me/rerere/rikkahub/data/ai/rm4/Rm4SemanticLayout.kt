@@ -81,9 +81,10 @@ data class Rm4SemanticGroup(
     val controls: List<Rm4SemanticControl> = emptyList(),
     val inferred: Boolean = false,
     val removedDuplicates: Int = 0,
+) {
     /** 是否由多个组件组成，渲染器据此决定是否只显示一次共享参数面板与组标题。 */
-    val shared: Boolean get() = blocks.size > 1 && controls.isNotEmpty(),
-)
+    val shared: Boolean get() = blocks.size > 1 && controls.isNotEmpty()
+}
 
 data class Rm4SemanticLayoutResult(
     val groups: List<Rm4SemanticGroup>,

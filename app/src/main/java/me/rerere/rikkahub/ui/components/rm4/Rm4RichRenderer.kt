@@ -125,6 +125,7 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceOperations
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceResult
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceStatus
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceVariable
+import me.rerere.rikkahub.data.ai.rm4.Rm4MarkdownTechnicalSplit
 import me.rerere.rikkahub.data.ai.rm4.Rm4SemanticControl
 import me.rerere.rikkahub.data.ai.rm4.Rm4SemanticGroup
 import me.rerere.rikkahub.data.ai.rm4.Rm4SemanticLayout
@@ -203,13 +204,11 @@ private fun rememberRm4ParameterController(
     val groupKey = LocalRm4GroupKey.current
     val localState = rememberSaveable(
         saveKey,
-        stateSaver = listSaver<androidx.compose.runtime.MutableState<Map<String, Double>>, String>(
-            save = { state -> state.value.entries.flatMap { listOf(it.key, it.value.toString()) } },
+        stateSaver = listSaver<Map<String, Double>, String>(
+            save = { state -> state.entries.flatMap { listOf(it.key, it.value.toString()) } },
             restore = { flat ->
-                mutableStateOf(
-                    flat.chunked(2).filter { it.size == 2 }
-                        .associate { it[0] to (it[1].toDoubleOrNull() ?: 0.0) }
-                )
+                flat.chunked(2).filter { it.size == 2 }
+                    .associate { it[0] to (it[1].toDoubleOrNull() ?: 0.0) }
             },
         ),
     ) { mutableStateOf(defaults) }
@@ -2368,17 +2367,24 @@ private fun RichChart(block: Rm4RichBlock) {
             val allValues = series.flatMap { it.values }.filter { it.isFinite() }
             if (allValues.isEmpty()) return@Canvas
             val scatter = kind == "scatter"
-            val scatterX = series.flatMap { s -> s.x.ifEmpty { s.values.indices.map { i -> i.toDouble() } } }
+            val xs = series.flatMap { s -> s.x.ifEmpty { s.values.indices.map { i -> i.toDouble() } } }
+            val ys = allValues
+            val xMin: Double = xs.minOrNull() ?: 0.0
+            val xMax: Double = xs.maxOrNull() ?: 1.0
+            val yMin: Double = min(0.0, ys.minOrNull() ?: 0.0)
+            val yMax: Double = max(0.0, ys.maxOrNull() ?: 1.0)
+            val xSpan = if (xMax - xMin == 0.0) 1.0 else xMax - xMin
+            val ySpan = if (yMax - yMin == 0.0) 1.0 else yMax - yMin
             val baseXRange = if (scatter) {
-                Rm4PlotMath.paddedRange(scatterX, 0.0, 1.0)
+                Rm4PlotMath.paddedRange(xs, xMin, xMin + xSpan)
             } else {
                 val maxCount = series.maxOf { it.values.size }.coerceAtLeast(1)
                 -0.5 to (maxCount - 0.5).coerceAtLeast(0.5)
             }
             val baseYRange = Rm4PlotMath.autoAxisRange(
                 allValues,
-                fallbackMin = 0.0,
-                fallbackMax = 1.0,
+                fallbackMin = yMin,
+                fallbackMax = yMin + ySpan,
                 includeZero = kind == "bar" || allValues.any { it < 0.0 },
             )
             val displayX = zoomCenter(baseXRange, localZoom)
@@ -2453,8 +2459,11 @@ private fun RichChart(block: Rm4RichBlock) {
             tickPaint.textAlign = android.graphics.Paint.Align.CENTER
             xTicks.forEach { value ->
                 val px = vp.sx(value).coerceIn(vp.left, vp.right)
-                val text = if (!scatter && block.labels.isNotEmpty()) {
-                    block.labels.getOrNull(value.toInt().coerceIn(0, block.labels.lastIndex)) ?: Rm4PlotMath.formatAxisLabel(value)
+                val nearest = value.toInt()
+                val text = if (!scatter && block.labels.isNotEmpty() &&
+                    kotlin.math.abs(value - nearest) < 1e-6 && nearest in block.labels.indices
+                ) {
+                    block.labels[nearest]
                 } else Rm4PlotMath.formatAxisLabel(value)
                 drawContext.canvas.nativeCanvas.drawText(text.take(8), px, size.height - 18.dp.toPx(), tickPaint)
             }
