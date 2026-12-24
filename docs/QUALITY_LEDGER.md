@@ -1,3 +1,11 @@
+## 2026-12-24 · RikkaM 4.0.0 正式发布
+
+- 用户批准正式发布 4.0.0；release run `51495368455`（commit `43ad0fbad`，tag `v4.0.0`）全部 success：构建、Android Lint、API35 仪器化（含真实离线 OCR 资源包断网 WASM 识别）、0.2.4→4.0.0 覆盖升级、GitHub Release 与国内镜像校验通过。
+- 正式 APK `RikkaM-4.0.0.apk`（兼容名 `Rikkahub-M-4.0.0.apk` 同字节）19,520,509 B（18.6 MB，≤25,000,000 B），SHA-256 `e3c801c7b5369fde5682635a56efeb61ce805ef9d82219c39a9996cbed398f49`；包名 `com.rikkahub.mate`、4.0.0/117、minSdk 26、arm64-v8a+x86_64；`apksigner` 独立验证 V2 证书 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`。
+- 国内镜像 `manifest.json` 最新稳定版为 4.0.0，同大小同 SHA，正式名/兼容名下载字节一致；`verify_update_mirror.py` 通过。`Sync README release block` run `51502985451`、Pages run `51503034315` 成功，线上中英文官网含 4.0.0/18.6 MB/正式 SHA。
+- Regression evidence 历史 16 个修复提交缺测欠账由 `50e5564dd` 实物补证（`scripts/test_rm4_release_regressions.py` 10 项 + Kotlin 回归断言 + 真实测试证据映射），全量脚本测试 502 项通过，run `51501442908` success；未改审计脚本、未重写历史、未伪造豁免。
+- 台账：RM4 114 项 = 完成 104、部分 6（031/034/104/107/108/111）、外部阻塞 4（017/036/059/102）、待实现 0；RM3 仍为开发中 1/079、代码完成 99、自动化验证 16、待真实环境 4/020/114/115/120。独立第三方审查、真机/TalkBack、真实 API Key 与 RM3 历史验收欠账仍如实保留，不因正式发布标记为已验收。
+
 # 质量与需求台账
 
 ## 2026-12-05 · RM-011 第十三轮收口：标度外裸值全部具名化，台账 85 / 85

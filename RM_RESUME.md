@@ -1,5 +1,23 @@
 
-# RikkaM 4.0 Resume / Codex 接管说明（2026-12-23）
+# RikkaM 4.0 Resume / Codex 接管说明（当前状态 2026-12-24）
+
+> 2026-12-24 用户已批准正式发布，RikkaM 4.0.0 已完成发布与线上核验。以下“2026-12-23 历史快照”保留发布前上下文（当时 PR #868 Draft、尚未发布），其中“保持 Draft/不发布 4.0”等表述均已被本节取代，只在追溯历史时参考。
+
+- 仓库：`https://github.com/cs9527h/RikkaM`；正式发布目标提交 `43ad0fbad`（tag `v4.0.0`，非 draft/pre-release）；`50e5564dd` 补齐 16 个历史修复提交的真实回归证据；`6c149f238` 为发布后自动同步 README 与官网的 `[skip ci]` 提交；文档/台账收尾提交位于 master 顶端。
+- 正式发布流水线：run `51495368455`（push master @ `43ad0fbad`）**全部 success**——preflight `159140901043`、Build signed RikkaM APKs `159140976804`（真实 OCR 夹具步骤、API35 全量仪器化含 `realProductionPackRecognizesOfflineWhenStaged`、Android Lint、签名 APK 组装、双 ABI/包名/签名/版本 guard）、Verify signed upgrade from 0.2.4 `159163855988`、Publish GitHub Release `159165207615`（Release 创建与国内镜像部署校验）均通过。
+- GitHub Release `v4.0.0` 已发布：标题 `RikkaM 4.0.0`，published_at `2026-12-24T03:43:31Z`，target/tag 均指向 `43ad0fba`；资产 `RikkaM-4.0.0.apk` 与兼容名 `Rikkahub-M-4.0.0.apk` 各 **19,520,509 B（18.6 MB，<25,000,000 B）** 且字节一致；正式 SHA-256 **`e3c801c7b5369fde5682635a56efeb61ce805ef9d82219c39a9996cbed398f49`**（与发布前候选 `0772cfa3…` 不同，正式值已由同步工作流回填 README/官网）；`mapping-4.0.0.zip` 15,713,124 B / SHA-256 `1fe70df61fb1ab62554b527e1b165e96cc00265e700c5aff6b04cf865b561ee9`；`SHA256SUMS.txt` 与 `APK_SIGNING.txt` 已上传，5 个资产下载链接均 HTTP 200。
+- 独立下载核验：Release 与镜像 APK 实测 `sha256sum` 均与 `SHA256SUMS.txt`/镜像条目一致；`/home/user/android-sdk/build-tools/36.0.0/apksigner verify --verbose --print-certs` 验证 V2 签名通过，证书 DN `CN=Rikkahub-M, OU=Mate, O=Rikkahub-M, L=Beijing, C=CN`、证书 SHA-256 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`；`aapt2 dump badging` 确认包名 `com.rikkahub.mate`、versionName `4.0.0`/versionCode `117`、minSdk `26`、targetSdk `37`、`native-code: arm64-v8a x86_64`。0.2.4(v10)→4.0.0(v117) 原位覆盖升级在发布流水线通过（旧数据库/sidecar/备份文件 SHA 保留口径同前）。
+- 国内更新镜像：`https://8.133.167.195/updates/manifest.json` 的 `updatedAt=2026-12-24T03:44:09Z`，80 条版本无重复，最新稳定版唯一为 `4.0.0`，`apkUrl=https://8.133.167.195/updates/RikkaM-4.0.0.apk`、`apkSize=19520509`、`sha256=e3c801c7…8f49`、`prerelease=false`；正式名与兼容名下载均 HTTP 200 且与 Release 字节一致；`python3 scripts/verify_update_mirror.py 4.0.0 ...` 输出 `mirror verified`。
+- README/官网/更新渠道：`Sync README release block` run `51502985451` success（job `159165839444`），生成 commit `6c149f238`（四语 README + `website/index.html` + `website/en/index.html` 全部写入正式 SHA/大小）；`pages.yml` run `51503034315` success；实测 `https://cs9527h.github.io/RikkaM/` 与 `https://cs9527h.github.io/RikkaM/en/index.html` HTTP 200，页面含 `4.0.0`、`18.6 MB`、`e3c801c7…`。应用内更新读取 GitHub Release 与镜像 `manifest.json`，两处版本/大小/SHA 一致。
+- Regression evidence 历史欠账已解决：run `51495368451` 报 16 个历史修复提交缺测试证据；提交 `50e5564dd` 新增 `scripts/test_rm4_release_regressions.py`（10 项源码/行为回归守卫），补充 `Rm4ScienceEngineTest` min/max 量纲断言、`Rm4InteractiveTest` SVG 固定命名空间/属性大小写断言、`Rm4RichProtocolTest` 段序列化判别符与未闭合流式围栏精确边界断言，并在 `scripts/ci/rm072_exceptions.tsv` 为 16 个提交登记真实测试证据（含现有行为测试与新回归守卫，未修改审计脚本/门禁、未重写历史、未伪造豁免）；全量脚本测试 **502 项通过**；新 run `51501442908` success。
+- 台账同步：`docs/rm4/DEV_LEDGER.md` 共 114 项 = **完成 104、部分 6（031/034/104/107/108/111）、外部阻塞 4（017/036/059/102）、待实现 0**；RM4-104 从“待实现”调整为“部分”——用户已批准且正式发布/自动化门禁完成，但独立第三方审查仍缺，不写成已独立验收。RM3 120 项维持原分布（开发中 1/079、代码完成 99、自动化验证通过 16、待真实环境 4/020/114/115/120），历史欠账未因本次发布伪装关闭。
+- 仍存在的外部阻塞/未验收项：真实视觉/OCR/生图/联网 API Key；真机/平板人工截图、TalkBack 真人朗读、真机性能/耗电；独立第三方/独立上下文审查；RM3-079 跨应用取消失真机无障碍，020/114/115/120 待真实环境/用户跨设备复跑。除这些外部条件外，本轮发布、镜像、官网与回归证据任务已全部完成。
+- 本地仓库 `/home/user/Doubao/chats/105277413634/rm_repo`；PAT 只在 `/tmp/tok.txt`，绝不输出。本轮推送的 `50e5564dd` 触发 CI build run `51501442806`（用于验证新增 Kotlin 回归测试，结果以 Actions 为准）；正式发布证据以 `51495368455` 为准。
+
+---
+
+# RikkaM 4.0 Resume / Codex 接管说明（2026-12-23 历史快照）
+
 
 - 仓库：`https://github.com/cs9527h/RikkaM`，分支：`feat/rm4-multimodal-workspace`，PR #868（**Draft**，未经用户批准不发布 4.0）。
 - 最新代码全绿基线：`e5cadb6c9`（主 CI run `51374896268` 全部 success：Build/test/lint、guards、pr-only、misc、主仪器化；Android 8 `51374896105`、RM-021 `51374896149`、Dead code `51374896202`、RM-011 `51374896151`、Regression `51374896136`、RM-007 `51374896692`、PR path labels `51374896127` 均 success）。文档与台账收尾提交 `242f13d1c` 的 CI build run `51380466005` 全部 success（全部 job success，仅两个按路径/历史条件正常 skipped）。

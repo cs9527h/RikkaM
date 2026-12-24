@@ -1,8 +1,18 @@
 # RM4 开发台账（RikkaM 4.0）
 
-基线：`master` @ `5c32709a1`（3.6.1）；开发分支：`feat/rm4-multimodal-workspace`；PR：#868（Draft）。
+基线：`master` @ `6c149f238`（4.0.0 正式发布并自动同步 README/官网后；发布目标提交 `43ad0fbad`，tag `v4.0.0`）；PR：#868 已合并，4.0.0 已由用户批准正式发布。
 审计后按真实工作项扩展为 RM4-001 至 RM4-114（114 项，含通用科学计算升级 10 项），不凑数；`完成` 表示生产代码与自动化测试已落盘，`部分` 表示仍有明确缺口，`外部阻塞` 表示只缺真实 API Key/外部服务，`待实现` 表示尚未完成。CI 与真机证据以 GitHub Actions run 和 `RM_RESUME.md` 为准，未通过不写成已验收。
 
+### 2026-12-24 发布状态
+
+当前状态摘要（2026-12-24，RikkaM 4.0.0 正式发布完成：**完成 104、部分 6、外部阻塞 4、待实现 0**）：
+- 正式发布 run `51495368455`（commit `43ad0fbad`，push master）全部 success：真实 OCR 夹具注入后在 API35 仪器化中通过 `realProductionPackRecognizesOfflineWhenStaged`，Android Lint 通过，签名构建、包名/签名/双 ABI/版本 guard、0.2.4→4.0.0 覆盖升级、GitHub Release 与国内镜像发布校验均成功。
+- GitHub Release `v4.0.0`（stable，非 draft/pre-release）资产：`RikkaM-4.0.0.apk` 与 `Rikkahub-M-4.0.0.apk` 同字节 **19,520,509 B（18.6 MB，<25,000,000 B）**，SHA-256 `e3c801c7b5369fde5682635a56efeb61ce805ef9d82219c39a9996cbed398f49`；`mapping-4.0.0.zip` 15,713,124 B / `1fe70df6…b561ee9`；`SHA256SUMS.txt`、`APK_SIGNING.txt` 已上传；独立 `apksigner` 验证 V2 通过、证书 `e4b90a5f…f2c94a`，`aapt2` 确认 `com.rikkahub.mate` / 4.0.0 / 117 / minSdk 26 / arm64-v8a+x86_64。
+- 国内镜像 `manifest.json` 最新稳定版唯一为 4.0.0（19520509 B / `e3c801c7…8f49`），正式名与兼容名下载均 200 且字节一致，`verify_update_mirror.py` 通过；`Sync README release block` run `51502985451` 成功并生成 `6c149f238`，Pages run `51503034315` 成功，线上中英文官网实测含 4.0.0/18.6 MB/正式 SHA。
+- Regression evidence run `51495368451` 的 16 个历史修复缺测欠账已由 `50e5564dd` 解决：新增 `scripts/test_rm4_release_regressions.py`（10 项）、补 `Rm4ScienceEngineTest`/`Rm4InteractiveTest`/`Rm4RichProtocolTest` 真实回归，并在 `rm072_exceptions.tsv` 登记真实证据映射（不改审计脚本、不重写历史、不伪造豁免）；脚本测试 502 项通过，run `51501442908` success。
+- 状态分布：104 项完成；部分 6 项 = 031/034/104/107/108/111（104 仅剩独立第三方审查/独立终审缺口，用户已批准发布且自动化发布门禁已完成，不计为完全验收）；外部阻塞 4 项 = 017/036/059/102（真实 API Key）；待实现 0。RM3 台账仍维持开发中 1/079、代码完成 99、自动化验证 16、待真实环境 4/020/114/115/120，未新增验收。
+
+### 2026-12-23 历史摘要（发布前快照；其中“不发布 4.0 / PR Draft”已被 2026-12-24 发布取代）
 当前状态摘要（2026-12-23，最终集中清账轮次，真实 OCR E2E 与候选 APK 实测后统计：完成 104、部分 5、外部阻塞 4、待实现 1）：
 - 本轮新增证据：公式引用/化学式/流式恢复/多行提示与全屏滚动回归；可选规则能力包生命周期 E2E；几何/相量/矩阵变换/连续分布/时间序列/动画/表图联动；生图进程强杀恢复 E2E；长会话/200% 字号/语义验收；真实 OCR 资源包由 CI 注入 androidTest assets 并在 API35 WebView 中停止镜像服务器后完成真实断网 WASM 识别（2026-12-23）。
 - 最新全绿证据（提交 `e5cadb6c9`）：CI build `51374896268` 全部 success（Build/test/lint、guards、pr-only、misc、主仪器化）；Android 8 run `51374896105`、RM-021 `51374896149` 等 success。misc job 日志逐用例通过：`Rm4OfflineOcrEndToEndTest` 5/5（含真实 `realProductionPackRecognizesOfflineWhenStaged` 与资源包下载/取消/回滚/删除重装、回环服务白名单测试）、`Rm4OptionalPackEndToEndTest`、`Rm4SurfaceAcceptanceTest`（含 320×640 浅/深色×100%/200% 截图、标题像素对比度断言、全屏公式与语义）、`Rm4MathLayoutRegressionTest` 3/3、`Rm4LongSessionStressTest`。基于真实证据将 RM4-026/028/113 升为完成；剩余部分项仅 RM4-031/034/107/108/111（分别缺真实 Key/视觉模型级缓存、非多项式符号后端、跨进程内存硬限额、独立全领域复核）。
@@ -132,7 +142,7 @@
 | RM4-101 | 06 体验与质量 | Android 8.0 兼容 CI 与 API26 模拟器证据 | **完成** | RM Android 8 compatibility evidence workflow | 真机矩阵待补 |
 | RM4-102 | 06 体验与质量 | 真实 API 验收（视觉/生图/OCR/联网） | **外部阻塞** | 无 Key 依赖开发与测试已推进 | 严格标记待验收 |
 | RM4-103 | 06 体验与质量 | 统一 RM4 台账、路线图、架构文档与用户指南 | **完成** | docs/rm4/* + RM_RESUME.md | 随提交更新 |
-| RM4-104 | 06 体验与质量 | 独立测试/审查与 4.0 发布门禁 | **待实现** | CI build/Lint/单测/Android8/截图/回归工作流存在 | 未独立终审与用户批准前不发布 4.0，PR #868 Draft |
+| RM4-104 | 06 体验与质量 | 独立测试/审查与 4.0 发布门禁 | **部分** | 用户已批准 4.0.0 正式发布；release run `51495368455` 全部 success（构建/Lint/仪器化/0.2.4 覆盖升级/GitHub Release/镜像）；官网与更新源已核验；发布流程见 `docs/releases/4.0.0.md` | 仍缺独立第三方/独立上下文审查；不得把发布门禁通过写成独立审查完成 |
 | RM4-105 | 07 RM Science Engine | 通用交互式公式协议（AI 动态定义变量/单位/范围/依赖/控件/输出/绘图表达式/适用条件/说明） | **完成** | Rm4RichProtocol 的 `science_calc`/`science_plot`；`Rm4ScienceOperations` 版本化 27 操作协议与 `science_compute` 工具接入 LocalTools/预设/设置；渲染器本地重算、依赖错误、保存参数恢复、恢复默认、复制结果/复制 JSON/导出文件 | 未做真实模型遵循度抽样（无 Key） |
 | RM4-106 | 07 RM Science Engine | 通用公式系统（LaTeX/行内块级/分段/多行推导/方程组/矩阵行列式/极限导数积分级数/向量张量复数/化学式/编号引用/复制导出/流式恢复/长公式滚动） | **完成** | `MathBlock` 保留 BetterText 内置横向滚动、全屏 Dialog、复制 LaTeX，移除外层重复滚动；`Rm4EquationReferences` 按文档顺序编号并解析 `\ref`/`\eqref`/`[[eq:id]]`；`Rm4ChemistryFormatter` 渲染元素下标/电荷/反应箭头并接入 `chemistry` 富块；`Rm4RichUiPrompt` 提供 `aligned`/`cases` 多行与分段模板指南（单测断言）；流式未闭合 `rm4-ui` 块隐藏并在闭合后解析（`dropUnclosedRichBlock` 单测）；`Rm4SurfaceAcceptanceTest`/`Rm4MathLayoutRegressionTest` 覆盖 200% 全屏/复制/嵌套 | 手机/平板真机人工截图属外部设备验收 |
 | RM4-107 | 07 RM Science Engine | 通用计算引擎扩展（高精度/复数/矩阵/多项式符号/方程/导数偏导/符号与数值积分/ODE/概率统计/插值拟合/单位量纲/误差控制/奇异点） | **部分** | 严格表达式语义/定义域错误；高精度负整数幂；复数；列主元矩阵求逆/求解；方程回代残差；多项式符号求导/积分回验；Richardson 数值导数/偏导；自适应 Simpson；ODE 双步长误差；统计/回归边界；七基本量纲与复合/温度单位及量纲检查；依赖拓扑/循环检测；`symbolic_simplify` 支持显式规则重写并对抽样一致性/定义域限制如实标注 `COMPUTED`，不再宣称严格符号等价；大量独立参考值/性质测试 | 非多项式符号积分与无规则任意符号化简、严格误差认证及通用符号后端仍缺，不支持时返回 UNSUPPORTED |
@@ -141,5 +151,5 @@
 | RM4-110 | 07 RM Science Engine | 学科扩展架构与专业模块统一接入 | **完成** | `Rm4SubjectModuleRegistry` v1.0 注册 mathematics/physics/chemistry/statistics/engineering 五学科操作/绘图/渲染类型并由 `capabilities` 输出；`Rm4ScienceOperations` 28 操作与电路/RLC/电力电子/波形/抛体/化学式/统计/几何/相量/矩阵统一接入；可选规则能力包通过 `Rm4ScienceCapabilityRegistry` 参与能力解析 | 通用学科代码插件型能力包不在范围内（当前可选包仅承载声明式规则数据） |
 | RM4-111 | 07 RM Science Engine | 全领域公式准确性审查（独立参考值/解析解/数值基准/性质与随机测试，区分已验证/近似/不支持） | **部分** | 修复 Boost 开关节点电压、反激磁化平均电流、桥式双脉冲纹波/相位阶段、正激占空比上限与原理图；`Rm4SciencePropertyTest` 确定性随机性质、`Rm4InteractiveTest` 功率平衡、`Rm4ScienceAccuracyReferenceTest` 解析参考值（微积分/ODE/正态 CDF/统计/单位/矩阵/复数/高精度）、`Rm4GeometryMathTest`/`Rm4DistributionTest`/`Rm4PlotAnimationTest` 专业公式测试；规则化简明确区分抽样一致与严格证明 | 全部既有图表/模拟器与专业公式仍未逐项独立复核；第三方基准、SPICE/硬件对照及独立他审属外部/独立权限缺口 |
 | RM4-112 | 07 RM Science Engine | 修复已发现既有计算缺陷（Rm4Expression 变量大小写、并联 RLC 等效阻抗、抛体 90°） | **完成** | 变量键统一小写归一；并联 RLC 存等效 R_eq/X_eq；抛体允许 0-90°；新增幂/一元负号优先级、未定义变量与除零错误；独立回归测试 | — |
-| RM4-113 | 07 RM Science Engine | 安全与轻量化（原生 Compose、安全声明式协议、无高权限代码、基础 APK<=25MB） | **完成** | 原生 Kotlin 纯函数与协议限额；OCR 包按需下载、回环服务仅回环随机前缀白名单、WebView 拒绝非本地/回环请求；CI Package slimming guards 通过；`RM4 release candidate` run `51374875435`：签名 APK 19,518,937 B（<25,000,000）、SHA-256 `8d571c...3831`、包名 `com.rikkahub.mate`、version 3.6.1/116、minSdk 26、arm64-v8a+x86_64、V2 证书 `e4b90a...f2c94a`；0.2.4 v10→v116 覆盖升级通过且旧数据库/sidecar/备份文件 SHA 保留 | 真机安全隔离复核与公开发布批准属外部验收；PR #868 保持 Draft，不发布 4.0 |
+| RM4-113 | 07 RM Science Engine | 安全与轻量化（原生 Compose、安全声明式协议、无高权限代码、基础 APK<=25MB） | **完成** | 原生 Kotlin 纯函数与协议限额；OCR 包按需下载、回环服务仅回环随机前缀白名单、WebView 拒绝非本地/回环请求；CI Package slimming guards 通过；正式发布 run `51495368455`：`RikkaM-4.0.0.apk` 19,520,509 B（18.6 MB，<25,000,000）、SHA-256 `e3c801c7b5369fde5682635a56efeb61ce805ef9d82219c39a9996cbed398f49`、包名 `com.rikkahub.mate`、version 4.0.0/117、minSdk 26、arm64-v8a+x86_64、V2 证书 `e4b90a5f...f2c94a`；0.2.4 v10→v117 覆盖升级通过且旧数据库/sidecar/备份文件 SHA 保留；国内镜像同哈希同字节 | 真机安全隔离复核与独立审查仍属外部验收；发布后页面/台账已同步 |
 | RM4-114 | 07 RM Science Engine | Science Engine 文档、提示词与 RM_RESUME 同步 | **完成** | Rm4RichUiPrompt 增加 science_calc/science_plot/science_compute 说明；更新 DEV_LEDGER/ROADMAP/ARCHITECTURE/USER_GUIDE/RM_RESUME | 随 CI 结果更新验证记录 |
