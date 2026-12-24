@@ -1,5 +1,10 @@
 package me.rerere.rikkahub.ui.components.rm4
 
+import android.content.ContentValues
+import android.graphics.Bitmap
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
@@ -10,8 +15,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -19,11 +26,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichProtocol
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichSegment
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.ui.context.LocalSettings
 import org.junit.Assert.assertTrue
+import java.io.File
+import java.io.FileOutputStream
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,6 +75,28 @@ class Rm4UxAcceptanceTest {
         ```
     """.trimIndent()
 
+    private fun saveScreenshot(name: String) {
+        val image = compose.onNodeWithTag("rm4-ux-root").captureToImage().asAndroidBitmap()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val dir = File(context.filesDir, "rm4-screens").also { it.mkdirs() }
+        val file = File(dir, name)
+        FileOutputStream(file).use { output -> image.compress(Bitmap.CompressFormat.PNG, 100, output) }
+        assertTrue("screenshot not saved: ${file.absolutePath}", file.isFile && file.length() > 0L)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/RikkaM-RM4")
+            }
+            val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            if (uri != null) {
+                context.contentResolver.openOutputStream(uri)?.use { output ->
+                    image.compress(Bitmap.CompressFormat.PNG, 100, output)
+                }
+            }
+        }
+    }
+
     @Test
     fun rendersDiagnosedFunctionPlotCompactSlidersInteractivePowerAndConsistencyBanner() {
         val parsed = Rm4RichProtocol.parse(content)
@@ -95,6 +127,7 @@ class Rm4UxAcceptanceTest {
             compose.onAllNodes(hasContentDescription("科学绘图 function：U/R", substring = true)).fetchSemanticsNodes().isNotEmpty() &&
                 compose.onAllNodes(hasContentDescription("科学绘图 distribution：PDF", substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
+        saveScreenshot("rm4-ux-401-top.png")
         compose.onNodeWithContentDescription("科学绘图 function：U/R", substring = true).performScrollTo().assertExists()
         compose.onNodeWithText("横轴变量“U”未声明，已按 x 绘制", substring = true).performScrollTo().assertExists()
 
@@ -116,6 +149,7 @@ class Rm4UxAcceptanceTest {
         compose.onNodeWithText("放大所选阶段").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
         compose.onNodeWithText("显示全周期").assertExists()
+        saveScreenshot("rm4-ux-401-power.png")
 
         // 模型文字 I = 5 A 与本地结果 3 A 矛盾时必须有明确提示，展开后给出双方数值。
         compose.onNodeWithText("文字解释与本地计算结果可能不一致").performScrollTo().assertExists()
