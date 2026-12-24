@@ -59,7 +59,8 @@ ALLOWED_WRITES: dict[str, dict[str, dict[str, str]]] = {
     },
     "sync-readme.yml": {
         "sync": {
-            "contents": "把已发布版本号与校验和写回 README，只在 release workflow_run 成功或手动触发时运行，且只检出 master",
+            "contents": "把已发布版本号与校验和写回 README 与官网，只在 release workflow_run 成功或手动触发时运行，且只检出 master",
+            "actions": "在 README/官网有变化并提交后派发 pages.yml 重新部署静态站，不触碰其它工作流",
         },
     },
     "upstream-review.yml": {
@@ -115,7 +116,7 @@ WORKFLOW_MANIFEST: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "rm057-workspace-file-tests.yml": (frozenset({"pull_request", "workflow_dispatch"}), frozenset()),
     "rm-monitor.yml": (frozenset({"schedule", "workflow_dispatch", "pull_request"}), frozenset()),
     "rm-android26-compat.yml": (frozenset({"pull_request", "workflow_dispatch"}), frozenset()),
-    "sync-readme.yml": (frozenset({"workflow_run", "workflow_dispatch"}), frozenset({"sync:contents"})),
+    "sync-readme.yml": (frozenset({"workflow_run", "workflow_dispatch"}), frozenset({"sync:contents", "sync:actions"})),
     "translator-viewport-test.yml": (frozenset({"pull_request"}), frozenset()),
     "ui-screenshots.yml": (frozenset({"push", "workflow_dispatch"}), frozenset()),
     "upstream-review.yml": (frozenset({"schedule", "workflow_dispatch"}), frozenset({"review:contents", "review:pull-requests"})),

@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import pathlib
 import re
 import sys
@@ -73,7 +74,7 @@ def parse_release_block(root: pathlib.Path) -> dict[str, str]:
 
 def local_refs(html: str) -> list[str]:
     refs: list[str] = []
-    for value in re.findall(r"""(?:src|href)="([^"]+)\"""", html):
+    for value in re.findall(r"""(?<![\w-])(?:src|href)="([^"]+)\"""", html):
         if value.startswith(("http://", "https://", "mailto:", "tel:", "#", "data:")):
             continue
         refs.append(value)
@@ -126,6 +127,21 @@ def check_site(root: pathlib.Path) -> list[str]:
                 problems.append(f"{rel}: 本地引用不存在：{ref}")
         if unreleased_version_claim(html, release["version"]):
             problems.append(f"{rel}: 出现未发布版本宣传（内部简称或高于 README 正式版）")
+        for key in ("version", "vversion", "release_date", "version_code", "size_mb",
+                    "size_bytes", "apk_name", "sha256", "summary"):
+            if f'data-sync="{key}"' not in html:
+                problems.append(f'{rel}: 缺少自动同步标记 data-sync="{key}"')
+        for key in ("apk_url", "release_notes_url"):
+            if f'data-sync-href="{key}"' not in html:
+                problems.append(f'{rel}: 缺少自动同步标记 data-sync-href="{key}"')
+        page_lang = "zh" if lang == "zh-CN" else "en"
+        if f'data-sync-timeline="{page_lang}"' not in html:
+            problems.append(f'{rel}: 缺少自动同步标记 data-sync-timeline="{page_lang}"')
+        if "<!-- SYNC-TIMELINE:BEGIN -->" not in html or "<!-- SYNC-TIMELINE:END -->" not in html:
+            problems.append(f"{rel}: 更新日志时间线缺少 SYNC-TIMELINE 标记")
+        for key in ("softwareVersion", "datePublished", "downloadUrl"):
+            if f'"{key}"' not in html:
+                problems.append(f"{rel}: JSON-LD 缺少 {key}（同步脚本无法更新）")
 
     # 全站文本不得使用旧公开品牌名
     for path in sorted(site.rglob("*")):
@@ -182,6 +198,30 @@ def check_site(root: pathlib.Path) -> list[str]:
     gate = root / "scripts" / "ci" / "check_workflow_permissions.py"
     if gate.is_file() and '"pages.yml"' not in gate.read_text(encoding="utf-8"):
         problems.append("check_workflow_permissions.py 未登记 pages.yml")
+
+    # 新版本发布后必须能自动同步官网：release 同步工作流要更新页面并派发 Pages 部署
+    sync_workflow = root / ".github" / "workflows" / "sync-readme.yml"
+    if not sync_workflow.is_file():
+        problems.append("缺少 .github/workflows/sync-readme.yml（发布后自动同步官网）")
+    else:
+        yml = sync_workflow.read_text(encoding="utf-8")
+        for needle in ("scripts/sync_site_release.py", "website/index.html", "website/en/index.html",
+                       "gh workflow run pages.yml"):
+            if needle not in yml:
+                problems.append(f"sync-readme.yml 缺少官网自动同步配置：{needle}")
+        if not (root / "scripts" / "sync_site_release.py").is_file():
+            problems.append("缺少 scripts/sync_site_release.py")
+
+    translations = site / "assets" / "release-translations.json"
+    if not translations.is_file():
+        problems.append("缺少 website/assets/release-translations.json（英文摘要与要点）")
+    else:
+        try:
+            data = json.loads(translations.read_text(encoding="utf-8"))
+            if not isinstance(data, dict):
+                problems.append("release-translations.json 顶层必须是对象")
+        except ValueError as error:
+            problems.append(f"release-translations.json 不是合法 JSON：{error}")
 
     total = sum(p.stat().st_size for p in site.rglob("*") if p.is_file())
     if total > MAX_SITE_BYTES:
