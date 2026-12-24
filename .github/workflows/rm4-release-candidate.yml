@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - feat/rm4-multimodal-workspace
+      - ux/4.0.1-ux-optimization
     paths:
       - 'scripts/ci/rm4_release_candidate_trigger.txt'
   workflow_dispatch:

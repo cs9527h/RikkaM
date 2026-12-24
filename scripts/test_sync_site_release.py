@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 import shutil
 import sys
 import tempfile
@@ -34,10 +35,11 @@ def make_fixture(tmp: str, version="4.0.1", version_code=118, updates_entry=None
     shutil.copy(ROOT / "README.md", root / "README.md")
     shutil.copytree(ROOT / "website", root / "website")
     shutil.copytree(ROOT / "docs" / "releases", root / "docs" / "releases")
+    (root / "docs" / "releases" / f"{version}.md").unlink(missing_ok=True)
     (root / "app" / "src" / "main" / "assets").mkdir(parents=True)
     gradle = (ROOT / "app" / "build.gradle.kts").read_text(encoding="utf-8")
-    gradle = gradle.replace("versionCode = 117", f"versionCode = {version_code}")
-    gradle = gradle.replace('versionName = "4.0.0"', f'versionName = "{version}"')
+    gradle = re.sub(r"versionCode = \d+", f"versionCode = {version_code}", gradle, count=1)
+    gradle = re.sub(r'versionName = "[^"]+"', f'versionName = "{version}"', gradle, count=1)
     (root / "app" / "build.gradle.kts").write_text(gradle, encoding="utf-8")
     if updates_entry is None:
         (root / "app" / "src" / "main" / "assets" / "updates.json").write_text('{"releases": []}', encoding="utf-8")
@@ -64,11 +66,12 @@ def update_readme_fixture(root: Path, release: dict, sha: str) -> None:
     version = release["tag_name"].lstrip("v")
     published = release["published_at"][:10]
     size_mb = f"{release['_apk_size'] / (1024 * 1024):.1f} MB"
-    text = text.replace("v4.0.0", f"v{version}")
-    text = text.replace("2026-12-24", published)
-    text = text.replace("RikkaM-4.0.0.apk", release["_apk"])
-    text = text.replace("18.6 MB", size_mb)
-    text = text.replace("0772cfa3a36fa3720c7b997d1d0bdf433ae1c0563cea8ccab1ac6d8593dc94bf", sha)
+    text = re.sub(r"最新正式版：v\d+\.\d+\.\d+", f"最新正式版：v{version}", text, count=1)
+    text = re.sub(r"（\d{4}-\d{2}-\d{2}，commit", f"（{published}，commit", text, count=1)
+    text = re.sub(r"RikkaM-\d+\.\d+\.\d+\.apk", release["_apk"], text)
+    text = re.sub(r"releases/download/v\d+\.\d+\.\d+/", f"releases/download/v{version}/", text)
+    text = re.sub(r"· \d+\.\d+ MB ·", f"· {size_mb} ·", text)
+    text = re.sub(r"(?m)^> SHA-256：`[0-9a-f]{64}`", f"> SHA-256：`{sha}`", text, count=1)
     (root / "README.md").write_text(text, encoding="utf-8")
 
 
@@ -108,7 +111,8 @@ class SyncSiteTest(unittest.TestCase):
             self.assertIn("自动化同步测试摘要。", zh)
             self.assertIn("要点甲", zh)
             self.assertNotIn("4.0.1：自动化同步测试摘要", zh)
-            self.assertIn("Stable release published on 2026-12-25", en)
+            self.assertIn("UX-focused update fixing blank function plots and normal_cdf arguments", en)
+            self.assertIn("Compact single-row sliders with advanced-parameter folding", en)
             # 新条目置顶并带 latest 标记，旧最新条目退休，时间线保持 8 条上限
             self.assertEqual(zh.count('class="release release-latest reveal"'), 1)
             self.assertIn('<span class="version-tag">v4.0.1</span>', zh)
@@ -170,19 +174,20 @@ class SyncSiteTest(unittest.TestCase):
     def test_current_release_is_noop_on_repository(self):
         import json
         updates = json.loads((ROOT / "app" / "src" / "main" / "assets" / "updates.json").read_text(encoding="utf-8"))
-        current_entry = updates["releases"][0]
+        current_entry = next(entry for entry in updates["releases"] if entry.get("version") == "4.0.0")
         release = {
             "tag_name": "v4.0.0",
             "published_at": "2026-12-24T10:00:00Z",
             "body": "",
             "_apk": "RikkaM-4.0.0.apk",
-            "_apk_size": 19520409,
+            "_apk_size": 19520509,
             "_apk_url": "https://github.com/cs9527h/RikkaM/releases/download/v4.0.0/RikkaM-4.0.0.apk",
         }
         with tempfile.TemporaryDirectory() as tmp:
             root = make_fixture(tmp, version="4.0.0", version_code=117, updates_entry=current_entry)
             zh_before = (root / "website" / "index.html").read_text(encoding="utf-8")
-            self.assertEqual(sync.sync_site(root, release, "0772cfa3a36fa3720c7b997d1d0bdf433ae1c0563cea8ccab1ac6d8593dc94bf"), [])
+            current_sha = site_gate.parse_release_block(root)["sha256"]
+            self.assertEqual(sync.sync_site(root, release, current_sha), [])
             self.assertEqual((root / "website" / "index.html").read_text(encoding="utf-8"), zh_before)
 
     def test_synced_site_passes_consistency_gate(self):

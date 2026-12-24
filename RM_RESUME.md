@@ -1,3 +1,15 @@
+# RikkaM 4.0.1 用户体验专项候选（2026-12-24，未发布）
+
+- 分支/PR：`ux/4.0.1-ux-optimization`；Draft PR **#871**（未合并、未发布）；4.0.0 仍是唯一正式版，GitHub Release/国内镜像/官网均未改动。
+- 最新代码与候选提交：分支 HEAD `f392f74d8`（仅将绘图异步采样等待上限由 6s 调到 15s，保持全部断言，不改变生产代码与候选 APK）；台账/证据文档提交 `7173bf0ff`；候选 APK 对应生产代码提交 `a222b37c6`（完整提交栈新→旧：`f392f74d8` → `7173bf0ff` → `a222b37c6` 200% 字号滑块标签列自适应 + 公式元信息 FlowRow；`78166a79a` 一致性详情去除 `%g` 尾零；`5a352646d` 手势测试 `dp` 导入；`8e8f174b9` 嵌套图表去重标题 + 一致性单位换算/四舍五入/算式片段防误报 + 截图归档；`d78536b35` 4 参数全显示/6 参数折叠、4.0.1/118 与候选触发；`fbb71ac03`、`1acd35219`、`05212d11f` 编译与门禁修复；`817a20ec9` UX 专项实现）。
+- 最终自动化门禁（commit `a222b37c6`）：CI build run `51528145542` 全部 job success（Build/test/lint、guards、pr-only、misc、主仪器化）；`Rm4UxRegressionTest` 7/7、`Rm4UxAcceptanceTest` 2/2（含二维图上起手纵向滑动仍滚动聊天容器）；Android 8 `51528145781` success、RM-020 折叠屏 `51528145678` success、RM-018 `51528145621` success、Dead code `51528145583` success、RM-011 `51528145919` success、Regression evidence `51528145537` success、Dependency audit `51528145535` success、APK size `51528145596` success、PR path labels `51528145699` success；Chat window scroll regression `51528145557`（scope、real LazyColumn、regression gate 三个 job）success。
+- 真实截图审查：`CI-instrumented-misc` artifact `17745186721` 内 `rm4-surface/screenshots/` 含 `rm4-ux-401-{top,function,circuit,wave,surface3d,consistency}.png` 与 `rm4-surface-{light,dark}-font{1x,2x}.png`（320×640 模拟器）。已逐张目视检查：函数图曲线与“横轴变量 U 未声明，已按 x 绘制”提示可见、重复标题消失；Buck 导通/关断、节点电压、电流路径与局部波形放大正常；三维曲面透视与 z 范围可读；一致性提示展开显示“正文写 I ≈ 5 A，本地计算结果为 I = 3 A”；200% 字号下滑块数值完整（系数 a = 2.00）、“复制 LaTeX” 整体换行。测试宿主无气泡内边距，状态文字贴右边缘；1080×2400 覆盖升级截图 `candidate-yes.png` 正常。
+- 非公开签名候选 APK（`RM4 release candidate` run `51528137083`，candidate + upgrade job 均 success，commit `a222b37c6`）：`RikkaM-4.0.1.apk` **19,552,021 B（<25,000,000 B 门禁）**，SHA-256 `895496cbb13854605fe64e66aa4204c5b412c682581a669d49188cd0399c5f93`；包名 `com.rikkahub.mate`、versionName `4.0.1`/versionCode `118`、minSdk `26`、ABI `arm64-v8a x86_64`；`apksigner` V2 通过，证书 SHA-256 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`。0.2.4(v10)→4.0.1(v118) 原位覆盖升级 passed，旧数据库 `mate_liyu_v1.db`、legacy 备份与私有文件 SHA 保留；性能摘要 cold_start median 1797→1744 ms、PSS 78220→78188 KB、p95 帧 129→113 ms（仅 API35 模拟器，不是真机性能/耗电验收）。
+- 已知限制（不伪造验收）：真实 API Key、真机/平板人工截图、TalkBack 真人朗读、真机性能/耗电与独立第三方审查仍缺；4.0.0 遗留 5 项部分完成（031/034/107/108/111）与 RM3 历史验收欠账不因 4.0.1 被关闭；一致性检查是确定性抽检，不替代独立数学/符号审查。
+- 发布规则：未经用户批准不得合并 PR #871 或发布 4.0.1；候选 APK 仅作本地/CI 候选验证，不覆盖 `v4.0.0` Release、镜像与官网。
+
+---
+
 
 # RikkaM 4.0 Resume / Codex 接管说明（当前状态 2026-12-24）
 

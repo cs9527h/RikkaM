@@ -745,19 +745,27 @@ object Rm4ScienceEngine {
 
     fun describe(values: List<Double>): Map<String, Double>? = describeResult(values).value
 
-    fun normalCdfResult(x: Double): Rm4ScienceResult<Double> {
-        if (!x.isFinite()) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "x 必须为有限数")
+    fun normalCdfResult(x: Double, mean: Double = 0.0, sigma: Double = 1.0): Rm4ScienceResult<Double> {
+        if (!x.isFinite() || !mean.isFinite() || !sigma.isFinite()) {
+            return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "x、mean、sigma 必须为有限数")
+        }
+        if (sigma <= 0.0) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "sigma 必须大于 0")
+        val standardized = (x - mean) / sigma
+        val distribution = if (mean == 0.0 && sigma == 1.0) "标准正态分布 N(0,1)" else "正态分布 N(${mean}, ${sigma}²)"
         return Rm4ScienceResult(
-            value = normalCdf(x),
+            value = normalCdf(x, mean, sigma),
             status = Rm4ScienceStatus.APPROXIMATE,
-            message = "标准正态分布 CDF，使用 Abramowitz-Stegun 7.1.26 近似，误差估计 < 1.5e-7",
+            message = "$distribution CDF（z=$standardized），使用 Abramowitz-Stegun 7.1.26 近似，误差估计 < 1.5e-7",
             precision = "近似公式（绝对误差约 1.5e-7）",
             errorEstimate = 1.5e-7,
-            assumptions = listOf("标准正态分布 N(0,1)"),
+            assumptions = listOf(distribution),
         )
     }
 
-    fun normalCdf(x: Double): Double = 0.5 * (1.0 + erf(x / sqrt(2.0)))
+    fun normalCdf(x: Double, mean: Double = 0.0, sigma: Double = 1.0): Double {
+        if (!sigma.isFinite() || sigma <= 0.0) return Double.NaN
+        return 0.5 * (1.0 + erf((x - mean) / (sigma * sqrt(2.0))))
+    }
     private fun erf(x: Double): Double {
         // Abramowitz & Stegun 7.1.26 近似，误差 < 1.5e-7（明确近似）。
         val sign = if (x < 0) -1.0 else 1.0

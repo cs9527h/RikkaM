@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -732,6 +733,15 @@ private fun TopBar(
 
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+        modifier = Modifier.background(
+            Brush.verticalGradient(
+                listOf(
+                    MaterialTheme.colorScheme.background.copy(alpha = 0.98f),
+                    MaterialTheme.colorScheme.background.copy(alpha = 0.94f),
+                    MaterialTheme.colorScheme.background.copy(alpha = 0.78f),
+                )
+            )
+        ),
         navigationIcon = {
             if (!bigScreen) {
                 ChatTopBarCapsule(

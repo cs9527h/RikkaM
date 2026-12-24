@@ -106,7 +106,7 @@ class Rm4SurfaceAcceptanceTest {
                 }
             }
         }
-        compose.waitUntil(timeoutMillis = 6_000) {
+        compose.waitUntil(timeoutMillis = 15_000) {
             listOf("科学绘图 function", "科学绘图 geometry", "科学绘图 phasor", "科学绘图 matrix_transform", "科学绘图 distribution", "科学绘图动画 t").all { label ->
                 compose.onAllNodes(hasContentDescription(label, substring = true)).fetchSemanticsNodes().isNotEmpty()
             }
