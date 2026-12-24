@@ -224,7 +224,7 @@ private fun currentRm4Mode(): Rm4DisplayMode = LocalRm4DisplayMode.current
 @Composable
 private fun currentRm4Metrics(): Rm4DisplayMetrics = currentRm4Mode().metrics
 
-private fun primaryControlCount(total: Int, limit: Int): Int = if (total <= limit) total else limit
+private fun primaryControlCount(total: Int, limit: Int): Int = if (total <= limit + 1) total else limit
 
 @Composable
 private fun RichMarkdown(content: String, modifier: Modifier = Modifier) {
@@ -1504,10 +1504,10 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                 }
             }
         }
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+            verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
         ) {
             if (data != null && data.kind != "surface3d" && data.kind != "geometry") {
                 if (localZoom > 1.01f) {
@@ -2316,6 +2316,7 @@ private fun RichChart(block: Rm4RichBlock) {
     val yLabel = block.yLabel.trim().ifBlank { "y" }
     val xUnit = block.xUnit.trim()
     val yUnit = block.yUnit.trim()
+    var touchHint by remember(block) { mutableStateOf<Rm4ChartTouch?>(null) }
 
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
         if (block.title.isNotBlank()) Text(block.title, style = MaterialTheme.typography.titleSmall)
@@ -2362,7 +2363,72 @@ private fun RichChart(block: Rm4RichBlock) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(metrics.chartHeightDp.dp)
-                .semantics { contentDescription = "通用图表 $kind：${block.title.ifBlank { legend.joinToString("、") { it.first }.ifBlank { yLabel } }}" },
+                .pointerInput(block, localZoom) {
+                    detectTapGestures { offset ->
+                        val finiteValues = series.flatMap { it.values }.filter { it.isFinite() }
+                        if (finiteValues.isEmpty()) return@detectTapGestures
+                        val scatter = kind == "scatter"
+                        val xs = series.flatMap { item -> item.x.ifEmpty { item.values.indices.map { i -> i.toDouble() } } }
+                        val ys = finiteValues
+                        val xMin: Double = xs.minOrNull() ?: 0.0
+                        val xMax: Double = xs.maxOrNull() ?: 1.0
+                        val yMin: Double = min(0.0, ys.minOrNull() ?: 0.0)
+                        val yMax: Double = max(0.0, ys.maxOrNull() ?: 1.0)
+                        val xSpan = if (xMax - xMin == 0.0) 1.0 else xMax - xMin
+                        val ySpan = if (yMax - yMin == 0.0) 1.0 else yMax - yMin
+                        val baseXRange = if (scatter) {
+                            Rm4PlotMath.paddedRange(xs, xMin, xMin + xSpan)
+                        } else {
+                            val maxCount = series.maxOf { it.values.size }.coerceAtLeast(1)
+                            -0.5 to (maxCount - 0.5).coerceAtLeast(0.5)
+                        }
+                        val baseYRange = Rm4PlotMath.autoAxisRange(
+                            finiteValues,
+                            fallbackMin = yMin,
+                            fallbackMax = yMin + ySpan,
+                            includeZero = kind == "bar" || finiteValues.any { it < 0.0 },
+                        )
+                        val vp = Rm4PlotMath.computeViewport(
+                            width = size.width.toFloat(),
+                            height = size.height.toFloat(),
+                            xRange = zoomCenter(baseXRange, localZoom),
+                            yRange = zoomCenter(baseYRange, localZoom),
+                            equalAspect = false,
+                            leftMargin = 46.dp.toPx(),
+                            rightMargin = 14.dp.toPx(),
+                            topMargin = 12.dp.toPx(),
+                            bottomMargin = 36.dp.toPx(),
+                        ) ?: return@detectTapGestures
+                        val maxDistance = 48.dp.toPx()
+                        var best: Rm4ChartTouch? = null
+                        var bestDistance = maxDistance * maxDistance
+                        series.forEachIndexed { si, item ->
+                            val seriesXs = item.x.ifEmpty { item.values.indices.map { i -> i.toDouble() } }
+                            item.values.forEachIndexed { i, value ->
+                                if (!value.isFinite()) return@forEachIndexed
+                                val x = if (scatter) seriesXs.getOrNull(i) ?: return@forEachIndexed else i.toDouble()
+                                if (!x.isFinite()) return@forEachIndexed
+                                val dx = vp.sx(x) - offset.x
+                                val dy = vp.sy(value) - offset.y
+                                val distance = dx * dx + dy * dy
+                                if (distance <= bestDistance) {
+                                    bestDistance = distance
+                                    best = Rm4ChartTouch(
+                                        seriesName = item.name.ifBlank { "系列 ${si + 1}" },
+                                        label = block.labels.getOrNull(i) ?: Rm4PlotMath.formatAxisLabel(x),
+                                        value = value,
+                                        color = palette[si % palette.size],
+                                    )
+                                }
+                            }
+                        }
+                        touchHint = best
+                    }
+                }
+                .semantics {
+                    val axisSummary = "横轴 $xLabel${if (xUnit.isNotBlank()) "（$xUnit）" else ""}，纵轴 $yLabel${if (yUnit.isNotBlank()) "（$yUnit）" else ""}"
+                    contentDescription = "通用图表 $kind：${block.title.ifBlank { legend.joinToString("、") { it.first }.ifBlank { yLabel } }}；$axisSummary；点按数据点查看数值"
+                },
         ) {
             val allValues = series.flatMap { it.values }.filter { it.isFinite() }
             if (allValues.isEmpty()) return@Canvas
@@ -2499,10 +2565,26 @@ private fun RichChart(block: Rm4RichBlock) {
                 }
             }
         }
-        Row(
+        touchHint?.let { hit ->
+            Row(
+                modifier = Modifier.fillMaxWidth().semantics {
+                    contentDescription = "图表触摸提示：${hit.label}，${hit.seriesName} = ${formatRm4Number(hit.value)}"
+                },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+            ) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(hit.color))
+                Text(
+                    "${hit.label} · ${hit.seriesName} = ${formatRm4Number(hit.value)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurface,
+                )
+            }
+        }
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+            verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
         ) {
             if (localZoom > 1.01f) {
                 TextButton(onClick = { localZoom = (localZoom / 1.25f).coerceAtLeast(1f) }) {
@@ -2519,11 +2601,15 @@ private fun RichChart(block: Rm4RichBlock) {
                 }
             }
         }
-        if (block.labels.isNotEmpty() && kind != "pie") {
-            Text(block.labels.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-        }
     }
 }
+
+private data class Rm4ChartTouch(
+    val seriesName: String,
+    val label: String,
+    val value: Double,
+    val color: Color,
+)
 
 @Composable
 private fun RichTimeline(block: Rm4RichBlock) {

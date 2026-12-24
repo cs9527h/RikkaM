@@ -17,6 +17,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -28,7 +29,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -183,6 +186,8 @@ class Rm4Ux402AcceptanceTest {
         assertTrue(
             compose.onAllNodesWithText("\"blocks\"", substring = true).fetchSemanticsNodes().isNotEmpty(),
         )
+        compose.onNodeWithText("后台本地确定性采样", substring = true).performScrollTo()
+        compose.waitForIdle()
         saveScreenshot("rm4-ux-402-technical-details.png")
         compose.onNodeWithText("收起").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
@@ -203,10 +208,14 @@ class Rm4Ux402AcceptanceTest {
         compose.onNodeWithText("在串联电路中", substring = true).performScrollTo()
         saveScreenshot("rm4-ux-402-concise.png")
 
-        // 切换专业：4 个主参数 + 1 个高级参数，并显示更完整的行内状态。
+        // 切换专业：4 个主参数；仅剩 1 个高级参数时不折叠，直接展示全部并显示更完整的行内状态。
         compose.runOnIdle { modeState.value = Rm4DisplayMode.PROFESSIONAL }
         compose.waitForIdle()
-        compose.onNodeWithText("高级参数（1）").performScrollTo().assertExists()
+        assertTrue(
+            "专业模式仅剩一个高级参数时不应折叠",
+            compose.onAllNodesWithText("高级参数（", substring = true).fetchSemanticsNodes().isEmpty(),
+        )
+        compose.onNodeWithContentDescription("匝数：", substring = true).assertExists()
         compose.onNodeWithText("欧姆定律联动").performScrollTo()
         saveScreenshot("rm4-ux-402-professional.png")
     }
@@ -215,7 +224,8 @@ class Rm4Ux402AcceptanceTest {
     fun rendersAtTabletWidthDarkThemeAndDoubleFontScaleWithoutCrash() {
         val parsed = Rm4RichProtocol.parse(content)
         assertTrue(parsed.errors.joinToString("; "), parsed.errors.isEmpty())
-        val densityState = mutableStateOf(1f)
+        // 320px 测试窗口 / density 0.5 = 640dp 宽屏，真实触发平板宽度布局。
+        val densityState = mutableStateOf(0.5f)
         val fontScaleState = mutableStateOf(1f)
         val darkState = mutableStateOf(true)
         compose.setContent {
@@ -248,21 +258,83 @@ class Rm4Ux402AcceptanceTest {
             compose.onAllNodes(hasContentDescription("科学绘图 function：I * x", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        // 平板宽度（density=1 时约 1080dp 宽屏）深色主题。
+        // 平板宽度（约 640dp）深色主题：验证真实宽屏约束与控件拉伸，而不是把手机宽度当平板。
+        val wideWidthDp = compose.onNodeWithTag("rm4-ux-402-wide-root").fetchSemanticsNode().size.width / densityState.value
+        assertTrue("expected tablet width >= 600dp, got $wideWidthDp", wideWidthDp >= 600f)
         compose.onNodeWithText("欧姆定律联动").performScrollTo().assertExists()
         compose.onNodeWithText("高级参数（2）").assertExists()
         saveScreenshot("rm4-ux-402-tablet-dark.png", "rm4-ux-402-wide-root")
 
-        // 200% 字号 + 浅色。
+        // 200% 字号 + 浅色（保持 320dp 手机宽度，仅放大字体，避免不真实的 145dp 极端宽度）。
         compose.runOnIdle {
             darkState.value = false
             fontScaleState.value = 2f
-            densityState.value = 2.2f
+            densityState.value = 1f
         }
         compose.waitForIdle()
-        compose.onNodeWithText("欧姆定律联动").performScrollTo().assertExists()
-        compose.onNodeWithContentDescription("科学绘图 function：I * x", substring = true).assertExists()
+        compose.onNodeWithText("高级参数（2）").performScrollTo().assertExists()
+        compose.onNodeWithContentDescription("电阻：", substring = true).assertExists()
         saveScreenshot("rm4-ux-402-200font-light.png", "rm4-ux-402-wide-root")
+        compose.onNodeWithContentDescription("科学绘图 function：I * x", substring = true).performScrollTo().assertExists()
         assertTrue(parsed.segments.any { it is Rm4RichSegment.Component })
+    }
+
+    @Test
+    fun genericChartRendersAxesLegendZoomAndTouchDataHint() {
+        val chartContent = """
+            ```rm4-ui
+            {"version":1,"blocks":[
+              {"type":"chart","id":"chart-1","title":"电阻随温度变化","kind":"line","labels":["0","1","2","3","4"],
+               "series":[{"name":"电阻","values":[1,2,3,4,5]}],"xLabel":"序号","yLabel":"电阻","yUnit":"Ω"}
+            ]}
+            ```
+        """.trimIndent()
+        val parsed = Rm4RichProtocol.parse(chartContent)
+        assertTrue(parsed.errors.joinToString("; "), parsed.errors.isEmpty())
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalSettings provides Settings(displaySetting = DisplaySetting(richMediaDisplayMode = Rm4DisplayMode.COMFORTABLE)),
+            ) {
+                MaterialExpressiveTheme(colorScheme = lightColorScheme()) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                        contentColor = MaterialTheme.colorScheme.onBackground,
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .testTag("rm4-chart-root")
+                                .verticalScroll(rememberScrollState()),
+                        ) {
+                            Rm4MessageContent(content = chartContent)
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitUntil(timeoutMillis = 15_000) {
+            compose.onAllNodes(hasContentDescription("通用图表 line", substring = true))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("电阻随温度变化").assertExists()
+        compose.onAllNodesWithText("电阻").fetchSemanticsNodes().let { assertTrue(it.isNotEmpty()) }
+        compose.onNodeWithContentDescription("横轴 序号", substring = true).assertExists()
+        compose.onNodeWithContentDescription("纵轴 电阻（Ω）", substring = true).assertExists()
+
+        // 触摸数据提示：点按图表中心附近的数据点后显示真实数值而不是 JSON/日志。
+        compose.onNodeWithContentDescription("通用图表 line", substring = true)
+            .performScrollTo()
+            .performTouchInput { click(Offset(width / 2f, height / 2f)) }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("图表触摸提示", substring = true).assertExists()
+        compose.onAllNodesWithText("电阻 =", substring = true).fetchSemanticsNodes().let { assertTrue(it.isNotEmpty()) }
+        saveScreenshot("rm4-ux-402-generic-chart.png", "rm4-chart-root")
+
+        compose.onNodeWithText("局部放大").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitForIdle()
+        compose.onNodeWithText("缩小视图").assertExists()
+        compose.onNodeWithText("重置视图").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitForIdle()
     }
 }
