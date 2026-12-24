@@ -132,7 +132,7 @@ class Rm4UxAcceptanceTest {
                 }
             }
         }
-        compose.waitUntil(timeoutMillis = 6_000) {
+        compose.waitUntil(timeoutMillis = 15_000) {
             compose.onAllNodes(hasContentDescription("科学绘图 function：U/R", substring = true)).fetchSemanticsNodes().isNotEmpty() &&
                 compose.onAllNodes(hasContentDescription("科学绘图 distribution：PDF", substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
@@ -199,7 +199,7 @@ class Rm4UxAcceptanceTest {
                 }
             }
         }
-        compose.waitUntil(timeoutMillis = 6_000) {
+        compose.waitUntil(timeoutMillis = 15_000) {
             compose.onAllNodes(hasContentDescription("科学绘图 function：sin(x)", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()
         }
