@@ -9,9 +9,7 @@ import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
-import kotlin.math.round
 import kotlin.math.sin
-import kotlin.math.sqrt
 import java.util.Locale
 
 /**
@@ -385,10 +383,4 @@ object Rm4PlotMath {
         val zoom = parts[2].toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 } ?: return null
         return Rm4SurfaceCamera(yaw, pitch, zoom)
     }
-}
-
-/** 2D 距离平方辅助，避免手势层重复写 Math.hypot。 */
-internal fun squaredDistance(x1: Float, y1: Float, x2: Float, y2: Float): Float {
-    val dx = x1 - x2; val dy = y1 - y2
-    return sqrt(dx * dx + dy * dy)
 }

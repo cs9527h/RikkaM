@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -106,6 +107,7 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4Expression
 import me.rerere.rikkahub.data.ai.rm4.Rm4GeometryMath
 import me.rerere.rikkahub.data.ai.rm4.Rm4HistogramBin
 import me.rerere.rikkahub.data.ai.rm4.Rm4PlotMath
+import me.rerere.rikkahub.data.ai.rm4.Rm4PlotViewport
 import me.rerere.rikkahub.data.ai.rm4.Rm4PlotSamplePoint
 import me.rerere.rikkahub.data.ai.rm4.Rm4SurfaceCamera
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichBlock
@@ -470,7 +472,7 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 3)) {
                     Text(
                         "${output.name} = $number ${output.unit}".trim(),
                         style = MaterialTheme.typography.titleSmall,
@@ -589,7 +591,7 @@ private fun RichScienceControl(
     when (variable.control.lowercase()) {
         "select" -> {
             val selectedIndex = if (variable.options.isEmpty()) -1 else value.toInt().coerceIn(0, variable.options.lastIndex)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2)) {
                 Text("$label = ${variable.options.getOrNull(selectedIndex) ?: "—"}", style = MaterialTheme.typography.labelMedium)
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -1147,10 +1149,10 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(RmSpace.Md.value),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
             ) {
                 legendEntries.forEach { (label, color) ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
                         Box(
                             modifier = Modifier
                                 .size(8.dp)
@@ -2445,7 +2447,7 @@ private fun CompactParameterSliders(
     val primary = if (specs.size <= 4) specs else specs.take(3)
     val advanced = specs.drop(primary.size)
     var showAdvanced by rememberSaveable(specs.map { it.name }) { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 3)) {
         primary.forEach { spec -> CompactParameterRow(spec, values[spec.name] ?: spec.default, unitOf(spec.name), onChange) }
         if (advanced.isNotEmpty()) {
             TextButton(onClick = { showAdvanced = !showAdvanced }) {
@@ -2545,7 +2547,7 @@ private fun RichPowerConverter(block: Rm4RichBlock) {
     val grid = scheme.outlineVariant
     val variant = scheme.onSurfaceVariant
     val surfaceColor = scheme.surfaceContainerLow
-    val flowColor = Color(0xFF20A464)
+    val flowColor = scheme.tertiary
     val maxSwitchVoltage = result.samplesSwitchNode.maxOrNull()?.takeIf { it.isFinite() } ?: 0.0
     val nodeLabels = buildList {
         add(PowerNodeAnnotation("Vin = ${formatRm4Number(result.inputVoltage)} V", 0.02f, 0.11f))
