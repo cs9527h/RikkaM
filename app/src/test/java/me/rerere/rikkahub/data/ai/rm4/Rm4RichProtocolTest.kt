@@ -1,5 +1,8 @@
 package me.rerere.rikkahub.data.ai.rm4
 
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -47,6 +50,26 @@ class Rm4RichProtocolTest {
         assertTrue(parsed.segments.all { it is Rm4RichSegment.Markdown })
         assertEquals(streaming, parsed.segments.joinToString("") { (it as Rm4RichSegment.Markdown).text })
         assertTrue(parsed.errors.any { it.contains("未闭合") })
+    }
+
+    @Test
+    fun `unclosed streaming fence preserves exact trailing boundary`() {
+        val streaming = "前缀\n```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"text\",\"text\":\"半截"
+        val parsed = Rm4RichProtocol.parse(streaming)
+        assertFalse(parsed.hasProtocol)
+        val rebuilt = parsed.segments.joinToString("") { (it as Rm4RichSegment.Markdown).text }
+        assertEquals(streaming, rebuilt)
+        assertFalse(rebuilt.endsWith("\n"))
+    }
+
+    @Test
+    fun `rich segments serialize with stable discriminators`() {
+        val markdown = Json.encodeToString(Rm4RichSegment.serializer(), Rm4RichSegment.Markdown("hello"))
+        assertTrue(markdown.contains("\"type\":\"markdown\""))
+        assertEquals(Rm4RichSegment.Markdown("hello"), Json.decodeFromString(Rm4RichSegment.serializer(), markdown))
+        val invalid = Json.encodeToString(Rm4RichSegment.serializer(), Rm4RichSegment.Invalid("raw", "bad"))
+        assertTrue(invalid.contains("\"type\":\"invalid\""))
+        assertEquals(Rm4RichSegment.Invalid("raw", "bad"), Json.decodeFromString(Rm4RichSegment.serializer(), invalid))
     }
 
     @Test

@@ -265,6 +265,10 @@ class Rm4ScienceEngineTest {
         assertTrue(sqrtDim.ok)
         assertEquals(listOf(1, 0, 0, 0, 0, 0, 0), sqrtDim.value)
         assertEquals(Rm4ScienceStatus.ERROR, Rm4ScienceEngine.checkDimensions("x", emptyMap()).status)
+        val minDim = Rm4ScienceEngine.checkDimensions("min(2*m, 3*m)", mapOf("m" to "m"), "m")
+        assertTrue(minDim.ok)
+        assertEquals(Rm4ScienceEngine.dimensionOf("m"), minDim.value)
+        assertEquals(Rm4ScienceStatus.ERROR, Rm4ScienceEngine.checkDimensions("max(2*m, 3*s)", mapOf("m" to "m", "s" to "s")).status)
     }
 
     @Test

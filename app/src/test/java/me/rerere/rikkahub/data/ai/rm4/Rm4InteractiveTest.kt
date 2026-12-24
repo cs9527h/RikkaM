@@ -21,6 +21,18 @@ class Rm4InteractiveTest {
     }
 
     @Test
+    fun `svg sanitizer allows fixed xml namespaces and preserves attribute case`() {
+        val raw = """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10" preserveAspectRatio="xMidYMid meet"><rect x="1" y="2" width="3" height="4"/></svg>"""
+        val cleaned = Rm4SvgSanitizer.sanitize(raw)
+        assertNotNull(cleaned)
+        assertTrue(cleaned!!.contains("viewBox=\"0 0 10 10\""))
+        assertTrue(cleaned.contains("preserveAspectRatio=\"xMidYMid meet\""))
+        assertTrue(cleaned.contains("xmlns=\"http://www.w3.org/2000/svg\""))
+        assertTrue(cleaned.contains("xmlns:xlink=\"http://www.w3.org/1999/xlink\""))
+        assertNull(Rm4SvgSanitizer.sanitize("""<svg xmlns="http://evil.example/svg"><rect width="1" height="1"/></svg>"""))
+    }
+
+    @Test
     fun `svg sanitizer rejects scripts events foreignObject external images and doctype`() {
         val unsafe = listOf(
             """<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>""",
