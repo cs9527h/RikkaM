@@ -69,6 +69,13 @@ class WorkflowContractsTest(unittest.TestCase):
         # tag push 与手动 dispatch 是主动动作，不能因为这条 guard 被跳过。
         self.assertNotIn("refs/tags", preflight)
 
+    def test_release_stages_real_ocr_pack_before_instrumented_gate(self):
+        """正式发布工作流必须与每日构建一致，部署真实 OCR 夹具，避免生产 WASM 用例因缺资产失败。"""
+        build = job(RELEASE, "build")
+        self.assertIn("scripts/ci/fetch-real-ocr-pack.sh", build)
+        self.assertIn("app/src/androidTest/assets/rm4-real-ocr-assets", build)
+        self.assertLess(build.index("fetch-real-ocr-pack.sh"), build.index("android-emulator-runner@v2"))
+
     def test_release_gate_runs_are_deduped_per_commit(self):
         """同一 SHA 曾经在一分钟内起过三次发布门禁（45563124007/45563129372/45563130984），
         每次 30 分钟签名构建 + 全量模拟器；push 与 tag 重复触发必须折成一次。"""

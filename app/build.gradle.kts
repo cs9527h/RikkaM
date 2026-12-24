@@ -12,7 +12,7 @@ plugins {
     alias(libs.plugins.baselineprofile)
 }
 
-// trigger 1.2.5 rebuild
+// trigger 4.0.0 release gate rerun after adding real OCR fixture staging
 android {
     namespace = "me.rerere.rikkahub"
     testOptions {

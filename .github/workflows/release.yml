@@ -158,6 +158,18 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Prepare real OCR pack fixture and package test assets
+        if: ${{ inputs.skip_instrumented != true }}
+        run: |
+          bash scripts/ci/fetch-real-ocr-pack.sh /tmp/rm4-real-ocr-pack
+          dest=app/src/androidTest/assets/rm4-real-ocr-assets
+          rm -rf "$dest"
+          mkdir -p "$dest"
+          cp /tmp/rm4-real-ocr-pack/tesseract.min.js /tmp/rm4-real-ocr-pack/worker.min.js \
+             /tmp/rm4-real-ocr-pack/tesseract-core-simd-lstm.wasm.js "$dest/"
+          # 扁平化并用 .bin 扩展名承载 gzip 模型，避免打包器把嵌套 .gz 资产排除；测试运行时恢复 tessdata/chi_sim.traineddata.gz 路径。
+          cp /tmp/rm4-real-ocr-pack/tessdata/chi_sim.traineddata.gz "$dest/chi_sim.traineddata.bin"
+          ls -l "$dest"
       # 内部测试候选：允许跳过模拟器先把签名包打出来给真机试用。
       # publish 仍要求 upgrade 成功，而 upgrade 同样受这个开关约束，所以跳过模拟器永远发不了正式版。
       - uses: reactivecircus/android-emulator-runner@v2
