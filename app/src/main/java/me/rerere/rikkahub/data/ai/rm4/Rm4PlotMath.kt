@@ -111,6 +111,7 @@ object Rm4PlotMath {
         if (raw.isEmpty()) return Rm4FunctionNormalization(raw, missingVariables = emptyList())
         val declared = variables.keys.map { it.lowercase() }.toSet()
         val refs = linkedSetOf<String>()
+        val refsOriginal = linkedMapOf<String, String>()
         val unsupported = linkedSetOf<String>()
         identifierRegex.findAll(raw).forEach { match ->
             val original = match.value
@@ -122,6 +123,7 @@ object Rm4PlotMath {
                 if (name !in supportedFunctions) unsupported += original
             } else {
                 refs += name
+                refsOriginal.putIfAbsent(name, original)
             }
         }
         if (unsupported.isNotEmpty()) {
@@ -140,7 +142,7 @@ object Rm4PlotMath {
             val replaced = unknown.first()
             val pattern = Regex("(?i)(?<![A-Za-z0-9_])${Regex.escape(replaced)}(?![A-Za-z0-9_])")
             val normalized = pattern.replace(raw, "x")
-            return Rm4FunctionNormalization(normalized, replacedVariable = replaced)
+            return Rm4FunctionNormalization(normalized, replacedVariable = refsOriginal[replaced] ?: replaced)
         }
         return Rm4FunctionNormalization(raw, missingVariables = unknown)
     }

@@ -411,7 +411,7 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
             }.getOrElse { "导出失败：${it.javaClass.simpleName}" }
         }
     }
-    val primaryVariables = if (block.variables.size <= 3) block.variables else block.variables.take(3)
+    val primaryVariables = if (block.variables.size <= 4) block.variables else block.variables.take(3)
     val advancedVariables = block.variables.drop(primaryVariables.size)
 
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
