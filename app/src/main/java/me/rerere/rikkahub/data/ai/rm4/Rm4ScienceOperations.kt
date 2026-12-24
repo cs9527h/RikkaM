@@ -95,6 +95,24 @@ object Rm4ScienceOperations {
         return requireNumber(key)
     }
 
+    private fun JsonObject.flexibleNumber(key: String): Double? {
+        val element = this[key] ?: return null
+        if (element is JsonNull) return null
+        val primitive = element as? JsonPrimitive ?: throw ScienceArgException("参数 $key 必须是有限数值")
+        val value = if (primitive.isString) primitive.contentOrNull?.trim()?.toDoubleOrNull() else primitive.doubleOrNull
+        if (value == null || !value.isFinite()) throw ScienceArgException("参数 $key 必须是有限数值")
+        return value
+    }
+
+    private fun JsonObject.numberAny(keys: List<String>, fallback: Double? = null): Double {
+        keys.forEach { key ->
+            if (this[key] != null && this[key] !is JsonNull) {
+                return flexibleNumber(key) ?: throw ScienceArgException("缺少有限数值参数 $key")
+            }
+        }
+        return fallback ?: throw ScienceArgException("缺少有限数值参数 ${keys.first()}")
+    }
+
     private fun JsonObject.numberMap(key: String, stringsAllowed: Boolean = false): Map<String, Double> {
         val obj = this[key] ?: return emptyMap()
         if (obj is JsonNull) return emptyMap()
@@ -398,6 +416,7 @@ object Rm4ScienceOperations {
         series: List<Rm4Series> = emptyList(),
         labels: List<String> = emptyList(),
         matrix: List<List<Double>> = emptyList(),
+        highResolution: Boolean = false,
     ): Rm4ScienceResult<Rm4PlotSampleData> {
         val kind = mode.trim().lowercase().replace('-', '_')
         if (!xMin.isFinite() || !xMax.isFinite() || !yMin.isFinite() || !yMax.isFinite() || xMax <= xMin || yMax <= yMin) {
@@ -457,7 +476,8 @@ object Rm4ScienceOperations {
                 "implicit", "contour" -> {
                     val expr = clean.first()
                     val req = baseRequest(kind) {
-                        put("expression", expr); put("grid", 36); put("count", 36)
+                        val resolution = if (highResolution) 48 else 36
+                        put("expression", expr); put("grid", resolution); put("count", resolution)
                     }
                     val (result, status) = execute(req)
                     val segments = (result["segments"] as? JsonArray)?.mapNotNull { element ->
@@ -475,7 +495,8 @@ object Rm4ScienceOperations {
                     if (parts.size < 2) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "参数方程需要 x(t) 与 y(t) 两个表达式")
                     val label = "(${parts[0]}, ${parts[1]})"
                     val req = baseRequest(kind) {
-                        put("expression", parts[0]); put("expression2", parts[1]); put("count", 220)
+                        val resolution = if (highResolution) 420 else 220
+                        put("expression", parts[0]); put("expression2", parts[1]); put("count", resolution)
                     }
                     val (result, status) = execute(req)
                     val pts = points(result["points"] as? JsonArray)
@@ -483,7 +504,10 @@ object Rm4ScienceOperations {
                 }
                 "polar" -> {
                     val expr = clean.first()
-                    val req = baseRequest(kind) { put("expression", expr); put("count", 220) }
+                    val req = baseRequest(kind) {
+                        val resolution = if (highResolution) 420 else 220
+                        put("expression", expr); put("count", resolution)
+                    }
                     val (result, status) = execute(req)
                     val pts = points(result["points"] as? JsonArray)
                     Rm4ScienceResult(Rm4PlotSampleData(kind = kind, polylines = listOf(expr to pts)), status, "结构化 plot_sample 采样完成")
@@ -492,7 +516,7 @@ object Rm4ScienceOperations {
                     val parts = if (clean.size >= 2) clean.take(2) else clean.first().split(';').map { it.trim() }.filter { it.isNotEmpty() }
                     if (parts.size < 2) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "向量场需要 u(x,y) 与 v(x,y) 两个表达式")
                     val req = baseRequest(kind) {
-                        put("expression", parts[0]); put("expression2", parts[1]); put("grid", 9)
+                        put("expression", parts[0]); put("expression2", parts[1]); put("grid", if (highResolution) 12 else 9)
                     }
                     val (result, status) = execute(req)
                     val vectors = (result["vectors"] as? JsonArray)?.mapNotNull { element ->
@@ -505,7 +529,10 @@ object Rm4ScienceOperations {
                 }
                 "surface3d" -> {
                     val expr = clean.first()
-                    val req = baseRequest(kind) { put("expression", expr); put("grid", 16) }
+                    val req = baseRequest(kind) {
+                        val resolution = if (highResolution) 26 else 16
+                        put("expression", expr); put("grid", resolution)
+                    }
                     val (result, status) = execute(req)
                     val surface = (result["surface"] as? JsonArray)?.map { row ->
                         (row as? JsonArray)?.map { value ->
@@ -516,7 +543,10 @@ object Rm4ScienceOperations {
                 }
                 "distribution" -> {
                     val family = clean.firstOrNull()?.lowercase() ?: "normal"
-                    val req = baseRequest("distribution") { put("expression", family); put("count", 220) }
+                    val req = baseRequest("distribution") {
+                        val resolution = if (highResolution) 420 else 220
+                        put("expression", family); put("count", resolution)
+                    }
                     val (result, status) = execute(req)
                     val lines = readPolySeries(result["polylines"] as? JsonArray)
                     val summary = buildMap {
@@ -586,21 +616,39 @@ object Rm4ScienceOperations {
                 "function", "" -> {
                     val functions = mutableListOf<Pair<String, List<List<Pair<Double, Double>>>>>()
                     var lastStatus = Rm4ScienceStatus.COMPUTED
+                    val resolution = if (highResolution) 420 else 220
                     for (expr in clean.take(6)) {
-                        val req = baseRequest("function") { put("expression", expr); put("count", 220) }
+                        val normalized = Rm4PlotMath.normalizeFunctionExpression(expr, variables)
+                        if (!normalized.ok) {
+                            return Rm4ScienceResult(
+                                status = Rm4ScienceStatus.ERROR,
+                                message = normalized.errorMessage() ?: "函数表达式不支持",
+                            )
+                        }
+                        val req = baseRequest("function") { put("expression", normalized.expression); put("count", resolution) }
                         val (result, status) = execute(req)
                         lastStatus = status
                         val segments = (result["segments"] as? JsonArray)?.mapNotNull { seg ->
                             points(seg as? JsonArray).takeIf { it.isNotEmpty() }
                         }.orEmpty()
+                        if (segments.isEmpty()) {
+                            val hint = normalized.replacedVariable?.let { "（横轴 $it 已映射为 x）" }.orEmpty()
+                            return Rm4ScienceResult(
+                                status = Rm4ScienceStatus.ERROR,
+                                message = "函数 $expr 在绘图区间内没有可绘制的实数值$hint；请检查定义域、变量与参数",
+                            )
+                        }
                         functions += expr to segments
                     }
                     Rm4ScienceResult(Rm4PlotSampleData(kind = "function", functionSegments = functions), lastStatus, "结构化 plot_sample 采样完成")
                 }
                 else -> Rm4ScienceResult(status = Rm4ScienceStatus.UNSUPPORTED, message = "不支持的绘图类型：$mode")
             }
-        } catch (_: Exception) {
-            return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "绘图采样失败")
+        } catch (failure: Exception) {
+            return Rm4ScienceResult(
+                status = Rm4ScienceStatus.ERROR,
+                message = failure.message?.takeIf { it.isNotBlank() } ?: "绘图采样失败",
+            )
         }
     }
 
@@ -835,8 +883,11 @@ object Rm4ScienceOperations {
             )
         }
         "normal_cdf" -> {
-            val x = args.requireNumber("x")
-            val r = Rm4ScienceEngine.normalCdfResult(x)
+            val x = args.numberAny(listOf("x", "value", "z", "number"))
+            val mean = args.numberAny(listOf("mean", "mu", "均值", "平均值"), fallback = 0.0)
+            val sigma = args.numberAny(listOf("sigma", "std", "sd", "std_dev", "标准差"), fallback = 1.0)
+            if (!sigma.isFinite() || sigma <= 0.0) throw ScienceArgException("sigma 必须大于 0（标准差为正数）")
+            val r = Rm4ScienceEngine.normalCdfResult(x, mean, sigma)
             respondScalar(operation, r, displayLatex)
         }
         "linear_regression" -> {
@@ -933,7 +984,7 @@ object Rm4ScienceOperations {
     private fun dispatchPlotSample(args: JsonObject, displayLatex: String?): JsonObject {
         val kind = args.string("kind")?.trim()?.lowercase() ?: "function"
         val vars = args.numberMap("variables")
-        val count = (args.intValue("count") ?: 180).coerceIn(8, 240)
+        val count = (args.intValue("count") ?: 180).coerceIn(8, 600)
         val grid = (args.intValue("grid") ?: 28).coerceIn(6, 60)
         val xMin = args.optionalNumber("x_min", -10.0); val xMax = args.optionalNumber("x_max", 10.0)
         val yMin = args.optionalNumber("y_min", -10.0); val yMax = args.optionalNumber("y_max", 10.0)
@@ -1024,10 +1075,18 @@ object Rm4ScienceOperations {
             }
             "function" -> {
                 val expression = args.requireString("expression")
-                val segments = Rm4ScienceEngine.sampleFunctionSegments(expression, xMin, xMax, count, vars)
+                val normalized = Rm4PlotMath.normalizeFunctionExpression(expression, vars)
+                if (!normalized.ok) throw ScienceArgException(normalized.errorMessage() ?: "函数表达式不支持")
+                val segments = Rm4ScienceEngine.sampleFunctionSegments(normalized.expression, xMin, xMax, count, vars)
+                if (segments.isEmpty()) {
+                    val hint = normalized.replacedVariable?.let { "（横轴 $it 已映射为 x）" }.orEmpty()
+                    throw ScienceArgException("函数 $expression 在绘图区间内没有可绘制的实数值$hint；请检查定义域、变量与参数")
+                }
                 val total = segments.sumOf { it.size }
                 result = buildJsonObject {
                     put("kind", kind)
+                    put("normalized_expression", normalized.expression)
+                    normalized.replacedVariable?.let { put("replaced_variable", it) }
                     put("segments", buildJsonArray { segments.take(200).forEach { seg -> add(buildJsonArray { seg.forEach { add(pointJson(it)) } }) } })
                     put("point_count", total)
                 }
@@ -1081,7 +1140,7 @@ object Rm4ScienceOperations {
             }
             "surface3d" -> {
                 val expression = args.requireString("expression")
-                val values = Rm4ScienceEngine.sampleSurface(expression, xMin, xMax, yMin, yMax, grid.coerceIn(2, 40), vars)
+                val values = Rm4ScienceEngine.sampleSurface(expression, xMin, xMax, yMin, yMax, grid.coerceIn(2, 48), vars)
                 result = buildJsonObject {
                     put("kind", kind)
                     put("surface", buildJsonArray {
@@ -1096,7 +1155,7 @@ object Rm4ScienceOperations {
                 }.orEmpty()
                 fun param(name: String, index: Int, fallback: Double): Double =
                     vars[name]?.takeIf { it.isFinite() } ?: rawValues.getOrNull(index)?.takeIf { it.isFinite() } ?: fallback
-                val sampleCount = count.coerceIn(40, 240)
+                val sampleCount = count.coerceIn(40, 480)
                 fun erfApprox(x: Double): Double {
                     val sign = if (x < 0) -1.0 else 1.0
                     val ax = kotlin.math.abs(x)

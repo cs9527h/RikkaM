@@ -16,12 +16,28 @@ import me.rerere.rikkahub.data.datastore.getCurrentAssistant
 @Composable
 fun AssistantBackground(setting: Settings, modifier: Modifier) {
     val assistant = setting.getCurrentAssistant()
+    val backgroundColor = MaterialTheme.colorScheme.surface
     if (assistant.useGradientBackground) {
-        MeshGradientBackground(modifier = modifier)
+        Box(modifier = modifier) {
+            MeshGradientBackground(modifier = Modifier.fillMaxSize())
+            // 渐变背景上叠一层可读性遮罩：保留色彩氛围，同时保证正文/状态文字与图例的对比度。
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                backgroundColor.copy(alpha = 0.46f),
+                                backgroundColor.copy(alpha = 0.58f),
+                                backgroundColor.copy(alpha = 0.68f),
+                            )
+                        )
+                    )
+            )
+        }
         return
     }
     if (assistant.background != null) {
-        val backgroundColor = MaterialTheme.colorScheme.background
         val backgroundOpacity = assistant.backgroundOpacity.coerceIn(0f, 1f)
         Box(modifier = modifier) {
             AsyncImage(
@@ -40,8 +56,8 @@ fun AssistantBackground(setting: Settings, modifier: Modifier) {
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                backgroundColor.copy(alpha = 0.2f),
-                                backgroundColor.copy(alpha = 0.5f)
+                                backgroundColor.copy(alpha = 0.36f),
+                                backgroundColor.copy(alpha = 0.66f)
                             )
                         )
                     )

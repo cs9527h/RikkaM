@@ -24,6 +24,9 @@ internal fun buildScienceComputeTool(): Tool = Tool(
         statistics/probability/regression/interpolation, unit conversion/dimensional checks, dependency graphs,
         scientific plot sampling, and projectile simulation. ALWAYS put machine-evaluable expressions in
         `expression`/`left`/`right` (plain math like `U/R`, `sin(x)`, `x^2-5*x+6`), NOT LaTeX.
+        For normal_cdf: pass `x` as the evaluation point and optional `mean` (alias mu) and `sigma` (positive standard deviation,
+        alias std/sd/std_dev); default is the standard normal N(0,1), e.g. {"operation":"normal_cdf","x":115,"mean":100,"sigma":15}.
+        For plot_sample function: always use `x` as the horizontal variable (e.g. `x/R`, not `U/R` with undeclared U); declare every other variable in `variables`.
         Use `display_latex` only for the human-readable formula to echo back. Read the returned `status` and
         `meta`: VERIFIED means runtime checked (e.g. residual/substitution), COMPUTED means a deterministic
         computation that is not independently verified, APPROXIMATE means numerical with error estimate,
@@ -111,7 +114,9 @@ internal fun buildScienceComputeTool(): Tool = Tool(
                         })
                     })
                 })
-                put("x", buildJsonObject { put("type", "number"); put("description", "Evaluation x for lagrange_interpolate.") })
+                put("x", buildJsonObject { put("type", "number"); put("description", "Evaluation point x for normal_cdf (standard normal CDF by default; also accepts value/z aliases) or lagrange_interpolate.") })
+                put("mean", buildJsonObject { put("type", "number"); put("description", "Optional normal_cdf mean mu, default 0 (alias mu).") })
+                put("sigma", buildJsonObject { put("type", "number"); put("description", "Optional normal_cdf standard deviation sigma > 0, default 1 (aliases std/sd/std_dev).") })
                 put("value", buildJsonObject { put("type", "number"); put("description", "Numeric value for convert_unit.") })
                 put("from_unit", buildJsonObject { put("type", "string"); put("description", "Source unit expression, e.g. km/h, degC, kPa.") })
                 put("to_unit", buildJsonObject { put("type", "string"); put("description", "Target unit expression.") })
@@ -135,7 +140,7 @@ internal fun buildScienceComputeTool(): Tool = Tool(
                 listOf("x_min", "x_max", "y_min", "y_max", "t_min", "t_max", "theta_min", "theta_max", "level").forEach { name ->
                     put(name, buildJsonObject { put("type", "number"); put("description", "Plot sampling parameter $name.") })
                 }
-                put("count", buildJsonObject { put("type", "integer"); put("description", "Plot point count (capped 8..240).") })
+                put("count", buildJsonObject { put("type", "integer"); put("description", "Plot point count (capped 8..600).") })
                 put("grid", buildJsonObject { put("type", "integer"); put("description", "Plot grid resolution for implicit/contour/vector_field/surface3d (capped 6..60).") })
                 put("v0", buildJsonObject { put("type", "number"); put("description", "Projectile initial speed for simulate_projectile.") })
                 put("angle_deg", buildJsonObject { put("type", "number"); put("description", "Projectile launch angle in degrees 0..90.") })
