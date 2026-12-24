@@ -31,7 +31,7 @@ data class Rm4ConsistencyIssue(
     private fun format(value: Double): String = when {
         !value.isFinite() -> "—"
         abs(value) >= 1e5 || (abs(value) > 0 && abs(value) < 1e-3) -> String.format(Locale.US, "%.3e", value)
-        else -> String.format(Locale.US, "%.6g", value)
+        else -> String.format(Locale.US, "%.6g", value).trimEnd('0').trimEnd('.')
     }
 }
 

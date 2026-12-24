@@ -172,8 +172,7 @@ class Rm4UxRegressionTest {
         assertEquals(Rm4ConsistencyIssue.Kind.NUMERIC_MISMATCH, mismatch.single().kind)
         assertEquals(4.0, mismatch.single().claimedValue!!, 1e-9)
         assertEquals(3.0, mismatch.single().computedValue, 1e-9)
-        assertTrue(mismatch.single().message().contains("4"))
-        assertTrue(mismatch.single().message().contains("3"))
+        assertEquals("正文写 I ≈ 4 A，本地计算结果为 I = 3 A。", mismatch.single().message())
 
         // 单位换算与不同表达形式不应产生误报。
         val milliAmp = Rm4ExplanationConsistency.check("电流 I = 3000 mA。", listOf(block))
