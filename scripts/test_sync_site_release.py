@@ -111,7 +111,8 @@ class SyncSiteTest(unittest.TestCase):
             self.assertIn("自动化同步测试摘要。", zh)
             self.assertIn("要点甲", zh)
             self.assertNotIn("4.0.1：自动化同步测试摘要", zh)
-            self.assertIn("Stable release published on 2026-12-25", en)
+            self.assertIn("UX-focused update fixing blank function plots and normal_cdf arguments", en)
+            self.assertIn("Compact single-row sliders with advanced-parameter folding", en)
             # 新条目置顶并带 latest 标记，旧最新条目退休，时间线保持 8 条上限
             self.assertEqual(zh.count('class="release release-latest reveal"'), 1)
             self.assertIn('<span class="version-tag">v4.0.1</span>', zh)

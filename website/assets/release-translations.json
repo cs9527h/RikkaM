@@ -1,4 +1,13 @@
 {
+  "4.0.1": {
+    "summary": "UX-focused update fixing blank function plots and normal_cdf arguments, with unified scientific plotting, 3D interaction, compact parameter controls, linked circuit/waveform cards and prose-vs-result consistency checks.",
+    "highlights": [
+      "Fixed blank 2D function plots from undeclared horizontal variables (single variable normalized to x with a note; actionable errors for missing variables/unknown functions/empty domains) and generalized normal_cdf with mean/sigma aliases and string numbers.",
+      "Unified scientific plot axes, nice ticks, auto-scaling, color palette, legends and tap-to-inspect values; normal PDF/CDF dual axes; 3D perspective surfaces with drag rotation and pinch zoom.",
+      "Compact single-row sliders with advanced-parameter folding; power-electronics card links schematic, results, parameters and waveforms with on/off switching, current-path highlight, node voltages and local waveform zoom.",
+      "Deterministic prose-vs-local-result consistency checks (unit conversions, rounding tolerances, expression-form safety), improved gradient/top-bar contrast and rich-media spacing; keeps package name, signing key, database compatibility, Android 8.0+, dual ABI and <=25MB base APK."
+    ]
+  },
   "4.0.0": {
     "summary": "Multimodal rich media, universal science calculation and offline OCR arrive with the same package, signing key and data compatibility.",
     "highlights": [
