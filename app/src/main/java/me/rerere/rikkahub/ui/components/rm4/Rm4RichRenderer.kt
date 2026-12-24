@@ -836,7 +836,7 @@ private fun computePlotData(
             if (ys.isEmpty()) {
                 throw IllegalStateException("函数在绘图区间内没有可绘制的实数值；请检查表达式、定义域与参数")
             }
-            val auto = Rm4PlotMath.autoAxisRange(ys, -10.0, 10.0, includeZero = true)
+            val auto = Rm4PlotMath.autoAxisRange(ys, -10.0, 10.0, includeZero = false)
             val lo = block.yMin ?: auto.first
             val hi = block.yMax ?: auto.second
             val fixedY = if (hi > lo) lo to hi else lo to (lo + 1.0)
@@ -1172,11 +1172,6 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
             TextButton(onClick = { showPlotDetails = !showPlotDetails }) {
                 Text(if (showPlotDetails) "收起图表详情" else "图表详情", style = MaterialTheme.typography.labelSmall)
             }
-            if (data != null) {
-                val rangeText = "x∈[${Rm4PlotMath.formatAxisLabel(data.xRange.first)},${Rm4PlotMath.formatAxisLabel(data.xRange.second)}] " +
-                    "y∈[${Rm4PlotMath.formatAxisLabel(data.yRange.first)},${Rm4PlotMath.formatAxisLabel(data.yRange.second)}]"
-                Text(rangeText, style = MaterialTheme.typography.labelSmall, color = variant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
         }
         if (showPlotDetails) {
             Surface(
@@ -1188,8 +1183,10 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                     modifier = Modifier.padding(RmSpace.Sm.value),
                     verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
                 ) {
-                    data?.notes?.forEach { note ->
-                        Text(note, style = MaterialTheme.typography.labelSmall, color = variant)
+                    if (data != null) {
+                        val rangeText = "x∈[${Rm4PlotMath.formatAxisLabel(data.xRange.first)},${Rm4PlotMath.formatAxisLabel(data.xRange.second)}] " +
+                            "y∈[${Rm4PlotMath.formatAxisLabel(data.yRange.first)},${Rm4PlotMath.formatAxisLabel(data.yRange.second)}]"
+                        Text(rangeText, style = MaterialTheme.typography.labelSmall, color = variant)
                     }
                     if (block.details.isNotBlank()) {
                         Text(block.details, style = MaterialTheme.typography.labelSmall, color = variant)
@@ -1199,8 +1196,7 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                     }
                     if (data != null) {
                         Text(
-                            "后台本地确定性采样 · ${mode.uppercase()} · 采样点 ${touchSamples.size}" +
-                                (data.notes.firstOrNull { it.contains("未声明") }?.let { " · $it" } ?: ""),
+                            "后台本地确定性采样 · ${mode.uppercase()} · 采样点 ${touchSamples.size}",
                             style = MaterialTheme.typography.labelSmall,
                             color = variant,
                         )
@@ -2500,10 +2496,10 @@ private fun CompactParameterRow(
 
 private fun formatRm4Number(value: Double): String = when {
     !value.isFinite() -> "—"
-    abs(value) >= 1000 || (abs(value) in 0.0001..0.001) -> "%.3g".format(value)
-    abs(value) >= 100 -> "%.1f".format(value)
-    abs(value) >= 1 -> "%.2f".format(value)
-    else -> "%.4f".format(value)
+    abs(value) >= 1000 || (abs(value) in 0.0001..0.001) -> String.format(java.util.Locale.US, "%.3g", value)
+    abs(value) >= 100 -> String.format(java.util.Locale.US, "%.1f", value)
+    abs(value) >= 1 -> String.format(java.util.Locale.US, "%.2f", value)
+    else -> String.format(java.util.Locale.US, "%.4f", value)
 }
 
 private fun abs(value: Double): Double = kotlin.math.abs(value)
@@ -2547,7 +2543,7 @@ private fun RichPowerConverter(block: Rm4RichBlock) {
     val grid = scheme.outlineVariant
     val variant = scheme.onSurfaceVariant
     val surfaceColor = scheme.surfaceContainerLow
-    val flowColor = scheme.tertiary
+    val flowColor = scheme.primary
     val maxSwitchVoltage = result.samplesSwitchNode.maxOrNull()?.takeIf { it.isFinite() } ?: 0.0
     val nodeLabels = buildList {
         add(PowerNodeAnnotation("Vin = ${formatRm4Number(result.inputVoltage)} V", 0.02f, 0.11f))
@@ -3357,13 +3353,19 @@ private fun Rm4WaveCanvas(
         fun drawSamples(data: List<Double>, color: Color) {
             if (data.size < 2) return
             val path = Path()
+            var started = false
             data.forEachIndexed { index, value ->
                 if (!value.isFinite()) return@forEachIndexed
                 val x = left + (right - left) * index / (data.size - 1)
                 val y = midY - (value / maxAbs * (bottom - top) / 2f).toFloat()
-                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                if (!started) {
+                    path.moveTo(x, y)
+                    started = true
+                } else {
+                    path.lineTo(x, y)
+                }
             }
-            drawPath(path, color, style = Stroke(width = 2.dp.toPx()))
+            if (started) drawPath(path, color, style = Stroke(width = 2.dp.toPx()))
         }
         drawSamples(visible, resolvedPrimary)
         visibleSecondary?.let { drawSamples(it, resolvedSecondary) }
