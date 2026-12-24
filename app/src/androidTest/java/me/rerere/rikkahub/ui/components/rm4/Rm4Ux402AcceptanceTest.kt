@@ -36,6 +36,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import me.rerere.rikkahub.data.ai.rm4.Rm4DisplayMode
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichProtocol
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichSegment
+import me.rerere.rikkahub.data.datastore.DisplaySetting
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.ui.context.LocalSettings
 import org.junit.Assert.assertEquals
@@ -113,7 +114,7 @@ class Rm4Ux402AcceptanceTest {
         val modeState = mutableStateOf(Rm4DisplayMode.COMFORTABLE)
         compose.setContent {
             CompositionLocalProvider(
-                LocalSettings provides Settings(richMediaDisplayMode = modeState.value),
+                LocalSettings provides Settings(displaySetting = DisplaySetting(richMediaDisplayMode = modeState.value)),
             ) {
                 MaterialExpressiveTheme(colorScheme = lightColorScheme()) {
                     Surface(
@@ -221,7 +222,7 @@ class Rm4Ux402AcceptanceTest {
             val base = LocalDensity.current
             CompositionLocalProvider(
                 LocalDensity provides Density(density = densityState.value, fontScale = fontScaleState.value),
-                LocalSettings provides Settings(richMediaDisplayMode = Rm4DisplayMode.COMFORTABLE),
+                LocalSettings provides Settings(displaySetting = DisplaySetting(richMediaDisplayMode = Rm4DisplayMode.COMFORTABLE)),
             ) {
                 MaterialExpressiveTheme(
                     colorScheme = if (darkState.value) darkColorScheme() else lightColorScheme(),

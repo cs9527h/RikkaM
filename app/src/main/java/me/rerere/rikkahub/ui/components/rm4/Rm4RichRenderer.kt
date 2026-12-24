@@ -224,7 +224,7 @@ private fun currentRm4Mode(): Rm4DisplayMode = LocalRm4DisplayMode.current
 @Composable
 private fun currentRm4Metrics(): Rm4DisplayMetrics = currentRm4Mode().metrics
 
-private fun primaryControlCount(total: Int, limit: Int): Int = if (total <= limit + 1) total else limit
+private fun primaryControlCount(total: Int, limit: Int): Int = if (total <= limit) total else limit
 
 @Composable
 private fun RichMarkdown(content: String, modifier: Modifier = Modifier) {
