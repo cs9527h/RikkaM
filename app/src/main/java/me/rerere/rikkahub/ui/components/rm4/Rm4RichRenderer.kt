@@ -37,6 +37,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
@@ -102,6 +104,8 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4ChemScript
 import me.rerere.rikkahub.data.ai.rm4.Rm4ChemistryFormatter
 import me.rerere.rikkahub.data.ai.rm4.Rm4EquationReferences
 import me.rerere.rikkahub.data.ai.rm4.Rm4ConsistencyIssue
+import me.rerere.rikkahub.data.ai.rm4.Rm4DisplayMetrics
+import me.rerere.rikkahub.data.ai.rm4.Rm4DisplayMode
 import me.rerere.rikkahub.data.ai.rm4.Rm4ExplanationConsistency
 import me.rerere.rikkahub.data.ai.rm4.Rm4Expression
 import me.rerere.rikkahub.data.ai.rm4.Rm4GeometryMath
@@ -121,6 +125,10 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceOperations
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceResult
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceStatus
 import me.rerere.rikkahub.data.ai.rm4.Rm4ScienceVariable
+import me.rerere.rikkahub.data.ai.rm4.Rm4SemanticControl
+import me.rerere.rikkahub.data.ai.rm4.Rm4SemanticGroup
+import me.rerere.rikkahub.data.ai.rm4.Rm4SemanticLayout
+import me.rerere.rikkahub.data.ai.rm4.Rm4SemanticLayoutResult
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
 import me.rerere.rikkahub.ui.components.richtext.ZoomableAsyncImage
 import me.rerere.rikkahub.ui.components.richtext.MathBlock
@@ -132,6 +140,92 @@ import kotlin.math.max
 import kotlin.math.min
 
 private val LocalRm4EquationRefs = compositionLocalOf { emptyMap<String, Int>() }
+private val LocalRm4DisplayMode = compositionLocalOf { Rm4DisplayMode.COMFORTABLE }
+private val LocalRm4SharedParams = compositionLocalOf<Rm4SharedParameterState?> { null }
+private val LocalRm4GroupKey = compositionLocalOf<String?> { null }
+private val LocalRm4HideParameterControls = compositionLocalOf { false }
+
+@Stable
+private class Rm4SharedParameterState {
+    val values = mutableStateMapOf<String, Double>()
+
+    fun get(groupKey: String, name: String, default: Double, min: Double, max: Double): Double =
+        (values["$groupKey|$name"] ?: default).coerceIn(min, max)
+
+    fun set(groupKey: String, name: String, value: Double) {
+        values["$groupKey|$name"] = value
+    }
+}
+
+/** 同一 group 内共享参数状态；无共享上下文时退回组件本地 rememberSaveable。 */
+@Stable
+private class Rm4ParameterController(
+    private val localState: androidx.compose.runtime.MutableState<Map<String, Double>>,
+    private val shared: Rm4SharedParameterState?,
+    private val groupKey: String?,
+    private val bounds: Map<String, Pair<Double, Double>>,
+) {
+    fun values(defaults: Map<String, Double>): Map<String, Double> {
+        if (shared == null || groupKey == null) return localState.value
+        return defaults.mapValues { (name, default) ->
+            val bound = bounds[name]
+            shared.get(groupKey, name, default, bound?.first ?: -1e12, bound?.second ?: 1e12)
+        }
+    }
+
+    fun value(name: String, default: Double): Double {
+        if (shared == null || groupKey == null) return localState.value[name] ?: default
+        val bound = bounds[name]
+        return shared.get(groupKey, name, default, bound?.first ?: -1e12, bound?.second ?: 1e12)
+    }
+
+    fun set(name: String, value: Double) {
+        if (shared != null && groupKey != null) shared.set(groupKey, name, value)
+        else localState.value = localState.value + (name to value)
+    }
+
+    fun reset(defaults: Map<String, Double>) {
+        if (shared != null && groupKey != null) {
+            defaults.forEach { (name, value) -> shared.set(groupKey, name, value) }
+        } else {
+            localState.value = defaults
+        }
+    }
+}
+
+@Composable
+private fun rememberRm4ParameterController(
+    saveKey: Any?,
+    defaults: Map<String, Double>,
+    bounds: Map<String, Pair<Double, Double>>,
+): Rm4ParameterController {
+    val shared = LocalRm4SharedParams.current
+    val groupKey = LocalRm4GroupKey.current
+    val localState = rememberSaveable(
+        saveKey,
+        stateSaver = listSaver<androidx.compose.runtime.MutableState<Map<String, Double>>, String>(
+            save = { state -> state.value.entries.flatMap { listOf(it.key, it.value.toString()) } },
+            restore = { flat ->
+                mutableStateOf(
+                    flat.chunked(2).filter { it.size == 2 }
+                        .associate { it[0] to (it[1].toDoubleOrNull() ?: 0.0) }
+                )
+            },
+        ),
+    ) { mutableStateOf(defaults) }
+    val safeShared = if (shared != null && !groupKey.isNullOrBlank()) shared else null
+    return remember(localState, safeShared, groupKey, bounds) {
+        Rm4ParameterController(localState, safeShared, groupKey, bounds)
+    }
+}
+
+@Composable
+private fun currentRm4Mode(): Rm4DisplayMode = LocalRm4DisplayMode.current
+
+@Composable
+private fun currentRm4Metrics(): Rm4DisplayMetrics = currentRm4Mode().metrics
+
+private fun primaryControlCount(total: Int, limit: Int): Int = if (total <= limit + 1) total else limit
 
 @Composable
 private fun RichMarkdown(content: String, modifier: Modifier = Modifier) {
@@ -145,6 +239,7 @@ fun Rm4MessageContent(
     content: String,
     modifier: Modifier = Modifier,
     streaming: Boolean = false,
+    displayMode: Rm4DisplayMode? = null,
     onClickCitation: (String) -> Unit = {},
 ) {
     val parsed = remember(content) { Rm4RichProtocol.parse(content) }
@@ -177,19 +272,27 @@ fun Rm4MessageContent(
         val blocks = visibleParsed.segments.filterIsInstance<Rm4RichSegment.Component>().flatMap { it.document.blocks }
         Rm4ExplanationConsistency.check(markdown, blocks)
     }
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
-        if (consistencyIssues.isNotEmpty()) Rm4ConsistencyBanner(consistencyIssues)
-        Rm4ParsedContent(
-            parsed = visibleParsed,
-            streaming = streaming,
-            onClickCitation = onClickCitation,
-        )
-        if (pendingRichBlock) {
-            Text(
-                text = "正在生成交互内容…",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val activeMode = displayMode ?: currentRm4Mode()
+    val sharedParams = remember { Rm4SharedParameterState() }
+    CompositionLocalProvider(
+        LocalRm4DisplayMode provides activeMode,
+        LocalRm4SharedParams provides sharedParams,
+    ) {
+        val metrics = activeMode.metrics
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value * metrics.contentGapScale)) {
+            if (consistencyIssues.isNotEmpty()) Rm4ConsistencyBanner(consistencyIssues)
+            Rm4ParsedContent(
+                parsed = visibleParsed,
+                streaming = streaming,
+                onClickCitation = onClickCitation,
             )
+            if (pendingRichBlock) {
+                Text(
+                    text = "正在生成交互内容…",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -242,6 +345,13 @@ private fun Rm4ConsistencyBanner(issues: List<Rm4ConsistencyIssue>) {
     }
 }
 
+private data class Rm4PreparedSegment(
+    val segment: Rm4RichSegment,
+    val cleanMarkdown: String? = null,
+    val layout: Rm4SemanticLayoutResult? = null,
+    val hiddenText: List<String> = emptyList(),
+)
+
 @Composable
 fun Rm4ParsedContent(
     parsed: Rm4RichParseResult,
@@ -249,34 +359,220 @@ fun Rm4ParsedContent(
     streaming: Boolean = false,
     onClickCitation: (String) -> Unit = {},
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(RmSpace.Md.value)) {
-        parsed.segments.forEach { segment ->
+    val sharedParams = LocalRm4SharedParams.current ?: remember { Rm4SharedParameterState() }
+    val hasRichDocument = parsed.segments.any { it is Rm4RichSegment.Component }
+    val prepared = remember(parsed, hasRichDocument) {
+        parsed.segments.map { segment ->
             when (segment) {
-                is Rm4RichSegment.Markdown -> MarkdownBlock(
-                    content = segment.text.trim(),
-                    streaming = streaming,
-                    onClickCitation = onClickCitation,
+                is Rm4RichSegment.Markdown -> {
+                    val split = if (hasRichDocument) {
+                        Rm4SemanticLayout.splitTechnicalMarkdown(segment.text)
+                    } else {
+                        Rm4MarkdownTechnicalSplit(cleanMarkdown = segment.text)
+                    }
+                    Rm4PreparedSegment(
+                        segment = segment,
+                        cleanMarkdown = split.cleanMarkdown,
+                        hiddenText = split.hiddenSections,
+                    )
+                }
+                is Rm4RichSegment.Component -> Rm4PreparedSegment(
+                    segment = segment,
+                    layout = Rm4SemanticLayout.organize(segment.document),
                 )
-                is Rm4RichSegment.Invalid -> MarkdownBlock(
-                    content = segment.raw,
-                    streaming = streaming,
-                    onClickCitation = onClickCitation,
-                )
-                is Rm4RichSegment.Component -> Rm4DocumentView(segment.document)
+                is Rm4RichSegment.Invalid -> Rm4PreparedSegment(segment = segment)
+            }
+        }
+    }
+    val technicalBlocks = prepared.flatMap { it.layout?.technicalBlocks.orEmpty() }
+    val technicalText = prepared.flatMap { it.hiddenText }
+    val metrics = currentRm4Metrics()
+    CompositionLocalProvider(LocalRm4SharedParams provides sharedParams) {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(RmSpace.Md.value * metrics.contentGapScale)) {
+            prepared.forEach { item ->
+                when (val segment = item.segment) {
+                    is Rm4RichSegment.Markdown -> {
+                        val clean = item.cleanMarkdown.orEmpty().trim()
+                        if (clean.isNotBlank()) {
+                            MarkdownBlock(
+                                content = clean,
+                                streaming = streaming,
+                                onClickCitation = onClickCitation,
+                            )
+                        }
+                    }
+                    is Rm4RichSegment.Invalid -> MarkdownBlock(
+                        content = segment.raw,
+                        streaming = streaming,
+                        onClickCitation = onClickCitation,
+                    )
+                    is Rm4RichSegment.Component -> {
+                        val layout = item.layout ?: Rm4SemanticLayout.organize(segment.document)
+                        Rm4DocumentLayoutView(segment.document, layout, includeTechnical = false)
+                    }
+                }
+            }
+            if (technicalBlocks.isNotEmpty() || technicalText.isNotEmpty()) {
+                Rm4TechnicalDetails(technicalBlocks, technicalText)
+            }
+        }
+    }
+}
+
+/** 独立渲染文档时保留 4.0.2 的语义布局、共享参数与技术详情折叠。 */
+@Composable
+fun Rm4DocumentView(document: Rm4RichDocument, displayMode: Rm4DisplayMode? = null) {
+    val existingShared = LocalRm4SharedParams.current
+    val sharedParams = existingShared ?: remember { Rm4SharedParameterState() }
+    val layout = remember(document) { Rm4SemanticLayout.organize(document) }
+    val activeMode = displayMode ?: currentRm4Mode()
+    CompositionLocalProvider(
+        LocalRm4DisplayMode provides activeMode,
+        LocalRm4SharedParams provides sharedParams,
+        LocalRm4EquationRefs provides remember(document) { Rm4EquationReferences.collect(document) },
+    ) {
+        Rm4DocumentLayoutView(document, layout, includeTechnical = true)
+    }
+}
+
+@Composable
+private fun Rm4DocumentLayoutView(
+    document: Rm4RichDocument,
+    layout: Rm4SemanticLayoutResult,
+    includeTechnical: Boolean,
+) {
+    val metrics = currentRm4Metrics()
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value * metrics.rowGapScale)) {
+        val duplicateDocTitle = layout.groups.any { group ->
+            group.blocks.size > 1 && group.title.trim().equals(document.title.trim(), ignoreCase = true)
+        }
+        if (document.title.isNotBlank() && !duplicateDocTitle) {
+            Text(document.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        }
+        layout.groups.forEach { group -> Rm4SemanticGroupView(group) }
+        if (includeTechnical && layout.technicalBlocks.isNotEmpty()) {
+            Rm4TechnicalDetails(layout.technicalBlocks, emptyList())
+        }
+    }
+}
+
+@Composable
+private fun Rm4SemanticGroupView(group: Rm4SemanticGroup) {
+    val sharedParams = LocalRm4SharedParams.current
+    val metrics = currentRm4Metrics()
+    val showGroupTitle = group.blocks.size > 1 && group.title.isNotBlank()
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value * metrics.rowGapScale)) {
+        if (showGroupTitle) {
+            Text(
+                group.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { contentDescription = "知识点：${group.title}" },
+            )
+        }
+        if (group.shared && sharedParams != null && group.controls.isNotEmpty()) {
+            Rm4SharedControlPanel(group, sharedParams)
+        }
+        group.blocks.forEach { original ->
+            val block = if (showGroupTitle && original.title.trim().equals(group.title.trim(), ignoreCase = true)) {
+                original.copy(title = "")
+            } else {
+                original
+            }
+            val hasModelParameters = original.parameters.isNotEmpty() || original.variables.isNotEmpty()
+            CompositionLocalProvider(
+                LocalRm4GroupKey provides if (group.shared) group.key else null,
+                LocalRm4HideParameterControls provides (group.shared && hasModelParameters),
+            ) {
+                Rm4BlockView(block)
             }
         }
     }
 }
 
 @Composable
-fun Rm4DocumentView(document: Rm4RichDocument) {
-    val refs = remember(document) { Rm4EquationReferences.collect(document) }
-    CompositionLocalProvider(LocalRm4EquationRefs provides refs) {
-        Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
-            if (document.title.isNotBlank()) {
-                Text(document.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+private fun Rm4SharedControlPanel(group: Rm4SemanticGroup, sharedParams: Rm4SharedParameterState) {
+    val metrics = currentRm4Metrics()
+    val controls = group.controls
+    val primaryCount = primaryControlCount(controls.size, metrics.visiblePrimaryParameters)
+    val primary = controls.take(primaryCount)
+    val advanced = controls.drop(primaryCount)
+    var showAdvanced by rememberSaveable(group.key, controls.map { it.name }) { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2)) {
+        primary.forEach { control ->
+            val value = sharedParams.get(group.key, control.name, control.default, control.min, control.max)
+            RichScienceControl(
+                variable = control.toScienceVariable(),
+                value = value,
+                onChange = { sharedParams.set(group.key, control.name, it) },
+            )
+        }
+        if (advanced.isNotEmpty()) {
+            TextButton(onClick = { showAdvanced = !showAdvanced }) {
+                Text(
+                    if (showAdvanced) "收起高级参数（${advanced.size}）" else "高级参数（${advanced.size}）",
+                    style = MaterialTheme.typography.labelSmall,
+                )
             }
-            document.blocks.forEach { block -> Rm4BlockView(block) }
+            if (showAdvanced) {
+                advanced.forEach { control ->
+                    val value = sharedParams.get(group.key, control.name, control.default, control.min, control.max)
+                    RichScienceControl(
+                        variable = control.toScienceVariable(),
+                        value = value,
+                        onChange = { sharedParams.set(group.key, control.name, it) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Rm4TechnicalDetails(blocks: List<Rm4RichBlock>, texts: List<String>) {
+    var expanded by remember(blocks, texts) { mutableStateOf(false) }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f),
+        shape = RoundedCornerShape(RmTheme.shapes.tiny.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = RmSpace.Sm.value, vertical = RmSpace.Xs.value),
+            verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("技术详情", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "采样过程、计算日志与原始 JSON 默认收起",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                    )
+                }
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(if (expanded) "收起" else "展开", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            if (expanded) {
+                texts.forEach { raw ->
+                    Text(raw, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                blocks.forEach { block ->
+                    if (block.normalizedType == "tool_status") {
+                        RichToolStatus(block)
+                    } else {
+                        val summary = listOf(block.title, block.text, block.status)
+                            .filter { it.isNotBlank() }.joinToString(" · ")
+                        if (summary.isNotBlank()) {
+                            Text(summary, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -381,11 +677,12 @@ private fun RichChemistry(block: Rm4RichBlock) {
 @Composable
 private fun RichScienceCalc(block: Rm4RichBlock) {
     val context = LocalContext.current
+    val metrics = currentRm4Metrics()
+    val hideParameters = LocalRm4HideParameterControls.current
     val defaultValues = remember(block) { block.variables.associate { it.name to it.default } }
-    var values by rememberSaveable(block, stateSaver = listSaver<Map<String, Double>, String>(
-        save = { map -> map.entries.flatMap { listOf(it.key, it.value.toString()) } },
-        restore = { flat -> flat.chunked(2).filter { it.size == 2 }.associate { it[0] to (it[1].toDoubleOrNull() ?: 0.0) } },
-    )) { mutableStateOf(defaultValues) }
+    val bounds = remember(block) { block.variables.associate { it.name to (it.min to it.max) } }
+    val parameterController = rememberRm4ParameterController(block, defaultValues, bounds)
+    val values = parameterController.values(defaultValues)
     var showAdvanced by rememberSaveable(block) { mutableStateOf(false) }
     var showDetails by rememberSaveable(block) { mutableStateOf(false) }
     val dependencyResult = remember(values, block.dependencies) {
@@ -414,7 +711,8 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
             }.getOrElse { "导出失败：${it.javaClass.simpleName}" }
         }
     }
-    val primaryVariables = if (block.variables.size <= 4) block.variables else block.variables.take(3)
+    val primaryCount = primaryControlCount(block.variables.size, metrics.visiblePrimaryParameters)
+    val primaryVariables = block.variables.take(primaryCount)
     val advancedVariables = block.variables.drop(primaryVariables.size)
 
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
@@ -423,14 +721,14 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
             MathBlock(latex = block.expression, modifier = Modifier.fillMaxWidth())
         }
         if (block.text.isNotBlank()) RichMarkdown(content = block.text)
-        if (primaryVariables.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+        if (primaryVariables.isNotEmpty() && !hideParameters) {
+            Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2)) {
                 primaryVariables.forEach { variable ->
                     val value = values[variable.name] ?: variable.default
                     RichScienceControl(
                         variable = variable,
                         value = value,
-                        onChange = { values = values + (variable.name to it) },
+                        onChange = { parameterController.set(variable.name, it) },
                     )
                 }
                 if (advancedVariables.isNotEmpty()) {
@@ -438,7 +736,7 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
                         Text(
                             if (showAdvanced) "收起高级参数（${advancedVariables.size}）"
                             else "高级参数（${advancedVariables.size}）",
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelSmall,
                         )
                     }
                     if (showAdvanced) {
@@ -447,7 +745,7 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
                             RichScienceControl(
                                 variable = variable,
                                 value = value,
-                                onChange = { values = values + (variable.name to it) },
+                                onChange = { parameterController.set(variable.name, it) },
                             )
                         }
                     }
@@ -485,11 +783,13 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
                         Text(result.message, style = MaterialTheme.typography.labelSmall, color = errorColor)
                     }
                 }
-                Text(
-                    statusText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (result.ok) variant else errorColor,
-                )
+                if (metrics.showInlineStatus || !result.ok) {
+                    Text(
+                        statusText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (result.ok) variant else errorColor,
+                    )
+                }
             }
         }
         if (block.outputs.isNotEmpty() || block.variables.isNotEmpty()) {
@@ -515,20 +815,10 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
                         manager?.setPrimaryClip(ClipData.newPlainText("science_result", summary))
                         exportStatus = "已复制结果"
                     }) { Text("复制结果") }
-                    TextButton(onClick = {
-                        val json = Rm4ScienceExport.buildCalcJson(block, env).toString()
-                        val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        manager?.setPrimaryClip(ClipData.newPlainText("science_result_json", json))
-                        exportStatus = "已复制 JSON"
-                    }) { Text("复制 JSON") }
-                    TextButton(onClick = {
-                        pendingExportPayload = Rm4ScienceExport.buildCalcJson(block, env).toString()
-                        exportLauncher.launch("science-result.json")
-                    }) { Text("导出文件") }
                 }
                 if (block.variables.isNotEmpty()) {
                     TextButton(onClick = {
-                        values = defaultValues
+                        parameterController.reset(defaultValues)
                         exportStatus = "已恢复默认参数"
                     }) { Text("恢复默认") }
                 }
@@ -551,9 +841,31 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
                     verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
                 ) {
                     outputResults.forEach { (output, result) ->
-                        val details = listOf(output.description, result.message).filter { it.isNotBlank() }
+                        val details = listOf(
+                            if (metrics.showInlineStatus) "" else result.status.name,
+                            output.description,
+                            result.message,
+                        ).filter { it.isNotBlank() }
                         if (details.isNotEmpty()) {
                             Text("${output.name}：${details.joinToString("；")}", style = MaterialTheme.typography.labelSmall, color = variant)
+                        }
+                    }
+                    if (block.outputs.isNotEmpty()) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+                            verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
+                        ) {
+                            TextButton(onClick = {
+                                val json = Rm4ScienceExport.buildCalcJson(block, env).toString()
+                                val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                manager?.setPrimaryClip(ClipData.newPlainText("science_result_json", json))
+                                exportStatus = "已复制 JSON"
+                            }) { Text("复制 JSON", style = MaterialTheme.typography.labelSmall) }
+                            TextButton(onClick = {
+                                pendingExportPayload = Rm4ScienceExport.buildCalcJson(block, env).toString()
+                                exportLauncher.launch("science-result.json")
+                            }) { Text("导出 JSON 文件", style = MaterialTheme.typography.labelSmall) }
                         }
                     }
                     block.variables.filter { it.description.isNotBlank() }.forEach { variable ->
@@ -937,8 +1249,13 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
     val variant = scheme.onSurfaceVariant
     val onSurface = scheme.onSurface
     val palette = listOf(primary, secondary, scheme.error, scheme.secondary, scheme.inversePrimary)
+    val metrics = currentRm4Metrics()
+    val hideParameters = LocalRm4HideParameterControls.current
     val plotSpecs = block.parameters.take(6)
-    var parameterValues by remember(block) { mutableStateOf(plotSpecs.associate { it.name to it.default }) }
+    val defaultParameterValues = remember(plotSpecs) { plotSpecs.associate { it.name to it.default } }
+    val parameterBounds = remember(plotSpecs) { plotSpecs.associate { it.name to (it.min to it.max) } }
+    val parameterController = rememberRm4ParameterController(block, defaultParameterValues, parameterBounds)
+    val parameterValues = parameterController.values(defaultParameterValues)
     val animation = block.animation?.takeIf { anim -> plotSpecs.any { it.name == anim.variable } }
     var animationRunning by remember(block) { mutableStateOf(false) }
     val plotEnv = env + parameterValues
@@ -949,6 +1266,7 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
     var yaw by rememberSaveable(block) { mutableStateOf(35f) }
     var pitch by rememberSaveable(block) { mutableStateOf(26f) }
     var zoom by rememberSaveable(block) { mutableStateOf(1.0f) }
+    var localZoom by rememberSaveable(block) { mutableStateOf(1.0f) }
     var touchPoint by remember(plotData, mode) { mutableStateOf<Rm4PlotSamplePoint?>(null) }
     val density = LocalDensity.current
 
@@ -968,7 +1286,7 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                 val raw = initial + elapsed * anim.speed
                 val progress = if (anim.loop) raw - kotlin.math.floor(raw) else raw.coerceIn(0.0, 1.0)
                 val next = anim.min + span * progress
-                parameterValues = parameterValues + (anim.variable to next)
+                parameterController.set(anim.variable, next)
                 lastSampleNanos = frame
                 if (!anim.loop && progress >= 1.0) {
                     animationRunning = false
@@ -1003,7 +1321,17 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
     }
 
     val data = plotData
-    val viewport = remember(data, canvasSize, density, mode) {
+    val displayXRange = remember(data, localZoom) {
+        data?.let { zoomCenter(it.xRange, localZoom) } ?: (-10.0 to 10.0)
+    }
+    val displayYRange = remember(data, localZoom) {
+        data?.let { zoomCenter(it.yRange, localZoom) } ?: (-10.0 to 10.0)
+    }
+    val xLabel = block.xLabel.trim().ifBlank { if (mode == "time_series") "t" else "x" }
+    val yLabel = block.yLabel.trim().ifBlank { "y" }
+    val xUnit = block.xUnit.trim()
+    val yUnit = block.yUnit.trim()
+    val viewport = remember(data, canvasSize, density, mode, displayXRange, displayYRange, xLabel, yLabel, xUnit, yUnit) {
         if (data == null || data.kind == "surface3d" || data.kind == "geometry" || canvasSize.width <= 0 || canvasSize.height <= 0) {
             null
         } else {
@@ -1011,20 +1339,20 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                 Rm4PlotMath.computeViewport(
                     width = canvasSize.width.toFloat(),
                     height = canvasSize.height.toFloat(),
-                    xRange = data.xRange,
-                    yRange = data.yRange,
+                    xRange = displayXRange,
+                    yRange = displayYRange,
                     equalAspect = Rm4PlotMath.usesEqualAspect(data.kind),
-                    leftMargin = 40.dp.toPx(),
-                    rightMargin = 12.dp.toPx(),
-                    topMargin = 10.dp.toPx(),
-                    bottomMargin = 24.dp.toPx(),
+                    leftMargin = 46.dp.toPx(),
+                    rightMargin = if (data.dualAxisDistribution) 28.dp.toPx() else 14.dp.toPx(),
+                    topMargin = 12.dp.toPx(),
+                    bottomMargin = 36.dp.toPx(),
                 )
             }
         }
     }
     val touchSamples = remember(data) { data?.let(::collectPlotSamples).orEmpty() }
     val touchRadiusPx = with(density) { 56.dp.toPx() }
-    val chartHeight = if (mode == "surface3d") 236.dp else 210.dp
+    val chartHeight = if (mode == "surface3d") (metrics.chartHeightDp + 18).dp else metrics.chartHeightDp.dp
     val legendEntries = remember(data, mode, expressions, palette, variant) {
         data?.let { plotLegendEntries(it, mode, expressions, block, palette, variant) }.orEmpty()
     }
@@ -1049,12 +1377,12 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                 )
             }
         }
-        if (plotSpecs.isNotEmpty()) {
+        if (plotSpecs.isNotEmpty() && !hideParameters) {
             ParameterSliders(
                 specs = plotSpecs,
                 values = parameterValues,
                 onChange = { name, value ->
-                    parameterValues = parameterValues + (name to value)
+                    parameterController.set(name, value)
                     if (animation?.variable == name) animationRunning = false
                 },
             )
@@ -1087,6 +1415,10 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                             pitch = next.pitchDeg.toFloat()
                             zoom = next.zoom.toFloat()
                         },
+                        xLabel = block.xLabel.trim().ifBlank { "x" },
+                        yLabel = block.yLabel.trim().ifBlank { "y" },
+                        zLabel = block.zLabel.trim().ifBlank { "z" },
+                        zUnit = block.zUnit.trim(),
                         modifier = Modifier.fillMaxWidth().height(chartHeight),
                     )
                 }
@@ -1123,6 +1455,10 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                                 surfaceColor = surfaceColor,
                                 onSurface = onSurface,
                                 touch = touchPoint,
+                                xLabel = xLabel,
+                                yLabel = yLabel,
+                                xUnit = xUnit,
+                                yUnit = yUnit,
                             )
                         }
                     }
@@ -1174,6 +1510,22 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
         ) {
+            if (data != null && data.kind != "surface3d" && data.kind != "geometry") {
+                if (localZoom > 1.01f) {
+                    TextButton(onClick = { localZoom = (localZoom / 1.25f).coerceAtLeast(1f) }) {
+                        Text("缩小视图", style = MaterialTheme.typography.labelSmall)
+                    }
+                    Text("${"%.1f".format(localZoom)}×", style = MaterialTheme.typography.labelSmall, color = variant)
+                }
+                TextButton(onClick = { localZoom = (localZoom * 1.25f).coerceAtMost(4f) }) {
+                    Text("局部放大", style = MaterialTheme.typography.labelSmall)
+                }
+                if (localZoom > 1.01f) {
+                    TextButton(onClick = { localZoom = 1f }) {
+                        Text("重置视图", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
             TextButton(onClick = { showPlotDetails = !showPlotDetails }) {
                 Text(if (showPlotDetails) "收起图表详情" else "图表详情", style = MaterialTheme.typography.labelSmall)
             }
@@ -1189,9 +1541,12 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                     verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
                 ) {
                     if (data != null) {
-                        val rangeText = "x∈[${Rm4PlotMath.formatAxisLabel(data.xRange.first)},${Rm4PlotMath.formatAxisLabel(data.xRange.second)}] " +
-                            "y∈[${Rm4PlotMath.formatAxisLabel(data.yRange.first)},${Rm4PlotMath.formatAxisLabel(data.yRange.second)}]"
+                        val rangeText = "$xLabel${if (xUnit.isNotBlank()) " ($xUnit)" else ""} ∈ [${Rm4PlotMath.formatAxisLabel(data.xRange.first)},${Rm4PlotMath.formatAxisLabel(data.xRange.second)}] " +
+                            "$yLabel${if (yUnit.isNotBlank()) " ($yUnit)" else ""} ∈ [${Rm4PlotMath.formatAxisLabel(data.yRange.first)},${Rm4PlotMath.formatAxisLabel(data.yRange.second)}]"
                         Text(rangeText, style = MaterialTheme.typography.labelSmall, color = variant)
+                        if (localZoom > 1.01f) {
+                            Text("局部放大 ${"%.2f".format(localZoom)}×（以视口中心缩放显示，原始数据与采样范围不变）", style = MaterialTheme.typography.labelSmall, color = variant)
+                        }
                     }
                     if (block.details.isNotBlank()) {
                         Text(block.details, style = MaterialTheme.typography.labelSmall, color = variant)
@@ -1212,6 +1567,15 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
     }
 }
 
+private fun zoomCenter(range: Pair<Double, Double>, zoom: Float): Pair<Double, Double> {
+    val factor = zoom.toDouble().coerceAtLeast(1.0)
+    val center = (range.first + range.second) / 2.0
+    val half = (range.second - range.first) / 2.0 / factor
+    val a = center - half
+    val b = center + half
+    return if (a.isFinite() && b.isFinite() && b > a) a to b else range
+}
+
 private data class Rm4ProjectedVertex(val x: Float, val y: Float, val depth: Double)
 private data class Rm4SurfaceQuad(val depth: Double, val points: List<Rm4ProjectedVertex>, val color: Color)
 
@@ -1224,6 +1588,10 @@ private fun Surface3DPlot(
     camera: Rm4SurfaceCamera,
     onCameraChange: (Rm4SurfaceCamera) -> Unit,
     modifier: Modifier = Modifier,
+    xLabel: String = "x",
+    yLabel: String = "y",
+    zLabel: String = "z",
+    zUnit: String = "",
 ) {
     val latestCamera by rememberUpdatedState(camera)
     val latestOnChange by rememberUpdatedState(onCameraChange)
@@ -1243,7 +1611,7 @@ private fun Surface3DPlot(
                 }
             }
             .semantics {
-                contentDescription = "三维曲面，可拖动旋转、双指缩放；视角 ${camera.yawDeg.toInt()} 度，俯仰 ${camera.pitchDeg.toInt()} 度，缩放 ${"%.1f".format(camera.zoom)} 倍"
+                contentDescription = "三维曲面，可拖动旋转、双指缩放；$xLabel ${Rm4PlotMath.formatAxisLabel(data.xRange.first)} 到 ${Rm4PlotMath.formatAxisLabel(data.xRange.second)}，$yLabel ${Rm4PlotMath.formatAxisLabel(data.yRange.first)} 到 ${Rm4PlotMath.formatAxisLabel(data.yRange.second)}；视角 ${camera.yawDeg.toInt()} 度，俯仰 ${camera.pitchDeg.toInt()} 度，缩放 ${"%.1f".format(camera.zoom)} 倍"
             },
     ) {
         val gridData = data.surface
@@ -1258,6 +1626,21 @@ private fun Surface3DPlot(
         val radius = min(size.width, size.height) * 0.36f
         val centerX = size.width * 0.5f
         val centerY = size.height * 0.55f
+        fun project(nx: Double, ny: Double, nz: Double): Rm4ProjectedVertex {
+            val p = Rm4PlotMath.projectSurfacePoint(nx, ny, nz, camera, centerX, centerY, radius)
+            return Rm4ProjectedVertex(p.x, p.y, p.depth)
+        }
+        // 地面参考网格：让 z=最小值 的基准面与空间方向清晰可见。
+        val floorAlpha = 0.16f
+        for (step in -2..2) {
+            val t = step / 2.0
+            val a = project(-1.0, t, -1.0)
+            val b = project(1.0, t, -1.0)
+            drawLine(onSurface.copy(alpha = floorAlpha), Offset(a.x, a.y), Offset(b.x, b.y), strokeWidth = 1f)
+            val c = project(t, -1.0, -1.0)
+            val d = project(t, 1.0, -1.0)
+            drawLine(onSurface.copy(alpha = floorAlpha), Offset(c.x, c.y), Offset(d.x, d.y), strokeWidth = 1f)
+        }
         fun vertex(j: Int, i: Int): Rm4ProjectedVertex? {
             val z = gridData.getOrNull(j)?.getOrNull(i) ?: return null
             if (!z.isFinite()) return null
@@ -1297,13 +1680,52 @@ private fun Surface3DPlot(
             drawPath(path, quad.color.copy(alpha = 0.84f))
             drawPath(path, edge, style = Stroke(width = 0.7.dp.toPx()))
         }
+        // 空间坐标轴：x/y/z 三轴、刻度与范围，在曲面之上绘制以保证可读性。
+        fun drawAxis(from: Rm4ProjectedVertex, to: Rm4ProjectedVertex, color: Color, label: String, rangeText: String) {
+            val start = Offset(from.x, from.y)
+            val end = Offset(to.x, to.y)
+            drawLine(color, start, end, strokeWidth = 1.5.dp.toPx())
+            val dx = end.x - start.x
+            val dy = end.y - start.y
+            for (tick in 1..4) {
+                val f = tick / 5f
+                val tx = start.x + dx * f
+                val ty = start.y + dy * f
+                val len = 7f
+                val normal = if (kotlin.math.abs(dx) + kotlin.math.abs(dy) > 0.001f) {
+                    Offset(-dy, dx).let { vector ->
+                        val length = kotlin.math.sqrt(vector.x * vector.x + vector.y * vector.y).coerceAtLeast(0.001f)
+                        Offset(vector.x / length, vector.y / length)
+                    }
+                } else Offset(0f, 1f)
+                drawLine(color.copy(alpha = 0.75f), Offset(tx, ty), Offset(tx + normal.x * len, ty + normal.y * len), strokeWidth = 1.2.dp.toPx())
+            }
+            val labelPaint = android.graphics.Paint().apply {
+                this.color = color.toArgb()
+                textSize = 9.sp.toPx()
+                isAntiAlias = true
+                isFakeBoldText = true
+            }
+            drawContext.canvas.nativeCanvas.drawText(label, end.x + 4.dp.toPx(), end.y - 3.dp.toPx(), labelPaint)
+            labelPaint.isFakeBoldText = false
+            labelPaint.color = variant.toArgb()
+            labelPaint.textSize = 8.sp.toPx()
+            drawContext.canvas.nativeCanvas.drawText(rangeText, end.x + 4.dp.toPx(), end.y + 8.sp.toPx(), labelPaint)
+        }
+        val axisOrigin = project(-1.0, -1.0, -1.0)
+        val zAxisColor = palette.getOrElse(1) { onSurface }
+        val xAxisColor = palette.getOrElse(0) { onSurface }
+        val yAxisColor = palette.getOrElse(2) { variant }
+        drawAxis(axisOrigin, project(1.0, -1.0, -1.0), xAxisColor, xLabel, "${Rm4PlotMath.formatAxisLabel(data.xRange.first)}…${Rm4PlotMath.formatAxisLabel(data.xRange.second)}")
+        drawAxis(axisOrigin, project(-1.0, 1.0, -1.0), yAxisColor, yLabel, "${Rm4PlotMath.formatAxisLabel(data.yRange.first)}…${Rm4PlotMath.formatAxisLabel(data.yRange.second)}")
+        drawAxis(axisOrigin, project(-1.0, -1.0, 1.0), zAxisColor, zLabel, "${Rm4PlotMath.formatAxisLabel(zMin)}…${Rm4PlotMath.formatAxisLabel(zMax)}${if (zUnit.isNotBlank()) " $zUnit" else ""}")
         val labelPaint = android.graphics.Paint().apply {
             color = variant.toArgb()
             textSize = 9.sp.toPx()
             isAntiAlias = true
         }
         drawContext.canvas.nativeCanvas.drawText(
-            "z: ${Rm4PlotMath.formatAxisLabel(zMin)} … ${Rm4PlotMath.formatAxisLabel(zMax)}",
+            "$zLabel${if (zUnit.isNotBlank()) " ($zUnit)" else ""}: ${Rm4PlotMath.formatAxisLabel(zMin)} … ${Rm4PlotMath.formatAxisLabel(zMax)}",
             10.dp.toPx(),
             16.dp.toPx(),
             labelPaint,
@@ -1320,6 +1742,10 @@ private fun DrawScope.drawSciencePlotCanvas(
     surfaceColor: Color,
     onSurface: Color,
     touch: Rm4PlotSamplePoint?,
+    xLabel: String = "x",
+    yLabel: String = "y",
+    xUnit: String = "",
+    yUnit: String = "",
 ) {
     val colors = palette.ifEmpty { listOf(onSurface) }
     fun colorAt(index: Int): Color = colors[index % colors.size]
@@ -1532,6 +1958,28 @@ private fun DrawScope.drawSciencePlotCanvas(
             drawContext.canvas.nativeCanvas.drawText(Rm4PlotMath.formatAxisLabel(labelValue), right + 2.dp.toPx(), drawY + tickTextSize * 0.32f, tickPaint)
         }
     }
+    val axisPaint = android.graphics.Paint().apply {
+        color = variant.toArgb()
+        textSize = 9.sp.toPx()
+        isAntiAlias = true
+    }
+    val xAxisTitle = xLabel + if (xUnit.isNotBlank()) " ($xUnit)" else ""
+    val yAxisTitle = yLabel + if (yUnit.isNotBlank()) " ($yUnit)" else ""
+    axisPaint.textAlign = android.graphics.Paint.Align.CENTER
+    drawContext.canvas.nativeCanvas.drawText(
+        xAxisTitle,
+        (left + right) / 2f,
+        size.height - 2.dp.toPx(),
+        axisPaint,
+    )
+    val yTitleX = 8.dp.toPx()
+    val yTitleY = (top + bottom) / 2f
+    drawContext.canvas.nativeCanvas.apply {
+        save()
+        rotate(-90f, yTitleX, yTitleY)
+        drawText(yAxisTitle, yTitleX, yTitleY + axisPaint.textSize * 0.35f, axisPaint)
+        restore()
+    }
 
     // 触摸数据提示：最近采样点十字准星 + 数值气泡
     if (touch != null && touch.x.isFinite() && touch.y.isFinite() && touch.x in viewport.xMin..viewport.xMax && touch.y in viewport.yMin..viewport.yMax) {
@@ -1550,7 +1998,9 @@ private fun DrawScope.drawSciencePlotCanvas(
             else -> String.format(java.util.Locale.US, "%.4g", v)
         }
         val line1 = touch.label.take(22)
-        val line2 = "x=${formatTouch(touch.x)}  y=${formatTouch(touch.displayY)}"
+        val xUnitText = if (xUnit.isNotBlank()) " $xUnit" else ""
+        val yUnitText = if (yUnit.isNotBlank()) " $yUnit" else ""
+        val line2 = "$xLabel=${formatTouch(touch.x)}$xUnitText  $yLabel=${formatTouch(touch.displayY)}$yUnitText"
         val textPaint = android.graphics.Paint().apply {
             isAntiAlias = true
             textSize = 10.sp.toPx()
@@ -1561,7 +2011,7 @@ private fun DrawScope.drawSciencePlotCanvas(
         val line1Width = textPaint.measureText(line1)
         textPaint.textSize = 10.sp.toPx()
         val line2Width = textPaint.measureText(line2)
-        val boxWidth = maxOf(line1Width, line2Width) + padding * 2f
+        val boxWidth = minOf(size.width - 4.dp.toPx(), maxOf(line1Width, line2Width) + padding * 2f)
         val boxHeight = lineHeight * 2f + padding * 1.4f
         val gap = 8.dp.toPx()
         val boxLeft = if (px + gap + boxWidth > size.width - 2f) (px - gap - boxWidth).coerceAtLeast(2f) else px + gap
@@ -1859,95 +2309,208 @@ private fun RichChart(block: Rm4RichBlock) {
     val colors = MaterialTheme.colorScheme
     val palette = listOf(colors.primary, colors.tertiary, colors.secondary, colors.error)
     val kind = block.kind.ifBlank { "bar" }.lowercase()
-    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+    val metrics = currentRm4Metrics()
+    val series = block.series.ifEmpty { listOf(me.rerere.rikkahub.data.ai.rm4.Rm4Series(values = block.values)) }
+    val legend = series.mapIndexedNotNull { index, item -> item.name.trim().takeIf { it.isNotBlank() }?.let { it to palette[index % palette.size] } }
+    var localZoom by rememberSaveable(block) { mutableStateOf(1f) }
+    val xLabel = block.xLabel.trim().ifBlank { "x" }
+    val yLabel = block.yLabel.trim().ifBlank { "y" }
+    val xUnit = block.xUnit.trim()
+    val yUnit = block.yUnit.trim()
+
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
         if (block.title.isNotBlank()) Text(block.title, style = MaterialTheme.typography.titleSmall)
-        Canvas(Modifier.fillMaxWidth().height(180.dp)) {
-            val w = size.width
-            val h = size.height
-            val left = 12f
-            val top = 8f
-            val chartW = (w - left - 8f).coerceAtLeast(1f)
-            val chartH = (h - top - 12f).coerceAtLeast(1f)
-            if (kind == "pie") {
-                val values = block.values.ifEmpty { block.series.firstOrNull()?.values.orEmpty() }
-                val total = values.sum()
-                if (total <= 0.0) return@Canvas
-                var start = -90f
-                values.forEachIndexed { index, value ->
-                    val sweep = (value / total * 360.0).toFloat()
-                    drawArc(
-                        color = palette[index % palette.size],
-                        startAngle = start,
-                        sweepAngle = sweep,
-                        useCenter = true,
-                        topLeft = Offset(left + chartW * 0.15f, top),
-                        size = Size(chartH, chartH),
-                    )
-                    start += sweep
-                }
-                return@Canvas
-            }
-            if (kind == "scatter") {
-                val series = block.series.ifEmpty { listOf(me.rerere.rikkahub.data.ai.rm4.Rm4Series(values = block.values)) }
-                val xs = series.flatMap { it.x.ifEmpty { it.values.indices.map { i -> i.toDouble() } } }
-                val ys = series.flatMap { it.values }
-                if (xs.isEmpty() || ys.isEmpty()) return@Canvas
-                val xMin: Double = xs.minOrNull() ?: 0.0
-                val xMax: Double = xs.maxOrNull() ?: 1.0
-                val yMin: Double = min(0.0, ys.minOrNull() ?: 0.0)
-                val yMax: Double = max(0.0, ys.maxOrNull() ?: 1.0)
-                val xSpan = if (xMax - xMin == 0.0) 1.0 else xMax - xMin
-                val ySpan = if (yMax - yMin == 0.0) 1.0 else yMax - yMin
-                series.forEachIndexed { si, s ->
-                    val sx = s.x.ifEmpty { s.values.indices.map { i -> i.toDouble() } }
-                    s.values.forEachIndexed { i, y ->
-                        val px = (left + ((sx[i] - xMin) / xSpan).toFloat() * chartW).toFloat()
-                        val py = (top + chartH - ((y - yMin) / ySpan).toFloat() * chartH).toFloat()
-                        drawCircle(palette[si % palette.size], 3.5f, Offset(px, py))
-                    }
-                }
-                return@Canvas
-            }
-            val values = when {
-                block.series.isNotEmpty() -> block.series.flatMap { it.values }
-                else -> block.values
-            }
-            if (values.isEmpty()) return@Canvas
-            val yMin: Double = min(0.0, values.minOrNull() ?: 0.0)
-            val yMax: Double = max(0.0, values.maxOrNull() ?: 1.0)
-            val span = (yMax - yMin).takeIf { it != 0.0 } ?: 1.0
-            fun yPx(y: Double) = top + chartH - ((y - yMin) / span).toFloat() * chartH
-            drawLine(colors.outlineVariant, Offset(left, top + chartH), Offset(left + chartW, top + chartH), strokeWidth = 1.5f)
-            if (kind == "bar") {
-                val groups = block.series.ifEmpty { listOf(me.rerere.rikkahub.data.ai.rm4.Rm4Series(values = block.values)) }
-                val groupCount = groups.maxOf { it.values.size }.coerceAtLeast(1)
-                val groupW = chartW / groupCount
-                val barW = groupW / (groups.size + 0.5f)
-                groups.forEachIndexed { si, s ->
-                    s.values.forEachIndexed { i, value ->
-                        val x = left + i * groupW + si * barW
-                        val y = yPx(value)
-                        drawRect(
-                            color = palette[si % palette.size],
-                            topLeft = Offset(x, min(y, top + chartH)),
-                            size = Size(barW * 0.85f, kotlin.math.abs(top + chartH - y)),
+        if (kind == "pie") {
+            val values = block.values.ifEmpty { block.series.firstOrNull()?.values.orEmpty() }
+            val total = values.sum()
+            if (total > 0.0) {
+                Canvas(Modifier.fillMaxWidth().height(metrics.chartHeightDp.dp)) {
+                    val side = min(size.width * 0.52f, size.height * 0.92f)
+                    var start = -90f
+                    values.forEachIndexed { index, value ->
+                        val sweep = (value / total * 360.0).toFloat()
+                        drawArc(
+                            color = palette[index % palette.size],
+                            startAngle = start,
+                            sweepAngle = sweep,
+                            useCenter = true,
+                            topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f),
+                            size = Size(side, side),
                         )
+                        start += sweep
                     }
                 }
-            } else {
-                val series = block.series.ifEmpty { listOf(me.rerere.rikkahub.data.ai.rm4.Rm4Series(values = block.values)) }
-                series.forEachIndexed { si, s ->
-                    val path = Path()
-                    s.values.forEachIndexed { i, value ->
-                        val x = left + if (s.values.size <= 1) 0f else chartW * i / (s.values.size - 1)
-                        val y = yPx(value)
-                        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            val labels = block.labels.ifEmpty { series.firstOrNull()?.name?.let { listOf(it) }.orEmpty() }
+            if (labels.isNotEmpty()) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+                    verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+                ) {
+                    labels.forEachIndexed { index, label ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+                            Box(Modifier.size(8.dp).clip(CircleShape).background(palette[index % palette.size]))
+                            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                        }
                     }
-                    drawPath(path, palette[si % palette.size], style = Stroke(width = 3f))
+                }
+            }
+            return@Column
+        }
+
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(metrics.chartHeightDp.dp)
+                .semantics { contentDescription = "通用图表 $kind：${block.title.ifBlank { legend.joinToString("、") { it.first }.ifBlank { yLabel } }}" },
+        ) {
+            val allValues = series.flatMap { it.values }.filter { it.isFinite() }
+            if (allValues.isEmpty()) return@Canvas
+            val scatter = kind == "scatter"
+            val scatterX = series.flatMap { s -> s.x.ifEmpty { s.values.indices.map { i -> i.toDouble() } } }
+            val baseXRange = if (scatter) {
+                Rm4PlotMath.paddedRange(scatterX, 0.0, 1.0)
+            } else {
+                val maxCount = series.maxOf { it.values.size }.coerceAtLeast(1)
+                -0.5 to (maxCount - 0.5).coerceAtLeast(0.5)
+            }
+            val baseYRange = Rm4PlotMath.autoAxisRange(
+                allValues,
+                fallbackMin = 0.0,
+                fallbackMax = 1.0,
+                includeZero = kind == "bar" || allValues.any { it < 0.0 },
+            )
+            val displayX = zoomCenter(baseXRange, localZoom)
+            val displayY = zoomCenter(baseYRange, localZoom)
+            val vp = Rm4PlotMath.computeViewport(
+                width = size.width,
+                height = size.height,
+                xRange = displayX,
+                yRange = displayY,
+                equalAspect = false,
+                leftMargin = 46.dp.toPx(),
+                rightMargin = 14.dp.toPx(),
+                topMargin = 12.dp.toPx(),
+                bottomMargin = 36.dp.toPx(),
+            ) ?: return@Canvas
+            val xTicks = Rm4PlotMath.niceTicks(vp.xMin, vp.xMax, 5)
+            val yTicks = Rm4PlotMath.niceTicks(vp.yMin, vp.yMax, 5)
+            xTicks.forEach { value ->
+                val px = vp.sx(value)
+                drawLine(colors.outlineVariant.copy(alpha = 0.3f), Offset(px, vp.top), Offset(px, vp.bottom), strokeWidth = 1f)
+            }
+            yTicks.forEach { value ->
+                val py = vp.sy(value)
+                drawLine(colors.outlineVariant.copy(alpha = 0.3f), Offset(vp.left, py), Offset(vp.right, py), strokeWidth = 1f)
+            }
+            clipRect(left = vp.left, top = vp.top, right = vp.right, bottom = vp.bottom) {
+                if (scatter) {
+                    series.forEachIndexed { si, item ->
+                        val xs = item.x.ifEmpty { item.values.indices.map { i -> i.toDouble() } }
+                        item.values.forEachIndexed { i, value ->
+                            val x = xs.getOrNull(i) ?: return@forEachIndexed
+                            if (!x.isFinite() || !value.isFinite()) return@forEachIndexed
+                            drawCircle(palette[si % palette.size], radius = 3.6.dp.toPx(), center = Offset(vp.sx(x), vp.sy(value)))
+                        }
+                    }
+                } else if (kind == "bar") {
+                    series.forEachIndexed { si, item ->
+                        item.values.forEachIndexed { i, value ->
+                            if (!value.isFinite()) return@forEachIndexed
+                            val leftX = vp.sx(i - 0.36 + (si + 0.5) * 0.72 / series.size - 0.72 / series.size / 2)
+                            val rightX = vp.sx(i - 0.36 + (si + 1.5) * 0.72 / series.size - 0.72 / series.size / 2)
+                            val topY = vp.sy(max(0.0, value))
+                            val zeroY = vp.sy(0.0)
+                            val rectTop = minOf(topY, zeroY)
+                            val rectHeight = kotlin.math.abs(zeroY - topY).coerceAtLeast(1f)
+                            drawRoundRect(
+                                color = palette[si % palette.size].copy(alpha = 0.82f),
+                                topLeft = Offset(leftX, rectTop),
+                                size = Size((rightX - leftX).coerceAtLeast(1f), rectHeight),
+                                cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+                            )
+                        }
+                    }
+                } else {
+                    series.forEachIndexed { si, item ->
+                        val path = Path()
+                        item.values.forEachIndexed { i, value ->
+                            if (!value.isFinite()) return@forEachIndexed
+                            val x = vp.sx(i.toDouble())
+                            val y = vp.sy(value)
+                            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                        }
+                        drawPath(path, palette[si % palette.size], style = Stroke(width = 2.4.dp.toPx()))
+                    }
+                }
+            }
+            val tickPaint = android.graphics.Paint().apply {
+                color = colors.onSurfaceVariant.toArgb()
+                textSize = 9.sp.toPx()
+                isAntiAlias = true
+            }
+            tickPaint.textAlign = android.graphics.Paint.Align.CENTER
+            xTicks.forEach { value ->
+                val px = vp.sx(value).coerceIn(vp.left, vp.right)
+                val text = if (!scatter && block.labels.isNotEmpty()) {
+                    block.labels.getOrNull(value.toInt().coerceIn(0, block.labels.lastIndex)) ?: Rm4PlotMath.formatAxisLabel(value)
+                } else Rm4PlotMath.formatAxisLabel(value)
+                drawContext.canvas.nativeCanvas.drawText(text.take(8), px, size.height - 18.dp.toPx(), tickPaint)
+            }
+            tickPaint.textAlign = android.graphics.Paint.Align.RIGHT
+            yTicks.forEach { value ->
+                val py = vp.sy(value).coerceIn(vp.top, vp.bottom)
+                drawContext.canvas.nativeCanvas.drawText(Rm4PlotMath.formatAxisLabel(value), vp.left - 5.dp.toPx(), py + tickPaint.textSize * 0.32f, tickPaint)
+            }
+            val axisText = "$xLabel${if (xUnit.isNotBlank()) " ($xUnit)" else ""}"
+            tickPaint.textAlign = android.graphics.Paint.Align.CENTER
+            drawContext.canvas.nativeCanvas.drawText(axisText, (vp.left + vp.right) / 2f, size.height - 2.dp.toPx(), tickPaint)
+            val yText = "$yLabel${if (yUnit.isNotBlank()) " ($yUnit)" else ""}"
+            val yX = 8.dp.toPx()
+            val yY = (vp.top + vp.bottom) / 2f
+            drawContext.canvas.nativeCanvas.apply {
+                save()
+                rotate(-90f, yX, yY)
+                drawText(yText, yX, yY + tickPaint.textSize * 0.35f, tickPaint)
+                restore()
+            }
+        }
+        if (legend.isNotEmpty()) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(RmSpace.Md.value),
+                verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
+            ) {
+                legend.forEach { (label, color) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+                        Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                    }
                 }
             }
         }
-        if (block.labels.isNotEmpty()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+        ) {
+            if (localZoom > 1.01f) {
+                TextButton(onClick = { localZoom = (localZoom / 1.25f).coerceAtLeast(1f) }) {
+                    Text("缩小视图", style = MaterialTheme.typography.labelSmall)
+                }
+                Text("${"%.1f".format(localZoom)}×", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            }
+            TextButton(onClick = { localZoom = (localZoom * 1.25f).coerceAtMost(4f) }) {
+                Text("局部放大", style = MaterialTheme.typography.labelSmall)
+            }
+            if (localZoom > 1.01f) {
+                TextButton(onClick = { localZoom = 1f }) {
+                    Text("重置视图", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+        if (block.labels.isNotEmpty() && kind != "pie") {
             Text(block.labels.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
     }
@@ -2105,9 +2668,12 @@ private fun RichFile(block: Rm4RichBlock) {
 /** 交互式函数绘图：参数滑块直接本地重算 Canvas，不再次请求模型，也不调用付费生图。 */
 @Composable
 private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
-    var params by remember(block.id, block.parameters) {
-        mutableStateOf(block.parameters.associate { it.name to it.default })
-    }
+    val metrics = currentRm4Metrics()
+    val hideParameters = LocalRm4HideParameterControls.current
+    val defaultParams = remember(block) { block.parameters.associate { it.name to it.default } }
+    val paramBounds = remember(block) { block.parameters.associate { it.name to (it.min to it.max) } }
+    val parameterController = rememberRm4ParameterController(block, defaultParams, paramBounds)
+    val params = parameterController.values(defaultParams)
     val scheme = MaterialTheme.colorScheme
     val xMin = (block.xMin ?: -10.0).takeIf { it.isFinite() } ?: -10.0
     val xMax = (block.xMax ?: 10.0).takeIf { it.isFinite() && it > xMin } ?: (xMin + 20.0)
@@ -2158,19 +2724,27 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
     }
     val palette = listOf(scheme.primary, scheme.tertiary, scheme.error, scheme.secondary, scheme.inversePrimary)
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    var localZoom by rememberSaveable(block) { mutableStateOf(1.0f) }
     val density = LocalDensity.current
-    val viewport = remember(plotData, canvasSize, density) {
-        if (plotData == null || canvasSize.width <= 0 || canvasSize.height <= 0) null else with(density) {
+    val xLabel = block.xLabel.trim().ifBlank { "x" }
+    val yLabel = block.yLabel.trim().ifBlank { "y" }
+    val xUnit = block.xUnit.trim()
+    val yUnit = block.yUnit.trim()
+    val displayRange = remember(plotData, localZoom) {
+        plotData?.let { zoomCenter(it.xRange, localZoom) to zoomCenter(it.yRange, localZoom) }
+    }
+    val viewport = remember(plotData, canvasSize, density, displayRange, xLabel, yLabel, xUnit, yUnit) {
+        if (plotData == null || displayRange == null || canvasSize.width <= 0 || canvasSize.height <= 0) null else with(density) {
             Rm4PlotMath.computeViewport(
                 width = canvasSize.width.toFloat(),
                 height = canvasSize.height.toFloat(),
-                xRange = plotData.xRange,
-                yRange = plotData.yRange,
+                xRange = displayRange.first,
+                yRange = displayRange.second,
                 equalAspect = false,
-                leftMargin = 40.dp.toPx(),
-                rightMargin = 12.dp.toPx(),
-                topMargin = 10.dp.toPx(),
-                bottomMargin = 24.dp.toPx(),
+                leftMargin = 46.dp.toPx(),
+                rightMargin = 14.dp.toPx(),
+                topMargin = 12.dp.toPx(),
+                bottomMargin = 36.dp.toPx(),
             )
         }
     }
@@ -2199,7 +2773,7 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
                 ) {
                     Text("采样计算中…", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                 }
-                else -> Box(modifier = Modifier.fillMaxWidth().height(210.dp)) {
+                else -> Box(modifier = Modifier.fillMaxWidth().height(metrics.chartHeightDp.dp)) {
                     Canvas(
                         modifier = Modifier
                             .fillMaxSize()
@@ -2218,16 +2792,17 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
                             }
                             .semantics { contentDescription = "$description；点按曲线查看数值" },
                     ) {
+                        val range = displayRange ?: (currentPlotData.xRange to currentPlotData.yRange)
                         val currentViewport = viewport ?: Rm4PlotMath.computeViewport(
                             width = size.width,
                             height = size.height,
-                            xRange = currentPlotData.xRange,
-                            yRange = currentPlotData.yRange,
+                            xRange = range.first,
+                            yRange = range.second,
                             equalAspect = false,
-                            leftMargin = 40.dp.toPx(),
-                            rightMargin = 12.dp.toPx(),
-                            topMargin = 10.dp.toPx(),
-                            bottomMargin = 24.dp.toPx(),
+                            leftMargin = 46.dp.toPx(),
+                            rightMargin = 14.dp.toPx(),
+                            topMargin = 12.dp.toPx(),
+                            bottomMargin = 36.dp.toPx(),
                         ) ?: return@Canvas
                         drawSciencePlotCanvas(
                             viewport = currentViewport,
@@ -2238,16 +2813,42 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
                             surfaceColor = scheme.surfaceContainerLow,
                             onSurface = scheme.onSurface,
                             touch = touch,
+                            xLabel = xLabel,
+                            yLabel = yLabel,
+                            xUnit = xUnit,
+                            yUnit = yUnit,
                         )
                     }
                 }
             }
         }
-        CompactParameterSliders(
-            specs = block.parameters,
-            values = params,
-            onChange = { name, value -> params = params + (name to value) },
-        )
+        if (!hideParameters) {
+            CompactParameterSliders(
+                specs = block.parameters,
+                values = params,
+                onChange = { name, value -> parameterController.set(name, value) },
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+        ) {
+            if (localZoom > 1.01f) {
+                TextButton(onClick = { localZoom = (localZoom / 1.25f).coerceAtLeast(1f) }) {
+                    Text("缩小视图", style = MaterialTheme.typography.labelSmall)
+                }
+                Text("${"%.1f".format(localZoom)}×", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+            }
+            TextButton(onClick = { localZoom = (localZoom * 1.25f).coerceAtMost(4f) }) {
+                Text("局部放大", style = MaterialTheme.typography.labelSmall)
+            }
+            if (localZoom > 1.01f) {
+                TextButton(onClick = { localZoom = 1f }) {
+                    Text("重置视图", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
         if (block.caption.isNotBlank()) {
             Text(block.caption, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
@@ -2445,7 +3046,8 @@ private fun CompactParameterSliders(
     onChange: (String, Double) -> Unit,
     unitOf: (String) -> String = { "" },
 ) {
-    val primary = if (specs.size <= 4) specs else specs.take(3)
+    val metrics = currentRm4Metrics()
+    val primary = specs.take(primaryControlCount(specs.size, metrics.visiblePrimaryParameters))
     val advanced = specs.drop(primary.size)
     var showAdvanced by rememberSaveable(specs.map { it.name }) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 3)) {
@@ -2532,8 +3134,13 @@ private fun RichPowerConverter(block: Rm4RichBlock) {
             }
         }
     }
+    val metrics = currentRm4Metrics()
+    val hideParameters = LocalRm4HideParameterControls.current
     val specs = block.parameters.ifEmpty { fallbackSpecs }
-    var values by remember(block) { mutableStateOf(specs.associate { it.name to it.default }) }
+    val defaultValues = remember(specs) { specs.associate { it.name to it.default } }
+    val bounds = remember(specs) { specs.associate { it.name to (it.min to it.max) } }
+    val parameterController = rememberRm4ParameterController(block, defaultValues, bounds)
+    val values = parameterController.values(defaultValues)
     var stageIndex by rememberSaveable(block, topology) { mutableStateOf(0) }
     var zoomStage by rememberSaveable(block, topology) { mutableStateOf(false) }
     var showDetails by rememberSaveable(block, topology) { mutableStateOf(false) }
@@ -2603,10 +3210,10 @@ private fun RichPowerConverter(block: Rm4RichBlock) {
                     color = variant,
                 )
             }
-            CompactParameterSliders(
+            if (!hideParameters) CompactParameterSliders(
                 specs = specs,
                 values = values,
-                onChange = { name, value -> values = values + (name to value) },
+                onChange = { name, value -> parameterController.set(name, value) },
                 unitOf = { name ->
                     when (name) {
                         "Vin", "V" -> " V"
@@ -3194,8 +3801,13 @@ private fun RichCircuit(block: Rm4RichBlock) {
             add(Rm4Parameter("f", 1.0, 10_000.0, 50.0, 1.0))
         }
     }
+    val metrics = currentRm4Metrics()
+    val hideParameters = LocalRm4HideParameterControls.current
     val specs = block.parameters.ifEmpty { fallbackSpecs }
-    var values by remember(block) { mutableStateOf(specs.associate { it.name to it.default }) }
+    val defaultValues = remember(specs) { specs.associate { it.name to it.default } }
+    val bounds = remember(specs) { specs.associate { it.name to (it.min to it.max) } }
+    val parameterController = rememberRm4ParameterController(block, defaultValues, bounds)
+    val values = parameterController.values(defaultValues)
     val params = Rm4CircuitParams.fromMap(values)
     val result = remember(topology, params) { Rm4CircuitEngine.evaluate(topology, params) }
     val primary = MaterialTheme.colorScheme.primary
@@ -3204,10 +3816,10 @@ private fun RichCircuit(block: Rm4RichBlock) {
 
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
         if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
-        ParameterSliders(
+        if (!hideParameters) ParameterSliders(
             specs = specs,
             values = values,
-            onChange = { name, value -> values = values + (name to value) },
+            onChange = { name, value -> parameterController.set(name, value) },
             unitOf = { name -> circuitUnit(name) },
         )
         Surface(
@@ -3403,8 +4015,13 @@ private fun RichWaveform(block: Rm4RichBlock) {
             add(Rm4Parameter("phase", -180.0, 180.0, 0.0, 5.0))
         }
     }
+    val metrics = currentRm4Metrics()
+    val hideParameters = LocalRm4HideParameterControls.current
     val specs = block.parameters.ifEmpty { fallback }
-    var values by remember(block) { mutableStateOf(specs.associate { it.name to it.default }) }
+    val defaultValues = remember(specs) { specs.associate { it.name to it.default } }
+    val bounds = remember(specs) { specs.associate { it.name to (it.min to it.max) } }
+    val parameterController = rememberRm4ParameterController(block, defaultValues, bounds)
+    val values = parameterController.values(defaultValues)
     val params = Rm4WaveParams(
         amplitude = values["amplitude"] ?: values["A"] ?: 1.0,
         frequencyHz = values["frequency"] ?: values["f"] ?: 1.0,
@@ -3415,10 +4032,10 @@ private fun RichWaveform(block: Rm4RichBlock) {
 
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
         if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
-        ParameterSliders(
+        if (!hideParameters) ParameterSliders(
             specs = specs,
             values = values,
-            onChange = { name, value -> values = values + (name to value) },
+            onChange = { name, value -> parameterController.set(name, value) },
             unitOf = { name ->
                 when (name) {
                     "frequency", "f" -> " Hz"
@@ -3440,37 +4057,45 @@ private fun RichWaveform(block: Rm4RichBlock) {
 @Composable
 private fun RichSimulator(block: Rm4RichBlock) {
     val kind = remember(block.kind) { block.kind.ifBlank { "projectile" }.lowercase().replace('-', '_') }
-    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
+    val hideParameters = LocalRm4HideParameterControls.current
+    val fallback = remember(kind) {
+        when (kind) {
+            "ohm" -> listOf(
+                Rm4Parameter("voltage", 1.0, 240.0, 12.0, 1.0),
+                Rm4Parameter("resistance", 1.0, 10_000.0, 100.0, 1.0),
+            )
+            "quadratic" -> listOf(
+                Rm4Parameter("a", -5.0, 5.0, 1.0, 0.1),
+                Rm4Parameter("b", -10.0, 10.0, 0.0, 0.5),
+                Rm4Parameter("c", -10.0, 10.0, 0.0, 0.5),
+            )
+            else -> listOf(
+                Rm4Parameter("v0", 1.0, 80.0, 20.0, 0.5),
+                Rm4Parameter("angle", 5.0, 85.0, 45.0, 1.0),
+                Rm4Parameter("gravity", 1.0, 20.0, 9.8, 0.1),
+            )
+        }
+    }
+    val specs = block.parameters.ifEmpty { fallback }
+    val defaultValues = remember(specs) { specs.associate { it.name to it.default } }
+    val bounds = remember(specs) { specs.associate { it.name to (it.min to it.max) } }
+    val parameterController = rememberRm4ParameterController(block, defaultValues, bounds)
+    val values = parameterController.values(defaultValues)
+    val metrics = currentRm4Metrics()
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value * metrics.rowGapScale)) {
         if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
         when (kind) {
             "ohm" -> {
-                val fallback = remember {
-                    listOf(
-                        Rm4Parameter("voltage", 1.0, 240.0, 12.0, 1.0),
-                        Rm4Parameter("resistance", 1.0, 10_000.0, 100.0, 1.0),
-                    )
-                }
-                val specs = block.parameters.ifEmpty { fallback }
-                var values by remember(block) { mutableStateOf(specs.associate { it.name to it.default }) }
                 val result = remember(values) {
                     Rm4SimulatorEngine.ohm(values["voltage"] ?: values["V"] ?: 12.0, values["resistance"] ?: values["R"] ?: 100.0)
                 }
-                ParameterSliders(specs, values, { name, value -> values = values + (name to value) })
+                if (!hideParameters) ParameterSliders(specs, values, { name, value -> parameterController.set(name, value) })
                 Text(
                     "I = ${formatRm4Number(result.current)} A · P = ${formatRm4Number(result.power)} W（欧姆定律 P=UI=I²R）",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
             "quadratic" -> {
-                val fallback = remember {
-                    listOf(
-                        Rm4Parameter("a", -5.0, 5.0, 1.0, 0.1),
-                        Rm4Parameter("b", -10.0, 10.0, 0.0, 0.5),
-                        Rm4Parameter("c", -10.0, 10.0, 0.0, 0.5),
-                    )
-                }
-                val specs = block.parameters.ifEmpty { fallback }
-                var values by remember(block) { mutableStateOf(specs.associate { it.name to it.default }) }
                 val sampled = remember(values) {
                     Rm4ScienceOperations.executeQuadraticPlot(
                         a = values["a"] ?: 1.0,
@@ -3478,25 +4103,16 @@ private fun RichSimulator(block: Rm4RichBlock) {
                         c = values["c"] ?: 0.0,
                     )
                 }
-                ParameterSliders(specs, values, { name, value -> values = values + (name to value) })
+                if (!hideParameters) ParameterSliders(specs, values, { name, value -> parameterController.set(name, value) })
                 val points = sampled.value
                 if (sampled.ok && points != null) {
                     Rm4WaveCanvas(samples = points.map { it.second })
-                    Text("y = ax² + bx + c（经 plot_sample 结构化采样），拖动滑块实时更新图像。", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("y = ax² + bx + c · 拖动滑块实时更新图像", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     Text(sampled.message.ifBlank { "函数采样失败" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                 }
             }
             else -> {
-                val fallback = remember {
-                    listOf(
-                        Rm4Parameter("v0", 1.0, 80.0, 20.0, 0.5),
-                        Rm4Parameter("angle", 5.0, 85.0, 45.0, 1.0),
-                        Rm4Parameter("gravity", 1.0, 20.0, 9.8, 0.1),
-                    )
-                }
-                val specs = block.parameters.ifEmpty { fallback }
-                var values by remember(block) { mutableStateOf(specs.associate { it.name to it.default }) }
                 val result = remember(values) {
                     Rm4ScienceOperations.executeProjectile(
                         v0 = values["v0"] ?: values["speed"] ?: 20.0,
@@ -3504,17 +4120,17 @@ private fun RichSimulator(block: Rm4RichBlock) {
                         gravity = values["gravity"] ?: values["g"] ?: 9.8,
                     )
                 }
-                ParameterSliders(
+                if (!hideParameters) ParameterSliders(
                     specs = specs,
                     values = values,
-                    onChange = { name, value -> values = values + (name to value) },
+                    onChange = { name, value -> parameterController.set(name, value) },
                     unitOf = { name -> when (name) { "v0", "speed" -> " m/s"; "angle" -> "°"; "gravity", "g" -> " m/s²"; else -> "" } },
                 )
                 val projectile = result.value
                 if (result.ok && projectile != null) {
                     Rm4WaveCanvas(samples = projectile.trajectory.map { it.second })
                     Text(
-                        "射程 = ${formatRm4Number(projectile.range)} m · 最大高度 = ${formatRm4Number(projectile.maxHeight)} m · 飞行时间 = ${formatRm4Number(projectile.flightTime)} s（经 simulate_projectile 结构化计算）",
+                        "射程 = ${formatRm4Number(projectile.range)} m · 最大高度 = ${formatRm4Number(projectile.maxHeight)} m · 飞行时间 = ${formatRm4Number(projectile.flightTime)} s",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

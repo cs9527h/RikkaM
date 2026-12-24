@@ -2494,4 +2494,9 @@
     <string name="rm4_optional_pack_verified">Verified</string>
     <string name="rm4_optional_pack_unverified">Unverified</string>
     <string name="rm4_optional_pack_state_line">%1$s · %2$d rules</string>
+  <string name="setting_rich_media_display_mode">Rich media display</string>
+  <string name="setting_rich_media_display_mode_desc">Controls spacing, chart height and detail density for rich media. Comfortable is the default.</string>
+  <string name="setting_rich_media_mode_concise">Concise</string>
+  <string name="setting_rich_media_mode_comfortable">Comfortable</string>
+  <string name="setting_rich_media_mode_professional">Professional</string>
 </resources>

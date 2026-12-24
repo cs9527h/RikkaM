@@ -1,8 +1,8 @@
 {
-  "version": "4.0.1",
+  "version": "4.0.2",
   "measured": false,
-  "physicalDeviceStatus": "unmeasured_for_4.0.1",
-  "source": "4.0.1 用户体验专项正式版：仅有 API35 模拟器候选/覆盖升级运行摘要，未做真机复测",
+  "physicalDeviceStatus": "unmeasured_for_4.0.2",
+  "source": "4.0.2 富媒体排版与交互体验专项候选（未发布）：尚未真机复测",
   "device": "Xiaomi 24129PN74C · Android API 37 · arm64-v8a · 8 核 · 120Hz · RAM 15113MB",
   "buildType": "release",
   "thresholdPercent": 10,
@@ -14,6 +14,11 @@
   },
   "note": "4.0.1 未做真机复测，不能当作 4.0.1 真机性能结论；模拟器同机摘要见 RM4 候选/升级证据与 RM_RESUME。",
   "versionHistory": [
+    {
+      "version": "4.0.2",
+      "measured": "unmeasured",
+      "source": "富媒体排版与交互体验专项候选：等待自动化与真机截图验收，未发布"
+    },
     {
       "version": "4.0.1",
       "measured": "unmeasured",

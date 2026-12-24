@@ -2495,4 +2495,9 @@
     <string name="rm4_optional_pack_verified">ตรวจสอบแล้ว</string>
     <string name="rm4_optional_pack_unverified">ยังไม่ผ่านการตรวจสอบ</string>
     <string name="rm4_optional_pack_state_line">%1$s · %2$d กฎ</string>
+  <string name="setting_rich_media_display_mode">การแสดงสื่อสมบูรณ์</string>
+  <string name="setting_rich_media_display_mode_desc">ควบคุมระยะห่าง ความสูงของกราฟ และความหนาแน่นของรายละเอียดสื่อสมบูรณ์ โหมดสบายเป็นค่าเริ่มต้น</string>
+  <string name="setting_rich_media_mode_concise">กระชับ</string>
+  <string name="setting_rich_media_mode_comfortable">สบาย</string>
+  <string name="setting_rich_media_mode_professional">มืออาชีพ</string>
 </resources>

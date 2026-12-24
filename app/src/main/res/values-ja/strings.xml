@@ -2496,4 +2496,9 @@
     <string name="rm4_optional_pack_verified">検証済み</string>
     <string name="rm4_optional_pack_unverified">未検証</string>
     <string name="rm4_optional_pack_state_line">%1$s · %2$d 件のルール</string>
+  <string name="setting_rich_media_display_mode">リッチメディア表示</string>
+  <string name="setting_rich_media_display_mode_desc">リッチメディアの余白、グラフの高さ、詳細の密度を調整します。既定はゆったり表示です。</string>
+  <string name="setting_rich_media_mode_concise">簡潔</string>
+  <string name="setting_rich_media_mode_comfortable">ゆったり</string>
+  <string name="setting_rich_media_mode_professional">プロ</string>
 </resources>
