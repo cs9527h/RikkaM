@@ -12,6 +12,13 @@
 - Regression evidence run `51495368451` 的 16 个历史修复缺测欠账已由 `50e5564dd` 解决：新增 `scripts/test_rm4_release_regressions.py`（10 项）、补 `Rm4ScienceEngineTest`/`Rm4InteractiveTest`/`Rm4RichProtocolTest` 真实回归，并在 `rm072_exceptions.tsv` 登记真实证据映射（不改审计脚本、不重写历史、不伪造豁免）；脚本测试 502 项通过，run `51501442908` success。
 - 状态分布：104 项完成；部分 6 项 = 031/034/104/107/108/111（104 仅剩独立第三方审查/独立终审缺口，用户已批准发布且自动化发布门禁已完成，不计为完全验收）；外部阻塞 4 项 = 017/036/059/102（真实 API Key）；待实现 0。RM3 台账仍维持开发中 1/079、代码完成 99、自动化验证 16、待真实环境 4/020/114/115/120，未新增验收。
 
+### 2026-12-24 RikkaM 4.0.1 用户体验专项候选（未发布）
+
+- 基于用户上传的 RikkaM 4.0 真机录屏，分支 `ux/4.0.1-ux-optimization`、Draft PR #871 完成 4.0.1 候选；未扩大功能范围，4.0.0 Release/镜像/官网保持不变。
+- 核心实现：`Rm4PlotMath.kt`（函数轴变量归一化与明确错误、nice 刻度/自动缩放/等比例判定、视口/触摸最近点、三维透视旋转缩放）、`Rm4ExplanationConsistency.kt`（一致性抽检 + SI 前缀/角度/百分比换算、舍入容差、算式片段/不兼容单位防误报、详情数值去尾零）、`Rm4Science.kt`/`Rm4ScienceOperations.kt`/`Rm4ScienceTool.kt`（`normal_cdf` 一般正态/别名/字符串、高分辨率采样与明确错误）、`Rm4RichRenderer.kt`（双轴分布、调色板/图例/触摸提示、三维交互、紧凑/折叠参数、Buck 导通关断/路径高亮/节点标注/局部波形放大、一致性提示条、嵌套图去重标题、200% 字号滑块标签自适应与公式元信息 FlowRow、`Rm4WaveCanvas` 非有限首点保护）、`Background.kt`/`ChatPage.kt`（渐变/图片遮罩与顶部栏对比度）、`Rm4RichUiPrompt.kt`（横轴 `x`、`normal_cdf` 与一致性提示约定）。
+- 自动化证据（commit `a222b37c6`）：CI `51528145542` 全 job success；`Rm4UxRegressionTest` 7/7、`Rm4UxAcceptanceTest` 2/2（含手势冲突回归）；Android 8 `51528145781`、RM-020 折叠屏 `51528145678`、Dead code `51528145583`、RM-011 `51528145919`、Regression `51528145537`、Dependency audit `51528145535`、APK size `51528145596` 均 success。真实截图 `rm4-ux-401-{top,function,circuit,wave,surface3d,consistency}.png` 与 `rm4-surface-{light,dark}-font{1x,2x}.png` 已逐张查看并核对文案/曲线/交互/200% 布局。
+- 非公开候选 APK：`RikkaM-4.0.1.apk` 19,552,021 B（<25,000,000 B）、SHA-256 `895496cbb13854605fe64e66aa4204c5b412c682581a669d49188cd0399c5f93`、4.0.1/118、`com.rikkahub.mate`、minSdk 26、`arm64-v8a x86_64`、V2 证书 `e4b90a5f…f2c94a`；0.2.4(v10)→4.0.1(v118) 覆盖升级 passed（旧 DB/备份保留，仅模拟器指标）。候选 run `51528137083` success。PR #871 保持 Draft，4.0.1 未发布；RM4 台账 114 项计数口径与 4.0.0 发布基线不因候选改变，RM3 欠账未关闭。
+
 ### 2026-12-23 历史摘要（发布前快照；其中“不发布 4.0 / PR Draft”已被 2026-12-24 发布取代）
 当前状态摘要（2026-12-23，最终集中清账轮次，真实 OCR E2E 与候选 APK 实测后统计：完成 104、部分 5、外部阻塞 4、待实现 1）：
 - 本轮新增证据：公式引用/化学式/流式恢复/多行提示与全屏滚动回归；可选规则能力包生命周期 E2E；几何/相量/矩阵变换/连续分布/时间序列/动画/表图联动；生图进程强杀恢复 E2E；长会话/200% 字号/语义验收；真实 OCR 资源包由 CI 注入 androidTest assets 并在 API35 WebView 中停止镜像服务器后完成真实断网 WASM 识别（2026-12-23）。
