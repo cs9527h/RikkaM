@@ -9,13 +9,13 @@ Connect your preferred models, build personal assistants, and bring conversation
 [Download](https://github.com/cs9527h/RikkaM/releases) · [Changelog](CHANGELOG_MATE.md) · [User guide](docs/MATE_USER_GUIDE.md) · [Issues](https://github.com/cs9527h/RikkaM/issues)
 
 <!-- RELEASE-BLOCK:BEGIN -->
-> **Latest stable release: v4.0.0** (2026-12-24 release)
+> **Latest stable release: v4.0.0** (2026-12-24, commit `43ad0fba`)
 >
 > APK: [RikkaM-4.0.0.apk](https://github.com/cs9527h/RikkaM/releases/download/v4.0.0/RikkaM-4.0.0.apk) · 18.6 MB · universal (arm64-v8a + x86_64)
 >
-> SHA-256: `0772cfa3a36fa3720c7b997d1d0bdf433ae1c0563cea8ccab1ac6d8593dc94bf`
+> SHA-256: `e3c801c7b5369fde5682635a56efeb61ce805ef9d82219c39a9996cbed398f49`
 >
-> Summary: RM4 multimodal rich workspace, universal science calculation and plotting, offline OCR resource pack, image task recovery and nine-language improvements.
+> Summary: see the release notes for this version.
 >
 > Details: [v4.0.0 release notes](docs/releases/4.0.0.md).
 <!-- RELEASE-BLOCK:END -->
