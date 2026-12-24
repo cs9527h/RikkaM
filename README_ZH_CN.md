@@ -5,9 +5,9 @@
 <!-- RELEASE-BLOCK:BEGIN -->
 > **最新正式版：v4.0.0**（2026-12-24 正式发布）
 >
-> 安装包：[RikkaM-4.0.0.apk](https://github.com/cs9527h/RikkaM/releases/download/v4.0.0/RikkaM-4.0.0.apk) · 0.0 MB · universal（arm64-v8a + x86_64）
+> 安装包：[RikkaM-4.0.0.apk](https://github.com/cs9527h/RikkaM/releases/download/v4.0.0/RikkaM-4.0.0.apk) · 18.6 MB · universal（arm64-v8a + x86_64）
 >
-> SHA-256：`1111111111111111111111111111111111111111111111111111111111111111`
+> SHA-256：`0772cfa3a36fa3720c7b997d1d0bdf433ae1c0563cea8ccab1ac6d8593dc94bf`
 >
 > 本版摘要：4.0.0：RM4 多模态富媒体工作空间、通用科学计算与科学绘图、离线 OCR 资源包、图像生成任务与九种语言体验改进。
 >
