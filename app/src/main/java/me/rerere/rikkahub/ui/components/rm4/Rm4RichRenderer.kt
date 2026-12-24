@@ -339,7 +339,10 @@ private fun RichMathBlock(block: Rm4RichBlock) {
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
         if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
         MathBlock(latex = latex, modifier = Modifier.fillMaxWidth())
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+            verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
+        ) {
             if (refNumber != null) {
                 Text("公式 ($refNumber) · 编号：${block.id}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else if (block.id.isNotBlank()) {
@@ -629,6 +632,8 @@ private fun RichScienceControl(
             )
         }
         else -> {
+            // 大字号下同步放宽标签列，避免数值被省略号吞掉；普通字号保持紧凑的 108dp。
+            val labelWidth = (108f * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)).dp
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -639,7 +644,7 @@ private fun RichScienceControl(
                     style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.width(108.dp),
+                    modifier = Modifier.width(labelWidth),
                 )
                 Slider(
                     value = value.toFloat().coerceIn(variable.min.toFloat(), variable.max.toFloat()),
