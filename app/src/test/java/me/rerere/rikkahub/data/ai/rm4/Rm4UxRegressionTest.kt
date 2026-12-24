@@ -175,6 +175,23 @@ class Rm4UxRegressionTest {
         assertTrue(mismatch.single().message().contains("4"))
         assertTrue(mismatch.single().message().contains("3"))
 
+        // 单位换算与不同表达形式不应产生误报。
+        val milliAmp = Rm4ExplanationConsistency.check("电流 I = 3000 mA。", listOf(block))
+        assertTrue(milliAmp.toString(), milliAmp.isEmpty())
+        val kiloAmp = Rm4ExplanationConsistency.check("电流 I = 0.003 kA。", listOf(block))
+        assertTrue(kiloAmp.toString(), kiloAmp.isEmpty())
+        val fractionForm = Rm4ExplanationConsistency.check("电流 I = 12/4 = 3 A。", listOf(block))
+        assertTrue(fractionForm.toString(), fractionForm.isEmpty())
+        val omittedUnitMismatch = Rm4ExplanationConsistency.check("电流 I = 5。", listOf(block))
+        assertEquals(1, omittedUnitMismatch.size)
+        val ratioBlock = block.copy(
+            outputs = listOf(Rm4ScienceOutput(name = "eta", expression = "1/2", unit = "", digits = 4)),
+        )
+        val percent = Rm4ExplanationConsistency.check("效率 eta = 50%。", listOf(ratioBlock))
+        assertTrue(percent.toString(), percent.isEmpty())
+        val unitMismatch = Rm4ExplanationConsistency.check("电流 I = 5 V。", listOf(block))
+        assertTrue("incompatible unit must not be misreported as numeric mismatch", unitMismatch.isEmpty())
+
         val failureClaim = Rm4ExplanationConsistency.check("I 计算失败，所以改用估算。", listOf(block))
         assertTrue(failureClaim.isNotEmpty())
         assertEquals(Rm4ConsistencyIssue.Kind.CLAIMED_FAILURE, failureClaim.single().kind)

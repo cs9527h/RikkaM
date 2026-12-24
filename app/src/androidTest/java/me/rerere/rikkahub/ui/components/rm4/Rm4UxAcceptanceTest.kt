@@ -5,7 +5,11 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +30,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichProtocol
@@ -71,7 +77,8 @@ class Rm4UxAcceptanceTest {
             {"name":"D","min":0.05,"max":0.95,"default":0.4,"step":0.05},
             {"name":"R","min":1,"max":1000,"default":10,"step":1},
             {"name":"L","min":0.01,"max":100,"default":0.1,"step":0.01}
-          ]}
+          ]},
+          {"type":"science_plot","id":"surface-1","kind":"surface3d","expression":"sin(x)*cos(y)","xMin":-3,"xMax":3,"yMin":-3,"yMax":3}
         ]}
         ```
     """.trimIndent()
@@ -131,6 +138,7 @@ class Rm4UxAcceptanceTest {
         saveScreenshot("rm4-ux-401-top.png")
         compose.onNodeWithContentDescription("科学绘图 function：U/R", substring = true).performScrollTo().assertExists()
         compose.onNodeWithText("横轴变量“U”未声明，已按 x 绘制", substring = true).performScrollTo().assertExists()
+        saveScreenshot("rm4-ux-401-function.png")
 
         // 6 个参数 > 4：默认只展示前 3 个紧凑滑块，其余折叠在高级参数。
         compose.onNodeWithText("高级参数（3）").performScrollTo().assertExists()
@@ -143,6 +151,7 @@ class Rm4UxAcceptanceTest {
 
         // 电力电子交互：切换导通/关断、放大所选阶段并保留语义。
         compose.onNodeWithContentDescription("电力电子拓扑原理图：buck", substring = true).performScrollTo().assertExists()
+        saveScreenshot("rm4-ux-401-circuit.png")
         compose.onNodeWithText("切换到关断").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("当前阶段 开关关断", substring = true).assertExists()
@@ -150,12 +159,58 @@ class Rm4UxAcceptanceTest {
         compose.onNodeWithText("放大所选阶段").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
         compose.onNodeWithText("显示全周期").assertExists()
-        saveScreenshot("rm4-ux-401-power.png")
+        compose.onNodeWithText("开关节点电压").performScrollTo().assertExists()
+        saveScreenshot("rm4-ux-401-wave.png")
+
+        // 三维曲面：透视、旋转与缩放语义可达并归档截图。
+        compose.onNodeWithContentDescription("三维曲面，可拖动旋转", substring = true).performScrollTo().assertExists()
+        saveScreenshot("rm4-ux-401-surface3d.png")
 
         // 模型文字 I = 5 A 与本地结果 3 A 矛盾时必须有明确提示，展开后给出双方数值。
         compose.onNodeWithText("文字解释与本地计算结果可能不一致").performScrollTo().assertExists()
         compose.onNodeWithText("查看").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
         compose.onNodeWithText("正文写 I ≈ 5 A，本地计算结果为 I = 3 A", substring = true).assertExists()
+        compose.onNodeWithText("文字解释与本地计算结果可能不一致").performScrollTo().assertExists()
+        saveScreenshot("rm4-ux-401-consistency.png")
+    }
+
+    @Test
+    fun verticalScrollStartingOnPlotStillScrollsChatContainer() {
+        val plotOnly = """
+            ```rm4-ui
+            {"version":1,"blocks":[{"type":"science_plot","id":"gesture-plot","kind":"function","expression":"sin(x)","xMin":-6.28,"xMax":6.28}]}
+            ```
+        """.trimIndent()
+        val scrollState = ScrollState(0)
+        val settings = Settings()
+        compose.setContent {
+            CompositionLocalProvider(LocalSettings provides settings) {
+                MaterialExpressiveTheme(colorScheme = lightColorScheme()) {
+                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        Box(Modifier.fillMaxSize().verticalScroll(scrollState)) {
+                            Column {
+                                Rm4MessageContent(content = plotOnly)
+                                Spacer(Modifier.height(900.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitUntil(timeoutMillis = 6_000) {
+            compose.onAllNodes(hasContentDescription("科学绘图 function：sin(x)", substring = true))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        val plot = compose.onNodeWithContentDescription("科学绘图 function：sin(x)", substring = true)
+        plot.performScrollTo()
+        compose.waitForIdle()
+        val before = scrollState.value
+        plot.performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        assertTrue(
+            "vertical swipe starting on plot must scroll parent container ($before -> ${scrollState.value})",
+            scrollState.value > before,
+        )
     }
 }

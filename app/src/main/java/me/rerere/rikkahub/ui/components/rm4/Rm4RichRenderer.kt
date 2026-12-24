@@ -575,7 +575,7 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
             }
         }
         if (block.plotExpressions.isNotEmpty()) {
-            RichSciencePlot(block.copy(plotExpressions = block.plotExpressions), env = env)
+            RichSciencePlot(block.copy(plotExpressions = block.plotExpressions, title = ""), env = env)
         }
     }
 }
