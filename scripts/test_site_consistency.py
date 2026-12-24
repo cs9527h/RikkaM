@@ -19,7 +19,7 @@ def make_fixture(tmp: str) -> Path:
     shutil.copy(ROOT / "README.md", root / "README.md")
     shutil.copytree(ROOT / "website", root / "website")
     (root / "docs" / "releases").mkdir(parents=True)
-    for version in ("3.6.1", "3.6.0", "3.5.2", "3.5.1", "3.5.0", "3.4.0", "3.3.0", "3.2.0"):
+    for version in ("4.0.0", "3.6.1", "3.6.0", "3.5.2", "3.5.1", "3.5.0", "3.4.0", "3.3.0", "3.2.0"):
         shutil.copy(ROOT / "docs" / "releases" / f"{version}.md", root / "docs" / "releases" / f"{version}.md")
     (root / ".github" / "workflows").mkdir(parents=True)
     shutil.copy(ROOT / ".github" / "workflows" / "pages.yml", root / ".github" / "workflows" / "pages.yml")
@@ -67,7 +67,15 @@ class SiteGateTest(unittest.TestCase):
             page.write_text(page.read_text(encoding="utf-8") + "\n<!-- Rikkahub-M RM4 已发布 -->\n", encoding="utf-8")
             problems = gate.check_site(root)
             self.assertTrue(any("旧公开品牌名" in p for p in problems), problems)
-            self.assertTrue(any("RM4" in p for p in problems), problems)
+            self.assertTrue(any("未发布版本宣传" in p for p in problems), problems)
+
+    def test_allows_current_stable_version_but_rejects_future_version(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_fixture(tmp)
+            released = gate.parse_release_block(root)["version"]
+            self.assertFalse(gate.unreleased_version_claim(f"RikkaM {released}", released))
+            self.assertTrue(gate.unreleased_version_claim("RikkaM 99.0.0", released))
+            self.assertTrue(gate.unreleased_version_claim("RM4 preview", released))
 
     def test_detects_missing_local_asset(self):
         with tempfile.TemporaryDirectory() as tmp:

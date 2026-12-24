@@ -6,7 +6,7 @@
   1. README 的 RELEASE-BLOCK 可解析（版本、日期、APK 文件名/链接/大小/SHA-256）；
   2. 中英文首页都展示同一最新正式版：版本号、日期、APK 链接、文件名、大小与 SHA-256；
   3. 每个首页都有 viewport、lang、hreflang 与语言切换，所有相对资源/链接真实存在；
-  4. 官网不使用旧公开品牌名，不宣传未发布的 RM4；
+  4. 官网不使用旧公开品牌名，不宣传未发布版本（内部简称或高于 README 正式版）；
   5. 更新日志里列出的每个版本都有 docs/releases/<版本>.md 正式发布说明；
   6. Pages 工作流存在且使用官方 deploy-pages 流程，website/.nojekyll 存在，404 页存在；
   7. 站点总大小保持在静态托管预算内。
@@ -21,12 +21,26 @@ import re
 import sys
 
 LEGACY_TOKENS = ("Rikkahub-M", "RikkaHub-M", "RikkahubMate", "Rikkahub Mate", "RikkaHub Mate")
-UNRELEASED_PATTERN = re.compile(r"(?i)(?:\bRM\s*4\b|RikkaM\s*4(?:\.0)?\b)")
+UNRELEASED_SHORTHAND = re.compile(r"(?i)\bRM\s*4\b")
+VERSION_CLAIM = re.compile(r"(?i)\bRikkaM\s+(\d+\.\d+(?:\.\d+)?)\b")
 MAX_SITE_BYTES = 5 * 1024 * 1024
 
 
 def read(root: pathlib.Path, rel: str) -> str:
     return (root / rel).read_text(encoding="utf-8")
+
+
+def _version_tuple(value: str) -> tuple[int, ...]:
+    parts = [int(part) for part in value.split(".")]
+    return tuple(parts + [0] * (3 - len(parts)))
+
+
+def unreleased_version_claim(text: str, released: str) -> bool:
+    """站点不得使用未发布的内部简称，也不得宣传高于 README 当前正式版的版本。"""
+    if UNRELEASED_SHORTHAND.search(text):
+        return True
+    current = _version_tuple(released)
+    return any(_version_tuple(match.group(1)) > current for match in VERSION_CLAIM.finditer(text))
 
 
 def parse_release_block(root: pathlib.Path) -> dict[str, str]:
@@ -110,8 +124,8 @@ def check_site(root: pathlib.Path) -> list[str]:
                 continue
             if not target.exists():
                 problems.append(f"{rel}: 本地引用不存在：{ref}")
-        if UNRELEASED_PATTERN.search(html):
-            problems.append(f"{rel}: 出现未发布版本宣传（RM4）")
+        if unreleased_version_claim(html, release["version"]):
+            problems.append(f"{rel}: 出现未发布版本宣传（内部简称或高于 README 正式版）")
 
     # 全站文本不得使用旧公开品牌名
     for path in sorted(site.rglob("*")):
@@ -121,8 +135,8 @@ def check_site(root: pathlib.Path) -> list[str]:
         for token in LEGACY_TOKENS:
             if token in text:
                 problems.append(f"{path.relative_to(root)}: 含旧公开品牌名 {token}")
-        if UNRELEASED_PATTERN.search(text):
-            problems.append(f"{path.relative_to(root)}: 出现未发布版本宣传（RM4）")
+        if unreleased_version_claim(text, release["version"]):
+            problems.append(f"{path.relative_to(root)}: 出现未发布版本宣传（内部简称或高于 README 正式版）")
 
     # 更新日志里列出的每个版本都必须有正式发布说明
     for rel in ("website/index.html", "website/en/index.html"):

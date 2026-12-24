@@ -38,7 +38,7 @@ class WorkflowContractsTest(unittest.TestCase):
         self.assertIn('[ "$UPGRADE_RESULT" = success ]', publish)
         self.assertIn("steps.gate.outputs.publish == 'true'", publish)
         self.assertIn("github.ref == 'refs/heads/master'", publish)
-        self.assertIn('[ "$EVENT_NAME" = workflow_dispatch ]', publish)
+        self.assertIn('[ "$EVENT_NAME" = workflow_dispatch ] || [ "$EVENT_NAME" = push ]', publish)
         self.assertIn('[ "$REF" = refs/heads/master ]', publish)
         # job 级表达式不再直接决定发布；发布由 gate 步骤统一求值，避免整 job 被 skipped
         self.assertNotIn("inputs.publish_release", publish)
@@ -82,7 +82,7 @@ class WorkflowContractsTest(unittest.TestCase):
         """升级截图只服务于 publish；push 触发的日常完整集成跑不到 publish，
         再起第二台模拟器是纯浪费（实测 2.2~2.7 分钟/次）。"""
         upgrade = job(RELEASE, "upgrade")
-        self.assertIn("github.event_name == 'workflow_dispatch'", upgrade)
+        self.assertIn("github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/master')", upgrade)
         # 门禁本身不能因此放松：publish 仍然要求 build 与 upgrade 都成功。
         publish = job(RELEASE, "publish")
         self.assertIn('[ "$UPGRADE_RESULT" = success ]', publish)

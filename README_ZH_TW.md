@@ -9,15 +9,15 @@
 [下載安裝](https://github.com/cs9527h/RikkaM/releases) · [更新日誌](CHANGELOG_MATE.md) · [使用指南](docs/MATE_USER_GUIDE.md) · [回報問題](https://github.com/cs9527h/RikkaM/issues)
 
 <!-- RELEASE-BLOCK:BEGIN -->
-> **最新正式版：v3.6.1**（2026-12-21，commit `eeabb7cb`）
+> **最新正式版：v4.0.0**（2026-12-24 正式發布）
 >
-> 安裝包：[RikkaM-3.6.1.apk](https://github.com/cs9527h/RikkaM/releases/download/v3.6.1/RikkaM-3.6.1.apk) · 18.3 MB · universal（arm64-v8a + x86_64）
+> 安裝包：[RikkaM-4.0.0.apk](https://github.com/cs9527h/RikkaM/releases/download/v4.0.0/RikkaM-4.0.0.apk) · 0.0 MB · universal（arm64-v8a + x86_64）
 >
-> SHA-256：`8b416a90d9f7de95dab45201aa190a09f027d6fb41c902aae513c917aabb6601`
+> SHA-256：`1111111111111111111111111111111111111111111111111111111111111111`
 >
-> 本版摘要：3.6.1：公开品牌统一为 RikkaM，同时保留内部兼容标识与旧版更新器升级通道，历史下载与签名证据不变。
+> 本版摘要：4.0.0：RM4 多模態富媒體工作空間、通用科學計算與科學繪圖、離線 OCR 資源包、圖像生成任務與九種語言體驗改進。
 >
-> 完整說明見 [v3.6.1 更新日誌](docs/releases/3.6.1.md)。
+> 完整說明見 [v4.0.0 更新日誌](docs/releases/4.0.0.md)。
 <!-- RELEASE-BLOCK:END -->
 
 ## 快速開始
