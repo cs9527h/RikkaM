@@ -28,7 +28,16 @@ class Rm4ScienceLimitsTest {
     }
 
     @Test
+    fun polynomialExpansionIsBoundedBeforeConvolution() {
+        assertNull(Rm4ScienceEngine.parsePolynomial("((x+1)^20)^20"))
+        assertNull(Rm4ScienceEngine.parsePolynomial("(x^20)^10*(x^20)^10"))
+        assertEquals(20, Rm4ScienceEngine.parsePolynomial("(x+1)^20")!!.coeffs.keys.maxOrNull())
+    }
+
+    @Test
     fun complexDivisionIsInvariantUnderCommonScaling() {
+        val edge = Rm4Complex(Double.MAX_VALUE) / Rm4Complex(0.75, 0.75)
+        assertEquals(2.0 / 3.0, edge.re / Double.MAX_VALUE, 1e-14)
         val rng = Random(410)
         repeat(40) {
             val scale = Math.scalb(1.0, rng.nextInt(-1000, 1001))

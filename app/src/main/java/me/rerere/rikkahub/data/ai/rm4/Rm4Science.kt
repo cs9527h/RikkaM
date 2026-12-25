@@ -46,8 +46,8 @@ data class Rm4Complex(val re: Double, val im: Double = 0.0) {
         val c = other.re / scale
         val d = other.im / scale
         val denom = c * c + d * d
-        val a = (re / scale) / denom
-        val b = (im / scale) / denom
+        val a = if (scale < 1.0 && abs(re) > Double.MAX_VALUE * scale) (re / denom) / scale else (re / scale) / denom
+        val b = if (scale < 1.0 && abs(im) > Double.MAX_VALUE * scale) (im / denom) / scale else (im / scale) / denom
         return Rm4Complex(a * c + b * d, b * c - a * d)
     }
     fun abs(): Double = hypot(re, im)
@@ -450,6 +450,9 @@ object Rm4ScienceEngine {
     private class PolyParser(private val s: String, private val variable: String) {
         var pos = 0
 
+        // Bound the expansion *before* multiplying dense coefficient maps.
+        private fun Rm4Polynomial.degree() = coeffs.keys.maxOrNull() ?: 0
+
         fun parseExpression(min: Int): Rm4Polynomial {
             var left = parseUnary()
             while (pos < s.length) {
@@ -461,9 +464,13 @@ object Rm4ScienceEngine {
                 left = when (op) {
                     '+' -> left + right
                     '-' -> left - right
-                    '*' -> left * right
+                    '*' -> {
+                        require(left.degree() + right.degree() <= 256)
+                        left * right
+                    }
                     else -> left
                 }
+                require(left.coeffs.values.all { it.isFinite() })
             }
             return left
         }
@@ -485,8 +492,10 @@ object Rm4ScienceEngine {
                 val rawExp = exponent.coeffs[0]?.takeIf { exponent.coeffs.size == 1 && exponent.coeffs.containsKey(0) } ?: error("pow")
                 val rounded = kotlin.math.round(rawExp)
                 if (abs(rawExp - rounded) > 1e-9) error("pow")
-                if (rounded.toInt() !in 0..20) error("pow")
-                return base.pow(rounded.toInt()) ?: error("pow")
+                if (rounded.toInt() !in 0..20 || base.degree() * rounded.toInt() > 256) error("pow")
+                val powered = base.pow(rounded.toInt()) ?: error("pow")
+                require(powered.coeffs.values.all { it.isFinite() })
+                return powered
             }
             return base
         }
@@ -496,7 +505,9 @@ object Rm4ScienceEngine {
             if (s[pos] == '(') { pos++; val v = parseExpression(0); if (pos >= s.length || s[pos] != ')') error(")"); pos++; return v }
             if (s[pos].isDigit() || s[pos] == '.') {
                 val start = pos; while (pos < s.length && (s[pos].isDigit() || s[pos] == '.')) pos++
-                return Rm4Polynomial(mapOf(0 to s.substring(start, pos).toDouble()))
+                val number = s.substring(start, pos).toDouble()
+                require(number.isFinite())
+                return Rm4Polynomial(mapOf(0 to number))
             }
             if (s[pos] == variable[0]) { pos++; return Rm4Polynomial(mapOf(1 to 1.0)) }
             error("char")
