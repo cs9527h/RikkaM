@@ -1,6 +1,6 @@
-# RikkaM 4.0.2 富媒体排版与交互体验专项候选收尾（2026-12-25，未发布，PR #872 Draft）
+# RikkaM 4.0.2 富媒体排版与交互体验专项正式发布（2026-12-25）
 
-- 状态：分支 `ux/4.0.2-rich-media`，最终候选代码提交 **`3a7dc7fa21c204a15c972ce44414ae3358db5744`**（提交栈 `3a7dc7fa2` ← `b1684917f` ← `255558247` ← `3cad3a462`）；PR **#872 保持 Draft**（`open`, `draft=true`, `mergeable_state=clean`, base `master`），未合并 master、未发布 GitHub Release、未更新国内更新源/官网/应用内正式更新信息、未覆盖历史版本。**用户尚未批准 4.0.2 正式发布，保持候选状态等待决定**。
+- 发布状态（2026-12-25）：用户已批准 RikkaM 4.0.2 正式发布；PR #872 由 Draft 转正并合并至 master，正式发布流水线执行与线上校验结果将在发布完成后补记于本节顶部。候选代码提交 **`3a7dc7fa21c204a15c972ce44414ae3358db5744`**（提交栈 `3a7dc7fa2` ← `b1684917f` ← `255558247` ← `3cad3a462`），分支 `ux/4.0.2-rich-media`；保留全部自动化质量门禁，不覆盖任何历史版本。
 - 最新全绿证据（commit `3a7dc7fa2`，GitHub API 已复核 10 个工作流均 `completed success`）：
   - CI build run **`51621534010`** 5 个 job 全部 success：Build/test/lint `159558434246`、guards `159558434249`、pr-only gates `159558434253`、misc `159558434297`、主仪器化 `159558434304`。misc 日志统计 66 个仪器化用例通过、0 失败、0 assumption skip；`Rm4Ux402AcceptanceTest` 3/3（共享参数/技术详情折叠/三模式、640dp 深色约束与 200% 字号、通用折线图轴标题/图例/局部放大/触摸提示）、`Rm4LongSessionStressTest` 1/1、`Rm4OfflineOcrEndToEndTest` 5/5、`Rm4OptionalPackEndToEndTest` 1/1、`Rm4SurfaceAcceptanceTest` 1/1、`Rm4UxAcceptanceTest` 2/2。
   - Android 8 `51621534071`、RM4 release candidate `51621526521`（build `159558292667`、upgrade `159564708935`）、APK size `51621534033`、Regression evidence `51621533993`、Dead code `51621533934`、RM-011 `51621533926`、Chat window scroll `51621534007`、Dependency audit `51621534003`、PR path labels `51621534065` 均 success。
@@ -8,7 +8,7 @@
 - 候选 APK（不公开发布，artifact `RM4-release-candidate-apk` ID `17783801431`）：`RikkaM-4.0.2.apk` **19,585,729 B（约 18.7 MiB，<25,000,000 B 门禁）**，SHA-256 **`746fccde5f534645557f90f0ede29e999b69b83c7dfa64af8f1485139e6f70c9`**（本地 `sha256sum` 与 `SHA256SUMS.txt` 一致）。独立 `apksigner verify` 通过 V2，证书 SHA-256 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`（与 4.0.0/4.0.1 一致）；`aapt2 dump badging` 确认 `com.rikkahub.mate`、4.0.2/119、minSdk 26、targetSdk 37、`arm64-v8a x86_64`。
 - 覆盖升级（artifact `RM4-release-candidate-upgrade-screens` ID `17783024951`）：`signed-upgrade-data.json` 显示 0.2.4(v10)→4.0.2(v119) 原位覆盖升级 `passed`，旧 `databases/mate_liyu_v1.db`、`files/upgrade-contract/...bin`、`files/legacy-mate-backup/...bin` 的 3 个 SHA-256 保留（范围仅旧 DB/sidecar/legacy 备份/合成私有文件，不等同聊天语义迁移）；`candidate-yes.png` 显示候选启动正常进入 `New Chat`；`perf-summary.json` 仅 API35 x86_64 模拟器：冷启动中位 1643→1576 ms、PSS 77,272→80,524 KB、janky 116/134→94/105、p95 109→109 ms、p99 121→125 ms（非真机/耗电结论）。
 - 文档同步：`docs/releases/4.0.2.md` 已写入真实 CI/截图/候选 APK/升级/性能/限制并保持“候选、未发布”口径；`docs/rm4/DEV_LEDGER.md` 已更新 4.0.2 候选收尾记录，台账口径仍 114 项（完成 104、部分 6 = 031/034/104/107/108/111、外部阻塞 4 = 017/036/059/102、待实现 0），RM3 历史欠账未关闭；未新增功能、未提高任何既有验收状态。
-- 已知限制：真实外部 API Key、真机/平板/折叠屏/横屏人工截图、TalkBack 真人朗读、真机性能/耗电与独立第三方审查仍未验收；4.0.2 截图/验收由同一 Agent 完成，非独立审查。后续若用户批准发布，再执行 PR #872 转正合并、正式发布流水线、Release/镜像/官网同步与下载校验；当前不执行任何发布动作。
+- 已知限制：真实外部 API Key、真机/平板/折叠屏/横屏人工截图、TalkBack 真人朗读、真机性能/耗电与独立第三方审查仍未验收；4.0.2 截图/验收由同一 Agent 完成，非独立审查。当前正执行用户批准的 PR #872 转正合并与正式发布流水线，发布完成后补记最终产物、签名/校验与线上同步证据。
 
 ---
 
