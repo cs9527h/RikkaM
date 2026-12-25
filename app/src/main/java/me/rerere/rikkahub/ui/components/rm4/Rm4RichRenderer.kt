@@ -2414,7 +2414,8 @@ private fun RichProgressChart(block: Rm4RichBlock, kind: String) {
                             .fillMaxWidth(progress.fraction.toFloat().coerceIn(0f, 1f))
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(7.dp))
-                            .background(primaryColor),
+                            .background(primaryColor)
+                            .testTag("$tag-bar"),
                     )
                 }
             }
@@ -2468,9 +2469,11 @@ private fun RichChart(block: Rm4RichBlock) {
         }
     }
     var localZoom by rememberSaveable(block) { mutableStateOf(1f) }
-    val xLabel = block.xLabel.trim().ifBlank {
-        if (kind == "bar" || (kind == "line" && block.labels.isNotEmpty())) "类别" else "x"
-    }
+    val categorical = kind == "bar" || (
+        kind == "line" && block.labels.isNotEmpty() &&
+            block.labels.any { it.trim().toDoubleOrNull() == null }
+        )
+    val xLabel = block.xLabel.trim().ifBlank { if (categorical) "类别" else "x" }
     val yLabel = block.yLabel.trim().ifBlank { "y" }
     val xUnit = block.xUnit.trim()
     val yUnit = block.yUnit.trim()
@@ -2565,7 +2568,6 @@ private fun RichChart(block: Rm4RichBlock) {
                         val finiteValues = series.flatMap { it.values }.filter { it.isFinite() }
                         if (finiteValues.isEmpty()) return@detectTapGestures
                         val scatter = kind == "scatter"
-                        val categorical = kind == "bar" || (kind == "line" && block.labels.isNotEmpty())
                         val xs = series.flatMap { item -> item.x.ifEmpty { item.values.indices.map { i -> i.toDouble() } } }
                         val ys = finiteValues
                         val xMin: Double = xs.minOrNull() ?: 0.0
@@ -2625,7 +2627,6 @@ private fun RichChart(block: Rm4RichBlock) {
                     }
                 }
                 .semantics {
-                    val categorical = kind == "bar" || (kind == "line" && block.labels.isNotEmpty())
                     val axisSummary = if (categorical) {
                         val axisName = xLabel.ifBlank { "类别" }
                         val categories = block.labels.filter { it.isNotBlank() }.take(8).joinToString("、")
@@ -2639,7 +2640,6 @@ private fun RichChart(block: Rm4RichBlock) {
             val allValues = series.flatMap { it.values }.filter { it.isFinite() }
             if (allValues.isEmpty()) return@Canvas
             val scatter = kind == "scatter"
-            val categorical = kind == "bar" || (kind == "line" && block.labels.isNotEmpty())
             val catLabels = when {
                 block.labels.isNotEmpty() -> block.labels
                 kind == "bar" && series.size > 1 && series.all { it.values.size == 1 } -> series.map { it.name }

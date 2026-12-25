@@ -112,6 +112,7 @@ class Rm4NativeRichMediaAcceptanceTest {
     @get:Rule val compose = createComposeRule()
 
     private fun saveScreenshot(name: String, tag: String = "rm4-native-root") {
+        compose.waitForIdle()
         val image = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val dir = File(context.filesDir, "rm4-screens").also { it.mkdirs() }
@@ -134,6 +135,7 @@ class Rm4NativeRichMediaAcceptanceTest {
     }
 
     private fun assertChartHasColor(tag: String, hex: String, minPixels: Int = 40) {
+        compose.waitForIdle()
         val digits = hex.removePrefix("#")
         val tr = digits.substring(0, 2).toInt(16)
         val tg = digits.substring(2, 4).toInt(16)
@@ -538,17 +540,21 @@ class Rm4NativeRichMediaAcceptanceTest {
 
         // 环形/线性进度：本地计算中心百分比、已完成/剩余/总量/状态，不显示 COMPUTED 等内部状态。
         compose.onNodeWithContentDescription("环形进度 75%：已完成 3 项，剩余 1 项，总量 4 项，状态 进行中").performScrollTo().assertExists()
+        compose.waitForIdle()
         assertChartHasColor("rm4-chart-ring-progress", "#1D4ED8", minPixels = 20)
         compose.onNodeWithContentDescription("进度条 75%：已完成 18 课时，剩余 6 课时，总量 24 课时，状态 接近完成").performScrollTo().assertExists()
+        compose.waitForIdle()
         compose.onNodeWithTag("rm4-chart-linear-progress").performScrollTo().assertExists()
-        assertChartHasColor("rm4-chart-linear-progress", "#B45309", minPixels = 20)
+        compose.waitForIdle()
+        saveScreenshot("rm4-native-410-chart-progress.png")
+        assertChartHasColor("rm4-chart-linear-progress-bar", "#B45309", minPixels = 20)
         assertTrue(compose.onAllNodesWithText("COMPUTED", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithText("采样计算中", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithText("\"blocks\"", substring = true).fetchSemanticsNodes().isEmpty())
-        saveScreenshot("rm4-native-410-chart-progress.png")
 
         // 分类柱状图/折线图：显示真实分类标签，语义中不出现无意义数字横轴 x；支持模型指定颜色。
         compose.onNodeWithContentDescription("通用图表 bar", substring = true).performScrollTo()
+        compose.waitForIdle()
         val barDesc = compose.onNodeWithContentDescription("通用图表 bar", substring = true)
             .fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" ")
         assertTrue(barDesc.contains("分类轴 类别"))

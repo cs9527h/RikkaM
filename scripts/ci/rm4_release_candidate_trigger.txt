@@ -1,1 +1,1 @@
-2026-12-25T07:00:00+00:00 candidate 4.1.0 chart palette progress axes acceptance compile fix
+2026-12-25T07:25:00+00:00 candidate 4.1.0 chart categorical labels and progress capture settle
