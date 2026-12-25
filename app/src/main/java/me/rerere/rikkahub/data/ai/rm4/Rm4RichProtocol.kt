@@ -369,6 +369,13 @@ object Rm4RichProtocol {
                             if (chartKind in setOf("pie", "donut") &&
                                 block.values.isEmpty() && block.series.isEmpty()
                             ) return "饼图/环形图缺少数据"
+                            if (chartKind == "pie" || chartKind == "donut") {
+                                val slices = block.values.ifEmpty { block.series.flatMap { it.values } }
+                                val total = slices.sum()
+                                if (slices.any { !it.isFinite() || it < 0.0 } || !total.isFinite() || total <= 0.0) {
+                                    return "饼图/环形图要求非负数值和有限的正总量"
+                                }
+                            }
                             if (block.colors.size > 8 && chartKind in setOf("pie", "donut")) return "饼图/环形图颜色数量不能超过 8"
                         }
                     }

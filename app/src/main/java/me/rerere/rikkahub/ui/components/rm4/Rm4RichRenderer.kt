@@ -2326,7 +2326,7 @@ private fun RichTable(block: Rm4RichBlock) {
 private fun RichProgressChart(block: Rm4RichBlock, kind: String) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalDarkMode.current
-    val progress = Rm4ChartData.resolveProgress(block)
+    val progress = remember(block) { Rm4ChartData.resolveProgress(block) }
     val background = colors.surfaceContainerLow
     val primaryColor = Rm4ChartPalette.resolve(block.colors, 1, dark, background).colors.first()
     val unitText = progress.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
@@ -2456,7 +2456,9 @@ private fun RichChart(block: Rm4RichBlock) {
         barPerCategoryColors -> series.first().values.size
         else -> series.size
     }
-    val resolvedColors = Rm4ChartPalette.resolve(requestedColors, colorCount, dark, surfaceColor)
+    val resolvedColors = remember(block, dark, surfaceColor) {
+        Rm4ChartPalette.resolve(requestedColors, colorCount, dark, surfaceColor)
+    }
     val palette = resolvedColors.colors.ifEmpty { Rm4ChartPalette.palette(dark) }
     val legend: List<Pair<String, Color>> = when {
         kind == "pie" || kind == "donut" -> slices.mapIndexed { index, slice ->
@@ -2505,10 +2507,11 @@ private fun RichChart(block: Rm4RichBlock) {
                     val centerX = size.width / 2f
                     val centerY = size.height / 2f
                     var start = -90f
-                    val gap = if (slices.size > 1) 0.8f else 0f
+                    val maxGap = if (slices.size > 1) 0.8f else 0f
                     slices.forEachIndexed { index, slice ->
                         val sweep = (slice.value / total * 360.0).toFloat()
-                        val drawSweep = (sweep - gap).coerceAtLeast(0.4f)
+                        val gap = min(maxGap, sweep * 0.1f)
+                        val drawSweep = sweep - gap
                         val color = palette.getOrElse(index) { palette.first() }
                         if (kind == "donut") {
                             val stroke = side * 0.20f
@@ -2906,7 +2909,7 @@ private fun RichDetails(block: Rm4RichBlock) {
 
 @Composable
 private fun RichQuiz(block: Rm4RichBlock) {
-    var selected by remember(block.id) { mutableStateOf<Int?>(null) }
+    var selected by remember(block) { mutableStateOf<Int?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
         Text(block.title.ifBlank { block.text.ifBlank { "小测验" } }, fontWeight = FontWeight.SemiBold)
         if (block.title.isNotBlank() && block.text.isNotBlank()) RichMarkdown(content = block.text)
@@ -3355,7 +3358,7 @@ private fun RichMindMap(block: Rm4RichBlock) {
 
 @Composable
 private fun RichWriting(block: Rm4RichBlock) {
-    var text by remember(block.id) { mutableStateOf(block.text) }
+    var text by remember(block) { mutableStateOf(block.text) }
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
         OutlinedTextField(
             value = text,

@@ -136,7 +136,7 @@ object Rm4ChartPalette {
         val base = palette(dark)
         val selected = arrayOfNulls<Color>(count)
         val issues = mutableListOf<Rm4ChartColorIssue>()
-        val effectiveBackground = if (background.luminance() < 0.02f && !dark) Color(0xFF101014) else background
+        val effectiveBackground = background
         requested.take(count).forEachIndexed { index, raw ->
             if (raw.isBlank()) return@forEachIndexed
             val parsed = parse(raw)
@@ -149,7 +149,7 @@ object Rm4ChartPalette {
                 issues += Rm4ChartColorIssue(index, raw, "与背景对比度不足 ${"%.2f".format(contrast)}")
                 return@forEachIndexed
             }
-            val duplicate = selected.take(index).filterNotNull().firstOrNull { deltaE(it, parsed) < MIN_DELTA_E }
+            val duplicate = selected.asSequence().take(index).filterNotNull().firstOrNull { deltaE(it, parsed) < MIN_DELTA_E }
             if (duplicate != null) {
                 issues += Rm4ChartColorIssue(index, raw, "与其他系列颜色过于接近")
                 return@forEachIndexed
@@ -160,7 +160,7 @@ object Rm4ChartPalette {
         for (index in 0 until count) {
             if (selected[index] != null) continue
             usedFallback = true
-            val existing = selected.filterNotNull()
+            val existing = selected.asSequence().filterNotNull()
             var candidate = base[index % base.size]
             var attempts = 0
             while (existing.any { deltaE(it, candidate) < MIN_DELTA_E } || contrastRatio(candidate, effectiveBackground) < MIN_CONTRAST) {
@@ -171,7 +171,13 @@ object Rm4ChartPalette {
                     attempts % 3 == 2 -> blend(seed, if (dark) Color.Black else Color.White, 0.16f)
                     else -> seed
                 }
-                if (attempts > 24) break
+                if (attempts > 24) {
+                    // A custom surface can invalidate the whole theme palette.
+                    if (contrastRatio(candidate, background) < MIN_CONTRAST) {
+                        candidate = listOf(Color.Black, Color.White).maxBy { contrastRatio(it, background) }
+                    }
+                    break
+                }
             }
             selected[index] = candidate
         }
@@ -239,41 +245,30 @@ object Rm4ChartData {
      */
     fun resolveProgress(block: Rm4RichBlock): Rm4ProgressData {
         val unit = block.unit.trim().ifBlank { block.yUnit.trim() }
-        val explicitTotal = block.total?.takeIf { it.isFinite() && it > 0.0 }
-        var total: Double? = explicitTotal
-        var completed: Double? = block.completed?.takeIf { it.isFinite() }
-        if (completed == null && block.values.size >= 1) {
-            completed = block.values[0].takeIf { it.isFinite() }
-            if (total == null) total = block.values.getOrNull(1)?.takeIf { it.isFinite() && it > 0.0 }
+        fun invalid() = Rm4ProgressData(unit = unit, error = "进度数据缺失、无效或相互矛盾")
+        if (block.series.size > 1 || (block.series.isNotEmpty() && block.values.isNotEmpty())) return invalid()
+        val values = block.series.singleOrNull()?.values ?: block.values
+        if (values.size > 2) return invalid()
+        val total = block.total ?: values.getOrNull(1) ?: 100.0
+        if (!total.isFinite() || total <= 0.0) return invalid()
+        fun agrees(a: Double, b: Double): Boolean =
+            a.isFinite() && b.isFinite() && abs(a - b) <= 1e-10 * total
+        if (values.size == 2 && !agrees(total, values[1])) return invalid()
+        val amount = block.completed ?: values.firstOrNull()
+        val ratio = block.progress ?: block.expression.trim().takeIf { it.isNotEmpty() }?.let {
+            Rm4Expression.evaluate(it) ?: return invalid()
         }
-        if (completed == null && block.remaining != null && total != null) {
-            val remaining = block.remaining.takeIf { it.isFinite() }
-            if (remaining != null) completed = total - remaining
+        val fromRatio = ratio?.let {
+            if (!it.isFinite() || it !in 0.0..100.0) return invalid()
+            (if (it <= 1.0) it else it / 100.0) * total
         }
-        if (completed == null) {
-            val progressValue = block.progress?.takeIf { it.isFinite() }
-                ?: block.expression.trim().takeIf { it.isNotBlank() }?.let { expr ->
-                    Rm4Expression.evaluate(expr)?.takeIf { it.isFinite() }
-                }
-            if (progressValue != null) {
-                val basis = total ?: 100.0
-                completed = when {
-                    progressValue in 0.0..1.0 && explicitTotal != null -> progressValue * basis
-                    progressValue in 0.0..1.0 -> (progressValue * 100.0).also { total = basis }
-                    else -> progressValue / 100.0 * basis
-                }
-                if (total == null) total = basis
-            }
-        }
-        if (completed == null) completed = 0.0
-        val safeTotal = total ?: 100.0
-        if (!safeTotal.isFinite() || safeTotal <= 0.0) {
-            return Rm4ProgressData(statusLabel = block.statusLabel.ifBlank { block.status }, unit = unit, error = "进度总量必须大于 0")
-        }
-        val rawFraction = completed / safeTotal
-        val fraction = rawFraction.coerceIn(0.0, 1.0)
-        val percent = rawFraction.coerceIn(0.0, 1.0) * 100.0
-        val remaining = block.remaining?.takeIf { it.isFinite() } ?: (safeTotal - completed)
+        val completed = amount ?: fromRatio ?: block.remaining?.let { total - it } ?: return invalid()
+        if (!completed.isFinite() || completed !in 0.0..total) return invalid()
+        if (values.isNotEmpty() && !agrees(completed, values.first())) return invalid()
+        if (fromRatio != null && !agrees(completed, fromRatio)) return invalid()
+        val remaining = total - completed
+        if (block.remaining != null && (block.remaining !in 0.0..total || !agrees(remaining, block.remaining))) return invalid()
+        val rawFraction = completed / total
         val status = block.statusLabel.ifBlank { block.status }.ifBlank {
             when {
                 rawFraction >= 1.0 -> "已完成"
@@ -283,10 +278,10 @@ object Rm4ChartData {
         }
         return Rm4ProgressData(
             completed = completed,
-            total = safeTotal,
+            total = total,
             remaining = remaining,
-            fraction = fraction,
-            percent = percent,
+            fraction = rawFraction,
+            percent = rawFraction * 100.0,
             statusLabel = status,
             unit = unit,
         )

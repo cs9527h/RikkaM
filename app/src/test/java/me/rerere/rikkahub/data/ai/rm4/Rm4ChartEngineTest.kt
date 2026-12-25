@@ -162,4 +162,27 @@ class Rm4ChartEngineTest {
         assertEquals("进行中", block.statusLabel)
         assertFalse(prepared.result.segments.any { it is Rm4RichSegment.Invalid })
     }
+
+    @Test
+    fun invalidProgressDoesNotLookLikeZeroOrCompletion() {
+        val base = Rm4RichBlock(type = "chart", kind = "progress")
+        listOf(
+            base, base.copy(expression = "1/0"), base.copy(values = listOf(2.0, 0.0)),
+            base.copy(completed = -1.0), base.copy(progress = Double.NaN),
+            base.copy(completed = 4.0, total = 3.0),
+            base.copy(completed = 3.0, total = 4.0, remaining = 2.0),
+        ).forEach { assertTrue(Rm4ChartData.resolveProgress(it).error.isNotBlank()) }
+        val series = base.copy(series = listOf(Rm4Series(values = listOf(1.0, 4.0))))
+        assertEquals(25.0, Rm4ChartData.resolveProgress(series).percent, 0.0)
+        assertEquals(0.0, Rm4ChartData.resolveProgress(base.copy(completed = 0.0)).percent, 0.0)
+    }
+
+    @Test
+    fun pieRejectsNegativeEmptyAndOverflowingTotals() {
+        for (values in listOf("2,-1", "0,0", "1e308,1e308")) {
+            val json = """{"version":1,"blocks":[{"type":"chart","kind":"pie","values":[$values]}]}"""
+            val parsed = Rm4RichProtocol.parse("```rm4-ui\n$json\n```")
+            assertTrue(parsed.segments.any { it is Rm4RichSegment.Invalid })
+        }
+    }
 }
