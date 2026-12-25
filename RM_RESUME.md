@@ -1,3 +1,7 @@
+> **4.1.1 原生富媒体体验深度优化与通用交互升级（Draft 候选开发中，未发布）**
+> - 分支 `feat/rm-4.1.1-rich-media`，版本 `4.1.1` / `versionCode 121`，基于 4.1.0 正式发布后的 `master`；已落盘数值格式、双轴语义图例、显式参数 ID、通用 stages、公式轻量复制与提示词/协议/测试接入。
+> - 台账 `docs/rm411/DEV_LEDGER.md`、实现说明 `docs/rm411/IMPLEMENTATION.md`、版本说明 `docs/releases/4.1.1.md`。本版为 Draft 候选，**未经用户明确批准不合并 PR、不正式发布、不改官网线上版本或国内镜像**；上一行 4.1.0 正式发布记录继续有效。
+
 > **4.1.0 已于 2026-12-25 正式发布（稳定版 v4.1.0 / versionCode 120）**
 > - 合并：PR #873 已从 Draft 转 Ready 并合并至 master，合并提交 `ca6b997015db4a38035fe2701d359aa1f47d3d70`；发布流水线 [RikkaM release 51800770949](https://github.com/cs9527h/RikkaM/actions/runs/51800770949) 的 build / upgrade / publish 全部 success；正式发布时间 `2026-12-25T15:18:31Z`（北京时间 23:18:31）。
 > - 正式资产：[GitHub Release v4.1.0](https://github.com/cs9527h/RikkaM/releases/tag/v4.1.0) 为 Latest 非预发布；`RikkaM-4.1.0.apk` 与 `Rikkahub-M-4.1.0.apk` 同字节，实际大小 **19,622,401 B**，正式 SHA-256 **`b8acf89df3ec10174f78c1ccd2ae0c5aa0ad6c1079a2fad9e85a07fdb1d4c77b`**，V2 原证书 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`，包名 `com.rikkahub.mate`、4.1.0/120、minSdk 26、targetSdk 37、`arm64-v8a x86_64`，小于 25,000,000 B；同时上传 mapping-4.1.0.zip（SHA-256 `dc796606…da646`）、SHA256SUMS.txt、APK_SIGNING.txt，历史 Release v4.0.2 等保留不被覆盖。

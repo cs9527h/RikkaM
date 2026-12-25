@@ -73,4 +73,18 @@ class Rm4ChartSemanticsTest {
         assertTrue(Rm4ChartSemantics.looksLikeExpressionName("sin(x)"))
         assertTrue(Rm4ChartSemantics.looksLikeExpressionName("x"))
     }
+
+    @Test
+    fun `constant series produces non-zero finite range`() {
+        val block = Rm4RichBlock(
+            type = "chart",
+            kind = "line",
+            series = listOf(Rm4Series(name = "常量", values = listOf(5.0, 5.0, 5.0))),
+        )
+        val left = Rm4ChartSemantics.axisRange(block, Rm4ChartAxisSide.LEFT, "line")
+        assertTrue("range must be finite", left.first.isFinite() && left.second.isFinite())
+        assertTrue("range span must be > 0", left.second > left.first)
+        val empty = Rm4ChartSemantics.axisRange(Rm4RichBlock(type = "chart"), Rm4ChartAxisSide.RIGHT, "line")
+        assertTrue(empty.second > empty.first)
+    }
 }
