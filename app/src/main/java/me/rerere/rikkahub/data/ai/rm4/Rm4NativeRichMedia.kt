@@ -254,7 +254,7 @@ object Rm4NativeRichMedia {
     private fun looksLikeRichJson(payload: String): Boolean {
         val trimmed = payload.trim()
         if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return false
-        if (trimmed.contains("\"blocks\"")) return true
+        if (trimmed.contains("\"blocks\"")) return Regex(""""blocks"\s*:\s*\[""").containsMatchIn(trimmed)
         val type = Regex("\"type\"\\s*:\\s*\"([A-Za-z0-9_\\-]+)\"").find(trimmed)?.groupValues?.getOrNull(1)
         return type != null && isKnownOrAliasType(type)
     }
@@ -262,7 +262,9 @@ object Rm4NativeRichMedia {
     private fun decodeFenceDocument(lang: String, payload: String): Rm4RichDocument? {
         return when {
             lang in setOf("rm4-ui", "rm4-json", "rm4-rich") -> decodeRichJson(payload, "")
-            lang == "json" -> if (looksLikeRichJson(payload)) decodeRichJson(payload, "") else null
+            lang == "json" -> decodeRichJson(payload, "")?.takeIf { doc ->
+                doc.blocks.isNotEmpty() && doc.blocks.all { isKnownOrAliasType(it.normalizedType) }
+            }
             lang == "rm4-math" -> Rm4RichDocument(blocks = listOf(mathBlock(payload)))
             lang == "rm4-calc" && !payload.trimStart().startsWith("{") -> {
                 val block = plainCalcBlock(payload) ?: return null
@@ -316,7 +318,7 @@ object Rm4NativeRichMedia {
             ) {
                 // Bare JSON is user-visible data unless its shape identifies an RM document.
                 val doc = decodeRichJson(trimmed, "")
-                if (doc != null && doc.blocks.all { isKnownOrAliasType(it.normalizedType) }) {
+                if (doc != null && doc.blocks.isNotEmpty() && doc.blocks.all { isKnownOrAliasType(it.normalizedType) }) {
                     flushBuffer()
                     out += Rm4RichSegment.Component(doc)
                     i++
