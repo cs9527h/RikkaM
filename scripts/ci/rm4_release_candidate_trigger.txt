@@ -1,1 +1,1 @@
-2026-12-25T07:25:00+00:00 candidate 4.1.0 chart categorical labels and progress capture settle
+2026-12-25T08:04:00+00:00 candidate 4.1.0 center chart captures above system bar scrim and capsule token

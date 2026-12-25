@@ -2338,6 +2338,7 @@ private fun RichProgressChart(block: Rm4RichBlock, kind: String) {
         "进度条 $percentText：已完成 ${amount(progress.completed)}，剩余 ${amount(progress.remaining)}，总量 ${amount(progress.total)}，状态 ${progress.statusLabel}"
     }
     val tag = "rm4-chart-${block.id.ifBlank { kind }}"
+    val barShape = RoundedCornerShape(percent = RmTheme.shapes.capsulePercent)
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
         if (block.title.isNotBlank()) Text(block.title, style = MaterialTheme.typography.titleSmall)
         if (progress.error.isNotBlank()) {
@@ -2406,14 +2407,14 @@ private fun RichProgressChart(block: Rm4RichBlock, kind: String) {
                     Modifier
                         .fillMaxWidth()
                         .height(14.dp)
-                        .clip(RoundedCornerShape(7.dp))
+                        .clip(barShape)
                         .background(colors.outlineVariant.copy(alpha = 0.32f)),
                 ) {
                     Box(
                         Modifier
                             .fillMaxWidth(progress.fraction.toFloat().coerceIn(0f, 1f))
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(7.dp))
+                            .clip(barShape)
                             .background(primaryColor)
                             .testTag("$tag-bar"),
                     )

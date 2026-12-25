@@ -7,6 +7,8 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -154,6 +156,33 @@ class Rm4NativeRichMediaAcceptanceTest {
             }
         }
         assertTrue("chart $tag missing color $hex, matched=$matched", matched >= minPixels)
+    }
+
+    /**
+     * 将目标节点滚动到测试视口中心再做像素采样/截图。
+     * performScrollTo 只保证节点进入视口，可能把绘制区域留在底部系统导航栏 scrim 下，
+     * 导致真实颜色被合成遮罩洗淡；居中后采样的是未被系统栏覆盖的真实绘制像素。
+     */
+    private fun scrollNodeIntoCenter(tag: String) {
+        val rootSelector = compose.onNodeWithTag("rm4-native-root")
+        repeat(2) {
+            compose.waitForIdle()
+            val root = rootSelector.fetchSemanticsNode().boundsInRoot
+            val target = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+            val delta = (target.top + target.bottom) / 2f - (root.top + root.bottom) / 2f
+            if (kotlin.math.abs(delta) >= 2f) {
+                rootSelector.performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, delta) }
+                compose.waitForIdle()
+            }
+        }
+        val root = rootSelector.fetchSemanticsNode().boundsInRoot
+        val target = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+        val center = (target.top + target.bottom) / 2f
+        val height = root.bottom - root.top
+        assertTrue(
+            "chart $tag center $center not in safe capture band ${root.top + height * 0.15f}..${root.bottom - height * 0.2f}",
+            center >= root.top + height * 0.15f && center <= root.bottom - height * 0.2f,
+        )
     }
 
     private fun waitForSciencePlot() {
@@ -512,13 +541,15 @@ class Rm4NativeRichMediaAcceptanceTest {
         val settings = Settings(displaySetting = DisplaySetting(enableRichUi = true))
         compose.setContent {
             RichMediaTestHost(settings = settings) {
-                Box(
+                Column(
                     Modifier
                         .fillMaxWidth()
                         .testTag("rm4-native-root")
                         .verticalScroll(rememberScrollState()),
                 ) {
                     Rm4MessageContent(content = content, displayMode = Rm4DisplayMode.COMFORTABLE)
+                    // 留出底部滚动余量，让最后一张图也能被居中对齐到安全采样区，而不是压在系统导航栏 scrim 下。
+                    Spacer(Modifier.height(160.dp))
                 }
             }
         }
@@ -527,12 +558,14 @@ class Rm4NativeRichMediaAcceptanceTest {
         }
         // 饼图/环形图多系列与模型颜色：实际像素中必须出现三种指定颜色，不能退化为单色圆。
         compose.onNodeWithTag("rm4-chart-pie-custom").performScrollTo().assertExists()
+        scrollNodeIntoCenter("rm4-chart-pie-custom")
         assertChartHasColor("rm4-chart-pie-custom", "#1D4ED8")
         assertChartHasColor("rm4-chart-pie-custom", "#B91C1C")
         assertChartHasColor("rm4-chart-pie-custom", "#047857")
         saveScreenshot("rm4-native-410-chart-pie-colors.png")
 
         compose.onNodeWithTag("rm4-chart-donut-series").performScrollTo().assertExists()
+        scrollNodeIntoCenter("rm4-chart-donut-series")
         assertChartHasColor("rm4-chart-donut-series", "#1D4ED8")
         assertChartHasColor("rm4-chart-donut-series", "#B91C1C")
         assertChartHasColor("rm4-chart-donut-series", "#047857")
@@ -541,11 +574,13 @@ class Rm4NativeRichMediaAcceptanceTest {
         // 环形/线性进度：本地计算中心百分比、已完成/剩余/总量/状态，不显示 COMPUTED 等内部状态。
         compose.onNodeWithContentDescription("环形进度 75%：已完成 3 项，剩余 1 项，总量 4 项，状态 进行中").performScrollTo().assertExists()
         compose.waitForIdle()
+        scrollNodeIntoCenter("rm4-chart-ring-progress")
         assertChartHasColor("rm4-chart-ring-progress", "#1D4ED8", minPixels = 20)
         compose.onNodeWithContentDescription("进度条 75%：已完成 18 课时，剩余 6 课时，总量 24 课时，状态 接近完成").performScrollTo().assertExists()
         compose.waitForIdle()
         compose.onNodeWithTag("rm4-chart-linear-progress").performScrollTo().assertExists()
         compose.waitForIdle()
+        scrollNodeIntoCenter("rm4-chart-linear-progress-bar")
         saveScreenshot("rm4-native-410-chart-progress.png")
         assertChartHasColor("rm4-chart-linear-progress-bar", "#B45309", minPixels = 20)
         assertTrue(compose.onAllNodesWithText("COMPUTED", substring = true).fetchSemanticsNodes().isEmpty())
@@ -560,8 +595,10 @@ class Rm4NativeRichMediaAcceptanceTest {
         assertTrue(barDesc.contains("分类轴 类别"))
         assertTrue(barDesc.contains("一月"))
         assertFalse(barDesc.contains("横轴 x"))
+        scrollNodeIntoCenter("rm4-chart-cat-bar")
         assertChartHasColor("rm4-chart-cat-bar", "#6D28D9")
         compose.onNodeWithTag("rm4-chart-cat-line").performScrollTo().assertExists()
+        scrollNodeIntoCenter("rm4-chart-cat-line")
         assertChartHasColor("rm4-chart-cat-line", "#0E7490", minPixels = 20)
         saveScreenshot("rm4-native-410-chart-categorical.png")
     }
