@@ -346,7 +346,7 @@ class Rm4NativeRichMediaAcceptanceTest {
         val densityState = mutableFloatStateOf(0.72f)
         val fontScaleState = mutableFloatStateOf(1f)
         val darkState = mutableStateOf(true)
-        val heightState = mutableStateOf(520f)
+        val heightState = mutableFloatStateOf(520f)
         val scrollState = ScrollState(0)
         compose.setContent {
             CompositionLocalProvider(
@@ -381,7 +381,7 @@ class Rm4NativeRichMediaAcceptanceTest {
         val foldableWidth = compose.onNodeWithTag("rm4-native-layout-root").fetchSemanticsNode().size.width / densityState.floatValue
         assertTrue("expected foldable width 400..520dp, got $foldableWidth", foldableWidth in 400f..520f)
         compose.onNodeWithContentDescription("电阻：4 Ω", substring = true).performScrollTo().assertExists()
-        compose.runOnIdle { scrollState.scrollTo(0) }
+        compose.runOnIdle { scrollState.dispatchRawDelta(-scrollState.value.toFloat()) }
         compose.waitForIdle()
         saveScreenshot("rm4-native-410-foldable-dark.png", "rm4-native-layout-root")
 
@@ -390,27 +390,27 @@ class Rm4NativeRichMediaAcceptanceTest {
             darkState.value = false
             densityState.floatValue = 0.5f
             heightState.floatValue = 480f
-            scrollState.scrollTo(0)
+            scrollState.dispatchRawDelta(-scrollState.value.toFloat())
         }
         compose.waitForIdle()
         val tabletWidth = compose.onNodeWithTag("rm4-native-layout-root").fetchSemanticsNode().size.width / densityState.floatValue
         assertTrue("expected tablet width >= 600dp, got $tabletWidth", tabletWidth >= 600f)
         compose.onNodeWithText("I = 3", substring = true).performScrollTo().assertExists()
-        compose.runOnIdle { scrollState.scrollTo(0) }
+        compose.runOnIdle { scrollState.dispatchRawDelta(-scrollState.value.toFloat()) }
         compose.waitForIdle()
         saveScreenshot("rm4-native-410-tablet-light.png", "rm4-native-layout-root")
 
         // 横屏：640dp × 320dp 宽屏约束（同一像素窗口用密度 0.5 与 320dp 容器高度构造）。
         compose.runOnIdle {
             heightState.floatValue = 320f
-            scrollState.scrollTo(0)
+            scrollState.dispatchRawDelta(-scrollState.value.toFloat())
         }
         compose.waitForIdle()
         val landscapeWidth = compose.onNodeWithTag("rm4-native-layout-root").fetchSemanticsNode().size.width / densityState.floatValue
         val landscapeHeight = compose.onNodeWithTag("rm4-native-layout-root").fetchSemanticsNode().size.height / densityState.floatValue
         assertTrue("expected landscape 640x320dp, got ${landscapeWidth}x$landscapeHeight", landscapeWidth >= 600f && landscapeHeight in 300f..340f)
         compose.onNodeWithText("I = 3", substring = true).performScrollTo().assertExists()
-        compose.runOnIdle { scrollState.scrollTo(0) }
+        compose.runOnIdle { scrollState.dispatchRawDelta(-scrollState.value.toFloat()) }
         compose.waitForIdle()
         saveScreenshot("rm4-native-410-landscape-light.png", "rm4-native-layout-root")
 
@@ -420,12 +420,12 @@ class Rm4NativeRichMediaAcceptanceTest {
             densityState.floatValue = 1f
             fontScaleState.floatValue = 2f
             heightState.floatValue = 640f
-            scrollState.scrollTo(0)
+            scrollState.dispatchRawDelta(-scrollState.value.toFloat())
         }
         compose.waitForIdle()
         compose.onNodeWithText("I = 3", substring = true).performScrollTo().assertExists()
         compose.onNodeWithContentDescription("电阻：", substring = true).assertExists()
-        compose.runOnIdle { scrollState.scrollTo(0) }
+        compose.runOnIdle { scrollState.dispatchRawDelta(-scrollState.value.toFloat()) }
         compose.waitForIdle()
         saveScreenshot("rm4-native-410-200font-dark.png", "rm4-native-layout-root")
         compose.onNodeWithContentDescription("科学绘图 function：x/R", substring = true).performScrollTo().assertExists()
