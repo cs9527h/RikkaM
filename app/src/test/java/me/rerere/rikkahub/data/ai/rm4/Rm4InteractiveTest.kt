@@ -10,6 +10,16 @@ import kotlin.math.abs
 
 class Rm4InteractiveTest {
     @Test
+    fun svgBudgetsAndCaseSensitiveElements() {
+        assertNull(Rm4SvgSanitizer.sanitize("<svg>" + "<g>".repeat(4000) + "</g>".repeat(4000) + "</svg>"))
+        assertNull(Rm4SvgSanitizer.sanitize("<svg>" + "<g/>".repeat(1024) + "</svg>"))
+        val svg = """<svg><!-- <g> --><defs><linearGradient id="g"/><clipPath id="c"/></defs></svg>"""
+        val cleaned = requireNotNull(Rm4SvgSanitizer.sanitize(svg))
+        assertTrue(cleaned.contains("<linearGradient"))
+        assertTrue(cleaned.contains("<clipPath"))
+    }
+
+    @Test
     fun `svg sanitizer accepts static shapes and strips no unsafe content`() {
         val raw = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60"><rect x="5" y="5" width="40" height="30" fill="#336699"/><path d="M0 0 L10 10" stroke="black"/><text x="10" y="50">ok</text></svg>"""
         val cleaned = Rm4SvgSanitizer.sanitize(raw)

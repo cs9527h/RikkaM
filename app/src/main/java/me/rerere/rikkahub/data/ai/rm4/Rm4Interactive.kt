@@ -43,11 +43,54 @@ object Rm4SvgSanitizer {
         "letter-spacing", "offset", "stop-color", "stop-opacity", "gradientunits", "gradienttransform",
     )
 
+    // Limit nesting before DOM creation. Android's DOM reader may itself recurse.
+    private fun withinXmlBudget(input: String): Boolean {
+        var depth = 0
+        var elements = 0
+        var cursor = 0
+        while (cursor < input.length) {
+            val start = input.indexOf('<', cursor)
+            if (start < 0) break
+            val terminator = when {
+                input.startsWith("<!--", start) -> "-->"
+                input.startsWith("<![CDATA[", start) -> "]]>"
+                input.startsWith("<?", start) -> "?>"
+                input.startsWith("<!", start) -> return false
+                else -> null
+            }
+            if (terminator != null) {
+                val end = input.indexOf(terminator, start + 2)
+                if (end < 0) return false
+                cursor = end + terminator.length
+                continue
+            }
+            var quote: Char? = null
+            var end = start + 1
+            while (end < input.length) {
+                val ch = input[end]
+                if (quote != null) {
+                    if (ch == quote) quote = null
+                } else if (ch == '"' || ch == '\'') quote = ch
+                else if (ch == '>') break
+                end++
+            }
+            if (end == input.length) return false
+            if (input.startsWith("</", start)) {
+                if (--depth < 0) return false
+            } else {
+                if (++elements > 1024 || depth >= 32) return false
+                if (input[end - 1] != '/') depth++
+            }
+            cursor = end + 1
+        }
+        return depth == 0
+    }
+
     fun sanitize(raw: String): String? {
         val input = raw.trim()
         if (input.isEmpty() || input.length > MAX_SVG_CHARS) return null
         val lower = input.lowercase()
-        if ("<!doctype" in lower || "<!entity" in lower) return null
+        if ("<!doctype" in lower || "<!entity" in lower || !withinXmlBudget(input)) return null
 
         return try {
             val factory = DocumentBuilderFactory.newInstance().apply {
@@ -92,7 +135,13 @@ object Rm4SvgSanitizer {
     private fun copyElement(sourceDoc: Document, targetDoc: Document, source: Element): Element? {
         val name = tagName(source)
         if (name !in ALLOWED_TAGS) return null
-        val target = targetDoc.createElementNS("http://www.w3.org/2000/svg", name)
+        val canonicalName = when (name) {
+            "lineargradient" -> "linearGradient"
+            "radialgradient" -> "radialGradient"
+            "clippath" -> "clipPath"
+            else -> name
+        }
+        val target = targetDoc.createElementNS("http://www.w3.org/2000/svg", canonicalName)
         val attributes = source.attributes
         for (index in 0 until attributes.length) {
             val attr = attributes.item(index)
