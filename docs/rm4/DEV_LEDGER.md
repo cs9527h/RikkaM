@@ -195,3 +195,10 @@
 | RM4-112 | 07 RM Science Engine | 修复已发现既有计算缺陷（Rm4Expression 变量大小写、并联 RLC 等效阻抗、抛体 90°） | **完成** | 变量键统一小写归一；并联 RLC 存等效 R_eq/X_eq；抛体允许 0-90°；新增幂/一元负号优先级、未定义变量与除零错误；独立回归测试 | — |
 | RM4-113 | 07 RM Science Engine | 安全与轻量化（原生 Compose、安全声明式协议、无高权限代码、基础 APK<=25MB） | **完成** | 原生 Kotlin 纯函数与协议限额；OCR 包按需下载、回环服务仅回环随机前缀白名单、WebView 拒绝非本地/回环请求；CI Package slimming guards 通过；正式发布 run `51495368455`：`RikkaM-4.0.0.apk` 19,520,509 B（18.6 MB，<25,000,000）、SHA-256 `e3c801c7b5369fde5682635a56efeb61ce805ef9d82219c39a9996cbed398f49`、包名 `com.rikkahub.mate`、version 4.0.0/117、minSdk 26、arm64-v8a+x86_64、V2 证书 `e4b90a5f...f2c94a`；0.2.4 v10→v117 覆盖升级通过且旧数据库/sidecar/备份文件 SHA 保留；国内镜像同哈希同字节 | 真机安全隔离复核与独立审查仍属外部验收；发布后页面/台账已同步 |
 | RM4-114 | 07 RM Science Engine | Science Engine 文档、提示词与 RM_RESUME 同步 | **完成** | Rm4RichUiPrompt 增加 science_calc/science_plot/science_compute 说明；更新 DEV_LEDGER/ROADMAP/ARCHITECTURE/USER_GUIDE/RM_RESUME | 随 CI 结果更新验证记录 |
+
+
+## 2026-12-25 审计收尾记录（9948788d8，未改变 114 项计数口径）
+
+- 完成：采样超时成功/取消语义、英文操作与状态标签（45 处）、密集解析热路径优化（正则常量化/惰性修复/无分配 UTF-8 检查）、提示词精简至 4550 字符、ViewModel applicationContext/StaticFieldLeak 清零、Android ICU 正则转义、公式表格/折叠屏/横屏/200% 截图补强与英文标签断言。
+- 验证：10 个工作流全 success；CI 3876 项（3874 通过/0 失败/2 跳过）；misc 71 用例通过；Lint 0 错误/190 警告/13 提示；签名候选 19,622,073 B / SHA-256 `453cf6bd…4a23` / 原证书 / 双 ABI / 0.2.4→4.1.0 覆盖升级 passed；15 张截图归档 `docs/acceptance/rm4-audit-410-closure/`。
+- 仍部分/未闭合：RM4-104 独立审查仍缺；RM4-108 跨进程取消/内存硬限额未做；RM4-111 全领域独立复核仍缺；记忆无答案误召回 5/20 为仅命中实体类结构性上限，未改生产算法；真实模型 API、真机/平板/折叠屏、TalkBack、真实 PDF 语料、厂商 ROM、长期使用与 RM3 历史欠账未验收。保持 Draft #873，未发布。

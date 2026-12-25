@@ -1,0 +1,5 @@
+prompt characters=4550
+plain chars=66000 p50=2.16988 p95=5.450007 ms
+charts chars=6090 p50=6.216131 p95=12.198147 ms
+stream-prefix chars=6106 p50=1.720169 p95=4.447916 ms
+runner=Gradle JUnit JVM after 4.1.0 closure fixes; not directly A/B with standalone earlier process

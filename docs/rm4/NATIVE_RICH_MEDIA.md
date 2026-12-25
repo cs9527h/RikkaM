@@ -120,3 +120,10 @@ Rm4RichRenderer 既有组件 + 新增 RichDataCard / RichTableCell 数学渲染
   Mermaid 仅支持常见 flowchart/graph 与 mindmap 子集；复杂布局/嵌套子图回退原代码块；
   弱模型格式修复只做有限安全归一化，验证仍走 `Rm4RichProtocol.validate`；
   真实外部模型 API Key、真机/平板/折叠屏人工走查、TalkBack、真机性能/耗电与独立第三方审查仍未验收。
+
+
+## 6. 审计收尾候选 9948788d8（2026-12-25）
+
+- 渲染器采样超时移至 `Dispatchers.Default`，取消异常重抛，避免主线程阻塞误判超时与旧结果覆盖；操作/状态可见标签通过 `Rm4UiLanguage` 支持英文（未知语言回退英文），三维/电路操作行改 `FlowRow`。
+- 解析器热路径正则常量化，非法 JSON 修复分支惰性执行，超限载荷不再先分配 ByteArray；提示词精简为 4550 字符（仍保留组件、字段、选图与工具边界规则）。
+- 最终签名候选 `RikkaM-4.1.0.apk` 19,622,073 B，SHA-256 `453cf6bd741d58ddbcbbdfac6855d01a60cd2ed1735f84d9c34c1e667b674a23`；全部 10 个工作流 success；15 张截图为 `docs/acceptance/rm4-audit-410-closure/`（含公式表格与英文界面）。真实外部模型 Key、真机与独立审查仍未验收；Draft #873 未合并、未发布。

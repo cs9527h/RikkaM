@@ -60,3 +60,15 @@ a80962b 的 10 个工作流最终全部成功。[首次仪器化](https://github
 ## 交付建议
 
 保持 Draft，优先复测异常尾延迟、绘图等待和密集图表，补实机与真实供应商证据，继续追踪 Lint、无答案召回、跨会话与英文混排。用户批准前不合并、不发布、不更新镜像。
+
+
+## 审计收尾候选 9948788d8（2026-12-25）
+
+- 修复范围：采样 `withTimeoutOrNull` 改到 `Dispatchers.Default` 并在快速参数变化时重抛取消；富媒体操作/状态标签按 `Rm4UiLanguage` 本地化（45 处）；热路径正则常量化、非法 JSON 修复分支惰性化、UTF-8 超限检查不再分配 ByteArray；提示词 5759→4550 字符；`AutomationCenterVM` 不再保存 Context 字段（Lint StaticFieldLeak 191→190 警告、该规则 0）；`84b329d` 修复 Android ICU 拒绝裸 `]`/`}` 导致的 `ExceptionInInitializerError`。
+- 验收与回归：针对 JVM 5 个测试类（Rm4NativeRichMediaTest/Rm4RichUiPromptTest/Rm4NativePromptInjectionTest/Rm4UxRegressionTest/Rm4ChartEngineTest）在 4GB 受限 Gradle 下通过（含新增多字节 65536 字符超限用例、英文标签断言、公式表格截图）。CI 3876 项：3874 通过、0 失败、0 错误、2 跳过（真实 API 缓存、PDF 语料，未伪装通过）；Lint 0 错误、190 警告、13 提示。misc 仪器化 71 用例通过，包括 `Rm4NativeRichMediaAcceptanceTest` 4/4 与 `Rm4SurfaceAcceptanceTest` 1/1。
+- 10 个工作流 success：CI build `51793441862`、Android 8 `51793441940`、候选 `51793435189`（build 160119871699、upgrade 160125700313）、APK size `51793441759`、RM-011 `51793441784`、Regression `51793441918`、Dead code `51793441809`、Chat scroll `51793441767`、Dependency `51793441772`、PR labels `51793441812`。
+- 最终候选：`RikkaM-4.1.0.apk` **19,622,073 B**，SHA-256 `453cf6bd741d58ddbcbbdfac6855d01a60cd2ed1735f84d9c34c1e667b674a23`（独立 sha256sum 与 SHA256SUMS 一致）；V2 证书 SHA-256 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`；`com.rikkahub.mate` 4.1.0/120、minSdk 26、targetSdk 37、arm64-v8a+x86_64；0.2.4→4.1.0 覆盖升级 passed，旧 DB/sidecar/legacy 备份哈希保留。
+- 性能：本轮同机 API35 模拟器 perf-summary 冷启动中位 2010→2185 ms、PSS 78,176→81,036 KB、janky 107/117→85/92、p99 150→150 ms（未复现 550 ms，但单轮模拟器波动不足以关闭真机性能项；4.0.2 与原 4.1.0 候选未在本轮多版本重测）。桌面 Gradle JVM harness 提示词 4550 字符；plain p50 2.17 ms / p95 5.45 ms、charts p50 6.22 / p95 12.20 ms、stream p50 1.72 / p95 4.45 ms（运行容器与早期独立脚本不同，非严格 A/B）。
+- 截图：`docs/acceptance/rm4-audit-410-closure/` 15 张逐张审查。新 `table-formula.png` 证明公式表格完整；英文界面已无中文操作标签；折叠屏显示最终曲线；饼图/环形图多色、进度条/环形与分类轴通过。仍存限制：`flow-table.png` 未包含表格（由 table-formula 覆盖）、tablet/landscape 为低密度合成、200% 与多图底部有测试宿主导航栏 scrim。
+- 记忆：第四套 Recall@5 99.2%、noAnswerFP 5/20（属性缺失 0/12、仅命中实体 5/8）；RM-033 弃权集 89% / 4/20。分析见 `docs/memory/audit-410-fp-analysis.md`，未放宽/新增词面规则，未改生产算法，标记未关闭。
+- 其余未关闭：OAuth/知识库/上传下载/PDF/历史导入导出/DB 迁移/后台任务/OCR 生图生命周期与 RM3-020/079/114/115/120 未逐项新增实测；Lint 190 警告未机械清零；真实模型 API、真机/平板/折叠屏、TalkBack、真实 PDF 语料、厂商 ROM、长期使用、独立第三方审查均缺条件。维持 Draft #873，不合并/不发布、不更新镜像或官网。
