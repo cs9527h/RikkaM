@@ -202,3 +202,12 @@
 - 完成：采样超时成功/取消语义、英文操作与状态标签（45 处）、密集解析热路径优化（正则常量化/惰性修复/无分配 UTF-8 检查）、提示词精简至 4550 字符、ViewModel applicationContext/StaticFieldLeak 清零、Android ICU 正则转义、公式表格/折叠屏/横屏/200% 截图补强与英文标签断言。
 - 验证：10 个工作流全 success；CI 3876 项（3874 通过/0 失败/2 跳过）；misc 71 用例通过；Lint 0 错误/190 警告/13 提示；签名候选 19,622,073 B / SHA-256 `453cf6bd…4a23` / 原证书 / 双 ABI / 0.2.4→4.1.0 覆盖升级 passed；15 张截图归档 `docs/acceptance/rm4-audit-410-closure/`。
 - 仍部分/未闭合：RM4-104 独立审查仍缺；RM4-108 跨进程取消/内存硬限额未做；RM4-111 全领域独立复核仍缺；记忆无答案误召回 5/20 为仅命中实体类结构性上限，未改生产算法；真实模型 API、真机/平板/折叠屏、TalkBack、真实 PDF 语料、厂商 ROM、长期使用与 RM3 历史欠账未验收。保持 Draft #873，未发布。
+
+
+## 2026-12-25 4.1.0 正式发布记录
+
+- 合并提交 `ca6b997015db4a38035fe2701d359aa1f47d3d70`；稳定版 v4.1.0 / versionCode 120，发布于 `2026-12-25T15:18:31Z`；发布流水线 `51800770949` build/upgrade/publish 全 success。
+- 正式资产 `RikkaM-4.1.0.apk` 19,622,401 B、SHA-256 `b8acf89df3ec10174f78c1ccd2ae0c5aa0ad6c1079a2fad9e85a07fdb1d4c77b`、原 V2 证书 `e4b90a5f…f2c94a`、`com.rikkahub.mate` 4.1.0/120、minSdk 26、targetSdk 37、arm64-v8a+x86_64；兼容名 `Rikkahub-M-4.1.0.apk` 同字节；mapping-4.1.0.zip 已上传；0.2.4→4.1.0 覆盖升级通过。
+- 线上独立核验：GitHub 与国内镜像下载 HTTP 200、大小/哈希一致、镜像 manifest 最新 4.1.0（83 条历史保留）、中英文官网 HTTP 200 且同步版本/大小/哈希/versionCode；GitHub Latest 非预发布；历史 v4.0.2 等 Release 资产保留。
+- 发布后修复：`3a3ea10bf` 清理公开摘要内部简称（Pages 51806311916 success）；`46eb105d2` 补 4.1.0 审计收尾 3 个修复提交的回归证据（Regression evidence 51806565733 success），未降低 RM-072 门禁。
+- 未关闭事项不因发布关闭：记忆误召回 5/20、真机性能/耗电/长期运行、真实外部模型 API、真实 PDF 语料、厂商 ROM/折叠屏/平板/无障碍人工验收、完整历史聊天语义迁移、剩余 Lint 警告与 RM3 历史欠账。正式 APK 内嵌更新摘要保留一处 `RM4` 文案简称（仅文案，源/官网已修正，不重建已发布资产）。

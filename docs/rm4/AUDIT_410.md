@@ -72,3 +72,16 @@ a80962b 的 10 个工作流最终全部成功。[首次仪器化](https://github
 - 截图：`docs/acceptance/rm4-audit-410-closure/` 15 张逐张审查。新 `table-formula.png` 证明公式表格完整；英文界面已无中文操作标签；折叠屏显示最终曲线；饼图/环形图多色、进度条/环形与分类轴通过。仍存限制：`flow-table.png` 未包含表格（由 table-formula 覆盖）、tablet/landscape 为低密度合成、200% 与多图底部有测试宿主导航栏 scrim。
 - 记忆：第四套 Recall@5 99.2%、noAnswerFP 5/20（属性缺失 0/12、仅命中实体 5/8）；RM-033 弃权集 89% / 4/20。分析见 `docs/memory/audit-410-fp-analysis.md`，未放宽/新增词面规则，未改生产算法，标记未关闭。
 - 其余未关闭：OAuth/知识库/上传下载/PDF/历史导入导出/DB 迁移/后台任务/OCR 生图生命周期与 RM3-020/079/114/115/120 未逐项新增实测；Lint 190 警告未机械清零；真实模型 API、真机/平板/折叠屏、TalkBack、真实 PDF 语料、厂商 ROM、长期使用、独立第三方审查均缺条件。维持 Draft #873，不合并/不发布、不更新镜像或官网。
+
+
+## 4.1.0 正式发布记录（2026-12-25）
+
+- 发布准备：将 `docs/perf/baseline.json` 更新为 4.1.0（真机未测口径不变），清理 `updates.json` 4.1.0 正文里的候选未发布表述，提交 `5ed4a6123`；该提交全部 9 个工作流（CI、Android 8、APK size、Regression、RM-011、Chat scroll、Dead code、Dependency、PR labels）success。
+- 合并：PR #873 从 Draft 转 Ready（无冲突、head `5ed4a61230bcfd88ad1a20367484bf21557614fb`），合并至 master 得 `ca6b997015db4a38035fe2701d359aa1f47d3d70`。
+- 正式流水线：[RikkaM release 51800770949](https://github.com/cs9527h/RikkaM/actions/runs/51800770949) 全 success：Build signed APKs（160143365219）、Verify signed upgrade from 0.2.4（160158334407）、Publish GitHub Release（160159281654）；于 `2026-12-25T15:18:31Z` 发布稳定版 v4.1.0（非预发布），5 个资产：RikkaM-4.1.0.apk、Rikkahub-M-4.1.0.apk（同字节）、mapping-4.1.0.zip、SHA256SUMS.txt、APK_SIGNING.txt。
+- 正式资产独立核验：HTTP 200，大小 **19,622,401 B**，SHA-256 **`b8acf89df3ec10174f78c1ccd2ae0c5aa0ad6c1079a2fad9e85a07fdb1d4c77b`**（与候选 453cf6bd 不同，按正式产物重算并核对 SHA256SUMS），V2 通过、证书 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`，`com.rikkahub.mate` 4.1.0/120、minSdk 26、targetSdk 37、arm64-v8a+x86_64，mapping zip SHA `dc796606e75143d9b3fa2501f02190423dbc8b07289b89105962115f589da646` 与 SHA256SUMS 一致。
+- 线上同步：Sync README release block [51806041395](https://github.com/cs9527h/RikkaM/actions/runs/51806041395) success（提交 `823e19721` 同步 4 个 README 与中英文官网）；首次 Pages [51806110925](https://github.com/cs9527h/RikkaM/actions/runs/51806110925) 因公开摘要含内部简称 `RM4` 被一致性门禁拦截失败；提交 `3a3ea10bf` 修改 `updates.json`/README/中文官网摘要后 Pages [51806311916](https://github.com/cs9527h/RikkaM/actions/runs/51806311916) success。英文与中文官网均 HTTP 200 并展示 4.1.0/120、19,622,401 B、`b8acf89d…4c77b`。
+- 国内镜像独立下载：manifest.json HTTP 200（83 条历史 release，最新稳定 4.1.0，tag v4.1.0、size 19622401、SHA `b8acf89d…4c77b`、apkUrl `https://8.133.167.195/updates/RikkaM-4.1.0.apk`）；正式名/兼容名 APK 均 HTTP 200 且与 GitHub 正式包 `cmp` 完全相同；`verify_update_mirror.py` 通过。镜像 IP 证书为 volcengine `alb-outbound-gateway CA` 签发（本沙箱不信任该私有 CA，独立下载用 `-k` 后按哈希核验；GitHub 发布 job 正常校验证书并成功）。
+- 发布后门禁修复（不改已发布资产）：合并提交的 `Regression evidence` [51800770898](https://github.com/cs9527h/RikkaM/actions/runs/51800770898) 因 `9948788d8`、`84b329d9e`、`e5066de75` 三个修复提交无同提交测试或 RM-072 证据登记失败；提交 `46eb105d2` 新增 `AutomationCenterVM`/ICU 正则静态回归并登记带真实测试文件证据的豁免，`Regression evidence` [51806565733](https://github.com/cs9527h/RikkaM/actions/runs/51806565733) success。未放宽审计规则。
+- 应用内更新：`updates.json` 顶部 4.1.0 / tag v4.1.0，正式正文已移除“候选未发布”描述；GitHub Latest、镜像 manifest、README、中英文官网与源内更新说明一致。正式 APK 内嵌摘要仍有一处 `RM4` 简称（仅显示文案，已修正源文件与官网，不覆盖已发布 APK）。
+- 保留未关闭项：记忆无答案误召回 5/20；真机性能/耗电/长期运行；真实外部模型 API；真实 PDF 语料；厂商 ROM、折叠屏、平板、无障碍人工验收；完整历史聊天语义迁移；Lint 剩余 190 警告与 13 提示；RM3 历史欠账。均有明确阻塞条件，不因发布关闭。
