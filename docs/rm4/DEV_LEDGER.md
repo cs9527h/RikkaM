@@ -3,6 +3,14 @@
 基线：`master` @ `cbbb91e8f`（4.0.2 正式发布并自动同步 README/官网后；4.0.2 发布目标提交 `acf103ef3`，tag `v4.0.2`；4.0.1 发布目标提交 `d8808a4c5`，tag `v4.0.1`；4.0.0 发布目标提交 `43ad0fbad`，tag `v4.0.0`）；PR：#868、#871、#872 均已合并，4.0.2 已由用户批准正式发布。
 审计后按真实工作项扩展为 RM4-001 至 RM4-114（114 项，含通用科学计算升级 10 项），不凑数；`完成` 表示生产代码与自动化测试已落盘，`部分` 表示仍有明确缺口，`外部阻塞` 表示只缺真实 API Key/外部服务，`待实现` 表示尚未完成。CI 与真机证据以 GitHub Actions run 和 `RM_RESUME.md` 为准，未通过不写成已验收。
 
+### 2026-12-25 原生智能富媒体架构升级（开发分支 `feat/native-rich-media`，未发布）
+
+- 基线：4.0.2 发布后 master `3da0da2972ad07774e4dce867a072b0c4ec3ac3a`；仅开发分支提交，未合并、未升版本、未发布 4.0.3/4.1，不改变既有 4.0.2 正式 Release/镜像/官网；不计入 RM4-001..114 完成数，不提前标记任何验收状态。
+- 已实现并落盘：新增 `Rm4NativeRichMedia.kt`（供应商无关的本地富媒体管线：协议围栏/类型别名/富结构 json 识别、GFM 表格公式、展示公式编号、Mermaid flow/mindmap、键值 data_card、弱模型容错、science_calc 本地补全与求值、非法协议可读回退且隐藏 JSON、流式未闭合隐藏与最终修复）与 `Rm4DisplayFormat.kt`（参数中文名、数字去尾零/科学计数法）；`Rm4RichProtocol` 公开 `validate`、新增 `math`/`data_card` 并允许合法 `science_calc` 省略 outputs；`Rm4RichRenderer` 接入原生管线、新增 `RichDataCard` 与表格公式单元格、统一切换参数名/数字格式与本地求值；`Rm4RichUiPrompt` 改为原生富媒体 v1（默认、跨模型、无工具可用，`science_compute` 降为可选高级工具，提示词 6035→5394 字符）；`ChatRequestFactory` 对无 `ModelAbility.TOOL` 的 CHAT 模型默认注入；`ChatMessage` 用原生管线判定单文档避免拆散表格。新增 `docs/rm4/NATIVE_RICH_MEDIA.md`。
+- 自动化测试落盘：`Rm4NativeRichMediaTest` 14 项、`Rm4NativePromptInjectionTest` 3 项、`Rm4NativeRichMediaAcceptanceTest` 1 项（Compose 无工具纯文本模型真实渲染、本地 `I = 3`、共享参数、表格/流程图/数据卡片与滚动，已登记 CI `rm4-surface` 批次）、`scripts/test_native_rich_media_regressions.py` 8 项。
+- 已实测：2026-12-25 本地 4GB 环境以进程内 Kotlin 编译运行 JVM 4 个测试类共 32 项全部通过（`Rm4NativeRichMediaTest` 14、`Rm4RichProtocolTest` 13、`Rm4NativePromptInjectionTest` 3、`Rm4RichUiPromptTest` 2）；`test_native_rich_media_regressions.py` 8/8、`test_rm4_release_regressions.py` 13/13、仓库静态门禁全部通过。
+- 未验收/待 CI：Android 仪器化、Lint、完整单测、APK 组装/25MB/签名/覆盖升级尚未在本地或 CI 运行；需推送分支并查看真实 Actions 结果后回填，不得以静态检查代替；真实 API Key、真机/平板/折叠屏/横屏人工截图、TalkBack 与独立审查仍缺。RM4 114 项计数口径与 RM3 欠账未因此变化。
+
 ### 2026-12-25 RikkaM 4.0.2 富媒体排版与交互体验专项正式发布（已发布）
 
 - 分支 `ux/4.0.2-rich-media`，候选代码提交 `3a7dc7fa21c204a15c972ce44414ae3358db5744`（提交栈 `3a7dc7fa2` ← `b1684917f` ← `255558247` ← `3cad3a462`，基于 4.0.1 正式基线 `a1f7df79e` 之后）；用户批准后 PR #872 转正并以 merge commit `acf103ef39b920b2b3f614d0ce9ebd7c6f3b8021` 合并至 master（`merged_at=2026-12-25T01:01:07Z`）；正式发布 run **`51698335149`** 全部 success（Commit is still the tip `159813383446`、Build signed RikkaM APKs `159813451113`、Verify signed upgrade from 0.2.4 `159833204466`、Publish GitHub Release `159834264044`）；不覆盖历史版本。

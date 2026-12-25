@@ -108,6 +108,8 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4DisplayMetrics
 import me.rerere.rikkahub.data.ai.rm4.Rm4DisplayMode
 import me.rerere.rikkahub.data.ai.rm4.Rm4ExplanationConsistency
 import me.rerere.rikkahub.data.ai.rm4.Rm4Expression
+import me.rerere.rikkahub.data.ai.rm4.Rm4NativeRichMedia
+import me.rerere.rikkahub.data.ai.rm4.Rm4DisplayFormat
 import me.rerere.rikkahub.data.ai.rm4.Rm4GeometryMath
 import me.rerere.rikkahub.data.ai.rm4.Rm4HistogramBin
 import me.rerere.rikkahub.data.ai.rm4.Rm4PlotMath
@@ -241,18 +243,15 @@ fun Rm4MessageContent(
     displayMode: Rm4DisplayMode? = null,
     onClickCitation: (String) -> Unit = {},
 ) {
-    val parsed = remember(content) { Rm4RichProtocol.parse(content) }
-    val pendingRichBlock = streaming && parsed.errors.any { it.startsWith("未闭合的 rm4-ui") }
-    val visibleParsed = if (pendingRichBlock) {
-        remember(content, pendingRichBlock) {
-            Rm4RichProtocol.parse(Rm4RichProtocol.dropUnclosedRichBlock(content))
-        }
-    } else {
-        parsed
-    }
+    val prepared = remember(content, streaming) { Rm4NativeRichMedia.prepare(content, streaming = streaming) }
+    val visibleParsed = prepared.result
+    val pendingRichBlock = prepared.pending
     if (!visibleParsed.hasProtocol) {
         Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
-            val visibleText = if (pendingRichBlock) Rm4RichProtocol.dropUnclosedRichBlock(content) else content
+            val visibleText = visibleParsed.segments
+                .filterIsInstance<Rm4RichSegment.Markdown>()
+                .joinToString("") { it.text }
+                .trimEnd()
             if (visibleText.isNotBlank()) {
                 MarkdownBlock(content = visibleText, streaming = streaming, onClickCitation = onClickCitation)
             }
@@ -400,11 +399,16 @@ fun Rm4ParsedContent(
                             )
                         }
                     }
-                    is Rm4RichSegment.Invalid -> MarkdownBlock(
-                        content = segment.raw,
-                        streaming = streaming,
-                        onClickCitation = onClickCitation,
-                    )
+                    is Rm4RichSegment.Invalid -> {
+                        val fallback = Rm4NativeRichMedia.safeFallbackMarkdown(segment.raw)
+                        if (fallback.isNotBlank()) {
+                            MarkdownBlock(
+                                content = fallback,
+                                streaming = streaming,
+                                onClickCitation = onClickCitation,
+                            )
+                        }
+                    }
                     is Rm4RichSegment.Component -> {
                         val layout = item.layout ?: Rm4SemanticLayout.organize(segment.document)
                         Rm4DocumentLayoutView(segment.document, layout, includeTechnical = false)
@@ -423,14 +427,15 @@ fun Rm4ParsedContent(
 fun Rm4DocumentView(document: Rm4RichDocument, displayMode: Rm4DisplayMode? = null) {
     val existingShared = LocalRm4SharedParams.current
     val sharedParams = existingShared ?: remember { Rm4SharedParameterState() }
-    val layout = remember(document) { Rm4SemanticLayout.organize(document) }
+    val normalized = remember(document) { Rm4NativeRichMedia.normalize(document) }
+    val layout = remember(normalized) { Rm4SemanticLayout.organize(normalized) }
     val activeMode = displayMode ?: currentRm4Mode()
     CompositionLocalProvider(
         LocalRm4DisplayMode provides activeMode,
         LocalRm4SharedParams provides sharedParams,
-        LocalRm4EquationRefs provides remember(document) { Rm4EquationReferences.collect(document) },
+        LocalRm4EquationRefs provides remember(normalized) { Rm4EquationReferences.collect(normalized) },
     ) {
-        Rm4DocumentLayoutView(document, layout, includeTechnical = true)
+        Rm4DocumentLayoutView(normalized, layout, includeTechnical = true)
     }
 }
 
@@ -602,6 +607,7 @@ private fun Rm4BlockView(block: Rm4RichBlock) {
         "file" -> RichFile(block)
         "function_plot" -> InteractiveFunctionPlot(block)
         "image", "images", "image_carousel" -> RichImages(block)
+        "data_card" -> RichDataCard(block)
         "flow" -> RichFlow(block)
         "mindmap" -> RichMindMap(block)
         "writing" -> RichWriting(block)
@@ -765,7 +771,7 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
             }
             val number = result.value?.let { raw ->
                 val digits = output.digits.coerceIn(2, 12)
-                String.format(java.util.Locale.US, "%.${digits}g", raw)
+                Rm4DisplayFormat.number(raw, digits)
             } ?: "—"
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -803,7 +809,7 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
                             append(block.title.ifBlank { "科学计算" }).append('\n')
                             outputResults.forEach { (output, r) ->
                                 val digits = output.digits.coerceIn(2, 12)
-                                val value = r.value?.let { String.format(java.util.Locale.US, "%.${digits}g", it) } ?: "—"
+                                val value = r.value?.let { Rm4DisplayFormat.number(it, digits) } ?: "—"
                                 append(output.name).append(" = ").append(value)
                                 if (output.unit.isNotBlank()) append(' ').append(output.unit)
                                 append(" [").append(r.status.name).append("]\n")
@@ -869,7 +875,7 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
                     }
                     block.variables.filter { it.description.isNotBlank() }.forEach { variable ->
                         Text(
-                            "${variable.label.ifBlank { variable.name }}：${variable.description}",
+                            "${Rm4DisplayFormat.parameterLabel(variable.name, variable.label)}：${variable.description}",
                             style = MaterialTheme.typography.labelSmall,
                             color = variant,
                         )
@@ -900,7 +906,7 @@ private fun RichScienceControl(
     value: Double,
     onChange: (Double) -> Unit,
 ) {
-    val label = variable.label.ifBlank { variable.name }
+    val label = Rm4DisplayFormat.parameterLabel(variable.name, variable.label)
     val unit = if (variable.unit.isBlank()) "" else " ${variable.unit}"
     when (variable.control.lowercase()) {
         "select" -> {
@@ -2208,11 +2214,10 @@ private fun RichTable(block: Rm4RichBlock) {
             if (block.columns.isNotEmpty()) {
                 Row {
                     block.columns.forEach { header ->
-                        Text(
+                        RichTableCell(
                             text = header,
                             modifier = Modifier.widthIn(min = 88.dp, max = 220.dp).padding(RmSpace.Tight.value),
-                            fontWeight = FontWeight.SemiBold,
-                            style = MaterialTheme.typography.labelLarge,
+                            header = true,
                         )
                     }
                 }
@@ -2221,10 +2226,10 @@ private fun RichTable(block: Rm4RichBlock) {
             block.rows.forEach { row ->
                 Row {
                     row.forEach { cell ->
-                        Text(
+                        RichTableCell(
                             text = cell,
                             modifier = Modifier.widthIn(min = 88.dp, max = 220.dp).padding(RmSpace.Tight.value),
-                            style = MaterialTheme.typography.bodyMedium,
+                            header = false,
                         )
                     }
                 }
@@ -2987,6 +2992,71 @@ private fun RichImages(block: Rm4RichBlock) {
 }
 
 @Composable
+private fun RichTableCell(text: String, modifier: Modifier, header: Boolean) {
+    if (text.contains('$') || text.contains("\\")) {
+        RichMarkdown(content = text, modifier = modifier)
+    } else {
+        Text(
+            text = text,
+            modifier = modifier,
+            fontWeight = if (header) FontWeight.SemiBold else FontWeight.Normal,
+            style = if (header) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+@Composable
+private fun RichDataCard(block: Rm4RichBlock) {
+    val items = block.items.ifEmpty {
+        block.text.lines().mapNotNull { line ->
+            val trimmed = line.trim().removePrefix("- ").removePrefix("* ").trim()
+            if (trimmed.isBlank()) return@mapNotNull null
+            val split = trimmed.indexOfFirst { it == '：' || it == ':' }
+            if (split <= 0 || split >= trimmed.lastIndex) null else {
+                val label = trimmed.substring(0, split).trim()
+                val value = trimmed.substring(split + 1).trim()
+                Rm4RichBlock(type = "item", title = label, text = value)
+            }
+        }
+    }
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+        if (block.title.isNotBlank()) {
+            Text(block.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+            verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+        ) {
+            items.forEach { item ->
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = RoundedCornerShape(RmTheme.shapes.sm.dp),
+                    modifier = Modifier.widthIn(min = 132.dp, max = 240.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = RmSpace.Md.value, vertical = RmSpace.Sm.value),
+                        verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
+                    ) {
+                        if (item.title.isNotBlank()) {
+                            Text(
+                                text = item.title,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (item.text.isNotBlank()) RichMarkdown(content = item.text)
+                    }
+                }
+            }
+        }
+        if (block.caption.isNotBlank()) {
+            Text(block.caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
 private fun RichFlow(block: Rm4RichBlock) {
     val nodes = block.items.ifEmpty { listOf(Rm4RichBlock(type = "step", title = block.title, text = block.text)) }
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
@@ -3174,7 +3244,7 @@ private fun CompactParameterRow(
         horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
     ) {
         Text(
-            "${spec.name} = ${formatRm4Number(value)}$unit",
+            "${Rm4DisplayFormat.parameterLabel(spec.name)} = ${formatRm4Number(value)}$unit",
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -3189,7 +3259,7 @@ private fun CompactParameterRow(
                 onChange(spec.name, stepped)
             },
             modifier = Modifier.weight(1f).semantics {
-                contentDescription = "${spec.name}：${formatRm4Number(value)}$unit"
+                contentDescription = "${Rm4DisplayFormat.parameterLabel(spec.name)}：${formatRm4Number(value)}$unit"
             },
             valueRange = spec.min.toFloat()..spec.max.toFloat(),
         )
@@ -3197,11 +3267,8 @@ private fun CompactParameterRow(
 }
 
 private fun formatRm4Number(value: Double): String = when {
-    !value.isFinite() -> "—"
-    abs(value) >= 1000 || (abs(value) in 0.0001..0.001) -> String.format(java.util.Locale.US, "%.3g", value)
-    abs(value) >= 100 -> String.format(java.util.Locale.US, "%.1f", value)
-    abs(value) >= 1 -> String.format(java.util.Locale.US, "%.2f", value)
-    else -> String.format(java.util.Locale.US, "%.4f", value)
+    !value.isFinite() -> if (value.isNaN()) "—" else if (value > 0) "∞" else "-∞"
+    else -> Rm4DisplayFormat.number(value)
 }
 
 private fun abs(value: Double): Double = kotlin.math.abs(value)

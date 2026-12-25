@@ -1,3 +1,19 @@
+# RikkaM 原生智能富媒体架构升级（2026-12-25，开发分支，未发布）
+
+- 状态：特性分支 `feat/native-rich-media`（基于 4.0.2 发布后 master `3da0da2972ad07774e4dce867a072b0c4ec3ac3a`），**未合并、未发布、未升版本**；最新正式版仍为 `v4.0.2`（`acf103ef3` / Release id `496816995`），本轮未改 versionName/versionCode、Release、国内镜像、官网或应用内更新。
+- 目标与边界：把富媒体从依赖 `science_compute` / Function Calling 的附加能力改为内置、默认启用、跨模型通用的聊天基础能力；复用既有 RM4 协议/语义布局/渲染器/本地科学引擎，不新增第二次模型请求、不依赖付费 API、不改变包名/签名/数据库兼容/Android 8.0/双 ABI/25MB 限制。
+- 已落盘实现：
+  - 新增 `Rm4NativeRichMedia.kt`：本地协议扫描（`rm4-ui`/`rm4-json`/`rm4-rich`、类型别名围栏、富结构 `json` 自动识别、普通 JSON 原样保留）、GFM 表格→`table`（保留公式竖线）、`$$`/多行公式→`math`（`\label` 提为编号）、Mermaid flowchart/graph/mindmap、连续键值 bullet→`data_card`、弱模型容错（尾逗号/缺 version/单块/数组/字段别名）、`science_calc` 表达式缺 outputs 自动推导并本地求值、非法协议可读回退与裸 JSON 隐藏、流式未闭合围栏隐藏与最终修复。
+  - 新增 `Rm4DisplayFormat.kt`：共享参数中文名与去尾零/科学计数法数字格式；渲染器接入。
+  - 修改 `Rm4RichProtocol.kt`（公开 `validate`，新增 `data_card`，允许 expression 非空的 `science_calc` 省略 outputs，新增 `math` 校验）、`Rm4RichRenderer.kt`（原生管线入口、`RichDataCard`、公式表格单元格、`science_calc` 统一本地求值与展示格式）、`Rm4RichUiPrompt.kt`（原生富媒体 v1，跨模型/无工具默认规则；提示词由 6035 压缩到 5394 字符并保留工具边界/参数/一致性/安全断言）、`ChatRequestFactory.kt`（`buildSystemPrompt` 默认 `enableRichUi=true`，无 `ModelAbility.TOOL` 门槛）、`ChatMessage.kt`（单文档判定改用原生管线，避免表格被空行拆散）。
+  - 新增 `docs/rm4/NATIVE_RICH_MEDIA.md` 架构/识别表/本地计算/工具边界/已知限制说明。
+  - 新增 `Rm4NativeRichMediaTest`（14 项）、`Rm4NativePromptInjectionTest`（3 项）、`Rm4NativeRichMediaAcceptanceTest`（Compose 端到端 1 项，含无工具纯文本模型输出、本地 `I = 3`、共享参数、表格/流程图/数据卡片与滚动），并登记进 `.github/workflows/daily-build.yml` 的 `rm4-surface` 仪器化批次；新增 `scripts/test_native_rich_media_regressions.py`（8 项）。
+- 已实测证据（2026-12-25，本机 4GB 环境）：以上 JVM 4 个测试类共 **32 项全部通过**（`BUILD SUCCESSFUL`，使用 `-Pkotlin.compiler.execution.strategy=in-process` + 限制堆内存避免 4GB OOM）；`test_native_rich_media_regressions.py` 8/8、`test_rm4_release_regressions.py` 13/13；静态门禁通过（品牌一致性、版本一致性、官网一致性、多态序列名、诊断脱敏、模块边界、工作流权限、配置进度、多语言 key、数据库 schema、优化计划、证据门禁）。
+- 尚未完成/不得提前验收：Android 仪器化 `Rm4NativeRichMediaAcceptanceTest`、Android Lint、完整单元测试、APK 组装/25MB 体积/签名/覆盖升级均尚未在本地或 CI 验证；本轮只完成 JVM 与静态验证，需推送分支并跑 GitHub Actions 后据实回填。真实 API Key、真机/平板/折叠屏/横屏人工截图、TalkBack、独立审查仍为外部限制；RM4 台账 114 项计数与 RM3 欠账口径不因本轮开发变化。
+- 下一步：提交并推送 `feat/native-rich-media`，开 Draft PR 并启用完整 CI（含 `rm4-surface` 仪器化），按真实结果修复/回填；未经用户批准不合并、不发布。
+
+---
+
 # RikkaM 4.0.2 富媒体排版与交互体验专项正式发布（2026-12-25）
 
 - 发布状态（2026-12-25）：**已正式发布**。用户批准后 PR #872 转正并以 merge commit `acf103ef39b920b2b3f614d0ce9ebd7c6f3b8021` 合并至 master；正式发布流水线 run **`51698335149`** 全部 success：Commit is still the tip `159813383446`、Build signed RikkaM APKs `159813451113`、Verify signed upgrade from 0.2.4 `159833204466`、Publish GitHub Release `159834264044`。GitHub Release **`v4.0.2`**（release id `496816995`，stable，非 draft/pre-release，`published_at=2026-12-25T01:51:15Z`，target `acf103ef`）已发布；候选代码提交 **`3a7dc7fa21c204a15c972ce44414ae3358db5744`**（提交栈 `3a7dc7fa2` ← `b1684917f` ← `255558247` ← `3cad3a462`），分支 `ux/4.0.2-rich-media`；保留全部自动化质量门禁，不覆盖任何历史版本。

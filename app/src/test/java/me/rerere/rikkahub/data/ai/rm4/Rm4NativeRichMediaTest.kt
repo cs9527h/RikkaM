@@ -1,0 +1,255 @@
+package me.rerere.rikkahub.data.ai.rm4
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class Rm4NativeRichMediaTest {
+
+    private fun components(markdown: String, streaming: Boolean = false) =
+        Rm4NativeRichMedia.prepare(markdown, streaming).result.segments.filterIsInstance<Rm4RichSegment.Component>()
+            .flatMap { it.document.blocks }
+
+    @Test
+    fun `plain conversational markdown stays untouched and does not force components`() {
+        val markdown = "你好！今天先记住三个要点：\n\n- 先理解概念\n- 再看一个例子\n- 最后自己练习\n\n有需要可以继续问我。"
+        val prepared = Rm4NativeRichMedia.prepare(markdown)
+        assertEquals(1, prepared.result.segments.size)
+        val segment = prepared.result.segments.single()
+        assertTrue(segment is Rm4RichSegment.Markdown)
+        assertEquals(markdown, (segment as Rm4RichSegment.Markdown).text)
+        assertFalse(prepared.result.hasProtocol)
+        assertFalse(prepared.pending)
+    }
+
+    @Test
+    fun `ordinary code fence is preserved and not parsed as native protocol`() {
+        val markdown = "示例代码：\n```python\nprint('hello')\n```\n以上。"
+        val prepared = Rm4NativeRichMedia.prepare(markdown)
+        assertEquals(1, prepared.result.segments.size)
+        assertTrue(prepared.result.segments.single() is Rm4RichSegment.Markdown)
+        assertTrue((prepared.result.segments.single() as Rm4RichSegment.Markdown).text.contains("```python"))
+    }
+
+    @Test
+    fun `plain markdown table is recognized and keeps inline formula cells intact`() {
+        val markdown = """
+            欧姆定律关系如下：
+
+            | 物理量 | 公式 | 单位 |
+            | --- | --- | --- |
+            | 电流 | ${'$'}I = U / R${'$'} | A |
+            | 电压 | ${'$'}U = I R${'$'} | V |
+        """.trimIndent()
+        val blocks = components(markdown)
+        val table = blocks.filter { it.normalizedType == "table" }.single()
+        assertEquals(listOf("物理量", "公式", "单位"), table.columns)
+        assertEquals(2, table.rows.size)
+        assertEquals("${'$'}I = U / R${'$'}", table.rows[0][1])
+        assertTrue(blocks.any { it.normalizedType == "table" })
+    }
+
+    @Test
+    fun `display math is recognized with label as equation id and label stripped`() {
+        val blocks = components("能量关系：\n\n$$\nE = mc^2 \\label{eq-energy}\n$$\n")
+        val math = blocks.filter { it.normalizedType == "math" }.single()
+        assertEquals("eq-energy", math.id)
+        assertFalse(math.text.contains("\\label"))
+        assertTrue(math.text.contains("E = mc^2"))
+    }
+
+    @Test
+    fun `mermaid flowchart becomes native flow component`() {
+        val markdown = """
+            ```mermaid
+            flowchart TD
+                A[输入电压] --> B{是否过压}
+                B -->|否| C[正常输出]
+                B -->|是| D[关断保护]
+            ```
+        """.trimIndent()
+        val flow = components(markdown).filter { it.normalizedType == "flow" }.single()
+        val titles = flow.items.map { it.title }
+        assertTrue(titles.contains("输入电压"))
+        assertTrue(titles.contains("是否过压"))
+        assertTrue(titles.contains("正常输出"))
+        assertTrue(titles.contains("关断保护"))
+    }
+
+    @Test
+    fun `mermaid mindmap becomes native mindmap component with branches and leaves`() {
+        val markdown = """
+            ```mermaid
+            mindmap
+              root((电路分析))
+                基本定律
+                  欧姆定律
+                  基尔霍夫定律
+                分析方法
+                  节点电压法
+            ```
+        """.trimIndent()
+        val mind = components(markdown).filter { it.normalizedType == "mindmap" }.single()
+        assertEquals("电路分析", mind.title)
+        val branchTitles = mind.items.map { it.title }
+        assertTrue(branchTitles.contains("基本定律"))
+        assertTrue(branchTitles.contains("分析方法"))
+        val laws = mind.items.first { it.title == "基本定律" }
+        assertTrue(laws.items.any { it.title == "欧姆定律" })
+        assertTrue(laws.items.any { it.title == "基尔霍夫定律" })
+    }
+
+    @Test
+    fun `key value bullets become data card only when values are structured`() {
+        val markdown = """
+            实验结果：
+            - 输入电压：12 V
+            - 输出电压：5.0 V
+            - 转换效率：92%
+        """.trimIndent()
+        val card = components(markdown).filter { it.normalizedType == "data_card" }.single()
+        assertEquals(3, card.items.size)
+        assertEquals("输入电压", card.items[0].title)
+        assertEquals("12 V", card.items[0].text)
+
+        val prose = "- 注意事项：先检查电源。\n- 补充说明：如果仍有问题请继续追问。"
+        assertTrue(components(prose).none { it.normalizedType == "data_card" })
+    }
+
+    @Test
+    fun `expression only science calc is completed and evaluated locally without tool calls`() {
+        val markdown = """
+            ```rm4-calc
+            {"expression":"I = \\frac{U}{R}","variables":[
+              {"name":"U","label":"电压","unit":"V","min":1,"max":24,"default":12,"step":1},
+              {"name":"R","label":"电阻","unit":"Ω","min":1,"max":100,"default":4,"step":1}
+            ]}
+            ```
+        """.trimIndent()
+        val calc = components(markdown).filter { it.normalizedType == "science_calc" }.single()
+        assertEquals(1, calc.outputs.size)
+        assertEquals("I", calc.outputs.single().name)
+        assertEquals("((U)/(R))", calc.outputs.single().expression)
+        val variables = calc.variables.associate { it.name to it.default }
+        val evaluated = Rm4ScienceOperations.executeEvaluateReal(calc.outputs.single().expression, variables)
+        assertNotNull(evaluated.value)
+        assertEquals(3.0, evaluated.value!!, 1e-9)
+    }
+
+    @Test
+    fun `plain rm4-calc arithmetic is evaluated locally`() {
+        val markdown = "```rm4-calc\n12 * (3 + 4)\n```"
+        val calc = components(markdown).filter { it.normalizedType == "science_calc" }.single()
+        val evaluated = Rm4ScienceOperations.executeEvaluateReal(
+            calc.outputs.single().expression,
+            calc.variables.associate { it.name to it.default },
+        )
+        assertEquals(84.0, evaluated.value!!, 1e-9)
+    }
+
+    @Test
+    fun `weak model malformed schemas are tolerated`() {
+        // 尾逗号 + 缺少 version + 单个组件包裹在普通 json fence 中。
+        val markdown = """
+            ```json
+            {"blocks":[{"type":"chart","kind":"line","title":"温度变化","labels":["一","二"],"values":[1,2],},],}
+            ```
+        """.trimIndent()
+        val chart = components(markdown).filter { it.normalizedType == "chart" }.single()
+        assertEquals("温度变化", chart.title)
+        assertEquals(listOf(1.0, 2.0), chart.values)
+
+        // 单块 JSON（没有 blocks/version）。
+        val single = """
+            ```rm4-ui
+            {"type":"data_card","title":"摘要","items":[{"label":"温度","value":"25 °C"},{"label":"湿度","value":"60%"}]}
+            ```
+        """.trimIndent()
+        val card = components(single).filter { it.normalizedType == "data_card" }.single()
+        assertEquals("摘要", card.title)
+        assertEquals("温度", card.items[0].title)
+        assertEquals("25 °C", card.items[0].text)
+
+        // 数组单组件。
+        val array = "```rm4-card\n[{\"label\":\"温度\",\"value\":\"25 °C\"},{\"label\":\"湿度\",\"value\":\"60%\"}]\n```"
+        val arrayCard = components(array).filter { it.normalizedType == "data_card" }.single()
+        assertEquals(2, arrayCard.items.size)
+    }
+
+    @Test
+    fun `invalid rich protocol never leaks raw json and preserves readable text`() {
+        val markdown = """
+            前面是正文。
+            ```rm4-ui
+            {"title":"无法解析的块","text":"可读的结论","blocks":[{"type":"science_plot","kind":"function","parameters":[{"name":"a","min":2,"max":1}]}]}
+            ```
+            后面继续阅读。
+        """.trimIndent()
+        val prepared = Rm4NativeRichMedia.prepare(markdown)
+        val visible = prepared.result.segments.joinToString("\n") {
+            when (it) {
+                is Rm4RichSegment.Markdown -> it.text
+                is Rm4RichSegment.Component -> it.document.blocks.joinToString { b -> b.title + b.text }
+                is Rm4RichSegment.Invalid -> it.raw
+            }
+        }
+        assertTrue(visible.contains("前面是正文"))
+        assertTrue(visible.contains("可读的结论"))
+        assertTrue(visible.contains("后面继续阅读"))
+        assertFalse(visible.contains("\"blocks\""))
+        assertFalse(visible.contains("parameters"))
+        assertTrue(prepared.result.segments.none { it is Rm4RichSegment.Invalid })
+    }
+
+    @Test
+    fun `invalid-only rich input and leaked raw protocol json never appear in visible text`() {
+        val invalidOnly = "```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"chart\",\"kind\":\"unknown\"}]}\n```"
+        val prepared = Rm4NativeRichMedia.prepare(invalidOnly)
+        val visible = prepared.result.segments.joinToString("\n") { segment ->
+            when (segment) {
+                is Rm4RichSegment.Markdown -> segment.text
+                is Rm4RichSegment.Component -> "component"
+                is Rm4RichSegment.Invalid -> segment.raw
+            }
+        }
+        assertFalse(visible.contains("\"blocks\""))
+        assertFalse(visible.contains("\"version\""))
+
+        val leakedLine = "说明文字\n{\"version\":1,\"type\":\"chart\",\"values\":[1,2]}\n继续阅读"
+        val leaked = Rm4NativeRichMedia.prepare(leakedLine)
+        val leakedVisible = leaked.result.segments.filterIsInstance<Rm4RichSegment.Markdown>().joinToString("") { it.text }
+        assertTrue(leakedVisible.contains("说明文字"))
+        assertTrue(leakedVisible.contains("继续阅读"))
+        assertFalse(leakedVisible.contains("\"version\""))
+    }
+
+    @Test
+    fun `streaming unclosed rich block hides partial json and final unclosed payload recovers`() {
+        val partial = "先看这个结论。\n```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"chart\",\"kind\":\"bar\",\"title\":\"进度\""
+        val streaming = Rm4NativeRichMedia.prepare(partial, streaming = true)
+        assertTrue(streaming.pending)
+        val visible = streaming.result.segments.filterIsInstance<Rm4RichSegment.Markdown>().joinToString("") { it.text }
+        assertTrue(visible.contains("先看这个结论"))
+        assertFalse(visible.contains("\"blocks\""))
+        assertTrue(streaming.result.segments.none { it is Rm4RichSegment.Component })
+
+        val unclosedComplete = "最终结论：\n```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"data_card\",\"items\":[{\"title\":\"温度\",\"text\":\"25 °C\"}]}]}"
+        val finished = Rm4NativeRichMedia.prepare(unclosedComplete, streaming = false)
+        val card = finished.result.segments.filterIsInstance<Rm4RichSegment.Component>()
+            .flatMap { it.document.blocks }.filter { it.normalizedType == "data_card" }.single()
+        assertEquals(1, card.items.size)
+        assertFalse(finished.pending)
+    }
+
+    @Test
+    fun `display format strips trailing zeros and gives friendly parameter names`() {
+        assertEquals("3", Rm4DisplayFormat.number(3.0))
+        assertEquals("0.5", Rm4DisplayFormat.number(0.5))
+        assertEquals("1.23e-4", Rm4DisplayFormat.number(0.000123))
+        assertEquals("输入电压（Vin）", Rm4DisplayFormat.parameterLabel("Vin"))
+        assertEquals("电阻", Rm4DisplayFormat.parameterLabel("R", "电阻"))
+        assertEquals("5 V", Rm4DisplayFormat.quantity(5.0, "V"))
+    }
+}

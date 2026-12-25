@@ -643,7 +643,7 @@ internal fun buildSystemPrompt(
     tools: List<Tool>,
     model: Model,
     messages: List<UIMessage>,
-    enableRichUi: Boolean = false,
+    enableRichUi: Boolean = true,
 ): String = buildString {
     val effectiveSystemPrompt =
         if (assistant.allowConversationSystemPrompt && !conversationSystemPrompt.isNullOrBlank()) {

@@ -155,7 +155,7 @@ object Rm4RichProtocol {
         "heading", "text", "markdown", "math", "chemistry", "table", "chart", "timeline", "comparison",
         "details", "quiz", "tool_status", "sources", "file", "function_plot", "callout",
         "image", "images", "image_carousel", "flow", "mindmap", "writing",
-        "svg", "circuit", "waveform", "simulator", "science_calc", "science_plot",
+        "svg", "circuit", "waveform", "simulator", "science_calc", "science_plot", "data_card",
     )
 
     fun parse(markdown: String): Rm4RichParseResult {
@@ -296,8 +296,17 @@ object Rm4RichProtocol {
         } catch (e: Exception) {
             return ParseOutcome.Error("富媒体 JSON 解析失败：${e.message?.take(120) ?: "格式错误"}")
         }
-        if (document.version != VERSION) return ParseOutcome.Error("不支持的富媒体协议版本 ${document.version}")
-        if (document.blocks.isEmpty()) return ParseOutcome.Error("富媒体文档没有组件")
+        validate(document)?.let { return ParseOutcome.Error(it) }
+        return ParseOutcome.Ok(document)
+    }
+
+    /**
+     * 校验已解码文档。原生本地管线在校正弱模型输出后复用同一套安全/边界规则，
+     * 不绕过协议对数量、深度、表达式与数值范围的限制。
+     */
+    fun validate(document: Rm4RichDocument): String? {
+        if (document.version != VERSION) return "不支持的富媒体协议版本 ${document.version}"
+        if (document.blocks.isEmpty()) return "富媒体文档没有组件"
         val ids = mutableSetOf<String>()
         var count = 0
         fun validate(block: Rm4RichBlock, depth: Int): String? {
@@ -318,6 +327,9 @@ object Rm4RichProtocol {
             if (block.expression.length > MAX_EXPRESSION) return "函数表达式超过 $MAX_EXPRESSION 字符"
             val type = block.normalizedType
             when (type) {
+                "math" -> {
+                    if (block.text.ifBlank { block.expression }.isBlank()) return "数学公式为空"
+                }
                 "chart" -> {
                     val chartKind = block.kind.ifBlank { "bar" }.lowercase()
                     if (chartKind !in setOf("line", "bar", "pie", "scatter")) return "不支持的图表类型 $chartKind"
@@ -343,6 +355,11 @@ object Rm4RichProtocol {
                     if (block.options.size !in 2..6) return "测验选项必须为 2-6 个"
                     val answer = block.answer ?: return "测验缺少答案索引"
                     if (answer !in block.options.indices) return "测验答案索引越界"
+                }
+                "data_card" -> {
+                    if (block.items.isEmpty() && block.text.isBlank()) return "数据卡片没有条目"
+                    if (block.items.size > 16) return "数据卡片条目超过 16 个"
+                    if (block.items.any { it.title.length > 128 || it.text.length > 1024 }) return "数据卡片条目文本超限"
                 }
                 "function_plot" -> {
                     if (block.expression.isBlank()) return "函数图像缺少表达式"
@@ -386,7 +403,9 @@ object Rm4RichProtocol {
                 }
                 "science_calc" -> {
                     if (block.variables.size > 12) return "科学公式参数超过 12 个"
-                    if (block.outputs.isEmpty()) return "科学公式缺少输出定义"
+                    // 原生管线允许弱模型只写 expression，由本地科学引擎自动补全输出并求值；
+                    // 若表达式也为空则仍然必须提供 outputs。
+                    if (block.outputs.isEmpty() && (block.expression.isBlank() || block.expression.length > MAX_EXPRESSION)) return "科学公式缺少输出定义"
                     if (block.outputs.size > 8) return "科学公式输出超过 8 个"
                     if (block.outputs.any { it.expression.isBlank() || it.expression.length > MAX_EXPRESSION }) return "科学公式输出表达式为空或过长"
                     if (block.plotExpressions.size > 6 || block.plotExpressions.any { it.isBlank() || it.length > MAX_EXPRESSION }) return "科学公式绘图表达式超过 6 个或过长"
@@ -516,8 +535,8 @@ object Rm4RichProtocol {
             for (child in block.items) validate(child, depth + 1)?.let { return it }
             return null
         }
-        for (block in document.blocks) validate(block, 1)?.let { return ParseOutcome.Error(it) }
-        return ParseOutcome.Ok(document)
+        for (block in document.blocks) validate(block, 1)?.let { return it }
+        return null
     }
 
     fun isKnownType(type: String): Boolean = type.trim().lowercase() in KNOWN_TYPES
