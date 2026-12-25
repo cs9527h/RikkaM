@@ -1,1 +1,1 @@
-2026-12-25T13:02:10Z candidate 4.1.0 - escape ICU regex brackets for Android runtime
+2026-12-25T13:17:30Z candidate 4.1.0 - English acceptance labels and flexible captures
