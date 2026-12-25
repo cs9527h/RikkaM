@@ -21,6 +21,8 @@ PREFERENCES = ROOT / "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/Sett
 SEMANTIC_LAYOUT = ROOT / "app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm4SemanticLayout.kt"
 CHAT_MESSAGE = ROOT / "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt"
 PLOT_MATH = ROOT / "app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm4PlotMath.kt"
+AUTOMATION_VM = ROOT / "app/src/main/java/me/rerere/rikkahub/ui/pages/automation/AutomationCenterVM.kt"
+NATIVE_RICH_MEDIA = ROOT / "app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm4NativeRichMedia.kt"
 
 
 def read(path: Path) -> str:
@@ -136,6 +138,19 @@ class Rm4ReleaseRegressionsTest(unittest.TestCase):
         self.assertIn("val flowColor = scheme.", text)
         self.assertNotIn("val flowColor = Color(0xFF20A464)", text)
         self.assertNotIn("internal fun squaredDistance", read(PLOT_MATH))
+
+    def test_4_1_0_automation_vm_does_not_retain_context_field(self):
+        text = read(AUTOMATION_VM)
+        self.assertNotIn("private val context: Context", text)
+        self.assertIn("context: Context,", text)
+        self.assertIn("private val appContext: Context = context.applicationContext ?: context", text)
+
+    def test_4_1_0_flow_regexes_escape_icu_closing_delimiters(self):
+        text = read(NATIVE_RICH_MEDIA)
+        self.assertIn(r'Regex("^[A-Za-z0-9_\\-]*\\[(.+?)\\]$")', text)
+        self.assertIn(r'Regex("^[A-Za-z0-9_\\-]*\\{(.+?)\\}$")', text)
+        self.assertNotIn(r'Regex("^[A-Za-z0-9_\\-]*\\[(.+?)]$")', text)
+        self.assertNotIn(r'Regex("^[A-Za-z0-9_\\-]*\\{(.+?)}$")', text)
 
 
 if __name__ == "__main__":
