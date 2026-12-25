@@ -82,6 +82,7 @@ object Rm4NativeRichMedia {
         val errors = mutableListOf<String>()
         val text = StringBuilder()
         var pending = false
+        var sawRichProtocol = false
 
         fun flushText() {
             if (text.isEmpty()) return
@@ -182,6 +183,7 @@ object Rm4NativeRichMedia {
                 val (marker, lang) = fence
                 val treatAsSpecial = lang in specialLanguages || (lang == "json" && looksLikeRichJson(collectJsonFence(lines, index, marker)))
                 if (treatAsSpecial) {
+                    if (lang.startsWith("rm4-")) sawRichProtocol = true
                     flushText()
                     inSpecial = true
                     specialFenceChar = marker.first()
@@ -206,7 +208,7 @@ object Rm4NativeRichMedia {
         flushText()
         val merged = mergeMarkdownSegments(segments)
         val finalSegments = merged.ifEmpty { listOf(Rm4RichSegment.Markdown("")) }
-        return Rm4NativePrepared(Rm4RichParseResult(finalSegments, errors), pending)
+        return Rm4NativePrepared(Rm4RichParseResult(finalSegments, errors, containsRichProtocol = sawRichProtocol), pending)
     }
 
     /**
@@ -432,6 +434,7 @@ object Rm4NativeRichMedia {
                     }
                     val table = Rm4RichBlock(
                         type = "table",
+                        kind = "plain",
                         columns = List(cols) { idx -> header.getOrNull(idx)?.trim().orEmpty() },
                         rows = normalizedRows,
                     )
@@ -530,7 +533,7 @@ object Rm4NativeRichMedia {
         if (cols !in 2..Rm4RichProtocol.MAX_BLOCKS) return null
         val header = List(cols) { rows.first().getOrNull(it).orEmpty() }
         val body = rows.drop(1).map { row -> List(cols) { row.getOrNull(it).orEmpty() } }
-        val doc = Rm4RichDocument(blocks = listOf(Rm4RichBlock(type = "table", columns = header, rows = body)))
+        val doc = Rm4RichDocument(blocks = listOf(Rm4RichBlock(type = "table", kind = "plain", columns = header, rows = body)))
         return doc.takeIf { Rm4RichProtocol.validate(it) == null }
     }
 
@@ -822,6 +825,7 @@ object Rm4NativeRichMedia {
             "calc", "calculation", "scientific_calc" -> "science_calc"
             "metric", "metric_card", "stat_card", "stat", "key_value" -> "data_card"
             "text_block", "paragraph" -> "markdown"
+            "stage_list", "steps", "stepper" -> "stages"
             else -> type
         }
         if (type.isNotBlank()) map["type"] = JsonPrimitive(type)
@@ -843,8 +847,35 @@ object Rm4NativeRichMedia {
                 }
             }
         }
-        // 图表弱模型字段兼容：color/palette 统一为 colors；progress 图兼容 percent/value/max/goal/label。
+        // 图表弱模型字段兼容：color/palette 统一为 colors；progress 图兼容 percent/value/max/goal/label；
+        // series 兼容 label/data/y/yAxis 等常见别名，并保留合法的 axis/style/unit 语义字段。
         if (type == "chart") {
+            (map["series"] as? JsonArray)?.let { rawSeries ->
+                val normalizedSeries = rawSeries.mapNotNull { element ->
+                    val obj = element as? JsonObject ?: return@mapNotNull null
+                    val mutable = obj.toMutableMap()
+                    fun stringOf(key: String): String? = (obj[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+                    if (!mutable.containsKey("name")) {
+                        (stringOf("label") ?: stringOf("title"))?.let { mutable["name"] = JsonPrimitive(it) }
+                    }
+                    if (!mutable.containsKey("values")) {
+                        (obj["data"] ?: obj["y"])?.let { mutable["values"] = it }
+                    }
+                    if (!mutable.containsKey("axis")) {
+                        (stringOf("yAxis") ?: stringOf("axisSide"))?.takeIf { it.isNotBlank() }?.let {
+                            mutable["axis"] = JsonPrimitive(if (it.equals("secondary", true) || it.equals("y2", true)) "right" else it)
+                        }
+                    }
+                    if (!mutable.containsKey("axis") && (obj["secondaryAxis"] as? JsonPrimitive)?.contentOrNull?.toBooleanStrictOrNull() == true) {
+                        mutable["axis"] = JsonPrimitive("right")
+                    }
+                    if (!mutable.containsKey("style")) {
+                        stringOf("lineStyle")?.takeIf { it.isNotBlank() }?.let { mutable["style"] = JsonPrimitive(it) }
+                    }
+                    JsonObject(mutable)
+                }
+                map["series"] = JsonArray(normalizedSeries)
+            }
             if (!map.containsKey("colors")) {
                 val singleColor = primitiveText("color") ?: primitiveText("palette")
                 if (!singleColor.isNullOrBlank()) map["colors"] = JsonArray(listOf(JsonPrimitive(singleColor)))
@@ -858,6 +889,25 @@ object Rm4NativeRichMedia {
                 if (!map.containsKey("completed")) (map["value"] ?: map["current"] ?: map["done"])?.let { map["completed"] = it }
                 if (!map.containsKey("total")) (map["max"] ?: map["goal"] ?: map["target"])?.let { map["total"] = it }
                 if (!map.containsKey("statusLabel")) (map["label"] ?: map["status_text"])?.let { map["statusLabel"] = it }
+            }
+        }
+        // 阶段式教学组件：兼容 steps 列表及缺少 type 的阶段对象，统一为 stages -> stage[]。
+        if (type == "stages") {
+            val rawStages = (map["items"] as? JsonArray) ?: (map["steps"] as? JsonArray)
+            if (rawStages != null) {
+                val stages = rawStages.mapNotNull { element ->
+                    val obj = element as? JsonObject ?: return@mapNotNull null
+                    val mutable = obj.toMutableMap()
+                    if (!mutable.containsKey("type")) mutable["type"] = JsonPrimitive("stage")
+                    if (!mutable.containsKey("title")) {
+                        (obj["name"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotBlank() }?.let {
+                            mutable["title"] = JsonPrimitive(it)
+                        }
+                    }
+                    JsonObject(mutable)
+                }
+                map["items"] = JsonArray(stages)
+                map.remove("steps")
             }
         }
         // 数据卡片兼容 label/value 与 entries 字段。

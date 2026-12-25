@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -40,6 +41,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
@@ -633,6 +635,151 @@ class Rm4NativeRichMediaAcceptanceTest {
         scrollNodeIntoCenter("rm4-chart-cat-line")
         assertChartHasColor("rm4-chart-cat-line", "#0E7490", minPixels = 20)
         saveScreenshot("rm4-native-410-chart-categorical.png")
+    }
+
+    @Test
+    fun readingProgressDualAxisChartsAndFullscreenRenderInChat() {
+        val content = """
+            ```rm4-ui
+            {"version":1,"blocks":[
+              {"type":"science_calc","id":"reading-calc-411","group":"reading-411","title":"阅读进度本地计算","variables":[
+                {"name":"total","label":"总章数","default":2446,"min":1,"max":10000,"step":1},
+                {"name":"read","label":"已读章数","default":1195,"min":0,"max":10000,"step":1},
+                {"name":"perDay","label":"每天阅读","default":30,"min":1,"max":500,"step":1}
+              ],"dependencies":{"remaining":"total - read","percent":"read / total * 100","days":"ceil(remaining / perDay)"},"outputs":[
+                {"name":"剩余章数","expression":"remaining","unit":"章","digits":0},
+                {"name":"完成比例","expression":"percent","unit":"%","digits":1},
+                {"name":"预计天数","expression":"days","digits":0}
+              ]},
+              {"type":"chart","id":"reading-progress-411","kind":"ring_progress","title":"全书阅读进度","completed":1195,"total":2446,"unit":"章"},
+              {"type":"chart","id":"ohm-dual-411","kind":"line","title":"电路响应双轴","labels":["1","2","3","4"],"yLabel":"电流","yUnit":"A","y2Label":"功率","y2Unit":"W","series":[
+                {"name":"I","unit":"A","values":[1,2,3,4]},
+                {"name":"P","unit":"W","axis":"right","values":[12,24,36,48],"style":"dashed"}
+              ]}
+            ]}
+            ```
+        """.trimIndent()
+        compose.setContent {
+            RichMediaTestHost(settings = Settings(displaySetting = DisplaySetting(enableRichUi = true))) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("rm4-native-root")
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Rm4MessageContent(content = content, displayMode = Rm4DisplayMode.COMFORTABLE)
+                    Spacer(Modifier.height(180.dp))
+                }
+            }
+        }
+        compose.waitUntil(timeoutMillis = 20_000) {
+            compose.onAllNodesWithText("剩余章数 = 1251 章").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("完成比例 = 48.9%").assertExists()
+        compose.onNodeWithText("预计天数 = 42").assertExists()
+        assertTrue(compose.onAllNodesWithText("1.195E3", substring = true, ignoreCase = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("1.251E3", substring = true, ignoreCase = true).fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithContentDescription("环形进度 48.9%", substring = true).assertExists()
+        val ringDescription = compose.onNodeWithContentDescription("环形进度 48.9%", substring = true)
+            .fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" ")
+        assertTrue(ringDescription, ringDescription.contains("其余 1251 章") || ringDescription.contains("剩余 1251 章"))
+        compose.waitForIdle()
+        saveScreenshot("rm4-native-411-reading-progress.png")
+
+        compose.onNodeWithText("电路响应双轴").performScrollTo().assertExists()
+        val dualNode = compose.onNodeWithContentDescription("通用图表 line：电路响应双轴", substring = true)
+        dualNode.assertExists()
+        val dualDesc = dualNode.fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" ")
+        assertTrue(dualDesc, dualDesc.contains("右轴 功率（W）"))
+        val leftLegend = compose.onNodeWithContentDescription("隐藏图例 电流（A）", substring = true)
+        leftLegend.assertExists()
+        leftLegend.performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("显示图例 电流（A）", substring = true).assertExists()
+        compose.onNodeWithContentDescription("显示图例 电流（A）", substring = true)
+            .performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("隐藏图例 电流（A）", substring = true).assertExists()
+        compose.onAllNodesWithText("局部放大").onFirst().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitForIdle()
+        compose.onNodeWithText("1.3×").assertExists()
+        compose.onAllNodesWithText("重置视图").onFirst().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithText("1.3×").fetchSemanticsNodes().isEmpty())
+        scrollNodeIntoCenter("rm4-chart-ohm-dual-411")
+        saveScreenshot("rm4-native-411-dual-axis-chart.png")
+        compose.onAllNodesWithText("全屏查看").onFirst().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText("关闭").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onAllNodesWithText("关闭").onFirst().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithText("\"blocks\"", substring = true).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun genericStagesRenderNarrowScreenDarkThemeAndTwoHundredPercentFont() {
+        val content = """
+            ```rm4-ui
+            {"version":1,"blocks":[
+              {"type":"stages","id":"stages-411","title":"阶段式学习：任意学科","items":[
+                {"type":"stage","title":"概念阶段","text":"初始状态说明：先观察整体结构。","items":[
+                  {"type":"math","id":"stage-eq","text":"y = f(x)"}
+                ]},
+                {"type":"stage","title":"应用阶段","text":"完成后状态：参数与图形同步变化。","items":[
+                  {"type":"svg","svg":"<svg viewBox='0 0 120 60'><rect x='10' y='15' width='100' height='30' rx='6'/><circle cx='30' cy='30' r='8'/></svg>"},
+                  {"type":"chart","id":"stage-chart-411","kind":"bar","title":"阶段结果","labels":["甲","乙","丙"],"values":[3,6,4],"yLabel":"数量","yUnit":"项"}
+                ]}
+              ]}
+            ]}
+            ```
+        """.trimIndent()
+        val fontScale = mutableFloatStateOf(1f)
+        val scrollState = ScrollState(0)
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, fontScale.floatValue)) {
+                RichMediaTestHost(
+                    settings = Settings(displaySetting = DisplaySetting(enableRichUi = true)),
+                    colorScheme = darkColorScheme(),
+                    dark = true,
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        Column(
+                            Modifier
+                                .width(320.dp)
+                                .height(620.dp)
+                                .testTag("rm4-native-411-root")
+                                .verticalScroll(scrollState),
+                        ) {
+                            Rm4MessageContent(content = content, displayMode = Rm4DisplayMode.COMFORTABLE)
+                            Spacer(Modifier.height(120.dp))
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithText("阶段式学习：任意学科").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("初始状态说明", substring = true).assertExists()
+        compose.onNodeWithContentDescription("阶段 1：概念阶段", substring = true).assertExists()
+        saveScreenshot("rm4-native-411-stages-320dp-dark.png", "rm4-native-411-root")
+        compose.onNodeWithContentDescription("阶段 2：应用阶段", substring = true)
+            .performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitForIdle()
+        compose.onNodeWithText("完成后状态", substring = true).assertExists()
+        compose.onNodeWithContentDescription("通用图表 bar：阶段结果", substring = true).assertExists()
+        saveScreenshot("rm4-native-411-stages-stage2-320dp.png", "rm4-native-411-root")
+        compose.runOnIdle {
+            fontScale.floatValue = 2f
+            scrollState.dispatchRawDelta(-scrollState.value.toFloat())
+        }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("阶段 1：概念阶段", substring = true).assertExists()
+        compose.onNodeWithContentDescription("阶段 2：应用阶段", substring = true).assertExists()
+        val widthDp = compose.onNodeWithTag("rm4-native-411-root").fetchSemanticsNode().size.width
+        assertTrue("narrow viewport should remain 320px at density 1, got $widthDp", widthDp == 320)
+        saveScreenshot("rm4-native-411-narrow-200font-dark.png", "rm4-native-411-root")
     }
 
 }

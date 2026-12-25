@@ -9,6 +9,7 @@ on:
       - ux/4.0.1-ux-optimization
       - ux/4.0.2-rich-media
       - feat/native-rich-media
+      - feat/4.1.1-rich-media
     paths:
       - 'scripts/ci/rm4_release_candidate_trigger.txt'
   workflow_dispatch:
@@ -160,5 +161,41 @@ jobs:
         if: always()
         with:
           name: RM4-release-candidate-upgrade-screens
+          path: evidence/
+          if-no-files-found: error
+
+  upgrade-410:
+    name: Verify signed in-place upgrade from 4.1.0
+    needs: candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: RM4-release-candidate-apk
+          path: dist
+      - name: Obtain pinned 4.1.0 stable baseline
+        run: |
+          curl --fail --location --retry 2 https://github.com/cs9527h/RikkaM/releases/download/v4.1.0/RikkaM-4.1.0.apk -o baseline.apk
+          echo 'b8acf89df3ec10174f78c1ccd2ae0c5aa0ad6c1079a2fad9e85a07fdb1d4c77b  baseline.apk' | sha256sum -c -
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          script: bash scripts/compare-installed-screens.sh signed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: RM4-release-candidate-upgrade-410-screens
           path: evidence/
           if-no-files-found: error

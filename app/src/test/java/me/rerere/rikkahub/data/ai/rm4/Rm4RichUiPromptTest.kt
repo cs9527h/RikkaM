@@ -27,6 +27,11 @@ class Rm4RichUiPromptTest {
         assertTrue(prompt.contains("yUnit"))
         assertTrue(prompt.contains("技术详情"))
         assertTrue(prompt.contains("数学、物理、化学、电气、计算机、经济"))
+        // 4.1.1：语义图例、双轴、阶段式教学与普通 Markdown/JSON 保护。
+        assertTrue(prompt.contains("y2Label"))
+        assertTrue(prompt.contains("axis"))
+        assertTrue(prompt.contains("stages"))
+        assertTrue(prompt.contains("普通 Markdown、代码围栏、JSON"))
     }
 
     @Test
