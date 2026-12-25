@@ -75,7 +75,11 @@ object Rm4NativeRichMedia {
         var inSpecial = false
 
         fun finishSpecial(closed: Boolean) {
-            val raw = specialRaw.toString().trimEnd('\n')
+            if (!closed && streaming && specialLang.startsWith("rm4-")) {
+                pending = true
+                return
+            }
+            val raw = specialRaw.toString()
             val payload = specialContent.toString().trim().trim('\n')
             when (specialLang) {
                 "mermaid" -> {
@@ -84,7 +88,7 @@ object Rm4NativeRichMedia {
                         flushText()
                         segments += Rm4RichSegment.Component(Rm4RichDocument(blocks = listOf(block)))
                     } else if (closed || !streaming) {
-                        text.append(raw).append('\n')
+                        text.append(raw)
                     } else {
                         pending = true
                     }
@@ -95,11 +99,9 @@ object Rm4NativeRichMedia {
                         flushText()
                         segments += Rm4RichSegment.Component(doc)
                     } else {
-                        val fallback = readableFallback(payload)
-                        if (fallback.isNotBlank()) {
-                            flushText()
-                            segments += Rm4RichSegment.Markdown(fallback)
-                        }
+                        val fallback = readableFallback(payload).ifBlank { "交互内容暂不可用。" }
+                        flushText()
+                        segments += Rm4RichSegment.Markdown(fallback + if (raw.endsWith('\n')) "\n" else "")
                     }
                 }
                 else -> {
@@ -109,16 +111,11 @@ object Rm4NativeRichMedia {
                         segments += Rm4RichSegment.Component(doc)
                     } else if (specialLang == "json") {
                         // 普通 JSON 代码示例原样保留；不按富媒体错误处理。
-                        text.append(raw).append('\n')
-                    } else if (specialLang.startsWith("rm4-") && !closed && streaming) {
-                        pending = true
-                        errors += "未闭合的 $specialLang 代码块"
+                        text.append(raw)
                     } else {
-                        val fallback = readableFallback(payload)
-                        if (fallback.isNotBlank()) {
-                            flushText()
-                            segments += Rm4RichSegment.Markdown(fallback)
-                        }
+                        val fallback = readableFallback(payload).ifBlank { "交互内容暂不可用。" }
+                        flushText()
+                        segments += Rm4RichSegment.Markdown(fallback + if (raw.endsWith('\n')) "\n" else "")
                         if (specialLang in setOf("rm4-ui", "rm4-json", "rm4-rich")) {
                             errors += "原生富媒体回退为文本"
                         }
@@ -157,7 +154,7 @@ object Rm4NativeRichMedia {
             val fence = parseFenceOpen(line)
             if (fence != null) {
                 val (marker, lang) = fence
-                val treatAsSpecial = lang in specialLanguages || (lang == "json" && looksLikeRichJson(collectJsonFence(lines, index)))
+                val treatAsSpecial = lang in specialLanguages || (lang == "json" && looksLikeRichJson(collectJsonFence(lines, index, marker)))
                 if (treatAsSpecial) {
                     flushText()
                     inSpecial = true
@@ -182,7 +179,6 @@ object Rm4NativeRichMedia {
         }
         flushText()
         val merged = mergeMarkdownSegments(segments)
-        // 若整条消息都是非法/未闭合的内部协议，宁可留空也不能把原始 JSON 回退到用户眼前。
         val finalSegments = merged.ifEmpty { listOf(Rm4RichSegment.Markdown("")) }
         return Rm4NativePrepared(Rm4RichParseResult(finalSegments, errors), pending)
     }
@@ -237,17 +233,19 @@ object Rm4NativeRichMedia {
 
     private fun parseFenceOpen(line: String): Pair<String, String>? {
         val trimmed = line.trimStart()
+        if (!trimmed.startsWith('`') && !trimmed.startsWith('~')) return null
         val match = Regex("^(```+|~~~+)([^`\\s]*).*$").find(trimmed) ?: return null
         val marker = match.groupValues[1]
         val lang = match.groupValues[2].trim().lowercase()
         return marker to lang
     }
 
-    private fun collectJsonFence(lines: List<String>, start: Int): String = buildString {
+    private fun collectJsonFence(lines: List<String>, start: Int, marker: String): String = buildString {
         var i = start + 1
         while (i < lines.size) {
             val t = lines[i].trim()
-            if (t.startsWith("```") && t.all { it == '`' }) break
+            if (t.length >= marker.length && t.all { it == marker.first() }) break
+            if (length + lines[i].length > Rm4RichProtocol.MAX_BYTES) return ""
             append(lines[i]).append('\n')
             i++
         }
@@ -285,7 +283,7 @@ object Rm4NativeRichMedia {
         val out = mutableListOf<Rm4RichSegment>()
         val buffer = StringBuilder()
         val lines = raw.split("\n")
-        var droppedInternalJson = false
+
         fun flushBuffer() {
             if (buffer.isEmpty()) return
             val value = buffer.toString()
@@ -316,10 +314,14 @@ object Rm4NativeRichMedia {
             if (trimmed.startsWith("{") && trimmed.endsWith("}") &&
                 (trimmed.contains("\"blocks\"") || trimmed.contains("\"version\"") && trimmed.contains("\"type\""))
             ) {
-                // 模型泄漏在正文里的原始协议对象直接隐藏，不向用户展示内部 JSON。
-                droppedInternalJson = true
-                i++
-                continue
+                // Bare JSON is user-visible data unless its shape identifies an RM document.
+                val doc = decodeRichJson(trimmed, "")
+                if (doc != null && doc.blocks.all { isKnownOrAliasType(it.normalizedType) }) {
+                    flushBuffer()
+                    out += Rm4RichSegment.Component(doc)
+                    i++
+                    continue
+                }
             }
             val fence = parseFenceOpen(line)
             if (fence != null) {
@@ -350,8 +352,11 @@ object Rm4NativeRichMedia {
                 val content = StringBuilder()
                 var j = i + 1
                 var closingFound = false
-                while (j < lines.size) {
+                while (j < lines.size && content.length <= Rm4RichProtocol.MAX_STRING) {
                     val candidate = lines[j].trim()
+                    if (candidate.startsWith("```") || candidate.startsWith("~~~") ||
+                        candidate.startsWith("$$") && candidate != "$$"
+                    ) break
                     if (candidate.endsWith("$$") && !candidate.startsWith("```")) {
                         val before = candidate.removeSuffix("$$")
                         if (before.isNotBlank()) content.append(before).append('\n')
@@ -381,7 +386,7 @@ object Rm4NativeRichMedia {
                 if (header.isNotEmpty()) {
                     val rows = mutableListOf<List<String>>()
                     var j = i + 2
-                    while (j < lines.size) {
+                    while (j < lines.size && rows.size <= Rm4RichProtocol.MAX_BLOCKS) {
                         val rowLine = lines[j]
                         if (rowLine.isBlank() || !rowLine.contains('|')) break
                         val cells = splitTableRow(rowLine)
@@ -390,6 +395,12 @@ object Rm4NativeRichMedia {
                         j++
                     }
                     val cols = maxOf(header.size, rows.maxOfOrNull { it.size } ?: 0)
+                    // Reject ragged oversized input before allocating a rectangular copy.
+                    if (rows.size > Rm4RichProtocol.MAX_BLOCKS || cols > Rm4RichProtocol.MAX_BLOCKS) {
+                        buffer.append(line).append(newline)
+                        i++
+                        continue
+                    }
                     val normalizedRows = rows.map { row ->
                         List(cols) { idx -> row.getOrNull(idx)?.trim().orEmpty() }
                     }
@@ -411,7 +422,7 @@ object Rm4NativeRichMedia {
             if (isKeyValueBullet(line)) {
                 val items = mutableListOf<Rm4RichBlock>()
                 var j = i
-                while (j < lines.size && isKeyValueBullet(lines[j])) {
+                while (j < lines.size && items.size <= 16 && isKeyValueBullet(lines[j])) {
                     val (label, value) = parseKeyValueBullet(lines[j]) ?: break
                     items += Rm4RichBlock(type = "item", title = label, text = value)
                     j++
@@ -431,7 +442,7 @@ object Rm4NativeRichMedia {
             i++
         }
         flushBuffer()
-        if (out.isEmpty() && raw.isNotBlank() && !droppedInternalJson) out += Rm4RichSegment.Markdown(raw)
+        if (out.isEmpty() && raw.isNotBlank()) out += Rm4RichSegment.Markdown(raw)
         return out
     }
 
@@ -483,13 +494,14 @@ object Rm4NativeRichMedia {
     }
 
     private fun parseDelimitedTable(payload: String): Rm4RichDocument? {
+        if (payload.length > Rm4RichProtocol.MAX_BYTES) return null
         val delimiter = if (payload.lines().any { it.contains('\t') }) '\t' else ','
         val rows = payload.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { line ->
             line.split(delimiter).map { cell -> cell.trim().trim('"') }
         }
-        if (rows.size < 2) return null
+        if (rows.size !in 2..(Rm4RichProtocol.MAX_BLOCKS + 1)) return null
         val cols = rows.maxOf { it.size }
-        if (cols < 2) return null
+        if (cols !in 2..Rm4RichProtocol.MAX_BLOCKS) return null
         val header = List(cols) { rows.first().getOrNull(it).orEmpty() }
         val body = rows.drop(1).map { row -> List(cols) { row.getOrNull(it).orEmpty() } }
         val doc = Rm4RichDocument(blocks = listOf(Rm4RichBlock(type = "table", columns = header, rows = body)))
@@ -626,16 +638,41 @@ object Rm4NativeRichMedia {
     // 容错 JSON -> 文档 / 本地计算补全
     // ---------------------------------------------------------------------
 
+    // Schema validation runs after recursive decoding. Bound nesting first, including
+    // unknown keys and repaired JSON. A valid block level consumes an object and array.
+    private fun boundedJsonDepth(source: String): Boolean {
+        var depth = 0
+        var quoted = false
+        var escaped = false
+        for (ch in source) {
+            if (quoted) {
+                when {
+                    escaped -> escaped = false
+                    ch == '\\' -> escaped = true
+                    ch == '"' -> quoted = false
+                }
+            } else {
+                when (ch) {
+                    '"' -> quoted = true
+                    '{', '[' -> if (++depth > 2 * Rm4RichProtocol.MAX_DEPTH + 8) return false
+                    '}', ']' -> if (--depth < 0) return false
+                }
+            }
+        }
+        return depth == 0 && !quoted
+    }
+
     private fun decodeRichJson(payload: String, impliedType: String): Rm4RichDocument? {
         if (payload.isBlank()) return null
         val cleaned = extractJsonPayload(payload) ?: return null
-        if (cleaned.toByteArray(Charsets.UTF_8).size > Rm4RichProtocol.MAX_BYTES * 2) return null
+        if (cleaned.length > Rm4RichProtocol.MAX_BYTES || cleaned.toByteArray(Charsets.UTF_8).size > Rm4RichProtocol.MAX_BYTES) return null
         val attempts = listOf(
             cleaned,
             cleaned.replace(Regex(",(?=\\s*[}\\]])"), ""),
             cleaned.replace('“', '"').replace('”', '"').replace("，", ","),
         ).distinct()
         for (candidate in attempts) {
+            if (!boundedJsonDepth(candidate)) continue
             val element = try {
                 lenientJson.parseToJsonElement(candidate)
             } catch (_: Exception) {
@@ -893,7 +930,7 @@ object Rm4NativeRichMedia {
             s = next
         }
         s = normalizeLatexSymbols(s)
-        s = s.replace(Regex("\\\\[A-Za-z]+"), " ").replace("{", "(").replace("}", ")")
+        s = s.replace("{", "(").replace("}", ")")
         s = s.replace("−", "-").replace("×", "*").replace("÷", "/").replace("·", "*")
         return s.replace(Regex("\\s+"), " ").trim()
     }
@@ -914,8 +951,6 @@ object Rm4NativeRichMedia {
 
     private fun plainCalcBlock(payload: String): Rm4RichBlock? {
         val expression = payload.lines().map { it.trim() }.firstOrNull { it.isNotBlank() } ?: return null
-        val normalized = normalizeLatexExpression(splitEquation(expression).second.ifBlank { expression })
-        if (normalized.isBlank()) return null
         val block = Rm4RichBlock(type = "science_calc", expression = expression)
         val derived = deriveScienceOutputs(block)
         if (derived.isNotEmpty()) return block.copy(outputs = derived)

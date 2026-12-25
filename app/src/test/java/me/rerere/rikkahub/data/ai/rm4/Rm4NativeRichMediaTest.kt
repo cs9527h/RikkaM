@@ -404,4 +404,51 @@ class Rm4NativeRichMediaTest {
         assertEquals("电阻", Rm4DisplayFormat.parameterLabel("R", "电阻"))
         assertEquals("5 V", Rm4DisplayFormat.quantity(5.0, "V"))
     }
+
+    @Test
+    fun `bare rich documents render while unrelated json and fenced data survive verbatim`() {
+        val ordinary = """{"version":1,"type":"invoice","blocks":42}"""
+        val markdown = "$ordinary\n~~~json\n$ordinary\n~~~"
+        val result = Rm4NativeRichMedia.prepare(markdown).result
+        assertEquals(markdown, (result.segments.single() as Rm4RichSegment.Markdown).text)
+        val rich = """{"blocks":[{"type":"text","text":"preserved"}]}"""
+        assertEquals("preserved", components(rich).single().text)
+    }
+
+    @Test
+    fun `incomplete streaming arithmetic waits until stop and unsupported latex never becomes a number`() {
+        val partial = "```rm4-calc\n2 + 2"
+        assertTrue(Rm4NativeRichMedia.prepare(partial, streaming = true).pending)
+        assertTrue(components(partial, streaming = true).isEmpty())
+        assertEquals("science_calc", components(partial).single().normalizedType)
+        val invalid = components("```rm4-calc\n\\unknown{25}\n```").single()
+        assertEquals("math", invalid.normalizedType)
+        assertEquals("\\unknown{25}", invalid.text)
+    }
+
+    @Test
+    fun `deep input fails before recursive decoding and leaves surrounding messages visible`() {
+        val nested = "[".repeat(4000) + "0" + "]".repeat(4000)
+        val input = "before\n```rm4-ui\n{\"type\":\"text\",\"text\":\"summary\",\"extra\":$nested}\n```\nafter"
+        val result = Rm4NativeRichMedia.prepare(input).result
+        assertTrue(result.errors.isNotEmpty())
+        assertEquals("before\nsummary\nafter", (result.segments.single() as Rm4RichSegment.Markdown).text)
+        val quoted = "[".repeat(32)
+        assertEquals(quoted, components("```rm4-ui\n{\"type\":\"text\",\"text\":\"$quoted\"}\n```").single().text)
+    }
+
+    @Test
+    fun `oversized ragged tables remain readable without padding rows to attacker selected width`() {
+        val input = "A|B\n---|---\n" + "X|".repeat(1000) + "\n" + "1|2\n".repeat(500)
+        assertEquals(input, (Rm4NativeRichMedia.prepare(input).result.segments.single() as Rm4RichSegment.Markdown).text)
+        assertTrue(components("```rm4-table\n" + "A,".repeat(500) + "\n1,2\n```").isEmpty())
+    }
+
+    @Test
+    fun `unclosed math cannot swallow following code or a separate display`() {
+        val input = "$$\nmissing\n```txt\n$$\n```\n$$ 2+2 $$"
+        val segments = Rm4NativeRichMedia.prepare(input).result.segments
+        assertTrue((segments.first() as Rm4RichSegment.Markdown).text.contains("```txt\n$$\n```"))
+        assertEquals("2+2", components(input).single().text)
+    }
 }
