@@ -1,1 +1,1 @@
-2026-12-25T05:34:00+00:00 candidate 4.1.0 native rich media plot cancellation fix
+2026-12-25T06:50:00+00:00 candidate 4.1.0 chart palette progress and categorical axes

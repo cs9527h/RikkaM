@@ -718,8 +718,16 @@ object Rm4NativeRichMedia {
         val rawType = (map["type"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()?.lowercase().orEmpty()
         var type = rawType.ifBlank { impliedType.trim().lowercase() }
         type = when (type) {
-            "line", "bar", "pie", "scatter", "line_chart", "bar_chart", "pie_chart", "scatter_chart" -> {
-                val kind = type.removeSuffix("_chart")
+            "line", "bar", "pie", "donut", "scatter", "progress", "ring_progress",
+            "line_chart", "bar_chart", "pie_chart", "donut_chart", "doughnut_chart", "scatter_chart",
+            "progress_chart", "progress_bar", "linear_progress", "ring", "progress_ring", "circular_progress" -> {
+                val kind = when (type) {
+                    "doughnut_chart" -> "donut"
+                    "progress_chart", "progress_bar" -> "progress"
+                    "linear_progress" -> "progress"
+                    "ring", "progress_ring", "circular_progress" -> "ring_progress"
+                    else -> type.removeSuffix("_chart")
+                }
                 map.putIfAbsent("kind", JsonPrimitive(kind))
                 "chart"
             }
@@ -749,6 +757,23 @@ object Rm4NativeRichMedia {
                 Regex("\\\\label\\{([A-Za-z0-9_\\-]{1,64})\\}").find(primitiveText("text").orEmpty())?.let {
                     map["id"] = JsonPrimitive(it.groupValues[1])
                 }
+            }
+        }
+        // 图表弱模型字段兼容：color/palette 统一为 colors；progress 图兼容 percent/value/max/goal/label。
+        if (type == "chart") {
+            if (!map.containsKey("colors")) {
+                val singleColor = primitiveText("color") ?: primitiveText("palette")
+                if (!singleColor.isNullOrBlank()) map["colors"] = JsonArray(listOf(JsonPrimitive(singleColor)))
+            }
+            val chartKind = primitiveText("kind")?.trim()?.lowercase().orEmpty()
+            if (!map.containsKey("kind") && type in setOf("progress", "ring_progress")) {
+                map["kind"] = JsonPrimitive(type)
+            }
+            if (chartKind in setOf("progress", "ring_progress") || type in setOf("progress", "ring_progress")) {
+                if (!map.containsKey("progress")) (map["percent"] ?: map["ratio"])?.let { map["progress"] = it }
+                if (!map.containsKey("completed")) (map["value"] ?: map["current"] ?: map["done"])?.let { map["completed"] = it }
+                if (!map.containsKey("total")) (map["max"] ?: map["goal"] ?: map["target"])?.let { map["total"] = it }
+                if (!map.containsKey("statusLabel")) (map["label"] ?: map["status_text"])?.let { map["statusLabel"] = it }
             }
         }
         // 数据卡片兼容 label/value 与 entries 字段。

@@ -27,9 +27,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -57,6 +59,7 @@ import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.context.LocalSettings
 import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.context.Navigator
+import me.rerere.rikkahub.ui.theme.LocalDarkMode
 import me.rerere.ui.toast.rememberToasterState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -83,12 +86,14 @@ import java.io.FileOutputStream
 private fun RichMediaTestHost(
     settings: Settings,
     colorScheme: androidx.compose.material3.ColorScheme = lightColorScheme(),
+    dark: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
         LocalSettings provides settings,
         LocalNavController provides remember { Navigator(mutableListOf()) },
         LocalToaster provides rememberToasterState(),
+        LocalDarkMode provides dark,
     ) {
         MaterialExpressiveTheme(colorScheme = colorScheme) {
             Surface(
@@ -125,6 +130,27 @@ class Rm4NativeRichMediaAcceptanceTest {
                 }
             }
         }
+    }
+
+    private fun assertChartHasColor(tag: String, hex: String, minPixels: Int = 40) {
+        val digits = hex.removePrefix("#")
+        val tr = digits.substring(0, 2).toInt(16)
+        val tg = digits.substring(2, 4).toInt(16)
+        val tb = digits.substring(4, 6).toInt(16)
+        val pixels = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+        var matched = 0
+        for (y in 0 until pixels.height step 2) {
+            for (x in 0 until pixels.width step 2) {
+                val c = pixels[x, y]
+                val r = (c.red * 255f).toInt()
+                val g = (c.green * 255f).toInt()
+                val b = (c.blue * 255f).toInt()
+                if (kotlin.math.abs(r - tr) <= 12 && kotlin.math.abs(g - tg) <= 12 && kotlin.math.abs(b - tb) <= 12) {
+                    matched++
+                }
+            }
+        }
+        assertTrue("chart $tag missing color $hex, matched=$matched", matched >= minPixels)
     }
 
     private fun waitForSciencePlot() {
@@ -388,6 +414,7 @@ class Rm4NativeRichMediaAcceptanceTest {
                 RichMediaTestHost(
                     settings = Settings(displaySetting = DisplaySetting()),
                     colorScheme = if (darkState.value) darkColorScheme() else lightColorScheme(),
+                    dark = darkState.value,
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         Box(
@@ -459,4 +486,77 @@ class Rm4NativeRichMediaAcceptanceTest {
         saveScreenshot("rm4-native-410-200font-dark.png", "rm4-native-layout-root")
         compose.onNodeWithContentDescription("科学绘图 function：x/R", substring = true).performScrollTo().assertExists()
     }
+    @Test
+    fun chartPaletteCustomColorsProgressAndCategoryAxisRenderNatively() {
+        val content = """
+            图表配色、进度与分类轴验收：
+
+            ```rm4-ui
+            {"version":1,"blocks":[
+              {"type":"chart","id":"pie-custom","kind":"pie","title":"预算构成","labels":["研发","市场","运营"],"values":[50,30,20],"colors":["#1D4ED8","#B91C1C","#047857"]},
+              {"type":"chart","id":"donut-series","kind":"donut","title":"时间分配","series":[
+                {"name":"阅读","values":[40],"color":"#1D4ED8"},
+                {"name":"运动","values":[35],"color":"#B91C1C"},
+                {"name":"睡眠","values":[25],"color":"#047857"}
+              ]},
+              {"type":"chart","id":"ring-progress","kind":"ring_progress","title":"项目完成度","completed":3,"total":4,"statusLabel":"进行中","unit":"项","colors":["#1D4ED8"]},
+              {"type":"chart","id":"linear-progress","kind":"progress","title":"课程学习","completed":18,"total":24,"statusLabel":"接近完成","unit":"课时","colors":["#B45309"]},
+              {"type":"chart","id":"cat-bar","kind":"bar","title":"月度销量","labels":["一月","二月","三月"],"values":[12,18,15],"yLabel":"销量","yUnit":"件","colors":["#6D28D9"]},
+              {"type":"chart","id":"cat-line","kind":"line","title":"季度趋势","labels":["Q1","Q2","Q3"],"values":[2,4,3],"yLabel":"指数","colors":["#0E7490"]}
+            ]}
+            ```
+        """.trimIndent()
+        val settings = Settings(displaySetting = DisplaySetting(enableRichUi = true))
+        compose.setContent {
+            RichMediaTestHost(settings = settings) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("rm4-native-root")
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Rm4MessageContent(content = content, displayMode = Rm4DisplayMode.COMFORTABLE)
+                }
+            }
+        }
+        compose.waitUntil(timeoutMillis = 20_000) {
+            compose.onAllNodesWithText("项目完成度").fetchSemanticsNodes().isNotEmpty()
+        }
+        // 饼图/环形图多系列与模型颜色：实际像素中必须出现三种指定颜色，不能退化为单色圆。
+        compose.onNodeWithTag("rm4-chart-pie-custom").performScrollTo().assertExists()
+        assertChartHasColor("rm4-chart-pie-custom", "#1D4ED8")
+        assertChartHasColor("rm4-chart-pie-custom", "#B91C1C")
+        assertChartHasColor("rm4-chart-pie-custom", "#047857")
+        saveScreenshot("rm4-native-410-chart-pie-colors.png")
+
+        compose.onNodeWithTag("rm4-chart-donut-series").performScrollTo().assertExists()
+        assertChartHasColor("rm4-chart-donut-series", "#1D4ED8")
+        assertChartHasColor("rm4-chart-donut-series", "#B91C1C")
+        assertChartHasColor("rm4-chart-donut-series", "#047857")
+        saveScreenshot("rm4-native-410-chart-donut-multiseries.png")
+
+        // 环形/线性进度：本地计算中心百分比、已完成/剩余/总量/状态，不显示 COMPUTED 等内部状态。
+        compose.onNodeWithContentDescription("环形进度 75%：已完成 3 项，剩余 1 项，总量 4 项，状态 进行中").performScrollTo().assertExists()
+        assertChartHasColor("rm4-chart-ring-progress", "#1D4ED8", minPixels = 20)
+        compose.onNodeWithContentDescription("进度条 75%：已完成 18 课时，剩余 6 课时，总量 24 课时，状态 接近完成").performScrollTo().assertExists()
+        compose.onNodeWithTag("rm4-chart-linear-progress").performScrollTo().assertExists()
+        assertChartHasColor("rm4-chart-linear-progress", "#B45309", minPixels = 20)
+        assertTrue(compose.onAllNodesWithText("COMPUTED", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("采样计算中", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("\"blocks\"", substring = true).fetchSemanticsNodes().isEmpty())
+        saveScreenshot("rm4-native-410-chart-progress.png")
+
+        // 分类柱状图/折线图：显示真实分类标签，语义中不出现无意义数字横轴 x；支持模型指定颜色。
+        compose.onNodeWithContentDescription("通用图表 bar", substring = true).performScrollTo()
+        val barDesc = compose.onNodeWithContentDescription("通用图表 bar", substring = true)
+            .fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" ")
+        assertTrue(barDesc.contains("分类轴 类别"))
+        assertTrue(barDesc.contains("一月"))
+        assertFalse(barDesc.contains("横轴 x"))
+        assertChartHasColor("rm4-chart-cat-bar", "#6D28D9")
+        compose.onNodeWithTag("rm4-chart-cat-line").performScrollTo().assertExists()
+        assertChartHasColor("rm4-chart-cat-line", "#0E7490", minPixels = 20)
+        saveScreenshot("rm4-native-410-chart-categorical.png")
+    }
+
 }

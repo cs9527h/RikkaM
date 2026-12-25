@@ -67,12 +67,26 @@ data class Rm4RichBlock(
     val matrix: List<List<Double>> = emptyList(),
     /** 科学绘图可选交互动画：按参数范围周期性推进变量并实时重采样。 */
     val animation: Rm4PlotAnimation? = null,
+    /** 模型指定图表颜色（#RGB/#RRGGBB/rgb()/颜色名），客户端会校验合法性、对比度与重复色。 */
+    val colors: List<String> = emptyList(),
+    /** 环形/线性进度：百分比（0–100 或 0–1）或与 completed/total 二选一。 */
+    val progress: Double? = null,
+    val total: Double? = null,
+    val completed: Double? = null,
+    val remaining: Double? = null,
+    val statusLabel: String = "",
+    val unit: String = "",
 ) {
     val normalizedType: String get() = type.trim().lowercase()
 }
 
 @Serializable
-data class Rm4Series(val name: String = "", val values: List<Double> = emptyList(), val x: List<Double> = emptyList())
+data class Rm4Series(
+    val name: String = "",
+    val values: List<Double> = emptyList(),
+    val x: List<Double> = emptyList(),
+    val color: String = "",
+)
 
 @Serializable
 data class Rm4Parameter(
@@ -318,13 +332,16 @@ object Rm4RichProtocol {
             val strings = listOf(
                 block.title, block.text, block.caption, block.url, block.status, block.details,
                 block.group, block.role, block.xLabel, block.yLabel, block.xUnit, block.yUnit,
-                block.zLabel, block.zUnit,
-            ) + block.labels + block.columns + block.options
+                block.zLabel, block.zUnit, block.statusLabel, block.unit,
+            ) + block.labels + block.columns + block.options + block.colors
             if (strings.any { it.length > MAX_STRING }) return "组件 ${block.id.ifBlank { block.type }} 文本超过 $MAX_STRING 字符"
             if (listOf(block.group, block.role, block.xLabel, block.yLabel, block.xUnit, block.yUnit, block.zLabel, block.zUnit)
                     .any { it.length > 128 }
             ) return "组件 ${block.id.ifBlank { block.type }} 语义标签超过 128 字符"
             if (block.expression.length > MAX_EXPRESSION) return "函数表达式超过 $MAX_EXPRESSION 字符"
+            if (block.colors.size > 16) return "图表颜色数量超过 16"
+            if (block.colors.any { it.length > 32 }) return "图表颜色值超过 32 字符"
+            if (block.series.any { it.color.length > 32 }) return "图表系列颜色值超过 32 字符"
             val type = block.normalizedType
             when (type) {
                 "math" -> {
@@ -332,14 +349,28 @@ object Rm4RichProtocol {
                 }
                 "chart" -> {
                     val chartKind = block.kind.ifBlank { "bar" }.lowercase()
-                    if (chartKind !in setOf("line", "bar", "pie", "scatter")) return "不支持的图表类型 $chartKind"
-                    if (chartKind == "scatter") {
-                        if (block.series.any { it.x.size != it.values.size }) return "散点图 x/y 数量不一致"
+                    if (chartKind !in setOf("line", "bar", "pie", "donut", "scatter", "progress", "ring_progress")) {
+                        return "不支持的图表类型 $chartKind"
+                    }
+                    if (chartKind in setOf("progress", "ring_progress")) {
+                        val total = block.total
+                        if (total != null && (!total.isFinite() || total <= 0.0)) return "进度总量必须大于 0"
+                        if (block.values.size > 2) return "进度图最多使用 completed/total 两个数值"
+                        if (block.series.any { it.values.size > 2 }) return "进度图系列数据不能超过 2 个数值"
+                        if (block.colors.size > 1) return "进度图只接受一个主色"
                     } else {
-                        if (block.labels.isNotEmpty() && block.values.isNotEmpty() && block.labels.size != block.values.size) {
-                            return "图表 labels 与 values 数量不一致"
+                        if (chartKind == "scatter") {
+                            if (block.series.any { it.x.size != it.values.size }) return "散点图 x/y 数量不一致"
+                        } else {
+                            if (block.labels.isNotEmpty() && block.values.isNotEmpty() && block.labels.size != block.values.size) {
+                                return "图表 labels 与 values 数量不一致"
+                            }
+                            if (block.series.any { it.values.size > MAX_CHART_POINTS }) return "图表数据点超过 $MAX_CHART_POINTS"
+                            if (chartKind in setOf("pie", "donut") &&
+                                block.values.isEmpty() && block.series.isEmpty()
+                            ) return "饼图/环形图缺少数据"
+                            if (block.colors.size > 8 && chartKind in setOf("pie", "donut")) return "饼图/环形图颜色数量不能超过 8"
                         }
-                        if (block.series.any { it.values.size > MAX_CHART_POINTS }) return "图表数据点超过 $MAX_CHART_POINTS"
                     }
                 }
                 "chemistry" -> {

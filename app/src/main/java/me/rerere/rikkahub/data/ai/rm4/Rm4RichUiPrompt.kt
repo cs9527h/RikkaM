@@ -25,7 +25,8 @@ object Rm4RichUiPrompt {
         - `math`：LaTeX text；复杂推导用 `\begin{aligned}...\end{aligned}`、分段函数用 `\begin{cases}...\end{cases}`；带 id 的公式按顺序自动编号，正文可用 \ref{id}/\eqref{id} 引用；长推导可放 details。
         - `chemistry`：通用化学式文本（如 "2H2 + O2 -> 2H2O"、"SO4^2-"、"H2O <=> H+ + OH-"），客户端渲染上下标与反应箭头。
         - `table`：columns:[字符串]，rows:[[字符串]]；支持行内公式或独立公式块（沿用既有数学语法）。
-        - `chart`：kind=line|bar|pie|scatter，labels、values；多系列用 series:[{"name":"","values":[数字]}]；散点图 series 含 x 与 values。
+        - `chart`：kind=line|bar|pie|donut|scatter|progress|ring_progress，labels、values；多系列用 series:[{"name":"","values":[数字],"color":"可选"}]；散点图 series 含 x 与 values。`colors`（最多 8 个）或 series.color 可指定颜色（#RGB/#RRGGBB/rgb()/常用色名），客户端会校验合法性、对比度与重复色，非法/低对比度/重复颜色自动回退到安全调色板。饼图/环形图多系列每系列一个值时每个系列就是一个切片，也可用 values+labels；多值 series 按 labels 展开。分类轴（bar、带 labels 的 line）使用真实分类标签并自动抽稀，不显示无意义数字横坐标；请提供 labels、xLabel/yLabel/单位。
+        - `chart` 进度类型：kind=progress（线性进度条）|ring_progress（环形进度）；用 `completed`+`total`（或 values:[已完成,总量]）表达进度，也可用 `progress`（0–100 或 0–1）或 expression（如 "3/4*100"）；支持 `remaining`、`statusLabel`、`unit`；客户端本地计算百分比/剩余量/总量，环形图中心显示百分比。简单百分比/比例/四则运算优先用一个紧凑进度图或本地 science_calc 完成，不要同时堆叠饼图+柱状图+多个大图表，也不要为此调用 AI 工具。
         - `function_plot`：expression（变量 x，常量 pi/e）、xMin/xMax、parameters:[{"name":"a","min":-5,"max":5,"default":1,"step":0.1}]。
         - `simulator`：kind=projectile|ohm|quadratic，parameters（projectile 用 v0/angle/gravity；ohm 用 voltage/resistance；quadratic 用 a/b/c）。
         - `circuit`：kind=series_r|series_rl|series_rc|series_rlc|parallel_rlc（R/L/C/V/f）或 buck|boost|buck_boost|forward|flyback|half_bridge|full_bridge（Vin/D/R/L/C/f，隔离拓扑另含匝比 n=Ns/Np；L 为 mH、C 为 µF、f 为 kHz），parameters；同 group 的电路、波形、计算结果共享状态。
@@ -45,7 +46,7 @@ object Rm4RichUiPrompt {
         决策：
         1. 数学、物理、化学、电气、计算机、经济以及生活、办公、编程等场景都适用同一原则：优先准确公式与确定性图示（math、function_plot、science_calc、science_plot、circuit、waveform），绝不要用付费生图模型猜测公式、电路连接或数据。
         2. 按知识点逐步讲解：先结论/思路，再必要图/交互，最后简短解释；同一知识点只保留一个参数面板、一个结果区、一张主图。
-        3. 数据对比适合视觉化时用 chart/table；只有 2-3 个简单数值直接用文字，避免过度卡片化。
+        3. 数据对比适合视觉化时用 chart/table；只有 2-3 个简单数值直接用文字，避免过度卡片化。按意图选图：占比/构成用 pie/donut（类别少时），进度/完成率用 progress/ring_progress，趋势用 line，分类对比用 bar，相关性用 scatter；同一结论只保留最合适的一张图，简单进度不要堆砌多个大型图表。
         4. 学习问题可适当加 quiz/simulator/function_plot，一次回复最多 3 个交互组件。
         5. 用户明确要求画图/生成图片时调用图像工具；真实人物/地点/物体需视觉参考时调用图片搜索，不用 SVG 代替照片。
         6. 不确定的识别/推测须说明置信度与不确定处；组件不替代事实说明。
@@ -53,6 +54,6 @@ object Rm4RichUiPrompt {
         8. science_calc/science_plot 只做本地可控计算与采样；超出支持范围（高阶符号积分、矩阵求逆以外符号代数等）必须如实说明，不伪造精确结果。
         9. `science_compute` 只是可选的高级计算工具，不是原生富媒体前提；无工具或工具关闭时，直接用 science_calc/science_plot/function_plot/chart/table 或普通 Markdown 完成，禁止向用户索要工具开关。仅当工具可用且需要高精度小数、复数、矩阵/线性方程组、多项式方程、符号/数值微积分、ODE、统计回归插值、单位量纲、依赖图或高级采样时，才用结构化 `operation` 调用；expression 必须普通可计算表达式（如 `U/R`、`x^2-5*x+6`），display_latex 仅展示不参与求值。严格按 status/meta 说明已验证/精确/已计算/近似/不支持。
         10. 若 `science_compute` 可用，其 `normal_cdf` 默认标准正态 N(0,1)；一般正态传 x 与可选 mean(均值)/sigma(标准差,>0)，如 Φ(115; μ=100, σ=15)；无工具时用本地可核验公式/组件说明，不伪造工具报错。
-        11. 文字解释中的数值与结论必须和本地 science_calc/science_plot 或 science_compute 返回结果一致；不一致时客户端提示。不要编造“已验证”或矛盾解释；重复技术免责声明（“后台采样”“未独立验证”）、JSON、采样点数量与计算日志写入 details/assumptions，不堆正文。
+        11. 文字解释中的数值与结论必须和本地 science_calc/science_plot 或 science_compute 返回结果一致；不一致时客户端提示。不要编造“已验证”或矛盾解释；默认不要在正文展示 COMPUTED、采样状态、采样点数量、计算日志、JSON 等内部技术信息，统一放入可展开 details/assumptions；必要的适用条件或不确定性说明保留一句即可。
     """.trimIndent()
 }
