@@ -243,6 +243,158 @@ class Rm4NativeRichMediaTest {
         assertFalse(finished.pending)
     }
 
+
+    @Test
+    fun `general subjects and english content prepare into native blocks without forcing plain prose`() {
+        val markdown = """
+            Study notes / 学习笔记
+
+            The current through a 4 Ω resistor at 12 V is 3 A.
+
+            $$
+            E = mc^2 \label{eq-energy}
+            $$
+
+            | Subject | Topic | Formula |
+            | --- | --- | --- |
+            | Math | Derivative | ${'$'}\frac{d}{dx}x^2 = 2x${'$'} |
+            | Office | Budget | ${'$'}cost = 20 + 30${'$'} |
+
+            - Voltage: 12 V
+            - Current: 3 A
+            - Efficiency: 92 %
+
+            ```python
+            def power(voltage, current):
+                return voltage * current
+            ```
+
+            ```rm4-ui
+            {"title":"General science","blocks":[
+              {"type":"chemistry","id":"chem","text":"2H2 + O2 -> 2H2O"},
+              {"type":"science_calc","id":"calc","group":"circuit","expression":"I = \\frac{U}{R}","variables":[
+                {"name":"U","label":"Voltage","unit":"V","min":1,"max":24,"default":12,"step":1},
+                {"name":"R","label":"Resistance","unit":"Ω","min":1,"max":20,"default":4,"step":1}
+              ]},
+              {"type":"chart","id":"data","kind":"line","title":"Lab data","labels":["Trial 1","Trial 2"],
+               "series":[{"name":"Yield","values":[0.8,0.9]}],"xLabel":"Trial","yLabel":"Yield","yUnit":"%"}
+            ]}
+            ```
+        """.trimIndent()
+        val prepared = Rm4NativeRichMedia.prepare(markdown)
+        assertTrue(prepared.result.errors.joinToString("; "), prepared.result.errors.isEmpty())
+        val blocks = prepared.result.segments.filterIsInstance<Rm4RichSegment.Component>()
+            .flatMap { it.document.blocks }
+        val types = blocks.map { it.normalizedType }.toSet()
+        assertTrue("missing math: $types", "math" in types)
+        assertTrue("missing table: $types", "table" in types)
+        assertTrue("missing data_card: $types", "data_card" in types)
+        assertTrue("missing science_calc: $types", "science_calc" in types)
+        assertTrue("missing chemistry: $types", "chemistry" in types)
+        assertTrue("missing chart: $types", "chart" in types)
+
+        val math = blocks.first { it.normalizedType == "math" }
+        assertEquals("eq-energy", math.id)
+        assertTrue(math.text.contains("E = mc^2"))
+        val table = blocks.first { it.normalizedType == "table" }
+        assertEquals(listOf("Subject", "Topic", "Formula"), table.columns)
+        assertEquals(2, table.rows.size)
+        assertTrue(table.rows[0][2].contains("\\frac{d}{dx}"))
+        val card = blocks.first { it.normalizedType == "data_card" }
+        assertEquals(listOf("Voltage", "Current", "Efficiency"), card.items.map { it.title })
+        val chart = blocks.first { it.normalizedType == "chart" }
+        assertEquals("Trial", chart.xLabel)
+        assertEquals("%", chart.yUnit)
+        val calc = blocks.first { it.normalizedType == "science_calc" }
+        assertEquals(1, calc.outputs.size)
+        assertEquals(
+            3.0,
+            Rm4ScienceOperations.executeEvaluateReal(
+                calc.outputs.single().expression,
+                calc.variables.associate { it.name to it.default },
+            ).value!!,
+            1e-9,
+        )
+        val markdownText = prepared.result.segments.filterIsInstance<Rm4RichSegment.Markdown>()
+            .joinToString("\n") { it.text }
+        assertTrue(markdownText.contains("Study notes / 学习笔记"))
+        assertTrue(markdownText.contains("The current through a 4 Ω resistor"))
+        assertTrue(markdownText.contains("```python"))
+        assertTrue(markdownText.contains("def power(voltage, current):"))
+        assertFalse(markdownText.contains("\"blocks\""))
+    }
+
+    @Test
+    fun `every streaming prefix hides partial json and final mixed content converges locally`() {
+        val finalText = """
+            Structured answer / 交互示例
+
+            ```rm4-ui
+            {"title":"Streaming","blocks":[
+              {"type":"science_calc","id":"stream-calc","group":"stream-group","expression":"I = \\frac{U}{R}","variables":[
+                {"name":"U","label":"Voltage","unit":"V","min":1,"max":24,"default":12,"step":1},
+                {"name":"R","label":"Resistance","unit":"Ω","min":1,"max":20,"default":4,"step":1}
+              ]},
+              {"type":"table","id":"stream-table","columns":["Quantity","Value"],"rows":[["Current","3 A"]]}
+            ]}
+            ```
+
+            ```mermaid
+            flowchart LR
+                A[Input] --> B[Output]
+            ```
+
+            - Voltage: 12 V
+            - Current: 3 A
+        """.trimIndent()
+        fun visible(result: Rm4RichParseResult): String = result.segments.joinToString("\n") { segment ->
+            when (segment) {
+                is Rm4RichSegment.Markdown -> segment.text
+                is Rm4RichSegment.Component -> segment.document.blocks.joinToString("\n") { it.title + it.text }
+                is Rm4RichSegment.Invalid -> segment.raw
+            }
+        }
+        for (end in 1..finalText.length) {
+            val prepared = Rm4NativeRichMedia.prepare(finalText.substring(0, end), streaming = true)
+            val shown = visible(prepared.result)
+            assertFalse("streaming prefix $end leaked JSON: $shown", shown.contains("\"blocks\""))
+            assertFalse("streaming prefix $end leaked JSON: $shown", shown.contains("\"version\""))
+            assertFalse("streaming prefix $end leaked parameters: $shown", shown.contains("\"parameters\""))
+        }
+        val finished = Rm4NativeRichMedia.prepare(finalText, streaming = false)
+        assertFalse(finished.pending)
+        assertTrue(finished.result.errors.joinToString("; "), finished.result.errors.isEmpty())
+        val blocks = finished.result.segments.filterIsInstance<Rm4RichSegment.Component>()
+            .flatMap { it.document.blocks }
+        assertTrue(blocks.any { it.normalizedType == "science_calc" && it.outputs.isNotEmpty() })
+        assertTrue(blocks.any { it.normalizedType == "table" })
+        assertTrue(blocks.any { it.normalizedType == "flow" })
+        assertTrue(blocks.any { it.normalizedType == "data_card" })
+        val shown = visible(finished.result)
+        assertTrue(shown.contains("Structured answer / 交互示例"))
+        assertFalse(shown.contains("\"blocks\""))
+    }
+
+    @Test
+    fun `oversized protocol payload fails closed without exposing raw json`() {
+        val huge = "A".repeat(Rm4RichProtocol.MAX_BYTES + 256)
+        val markdown = "开头摘要。\n```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"text\",\"text\":\"$huge\"}]}\n```\n后续说明。"
+        val prepared = Rm4NativeRichMedia.prepare(markdown)
+        val visible = prepared.result.segments.joinToString("\n") { segment ->
+            when (segment) {
+                is Rm4RichSegment.Markdown -> segment.text
+                is Rm4RichSegment.Component -> segment.document.blocks.joinToString { it.text }
+                is Rm4RichSegment.Invalid -> segment.raw
+            }
+        }
+        assertTrue(visible.contains("开头摘要"))
+        assertTrue(visible.contains("后续说明"))
+        assertFalse(visible.contains("\"blocks\""))
+        assertFalse(visible.contains("\"version\""))
+        assertFalse(visible.contains("\"type\""))
+        assertTrue(prepared.result.segments.none { it is Rm4RichSegment.Invalid })
+    }
+
     @Test
     fun `display format strips trailing zeros and gives friendly parameter names`() {
         assertEquals("3", Rm4DisplayFormat.number(3.0))

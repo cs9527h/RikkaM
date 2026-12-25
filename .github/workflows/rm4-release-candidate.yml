@@ -8,6 +8,7 @@ on:
       - feat/rm4-multimodal-workspace
       - ux/4.0.1-ux-optimization
       - ux/4.0.2-rich-media
+      - feat/native-rich-media
     paths:
       - 'scripts/ci/rm4_release_candidate_trigger.txt'
   workflow_dispatch:

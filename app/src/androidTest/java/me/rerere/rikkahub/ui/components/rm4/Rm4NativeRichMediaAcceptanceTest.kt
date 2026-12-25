@@ -1,37 +1,64 @@
 package me.rerere.rikkahub.ui.components.rm4
 
+import android.content.ContentValues
+import android.graphics.Bitmap
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelType
+import me.rerere.rikkahub.data.ai.rm4.Rm4DisplayMode
 import me.rerere.rikkahub.data.ai.rm4.Rm4NativeRichMedia
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichSegment
 import me.rerere.rikkahub.data.datastore.DisplaySetting
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.ui.context.LocalSettings
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.io.FileOutputStream
 
 /**
  * 原生智能富媒体验收（无工具纯文本模型链路）：
@@ -43,6 +70,28 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class Rm4NativeRichMediaAcceptanceTest {
     @get:Rule val compose = createComposeRule()
+
+    private fun saveScreenshot(name: String, tag: String = "rm4-native-root") {
+        val image = compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val dir = File(context.filesDir, "rm4-screens").also { it.mkdirs() }
+        val file = File(dir, name)
+        FileOutputStream(file).use { output -> image.compress(Bitmap.CompressFormat.PNG, 100, output) }
+        assertTrue("screenshot not saved: ${file.absolutePath}", file.isFile && file.length() > 0L)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/RikkaM-RM4")
+            }
+            val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            if (uri != null) {
+                context.contentResolver.openOutputStream(uri)?.use { output ->
+                    image.compress(Bitmap.CompressFormat.PNG, 100, output)
+                }
+            }
+        }
+    }
 
     private val toolDisabledModelPromise = """
         纯文本模型输出（工具调用已关闭，abilities 为空）：
@@ -132,8 +181,253 @@ class Rm4NativeRichMediaAcceptanceTest {
         compose.onNodeWithText("输入 12 V", substring = true).assertExists()
         compose.onNodeWithText("输入电压", substring = true).assertExists()
         compose.onNodeWithContentDescription("电阻：4 Ω", substring = true).assertExists()
+        // 同组计算和绘图共享同一份参数，不允许重复滑块；协议 JSON 不暴露给用户。
+        assertEquals(
+            1,
+            compose.onAllNodes(hasContentDescription("电阻：", substring = true)).fetchSemanticsNodes().size,
+        )
+        assertTrue(compose.onAllNodesWithText("\"blocks\"", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("\"version\"", substring = true).fetchSemanticsNodes().isEmpty())
+        saveScreenshot("rm4-native-410-plain-model-top.png")
+
+        // 修改共享参数后，本地计算结果立即联动更新，且仍只有一个电阻滑块。
+        compose.onNodeWithContentDescription("电阻：4 Ω", substring = true)
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(8f) }
+        compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithText("I = 1.5", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("电阻：8 Ω", substring = true).assertExists()
+        assertEquals(
+            1,
+            compose.onAllNodes(hasContentDescription("电阻：", substring = true)).fetchSemanticsNodes().size,
+        )
+        compose.onNodeWithText("I = 1.5", substring = true).performScrollTo()
+        saveScreenshot("rm4-native-410-parameter-linked.png")
+        compose.onNodeWithText("恢复默认").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitForIdle()
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithText("I = 3", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // 流程图/表格/数据卡片来自同一份普通 Markdown 回复，滚动到对应位置留截图证据。
+        compose.onNodeWithText("输入 12 V", substring = true).performScrollTo().assertExists()
+        compose.waitForIdle()
+        saveScreenshot("rm4-native-410-flow-table.png")
         // 模拟真机滚动，确保表格/流程图/卡片在同一富媒体文档内连续滚动不崩溃。
         compose.onNodeWithText("本地自动计算").performTouchInput { swipeUp() }
         compose.waitForIdle()
+    }
+
+    @Test
+    fun mixedSubjectsEnglishStreamingWeakModelAndMarkdownFallbackRenderInChat() {
+        val partial = """
+            Reading notes / 阅读示例
+
+            A 12 V supply across a 4 Ω resistor gives 3 A.
+
+            ```rm4-ui
+            {"version":1,"title":"Circuit","blocks":[{"type":"science_calc","id":"calc-en","group":"circuit","expression":"I = \\frac{U}{R}","variables":[
+        """.trimIndent()
+        val finalContent = """
+            Reading notes / 阅读示例
+
+            A 12 V supply across a 4 Ω resistor gives 3 A.
+
+            $$
+            E = mc^2 \label{eq-energy}
+            $$
+
+            ```rm4-ui
+            {"title":"Mixed subjects","blocks":[
+              {"type":"science_calc","id":"calc-en","group":"circuit","expression":"I = \\frac{U}{R}","variables":[
+                {"name":"U","label":"Voltage","unit":"V","min":1,"max":24,"default":12,"step":1},
+                {"name":"R","label":"Resistance","unit":"Ω","min":1,"max":20,"default":4,"step":1}
+              ],},
+              {"type":"science_plot","id":"plot-en","group":"circuit","kind":"function","expression":"x/R","parameters":[
+                {"name":"R","label":"Resistance","unit":"Ω","min":1,"max":20,"default":4,"step":1}
+              ],"xMin":0,"xMax":24,"xLabel":"Voltage","xUnit":"V","yLabel":"Current","yUnit":"A"},
+              {"type":"chemistry","id":"chem","text":"2H2 + O2 -> 2H2O"},
+              {"type":"chart","id":"lab-chart","kind":"bar","title":"Lab results","labels":["A","B"],"values":[1.2,3.4],
+               "xLabel":"Group","yLabel":"Score","yUnit":"pts"},
+              {"type":"table","id":"budget","title":"Monthly budget","columns":["Item","Cost"],"rows":[["Books","20"],["Lab","30"]]},
+            ],}
+            ```
+
+            ```python
+            def power(voltage, current):
+                return voltage * current
+            ```
+
+            - Voltage: 12 V
+            - Current: 3 A
+            - Efficiency: 92 %
+        """.trimIndent()
+        val contentState = mutableStateOf(partial)
+        val streamingState = mutableStateOf(true)
+        val settings = Settings(displaySetting = DisplaySetting(enableRichUi = true))
+        compose.setContent {
+            CompositionLocalProvider(LocalSettings provides settings) {
+                MaterialExpressiveTheme(colorScheme = lightColorScheme()) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                        contentColor = MaterialTheme.colorScheme.onBackground,
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .testTag("rm4-native-root")
+                                .verticalScroll(rememberScrollState()),
+                        ) {
+                            Rm4MessageContent(
+                                content = contentState.value,
+                                streaming = streamingState.value,
+                                displayMode = Rm4DisplayMode.COMFORTABLE,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitUntil(timeoutMillis = 15_000) {
+            compose.onAllNodesWithText("Reading notes / 阅读示例", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("正在生成交互内容", substring = true).performScrollTo().assertExists()
+        assertTrue(compose.onAllNodesWithText("\"blocks\"", substring = true).fetchSemanticsNodes().isEmpty())
+        saveScreenshot("rm4-native-410-streaming-pending.png")
+
+        compose.runOnIdle {
+            contentState.value = finalContent
+            streamingState.value = false
+        }
+        compose.waitUntil(timeoutMillis = 20_000) {
+            compose.onAllNodesWithText("I = 3", substring = true).fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodes(hasContentDescription("通用图表 bar", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        // 纯文本模型 + 弱模型缺 version/尾逗号仍可渲染；英文与多学科内容共用同一管线。
+        compose.onNodeWithText("I = 3", substring = true).performScrollTo().assertExists()
+        compose.onNodeWithContentDescription("化学式：", substring = true).performScrollTo().assertExists()
+        compose.onNodeWithContentDescription("通用图表 bar", substring = true).performScrollTo().assertExists()
+        compose.onNodeWithContentDescription("纵轴 Score（pts）", substring = true).assertExists()
+        assertEquals(
+            1,
+            compose.onAllNodes(hasContentDescription("Resistance：", substring = true)).fetchSemanticsNodes().size,
+        )
+        assertTrue(compose.onAllNodesWithText("\"blocks\"", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("\"parameters\"", substring = true).fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithText("Reading notes / 阅读示例", substring = true).performScrollTo()
+        compose.waitForIdle()
+        saveScreenshot("rm4-native-410-english-subjects-top.png")
+        compose.onNodeWithContentDescription("通用图表 bar", substring = true).performScrollTo()
+        compose.waitForIdle()
+        saveScreenshot("rm4-native-410-english-chart.png")
+        compose.onNodeWithText("Books").performScrollTo().assertExists()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun nativeRichMediaAdaptsToFoldableTabletLandscapeAndDoubleFontScale() {
+        val layoutContent = """
+            由欧姆定律可知，12 V 电压加在 4 Ω 电阻两端时电流为 3 A。
+
+            ```rm4-ui
+            {"version":1,"blocks":[
+              {"type":"science_calc","id":"layout-calc","group":"layout","title":"欧姆定律联动","expression":"I = \\frac{U}{R}","variables":[
+                {"name":"U","label":"电压","unit":"V","min":1,"max":24,"default":12,"step":1},
+                {"name":"R","label":"电阻","unit":"Ω","min":1,"max":20,"default":4,"step":1}
+              ]},
+              {"type":"science_plot","id":"layout-plot","group":"layout","kind":"function","expression":"x/R","parameters":[
+                {"name":"R","min":1,"max":20,"default":4,"step":1}
+              ],"xMin":0,"xMax":24,"xLabel":"电压","xUnit":"V","yLabel":"电流","yUnit":"A"}
+            ]}
+            ```
+        """.trimIndent()
+        val densityState = mutableFloatStateOf(0.72f)
+        val fontScaleState = mutableFloatStateOf(1f)
+        val darkState = mutableStateOf(true)
+        val heightState = mutableStateOf(520f)
+        val scrollState = ScrollState(0)
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = densityState.floatValue, fontScale = fontScaleState.floatValue),
+                LocalSettings provides Settings(displaySetting = DisplaySetting()),
+            ) {
+                MaterialExpressiveTheme(
+                    colorScheme = if (darkState.value) darkColorScheme() else lightColorScheme(),
+                ) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                        contentColor = MaterialTheme.colorScheme.onBackground,
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(heightState.floatValue.dp)
+                                .testTag("rm4-native-layout-root")
+                                .verticalScroll(scrollState),
+                        ) {
+                            Rm4MessageContent(content = layoutContent, displayMode = Rm4DisplayMode.COMFORTABLE)
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitUntil(timeoutMillis = 20_000) {
+            compose.onAllNodesWithText("I = 3", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        // 折叠屏外屏宽度约 444dp，深色主题。
+        val foldableWidth = compose.onNodeWithTag("rm4-native-layout-root").fetchSemanticsNode().size.width / densityState.floatValue
+        assertTrue("expected foldable width 400..520dp, got $foldableWidth", foldableWidth in 400f..520f)
+        compose.onNodeWithContentDescription("电阻：4 Ω", substring = true).performScrollTo().assertExists()
+        compose.runOnIdle { scrollState.scrollTo(0) }
+        compose.waitForIdle()
+        saveScreenshot("rm4-native-410-foldable-dark.png", "rm4-native-layout-root")
+
+        // 平板宽度约 640dp，浅色主题。
+        compose.runOnIdle {
+            darkState.value = false
+            densityState.floatValue = 0.5f
+            heightState.floatValue = 480f
+            scrollState.scrollTo(0)
+        }
+        compose.waitForIdle()
+        val tabletWidth = compose.onNodeWithTag("rm4-native-layout-root").fetchSemanticsNode().size.width / densityState.floatValue
+        assertTrue("expected tablet width >= 600dp, got $tabletWidth", tabletWidth >= 600f)
+        compose.onNodeWithText("I = 3", substring = true).performScrollTo().assertExists()
+        compose.runOnIdle { scrollState.scrollTo(0) }
+        compose.waitForIdle()
+        saveScreenshot("rm4-native-410-tablet-light.png", "rm4-native-layout-root")
+
+        // 横屏：640dp × 320dp 宽屏约束（同一像素窗口用密度 0.5 与 320dp 容器高度构造）。
+        compose.runOnIdle {
+            heightState.floatValue = 320f
+            scrollState.scrollTo(0)
+        }
+        compose.waitForIdle()
+        val landscapeWidth = compose.onNodeWithTag("rm4-native-layout-root").fetchSemanticsNode().size.width / densityState.floatValue
+        val landscapeHeight = compose.onNodeWithTag("rm4-native-layout-root").fetchSemanticsNode().size.height / densityState.floatValue
+        assertTrue("expected landscape 640x320dp, got ${landscapeWidth}x$landscapeHeight", landscapeWidth >= 600f && landscapeHeight in 300f..340f)
+        compose.onNodeWithText("I = 3", substring = true).performScrollTo().assertExists()
+        compose.runOnIdle { scrollState.scrollTo(0) }
+        compose.waitForIdle()
+        saveScreenshot("rm4-native-410-landscape-light.png", "rm4-native-layout-root")
+
+        // 200% 字号 + 普通手机宽度 + 深色。
+        compose.runOnIdle {
+            darkState.value = true
+            densityState.floatValue = 1f
+            fontScaleState.floatValue = 2f
+            heightState.floatValue = 640f
+            scrollState.scrollTo(0)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("I = 3", substring = true).performScrollTo().assertExists()
+        compose.onNodeWithContentDescription("电阻：", substring = true).assertExists()
+        compose.runOnIdle { scrollState.scrollTo(0) }
+        compose.waitForIdle()
+        saveScreenshot("rm4-native-410-200font-dark.png", "rm4-native-layout-root")
+        compose.onNodeWithContentDescription("科学绘图 function：x/R", substring = true).performScrollTo().assertExists()
     }
 }

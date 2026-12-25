@@ -86,6 +86,18 @@ class NativeRichMediaContractTest(unittest.TestCase):
         self.assertIn("Rm4DisplayFormat.number(raw, digits)", renderer)
         self.assertTrue(DISPLAY_FORMAT.is_file())
 
+    def test_native_pipeline_is_offline_and_does_not_create_extra_model_requests(self):
+        native = read(NATIVE)
+        for banned in ("okhttp", "HttpURL", "ChatRequest", "AiService", "generateText", "Provider"):
+            self.assertNotIn(banned, native)
+        renderer = read(RENDERER)
+        self.assertIn("Rm4NativeRichMedia.prepare(content, streaming = streaming)", renderer)
+        self.assertIn("Rm4ScienceOperations.executeEvaluateReal", renderer)
+        message = read(CHAT_MESSAGE)
+        self.assertIn("streaming = streamingText", message)
+        request = read(CHAT_REQUEST)
+        self.assertEqual(1, request.count("val system = buildSystemPrompt("))
+
     def test_renderer_supports_standalone_document_normalization(self):
         renderer = read(RENDERER)
         self.assertIn("val normalized = remember(document) { Rm4NativeRichMedia.normalize(document) }", renderer)

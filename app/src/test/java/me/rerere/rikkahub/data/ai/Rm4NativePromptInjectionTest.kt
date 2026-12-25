@@ -3,7 +3,9 @@ package me.rerere.rikkahub.data.ai
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelType
 import me.rerere.rikkahub.data.datastore.Settings
+import me.rerere.rikkahub.data.ai.rm4.Rm4RichUiPrompt
 import me.rerere.rikkahub.data.model.Assistant
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -66,5 +68,43 @@ class Rm4NativePromptInjectionTest {
             messages = emptyList(),
         )
         assertFalse(prompt.contains("RikkaM 原生富媒体"))
+    }
+
+    @Test
+    fun `native prompt overhead stays bounded and system prefix is stable for caching`() {
+        val richPrompt = Rm4RichUiPrompt.build()
+        assertTrue("rich prompt length=${richPrompt.length}", richPrompt.length <= 6_000)
+        assertTrue(richPrompt.length > 1_000)
+        assertTrue(Regex("RikkaM 原生富媒体").findAll(richPrompt).count() in 1..2)
+        assertFalse(richPrompt.contains("${'$'}".repeat(2)))
+
+        val withRich = buildSystemPrompt(
+            assistant = assistant,
+            conversationSystemPrompt = null,
+            tools = emptyList(),
+            model = plainTextModel,
+            messages = emptyList(),
+        )
+        val withoutRich = buildSystemPrompt(
+            assistant = assistant,
+            conversationSystemPrompt = null,
+            tools = emptyList(),
+            model = plainTextModel,
+            messages = emptyList(),
+            enableRichUi = false,
+        )
+        val added = withRich.length - withoutRich.length
+        val expected = richPrompt.length + 1 // 前置换行符
+        assertEquals(expected, added)
+        assertTrue("added context chars=$added", added <= 6_001)
+        assertTrue(withRich.endsWith(richPrompt))
+        val repeated = buildSystemPrompt(
+            assistant = assistant,
+            conversationSystemPrompt = null,
+            tools = emptyList(),
+            model = plainTextModel,
+            messages = emptyList(),
+        )
+        assertEquals("system prompt must stay byte-stable for prefix cache hits", withRich, repeated)
     }
 }

@@ -5,6 +5,7 @@ import me.rerere.ai.core.MessageRole
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -42,6 +43,58 @@ class Rm4RichMessagePersistenceTest {
         assertTrue(parsed.hasProtocol)
         assertTrue(parsed.errors.isEmpty())
         assertEquals(3, parsed.segments.size)
+    }
+
+    @Test
+    fun `native pipeline output survives history reload identically`() {
+        val nativeContent = """
+            历史回复：由本地引擎计算。
+
+            ```rm4-ui
+            {"title":"历史恢复","blocks":[
+              {"type":"science_calc","id":"hist-calc","group":"hist","expression":"I = \\frac{U}{R}","variables":[
+                {"name":"U","label":"电压","unit":"V","min":1,"max":24,"default":12,"step":1},
+                {"name":"R","label":"电阻","unit":"Ω","min":1,"max":20,"default":4,"step":1}
+              ]},
+              {"type":"table","id":"hist-table","columns":["量","值"],"rows":[["电流","3 A"]]}
+            ]}
+            ```
+        """.trimIndent()
+        val before = Rm4NativeRichMedia.prepare(nativeContent)
+        val original = UIMessage(
+            id = Uuid.random(),
+            role = MessageRole.ASSISTANT,
+            parts = listOf(UIMessagePart.Text(nativeContent)),
+        )
+        val encoded = json.encodeToString(UIMessage.serializer(), original)
+        val decoded = json.decodeFromString(UIMessage.serializer(), encoded)
+        val restoredText = decoded.toText()
+        assertEquals(nativeContent, restoredText)
+        val after = Rm4NativeRichMedia.prepare(restoredText)
+        assertEquals(before, after)
+        val blocks = after.result.segments.filterIsInstance<Rm4RichSegment.Component>()
+            .flatMap { it.document.blocks }
+        val calc = blocks.first { it.normalizedType == "science_calc" }
+        assertEquals("I", calc.outputs.single().name)
+        assertEquals(
+            3.0,
+            Rm4ScienceOperations.executeEvaluateReal(
+                calc.outputs.single().expression,
+                calc.variables.associate { it.name to it.default },
+            ).value!!,
+            1e-9,
+        )
+
+        // 历史纯 Markdown 消息不经过任何富媒体协议，重载后仍原样显示。
+        val plain = UIMessage(
+            id = Uuid.random(),
+            role = MessageRole.ASSISTANT,
+            parts = listOf(UIMessagePart.Text("旧回复 **Markdown** 内容")),
+        )
+        val plainReloaded = json.decodeFromString(UIMessage.serializer(), json.encodeToString(UIMessage.serializer(), plain))
+        val plainPrepared = Rm4NativeRichMedia.prepare(plainReloaded.toText())
+        assertFalse(plainPrepared.result.hasProtocol)
+        assertEquals("旧回复 **Markdown** 内容", (plainPrepared.result.segments.single() as Rm4RichSegment.Markdown).text)
     }
 
     @Test
