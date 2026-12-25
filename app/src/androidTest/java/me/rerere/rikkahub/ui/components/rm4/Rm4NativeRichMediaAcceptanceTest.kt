@@ -228,6 +228,14 @@ class Rm4NativeRichMediaAcceptanceTest {
     """.trimIndent()
 
     @Test
+    fun platformXmlParserAcceptsStaticSvgAndRejectsExternalEntities() {
+        val sanitizer = me.rerere.rikkahub.data.ai.rm4.Rm4SvgSanitizer
+        assertTrue(sanitizer.sanitize("<svg><circle r='2'/></svg>")?.contains("circle") == true)
+        assertTrue(sanitizer.sanitize("""<!DOCTYPE svg SYSTEM "https://example.invalid"><svg/>""") == null)
+        assertTrue(sanitizer.sanitize("<svg>" + "<g>".repeat(200) + "</g>".repeat(200) + "</svg>") == null)
+    }
+
+    @Test
     fun toolDisabledPlainTextModelRendersNativeRichMediaAndLocalCalculation() {
         val assistant = Assistant(name = "纯文本模型", systemPrompt = "普通助手")
         val plainTextModel = Model(

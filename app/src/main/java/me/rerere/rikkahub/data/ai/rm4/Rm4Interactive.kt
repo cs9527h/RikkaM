@@ -96,22 +96,28 @@ object Rm4SvgSanitizer {
             val factory = DocumentBuilderFactory.newInstance().apply {
                 isNamespaceAware = true
                 setExpandEntityReferences(false)
-                setXIncludeAware(false)
-                setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-                setFeature("http://xml.org/sax/features/external-general-entities", false)
-                setFeature("http://xml.org/sax/features/external-parameter-entities", false)
-                setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
+                // Android does not implement every Xerces feature. The lexical gate
+                // above rejects DTDs, and the resolver below denies all external input.
+                fun deny(feature: String, value: Boolean) {
+                    try {
+                        setFeature(feature, value)
+                    } catch (_: javax.xml.parsers.ParserConfigurationException) {
+                        // Optional defense in depth on platform parsers.
+                    }
+                }
+                deny("http://apache.org/xml/features/disallow-doctype-decl", true)
+                deny("http://xml.org/sax/features/external-general-entities", false)
+                deny("http://xml.org/sax/features/external-parameter-entities", false)
+                deny("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
             }
             val source = org.xml.sax.InputSource(StringReader(input))
-            val parsed = factory.newDocumentBuilder().parse(source)
+            val builder = factory.newDocumentBuilder()
+            builder.setEntityResolver { _, _ -> throw org.xml.sax.SAXException("External entity denied") }
+            val parsed = builder.parse(source)
             val root = parsed.documentElement ?: return null
             if (tagName(root) != "svg") return null
 
-            val outputFactory = DocumentBuilderFactory.newInstance().apply {
-                isNamespaceAware = true
-                setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-            }
-            val clean = outputFactory.newDocumentBuilder().newDocument()
+            val clean = builder.newDocument()
             val cleanRoot = copyElement(parsed, clean, root) ?: return null
             clean.appendChild(cleanRoot)
 
