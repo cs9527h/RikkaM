@@ -9,15 +9,15 @@
 [下載安裝](https://github.com/cs9527h/RikkaM/releases) · [更新日誌](CHANGELOG_MATE.md) · [使用指南](docs/MATE_USER_GUIDE.md) · [回報問題](https://github.com/cs9527h/RikkaM/issues)
 
 <!-- RELEASE-BLOCK:BEGIN -->
-> **最新正式版：v4.0.1**（2026-12-24，commit `d8808a4c`）
+> **最新正式版：v4.0.2**（2026-12-25，commit `acf103ef`）
 >
-> 安裝包：[RikkaM-4.0.1.apk](https://github.com/cs9527h/RikkaM/releases/download/v4.0.1/RikkaM-4.0.1.apk) · 18.6 MB · universal（arm64-v8a + x86_64）
+> 安裝包：[RikkaM-4.0.2.apk](https://github.com/cs9527h/RikkaM/releases/download/v4.0.2/RikkaM-4.0.2.apk) · 18.7 MB · universal（arm64-v8a + x86_64）
 >
-> SHA-256：`f59b49e8e1f8ca787fe367b5824ca149e140baef1547344075590c4ebd853fe3`
+> SHA-256：`03ef2355c703289ff34eee6d8cd6fe8118ff5a005204cd7717d9a0078337b893`
 >
-> 本版摘要：4.0.1 用户体验专项：修复二维函数空白图与 normal_cdf 参数调用，全面优化科学绘图、三维透视交互、紧凑参数控件、电力电子原理图/结果/波形联动、文字与本地结果一致性提示及聊天可读性。
+> 本版摘要：富媒体排版与交互体验专项优化：按知识点聚合文字、公式、图形、参数、结果与交互控件，共享参数并去除重复标题/滑块/图表，技术信息默认折叠为可展开详情，提供简洁/舒适/专业三种展示模式，统一图表坐标轴/单位/图例/局部放大与三维空间表达，适用于数学、物理、化学、电气、计算机、经济等通用学科。
 >
-> 完整說明見 [v4.0.1 更新日誌](docs/releases/4.0.1.md)。
+> 完整說明見 [v4.0.2 更新日誌](docs/releases/4.0.2.md)。
 <!-- RELEASE-BLOCK:END -->
 
 ## 快速開始
