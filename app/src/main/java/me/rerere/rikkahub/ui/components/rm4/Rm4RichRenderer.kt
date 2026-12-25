@@ -49,6 +49,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -1305,23 +1306,23 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
         plotError = null
         // 节流/去抖：滑杆快速变化时取消上一轮并合并短时间内的重复采样。
         kotlinx.coroutines.delay(40)
-        val outcome = runCatching {
-            withTimeoutOrNull(1800) {
+        try {
+            val computed = withTimeoutOrNull(1800) {
                 withContext(Dispatchers.Default) {
                     computePlotData(block, mode, expressions, xMin, xMax, yMin, yMax, plotEnv)
                 }
             }
-        }
-        val computed = outcome.getOrNull()
-        if (computed != null) {
-            plotData = computed
-        } else {
-            val failure = outcome.exceptionOrNull()
-            plotError = when {
-                failure == null -> "采样超时，请缩小范围或减少表达式"
-                !failure.message.isNullOrBlank() -> failure.message!!
-                else -> "绘图采样失败"
+            if (computed != null) {
+                plotData = computed
+                plotError = null
+            } else {
+                plotError = "采样超时，请缩小范围或减少表达式"
             }
+        } catch (cancellation: CancellationException) {
+            // 参数变化会取消上一轮采样；取消不是错误，绝不能把内部协程异常显示给用户。
+            throw cancellation
+        } catch (failure: Throwable) {
+            plotError = failure.message?.takeIf { it.isNotBlank() } ?: "绘图采样失败"
         }
     }
 

@@ -95,6 +95,16 @@ class Rm4NativeRichMediaAcceptanceTest {
         }
     }
 
+    private fun waitForSciencePlot() {
+        compose.waitUntil(timeoutMillis = 15_000) {
+            compose.onAllNodes(hasContentDescription("科学绘图 function：", substring = true)).fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodesWithText("采样计算中", substring = true).fetchSemanticsNodes().isEmpty()
+        }
+        assertTrue(
+            compose.onAllNodesWithText("left the composition", substring = true, ignoreCase = true).fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
     private val toolDisabledModelPromise = """
         纯文本模型输出（工具调用已关闭，abilities 为空）：
         由欧姆定律可知，12 V 电压加在 4 Ω 电阻两端时电流为 3 A。
@@ -180,6 +190,7 @@ class Rm4NativeRichMediaAcceptanceTest {
             compose.onAllNodesWithText("I = 3", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("I = 3", substring = true).assertExists()
+        waitForSciencePlot()
         compose.onNodeWithText("输入 12 V", substring = true).assertExists()
         compose.onNodeWithText("输入电压", substring = true).assertExists()
         compose.onNodeWithContentDescription("电阻：4 Ω", substring = true).assertExists()
@@ -204,6 +215,7 @@ class Rm4NativeRichMediaAcceptanceTest {
             1,
             compose.onAllNodes(hasContentDescription("电阻：", substring = true)).fetchSemanticsNodes().size,
         )
+        waitForSciencePlot()
         compose.onNodeWithText("I = 1.5", substring = true).performScrollTo()
         saveScreenshot("rm4-native-410-parameter-linked.png")
         compose.onNodeWithText("恢复默认").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
@@ -213,7 +225,9 @@ class Rm4NativeRichMediaAcceptanceTest {
         }
 
         // 流程图/表格/数据卡片来自同一份普通 Markdown 回复，滚动到对应位置留截图证据。
-        compose.onNodeWithText("输入 12 V", substring = true).performScrollTo().assertExists()
+        waitForSciencePlot()
+        compose.onNodeWithText("结果").performScrollTo().assertExists()
+        compose.onNodeWithText("输入 12 V", substring = true).assertExists()
         compose.waitForIdle()
         saveScreenshot("rm4-native-410-flow-table.png")
         // 模拟真机滚动，确保表格/流程图/卡片在同一富媒体文档内连续滚动不崩溃。
@@ -310,6 +324,7 @@ class Rm4NativeRichMediaAcceptanceTest {
             compose.onAllNodesWithText("I = 3", substring = true).fetchSemanticsNodes().isNotEmpty() &&
                 compose.onAllNodes(hasContentDescription("通用图表 bar", substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
+        waitForSciencePlot()
         // 纯文本模型 + 弱模型缺 version/尾逗号仍可渲染；英文与多学科内容共用同一管线。
         compose.onNodeWithText("I = 3", substring = true).performScrollTo().assertExists()
         compose.onNodeWithContentDescription("化学式：", substring = true).performScrollTo().assertExists()
