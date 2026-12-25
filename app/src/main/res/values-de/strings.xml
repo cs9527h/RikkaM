@@ -2496,4 +2496,9 @@
     <string name="rm4_optional_pack_verified">Geprüft</string>
     <string name="rm4_optional_pack_unverified">Nicht geprüft</string>
     <string name="rm4_optional_pack_state_line">%1$s · %2$d Regeln</string>
+  <string name="setting_rich_media_display_mode">Rich-Media-Darstellung</string>
+  <string name="setting_rich_media_display_mode_desc">Steuert Abstände, Diagrammhöhe und Detaildichte für Rich Media. Komfortabel ist Standard.</string>
+  <string name="setting_rich_media_mode_concise">Kompakt</string>
+  <string name="setting_rich_media_mode_comfortable">Komfortabel</string>
+  <string name="setting_rich_media_mode_professional">Professionell</string>
 </resources>

@@ -2496,4 +2496,9 @@
     <string name="rm4_optional_pack_verified">تم التحقق</string>
     <string name="rm4_optional_pack_unverified">لم يتم التحقق</string>
     <string name="rm4_optional_pack_state_line">%1$s · %2$d قاعدة</string>
+  <string name="setting_rich_media_display_mode">عرض الوسائط الغنية</string>
+  <string name="setting_rich_media_display_mode_desc">يتحكم في التباعد وارتفاع المخططات وكثافة التفاصيل للوسائط الغنية. الوضع المريح هو الافتراضي.</string>
+  <string name="setting_rich_media_mode_concise">موجز</string>
+  <string name="setting_rich_media_mode_comfortable">مريح</string>
+  <string name="setting_rich_media_mode_professional">احترافي</string>
 </resources>

@@ -685,6 +685,7 @@ private fun MessagePartsBlock(
                                                     Rm4MessageContent(
                                                         content = paragraph,
                                                         streaming = streamingText && index == paragraphs.lastIndex,
+                                                        displayMode = settings.displaySetting.richMediaDisplayMode,
                                                         onClickCitation = handleClickCitation,
                                                     )
                                                 }
@@ -695,6 +696,7 @@ private fun MessagePartsBlock(
                                     Rm4MessageContent(
                                         content = assistantVisibleText,
                                         streaming = streamingText,
+                                        displayMode = settings.displaySetting.richMediaDisplayMode,
                                         onClickCitation = handleClickCitation,
                                         modifier = if (streamingText) Modifier else Modifier.animateContentSize()
                                     )

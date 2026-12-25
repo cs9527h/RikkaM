@@ -2495,4 +2495,9 @@
     <string name="rm4_optional_pack_verified">已校驗</string>
     <string name="rm4_optional_pack_unverified">未通過校驗</string>
     <string name="rm4_optional_pack_state_line">%1$s · %2$d 條規則</string>
+  <string name="setting_rich_media_display_mode">富媒體展示模式</string>
+  <string name="setting_rich_media_display_mode_desc">控制富媒體內容的留白、圖表高度與詳情密度；預設使用舒適模式。</string>
+  <string name="setting_rich_media_mode_concise">簡潔</string>
+  <string name="setting_rich_media_mode_comfortable">舒適</string>
+  <string name="setting_rich_media_mode_professional">專業</string>
 </resources>

@@ -14,6 +14,7 @@ import me.rerere.rikkahub.data.ai.prompts.DEFAULT_OCR_PROMPT
 import me.rerere.rikkahub.data.ai.prompts.DEFAULT_SUGGESTION_PROMPT
 import me.rerere.rikkahub.data.ai.prompts.DEFAULT_TITLE_PROMPT
 import me.rerere.rikkahub.data.ai.prompts.DEFAULT_TRANSLATION_PROMPT
+import me.rerere.rikkahub.data.ai.rm4.Rm4DisplayMode
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.Avatar
 import me.rerere.rikkahub.data.model.Lorebook
@@ -214,6 +215,8 @@ data class DisplaySetting(
     val chatLayoutMode: ChatLayoutMode = ChatLayoutMode.CLASSIC,
     /** 是否允许模型按需输出 RM4 富媒体与交互组件；简单问题仍应直接自然语言回答。 */
     val enableRichUi: Boolean = true,
+    /** 4.0.2 富媒体展示模式：简洁/舒适/专业，默认舒适。 */
+    val richMediaDisplayMode: Rm4DisplayMode = Rm4DisplayMode.COMFORTABLE,
     val enableMessageGenerationHapticEffect: Boolean = false,
     val skipCropImage: Boolean = true,
     val enableNotificationOnMessageGeneration: Boolean = false,

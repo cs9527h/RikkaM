@@ -21,6 +21,12 @@ class Rm4RichUiPromptTest {
         assertTrue(prompt.contains("一次回复最多 3 个交互组件"))
         assertTrue(prompt.contains("\\begin{aligned}"))
         assertTrue(prompt.contains("\\begin{cases}"))
+        // 4.0.2：按知识点分组共享参数、图表轴标题/单位、技术信息折叠与全学科适用。
+        assertTrue(prompt.contains("group"))
+        assertTrue(prompt.contains("xLabel"))
+        assertTrue(prompt.contains("yUnit"))
+        assertTrue(prompt.contains("技术详情"))
+        assertTrue(prompt.contains("数学、物理、化学、电气、计算机、经济"))
     }
 
     @Test

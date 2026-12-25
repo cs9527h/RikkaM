@@ -55,6 +55,7 @@ import me.rerere.hugeicons.stroke.FileImport
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.datastore.ChatFontFamily
 import me.rerere.rikkahub.data.datastore.ChatLayoutMode
+import me.rerere.rikkahub.data.ai.rm4.Rm4DisplayMode
 import me.rerere.rikkahub.data.datastore.DisplaySetting
 import me.rerere.rikkahub.data.files.FileFolders
 import me.rerere.rikkahub.data.files.FileUtils
@@ -203,6 +204,30 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                         supportingContent = { Text(stringResource(R.string.setting_rich_ui_desc)) },
                         headlineContent = { Text(stringResource(R.string.setting_rich_ui_title)) },
                     )
+                    if (displaySetting.enableRichUi) {
+                        formItem(
+                            headlineContent = { Text(stringResource(R.string.setting_rich_media_display_mode)) },
+                            supportingContent = { Text(stringResource(R.string.setting_rich_media_display_mode_desc)) },
+                        ) {
+                            ConnectedChoiceButtons(
+                                options = Rm4DisplayMode.entries,
+                                selected = displaySetting.richMediaDisplayMode,
+                                onSelect = { mode -> updateDisplaySetting(displaySetting.copy(richMediaDisplayMode = mode)) },
+                                minHeight = 48.dp,
+                            ) { mode, selected ->
+                                Text(
+                                    text = stringResource(
+                                        when (mode) {
+                                            Rm4DisplayMode.CONCISE -> R.string.setting_rich_media_mode_concise
+                                            Rm4DisplayMode.COMFORTABLE -> R.string.setting_rich_media_mode_comfortable
+                                            Rm4DisplayMode.PROFESSIONAL -> R.string.setting_rich_media_mode_professional
+                                        }
+                                    ),
+                                    fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
+                                )
+                            }
+                        }
+                    }
                     formItem(
                         headlineContent = { Text(stringResource(R.string.setting_display_page_bubble_opacity_title)) },
                         trailingContent = { CardGroupValue("${(displaySetting.bubbleOpacity * 100).roundToInt()}%") },

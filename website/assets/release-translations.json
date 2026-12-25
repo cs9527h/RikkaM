@@ -1,4 +1,13 @@
 {
+  "4.0.2": {
+    "summary": "Rich-media layout and interaction update with semantic knowledge grouping, shared parameters and de-duplicated components, expandable technical details, and concise/comfortable/professional display modes.",
+    "highlights": [
+      "Added a general semantic layout engine that groups prose, formulas, plots, parameters, results and controls by knowledge point, shares parameter state and removes duplicate titles, sliders and plots.",
+      "Technical details such as JSON, sampling status and calculation logs are folded into an expandable section by default; concise, comfortable (default) and professional display modes tune density, plot height and visible parameters.",
+      "General charts and scientific plots share clear axes with titles/units, ticks, legends, auto-scaling, local zoom and touch data hints; 3D surfaces add ground grid and spatial axis labels/units across subjects.",
+      "Preserves the original package name, signing key, database/backup compatibility, Android 8.0+, arm64-v8a + x86_64 universal APK and the <=25MB base APK limit."
+    ]
+  },
   "4.0.1": {
     "summary": "UX-focused update fixing blank function plots and normal_cdf arguments, with unified scientific plotting, 3D interaction, compact parameter controls, linked circuit/waveform cards and prose-vs-result consistency checks.",
     "highlights": [

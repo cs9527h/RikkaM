@@ -24,6 +24,10 @@ data class Rm4RichDocument(
 data class Rm4RichBlock(
     val type: String = "",
     val id: String = "",
+    /** 同一知识点的语义分组键；同组组件共享参数状态、合并标题与重复控件。 */
+    val group: String = "",
+    /** 语义角色：explanation/visual/parameters/result/interaction 或 technical/log/debug。 */
+    val role: String = "",
     val title: String = "",
     val text: String = "",
     val kind: String = "",
@@ -44,6 +48,13 @@ data class Rm4RichBlock(
     val xMax: Double? = null,
     val yMin: Double? = null,
     val yMax: Double? = null,
+    /** 通用科研图表坐标轴标题与单位（所有学科共用，不绑定特定模板）。 */
+    val xLabel: String = "",
+    val yLabel: String = "",
+    val xUnit: String = "",
+    val yUnit: String = "",
+    val zLabel: String = "",
+    val zUnit: String = "",
     val details: String = "",
     val svg: String = "",
     /** 通用科学公式协议：参数定义、输出表达式、依赖关系、适用条件与绘图表达式。 */
@@ -295,9 +306,15 @@ object Rm4RichProtocol {
             if (depth > MAX_DEPTH) return "组件嵌套超过 $MAX_DEPTH 层"
             if (block.id.isNotBlank() && !ids.add(block.id)) return "组件 id 重复：${block.id}"
             if (depth == 1 && block.normalizedType.isBlank()) return "组件缺少 type"
-            val strings = listOf(block.title, block.text, block.caption, block.url, block.status, block.details) +
-                block.labels + block.columns + block.options
+            val strings = listOf(
+                block.title, block.text, block.caption, block.url, block.status, block.details,
+                block.group, block.role, block.xLabel, block.yLabel, block.xUnit, block.yUnit,
+                block.zLabel, block.zUnit,
+            ) + block.labels + block.columns + block.options
             if (strings.any { it.length > MAX_STRING }) return "组件 ${block.id.ifBlank { block.type }} 文本超过 $MAX_STRING 字符"
+            if (listOf(block.group, block.role, block.xLabel, block.yLabel, block.xUnit, block.yUnit, block.zLabel, block.zUnit)
+                    .any { it.length > 128 }
+            ) return "组件 ${block.id.ifBlank { block.type }} 语义标签超过 128 字符"
             if (block.expression.length > MAX_EXPRESSION) return "函数表达式超过 $MAX_EXPRESSION 字符"
             val type = block.normalizedType
             when (type) {

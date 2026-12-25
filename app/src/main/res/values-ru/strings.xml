@@ -2496,4 +2496,9 @@
     <string name="rm4_optional_pack_verified">Проверено</string>
     <string name="rm4_optional_pack_unverified">Не проверено</string>
     <string name="rm4_optional_pack_state_line">%1$s · правил: %2$d</string>
+  <string name="setting_rich_media_display_mode">Отображение мультимедиа</string>
+  <string name="setting_rich_media_display_mode_desc">Управляет отступами, высотой графиков и плотностью деталей мультимедиа. По умолчанию — комфортный режим.</string>
+  <string name="setting_rich_media_mode_concise">Кратко</string>
+  <string name="setting_rich_media_mode_comfortable">Комфортный</string>
+  <string name="setting_rich_media_mode_professional">Профессиональный</string>
 </resources>
