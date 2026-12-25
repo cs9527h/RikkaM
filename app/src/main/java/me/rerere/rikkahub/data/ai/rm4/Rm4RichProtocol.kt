@@ -677,6 +677,7 @@ object Rm4Expression {
                     '/' -> if (right == 0.0) throw EvalFailure(Rm4ExpressionError.DIVISION_BY_ZERO, "除数不能为 0") else left / right
                     else -> Double.NaN
                 }
+                if (!left.isFinite()) throw EvalFailure(Rm4ExpressionError.DOMAIN, "中间结果超出数值范围")
             }
             return left
         }
