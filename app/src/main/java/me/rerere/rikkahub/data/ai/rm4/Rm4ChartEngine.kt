@@ -191,6 +191,92 @@ object Rm4ChartPalette {
     }
 }
 
+
+data class Rm4ChartAxisAssignment(
+    val leftIndices: List<Int>,
+    val rightIndices: List<Int>,
+    val rightAxisLabel: String = "",
+    val rightAxisUnit: String = "",
+) {
+    val hasRightAxis: Boolean get() = rightIndices.isNotEmpty() && leftIndices.isNotEmpty()
+}
+
+data class Rm4ChartLegendItem(
+    val label: String,
+    val unit: String,
+    val axis: String,
+    val colorIndex: Int,
+)
+
+object Rm4ChartSemantics {
+    /**
+     * 决定每个系列落在左轴还是右轴：
+     * - 显式 axis=right 或 axis=auto 且单位与主轴不同 -> 右轴；
+     * - 其他 -> 左轴；只有一个系列时始终左轴，避免无意义的双轴外观。
+     * 只变换显示刻度，不修改任何原始数值。
+     */
+    fun axisAssignment(block: Rm4RichBlock): Rm4ChartAxisAssignment {
+        if (block.series.size <= 1) {
+            return Rm4ChartAxisAssignment(leftIndices = block.series.indices.toList(), rightIndices = emptyList())
+        }
+        val leftUnit = block.yUnit.trim()
+        val right = mutableListOf<Int>()
+        val left = mutableListOf<Int>()
+        block.series.forEachIndexed { index, series ->
+            val axis = series.axis.trim().lowercase()
+            val differentUnit = series.unit.trim().isNotBlank() && leftUnit.isNotBlank() &&
+                !series.unit.trim().equals(leftUnit, ignoreCase = true)
+            val goesRight = axis == "right" || (axis == "auto" && differentUnit)
+            if (goesRight) right += index else left += index
+        }
+        // 若全部被分到右轴，保持首个系列在左轴，形成真实双轴比较。
+        if (left.isEmpty()) {
+            left += right.removeAt(0)
+        }
+        val rightUnit = right.firstOrNull()?.let { block.series.getOrNull(it)?.unit?.trim() }.orEmpty()
+            .ifBlank { block.y2Unit.trim() }
+        val rightLabel = block.y2Label.trim().ifBlank { block.yLabel.trim().ifBlank { "右轴" } }
+        return Rm4ChartAxisAssignment(left, right, rightLabel, rightUnit)
+    }
+
+    /** 通用图表图例：不使用空名称或孤立表达式，优先读得懂的语义名称与单位。 */
+    fun legendItems(block: Rm4RichBlock, series: List<Rm4Series>): List<Rm4ChartLegendItem> {
+        val assignment = axisAssignment(block)
+        return series.mapIndexed { index, item ->
+            val right = index in assignment.rightIndices && assignment.hasRightAxis
+            val unit = item.unit.trim().ifBlank {
+                if (right) block.y2Unit.trim().ifBlank { block.yUnit.trim() } else block.yUnit.trim()
+            }
+            val fallback = when {
+                right -> block.y2Label.trim().ifBlank { block.yLabel.trim() }
+                series.size == 1 -> block.yLabel.trim()
+                else -> ""
+            }
+            val label = Rm4DisplayFormat.seriesLabel(
+                name = item.name,
+                unit = unit,
+                index = index,
+                fallbackLabel = fallback,
+            )
+            Rm4ChartLegendItem(
+                label = label,
+                unit = unit,
+                axis = if (right) "right" else "left",
+                colorIndex = index,
+            )
+        }
+    }
+
+    fun lineStyleFor(series: Rm4Series, index: Int): String =
+        series.style.trim().lowercase().ifBlank {
+            when (index % 3) {
+                0 -> "solid"
+                1 -> "dashed"
+                else -> "dotted"
+            }
+        }
+}
+
 object Rm4ChartData {
     /**
      * 饼图/环形图统一取数：

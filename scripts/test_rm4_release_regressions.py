@@ -85,12 +85,14 @@ class Rm4ReleaseRegressionsTest(unittest.TestCase):
 
     def test_chart_coordinate_fallbacks_avoid_nan_or_zero_span(self):
         text = read(RENDERER)
-        self.assertIn("val xSpan = if (xMax - xMin == 0.0) 1.0 else xMax - xMin", text)
-        self.assertIn("val ySpan = if (yMax - yMin == 0.0) 1.0 else yMax - yMin", text)
-        self.assertIn("val xMin: Double = xs.minOrNull() ?: 0.0", text)
-        self.assertIn("val xMax: Double = xs.maxOrNull() ?: 1.0", text)
-        self.assertIn("val yMin: Double = min(0.0, ys.minOrNull() ?: 0.0)", text)
-        self.assertIn("val yMax: Double = max(0.0, ys.maxOrNull() ?: 1.0)", text)
+        # 4.1.1 通用图表重写后仍保留零跨度/空数据坐标回退，避免 NaN 或零跨度视口。
+        self.assertIn("val xSpan = (xMax - xMin).takeIf { it > 1e-12 } ?: 1.0", text)
+        self.assertIn("val spanAll = (maxAll - minAll).takeIf { it > 1e-12 } ?: 1.0", text)
+        self.assertIn("val xMin = allXs.minOrNull() ?: 0.0", text)
+        self.assertIn("val xMax = allXs.maxOrNull() ?: 1.0", text)
+        self.assertIn("val minAll = allSeriesFinite.minOrNull() ?: 0.0", text)
+        self.assertIn("val maxAll = allSeriesFinite.maxOrNull() ?: 1.0", text)
+        self.assertIn("includeZero = kind == \"bar\" || leftValues.any { it < 0.0 }", text)
 
     def test_science_export_keeps_json_put_extension_import(self):
         self.assertIn("import kotlinx.serialization.json.put", read(EXPORT))

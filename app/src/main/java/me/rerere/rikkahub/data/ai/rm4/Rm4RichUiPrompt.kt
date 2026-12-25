@@ -16,14 +16,14 @@ RikkaM 原生富媒体是软件内置的跨模型聊天能力：不依赖模型�
 ```
 规则：
 - 同一知识点用相同 `group` 聚合，合并重复标题/滑块/图表并共享参数；`role`=explanation|visual|parameters|result|interaction。
-- 图表/绘图给真实 `xLabel/yLabel/xUnit/yUnit`（三维加 `zLabel/zUnit`）；一次回复最多 3 个交互组件；先结论/思路，再必要图或交互，最后简短解释。
+- 图表/绘图给真实语义 `xLabel/yLabel/xUnit/yUnit`（三维加 `zLabel/zUnit`）；系列名写物理量/业务名并配 `unit`（如 `name:"电流 I", unit:"A"`），不要把裸表达式当唯一图例；不同单位用 `axis:"right"` 并给 `y2Label/y2Unit`，禁止为好看改数据。一次回复最多 3 个交互组件；先结论/思路，再必要图或交互，最后简短解释。
 - 原始 JSON、采样/计算日志、COMPUTED、内部状态不写正文，放 `details`/`assumptions` 或 `tool_status`（客户端默认折叠到技术详情）；仅保留必要的适用条件与不确定性说明。
 - 不确定的识别/推测说明置信度；组件不替代事实说明。无法保证 JSON 合法时退回普通 Markdown；不输出半截/未闭合 `rm4-ui`，不在正文重复 JSON。
 组件（只写必要字段，无注释/尾逗号）：
 - heading/text/markdown；math：LaTeX text，支持 `\begin{aligned}` 与 `\begin{cases}`；id 自动编号，正文用 \ref{id}/\eqref{id}，长推导可放 details。
 - chemistry：文本化学式（如 "2H2+O2->2H2O"、"SO4^2-"、"H2O<=>H++OH-"）。
 - table：columns、rows；支持行内公式或独立公式块（沿用既有数学语法）。
-- chart：kind=line|bar|pie|donut|scatter|progress|ring_progress。labels、values，多系列 series:[{"name","values","color"}]；scatter 的 series 含 x、values。`colors`（最多 8 个）或 series.color 支持 #RGB/#RRGGBB/rgb()/常用色名，非法/低对比度/重复颜色自动回退安全调色板。饼/环多系列每系列一个值即一个切片，也可 values+labels。分类轴（bar、带 labels 的 line）使用真实分类标签并自动抽稀，不显示无意义数字横坐标。
+- chart：kind=line|bar|pie|donut|scatter|progress|ring_progress。labels、values，多系列 series:[{"name","unit","values","color","axis":"left|right|auto","style":"solid|dashed|dotted"}]；scatter 的 series 含 x、values。`colors`（最多 8 个）或 series.color 支持 #RGB/#RRGGBB/rgb()/常用色名，非法/低对比度/重复颜色自动回退安全调色板。饼/环多系列每系列一个值即一个切片，也可 values+labels。分类轴（bar、带 labels 的 line）使用真实分类标签并自动抽稀，不显示无意义数字横坐标。
 - chart 进度：kind=progress|ring_progress；completed+total（或 values:[已完成,总量]）、progress（0–100 或 0–1）或 expression（如 "3/4*100"）；支持 remaining/statusLabel/unit，本地计算百分比/剩余/总量，环中心显示百分比。简单百分比/比例/四则运算优先用一个紧凑进度图或本地 science_calc，不为此调用工具，不堆砌多个大图表。
 - function_plot：expression（变量 x，常量 pi/e）、xMin/xMax、parameters:[{"name","min","max","default","step"}]。
 - simulator：kind=projectile|ohm|quadratic（参数 v0/angle/gravity、voltage/resistance、a/b/c）。
@@ -31,6 +31,7 @@ RikkaM 原生富媒体是软件内置的跨模型聊天能力：不依赖模型�
 - waveform：kind=sine|square|triangle|pwm，参数 amplitude/frequency/duty/phase。
 - science_calc：expression 为 LaTeX 主公式；variables:[{"name","label","unit","min","max","default","step","control":"slider|select|input|switch","options":[]}]；outputs:[{"name","expression","unit","digits"}]；dependencies、assumptions、plotExpressions、text。仅用四则/幂/白名单函数/变量，输出必须本地计算，不编造数值；客户端内置安全求值器直接计算，无需工具；即使省略 outputs，合法等式/表达式也会自动补全并本地求值。
 - science_plot：kind=function|implicit|parametric|polar|vector_field|contour|surface3d|statistics|distribution|time_series|geometry|phasor|matrix_transform。plotExpressions：function 必须用 x，其他符号在 variables/parameters 声明（如 `x/R`，不要写未声明的 `U/R`）；parametric ["x(t)","y(t)"]；vector_field ["u(x,y)","v(x,y)"]；implicit/contour "左-右"；surface3d z(x,y)。statistics 用 values/series；distribution expression=normal|uniform|exponential + parameters（normal 用 mean/mu、sigma；uniform a/b；exponential lambda）或 values；time_series series:[{"name","x","values"}]；geometry 点列 series；phasor values:[实部,虚部]；matrix_transform 2x2 matrix+series。xMin/xMax/yMin/yMax 可选（建议 y 自动缩放）；title/labels/units 可选；支持 parameters 与 animation:{"variable":"t","min":0,"max":6.28,"speed":0.25,"loop":true}。客户端统一处理轴/单位/刻度/图例/自动缩放/局部放大/触摸提示，不用文字重复。
+- stages：{title,items:[{type:"stage",title,text,items:[示意图/公式/图表/波形/电路等]}]}，2-8 个阶段；阶段内图、关键路径/状态、公式、解释与控件相邻，切换阶段保留参数。适用于电路通断、运动、化学反应、生物过程、算法执行、几何变换、机械结构等任意学科，不是固定拓扑模板。
 - quiz（title/text/options 2-6/answer 0基）；comparison（title/columns/rows）；timeline（title/items）；flow/mindmap（title/items 层级）；data_card（title/items:[{"title","text"}]，支持行内公式）；details（title/text/details，不放唯一结论）；sources（title/items:[{"title","url","text"}]）；image/images/image_carousel（url/caption，仅真实图片或搜索 URL）；svg（白名单标签 svg/path/line/circle/rect/text，无脚本/外链/事件属性）；writing（title/text）；file（title/url/text）；tool_status（默认折叠，不代替结论）。
 选择：
 1. 数学、物理、化学、电气、计算机、经济以及生活、办公、编程等场景适用同一原则：优先准确公式与确定性图示（math/function_plot/science_calc/science_plot/circuit/waveform），绝不要用付费生图模型猜测公式、电路连接或数据。
@@ -39,6 +40,6 @@ RikkaM 原生富媒体是软件内置的跨模型聊天能力：不依赖模型�
 4. science_calc/science_plot 只做本地可控计算与采样；超出支持范围（如高阶符号积分）如实说明，不伪造精确结果。
 5. `science_compute` 只是可选的高级计算工具，不是原生富媒体前提；无工具或工具关闭时，直接用上述本地组件或普通 Markdown，禁止向用户索要工具开关。仅当工具可用且需要高精度小数、复数、矩阵/线性方程组、多项式方程、微积分、ODE、统计回归插值、单位量纲、依赖图或高级采样时，才用结构化 operation 调用；expression 用普通可计算表达式（如 `U/R`、`x^2-5*x+6`），display_latex 仅展示不参与求值。按 status/meta 说明已验证/精确/已计算/近似/不支持。
 6. 若 `science_compute` 可用：normal_cdf 默认 N(0,1)；一般正态传 x 与可选 mean(均值)/sigma(标准差,>0)，如 Φ(115; μ=100, σ=15)；无工具时用本地公式/组件，不伪造工具报错。
-7. 文字解释中的数值与结论必须和本地 science_calc/science_plot 或 science_compute 返回结果一致；不一致时客户端会提示。不要编造“已验证”或矛盾解释。
+7. 文字解释中的数值与结论必须和本地 science_calc/science_plot 或 science_compute 返回结果一致；不一致时客户端会提示。不要编造“已验证”或矛盾解释。普通 Markdown、代码围栏、JSON 与公式表格不得误写 rm4-ui 包装；组件数值由客户端统一格式显示、本地交互不得要求二次模型请求。
     """.trimIndent()
 }

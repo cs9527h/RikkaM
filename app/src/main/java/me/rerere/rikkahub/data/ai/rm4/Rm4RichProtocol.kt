@@ -5,6 +5,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlin.math.abs
 
 /**
  * RM4 富媒体消息协议 v1。
@@ -26,6 +27,8 @@ data class Rm4RichBlock(
     val id: String = "",
     /** 同一知识点的语义分组键；同组组件共享参数状态、合并标题与重复控件。 */
     val group: String = "",
+    /** 参数作用域；与变量 scope/id 共同决定共享绑定，避免不同作用域同名变量误连。 */
+    val scope: String = "",
     /** 语义角色：explanation/visual/parameters/result/interaction 或 technical/log/debug。 */
     val role: String = "",
     val title: String = "",
@@ -53,6 +56,9 @@ data class Rm4RichBlock(
     val yLabel: String = "",
     val xUnit: String = "",
     val yUnit: String = "",
+    /** 通用双纵轴图表的右轴标题与单位；series.axis = "right" 的系列使用右轴。 */
+    val y2Label: String = "",
+    val y2Unit: String = "",
     val zLabel: String = "",
     val zUnit: String = "",
     val details: String = "",
@@ -86,6 +92,12 @@ data class Rm4Series(
     val values: List<Double> = emptyList(),
     val x: List<Double> = emptyList(),
     val color: String = "",
+    /** 图例单位；为空时回退到图表 yUnit。 */
+    val unit: String = "",
+    /** left / right / auto；不同量纲可显式放入右轴，不静默改动真实数据。 */
+    val axis: String = "",
+    /** solid / dashed / dotted；为色觉差异提供线型冗余。 */
+    val style: String = "",
 )
 
 @Serializable
@@ -120,6 +132,9 @@ data class Rm4ScienceVariable(
     val control: String = "slider",
     val options: List<String> = emptyList(),
     val description: String = "",
+    /** 显式共享参数 ID 与作用域；缺省回退到变量名和组件 scope。 */
+    val id: String = "",
+    val scope: String = "",
 )
 
 @Serializable
@@ -149,6 +164,8 @@ sealed interface Rm4RichSegment {
 data class Rm4RichParseResult(
     val segments: List<Rm4RichSegment>,
     val errors: List<String> = emptyList(),
+    /** 仅当回复显式包含 rm4-ui/rm4-* 协议围栏时为 true；自动识别的普通 Markdown 表格/公式不应触发技术段落折叠。 */
+    val containsRichProtocol: Boolean = false,
 ) {
     val hasProtocol: Boolean get() = segments.any { it is Rm4RichSegment.Component || it is Rm4RichSegment.Invalid }
 }
@@ -170,6 +187,7 @@ object Rm4RichProtocol {
         "details", "quiz", "tool_status", "sources", "file", "function_plot", "callout",
         "image", "images", "image_carousel", "flow", "mindmap", "writing",
         "svg", "circuit", "waveform", "simulator", "science_calc", "science_plot", "data_card",
+        "stages", "stage",
     )
 
     fun parse(markdown: String): Rm4RichParseResult {
@@ -331,13 +349,17 @@ object Rm4RichProtocol {
             if (depth == 1 && block.normalizedType.isBlank()) return "组件缺少 type"
             val strings = listOf(
                 block.title, block.text, block.caption, block.url, block.status, block.details,
-                block.group, block.role, block.xLabel, block.yLabel, block.xUnit, block.yUnit,
-                block.zLabel, block.zUnit, block.statusLabel, block.unit,
-            ) + block.labels + block.columns + block.options + block.colors
+                block.group, block.scope, block.role, block.xLabel, block.yLabel, block.xUnit, block.yUnit,
+                block.y2Label, block.y2Unit, block.zLabel, block.zUnit, block.statusLabel, block.unit,
+            ) + block.labels + block.columns + block.options + block.colors +
+                block.series.map { it.name } + block.series.map { it.unit }
             if (strings.any { it.length > MAX_STRING }) return "组件 ${block.id.ifBlank { block.type }} 文本超过 $MAX_STRING 字符"
-            if (listOf(block.group, block.role, block.xLabel, block.yLabel, block.xUnit, block.yUnit, block.zLabel, block.zUnit)
+            if (listOf(block.group, block.scope, block.role, block.xLabel, block.yLabel, block.xUnit, block.yUnit, block.y2Label, block.y2Unit, block.zLabel, block.zUnit)
                     .any { it.length > 128 }
             ) return "组件 ${block.id.ifBlank { block.type }} 语义标签超过 128 字符"
+            if (block.variables.any { it.id.length > 64 || it.scope.length > 64 }) {
+                return "组件 ${block.id.ifBlank { block.type }} 参数 id/scope 超过 64 字符"
+            }
             if (block.expression.length > MAX_EXPRESSION) return "函数表达式超过 $MAX_EXPRESSION 字符"
             if (block.colors.size > 16) return "图表颜色数量超过 16"
             if (block.colors.any { it.length > 32 }) return "图表颜色值超过 32 字符"
@@ -348,9 +370,20 @@ object Rm4RichProtocol {
                     if (block.text.ifBlank { block.expression }.isBlank()) return "数学公式为空"
                 }
                 "chart" -> {
+                    if (block.series.any { it.values.any { value -> !value.isFinite() || abs(value) > 1e300 } }) {
+                        return "图表数据包含非有限值或溢出值"
+                    }
                     val chartKind = block.kind.ifBlank { "bar" }.lowercase()
                     if (chartKind !in setOf("line", "bar", "pie", "donut", "scatter", "progress", "ring_progress")) {
                         return "不支持的图表类型 $chartKind"
+                    }
+                    if (block.series.size > 8) return "图表系列超过 8 个"
+                    if (block.series.any { it.unit.length > 32 }) return "图表系列单位超过 32 字符"
+                    if (block.series.any { it.axis.trim().lowercase() !in setOf("", "auto", "left", "right") }) {
+                        return "图表系列 axis 仅支持 auto/left/right"
+                    }
+                    if (block.series.any { it.style.trim().lowercase() !in setOf("", "solid", "dashed", "dotted") }) {
+                        return "图表系列 style 仅支持 solid/dashed/dotted"
                     }
                     if (chartKind in setOf("progress", "ring_progress")) {
                         val total = block.total
@@ -393,6 +426,17 @@ object Rm4RichProtocol {
                     if (block.options.size !in 2..6) return "测验选项必须为 2-6 个"
                     val answer = block.answer ?: return "测验缺少答案索引"
                     if (answer !in block.options.indices) return "测验答案索引越界"
+                }
+                "stages" -> {
+                    if (block.items.size !in 2..8) return "阶段式教学组件需要 2-8 个阶段"
+                    if (block.items.any { it.title.isBlank() && it.text.isBlank() && it.items.isEmpty() && it.svg.isBlank() && it.expression.isBlank() }) {
+                        return "阶段内容为空"
+                    }
+                }
+                "stage" -> {
+                    if (block.title.isBlank() && block.text.isBlank() && block.items.isEmpty() && block.svg.isBlank() && block.expression.isBlank() && block.values.isEmpty()) {
+                        return "阶段内容为空"
+                    }
                 }
                 "data_card" -> {
                     if (block.items.isEmpty() && block.text.isBlank()) return "数据卡片没有条目"
