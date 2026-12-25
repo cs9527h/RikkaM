@@ -70,6 +70,7 @@ class Rm4LongSessionStressTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(base.density, fontScale = fontScale.floatValue),
                 LocalSettings provides settings,
+                LocalRm4UiLanguage provides Rm4UiLanguage.ZH,
             ) {
                 MaterialExpressiveTheme {
                     LazyColumn(

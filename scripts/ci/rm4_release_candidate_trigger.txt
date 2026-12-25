@@ -1,1 +1,1 @@
-2026-12-25T11:08:41Z candidate 4.1.0 - verify bounded SVG, science and JSON fallback
+2026-12-25T12:46:39Z candidate 4.1.0 - audit closure fixes (sampling timeout, localized labels, bounded parsing, prompt trim)

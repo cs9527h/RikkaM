@@ -264,7 +264,7 @@ fun Rm4MessageContent(
             }
             if (pendingRichBlock) {
                 Text(
-                    text = "正在生成交互内容…",
+                    text = rm4UiText("正在生成交互内容…", "Generating interactive content…"),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -293,7 +293,7 @@ fun Rm4MessageContent(
             )
             if (pendingRichBlock) {
                 Text(
-                    text = "正在生成交互内容…",
+                    text = rm4UiText("正在生成交互内容…", "Generating interactive content…"),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -334,7 +334,7 @@ private fun Rm4ConsistencyBanner(issues: List<Rm4ConsistencyIssue>) {
                     )
                 }
                 TextButton(onClick = { expanded = !expanded }) {
-                    Text(if (expanded) "收起" else "查看")
+                    Text(if (expanded) rm4UiText("收起", "Hide") else rm4UiText("查看", "View"))
                 }
             }
             if (expanded) {
@@ -557,15 +557,15 @@ private fun Rm4TechnicalDetails(blocks: List<Rm4RichBlock>, texts: List<String>)
                 horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("技术详情", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(rm4UiText("技术详情", "Technical details"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
-                        "采样过程、计算日志与原始 JSON 默认收起",
+                        rm4UiText("采样过程、计算日志与原始 JSON 默认收起", "Sampling, calculation logs, and raw JSON are collapsed by default"),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                     )
                 }
                 TextButton(onClick = { expanded = !expanded }) {
-                    Text(if (expanded) "收起" else "展开", style = MaterialTheme.typography.labelSmall)
+                    Text(if (expanded) rm4UiText("收起", "Hide") else rm4UiText("展开", "Expand"), style = MaterialTheme.typography.labelSmall)
                 }
             }
             if (expanded) {
@@ -652,14 +652,14 @@ private fun RichMathBlock(block: Rm4RichBlock) {
             verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
         ) {
             if (refNumber != null) {
-                Text("公式 ($refNumber) · 编号：${block.id}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(rm4UiText("公式 ($refNumber) · 编号：${block.id}", "Formula ($refNumber) · ID: ${block.id}"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else if (block.id.isNotBlank()) {
-                Text("编号：${block.id}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(rm4UiText("编号：${block.id}", "ID: ${block.id}"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TextButton(onClick = {
                 val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 manager?.setPrimaryClip(ClipData.newPlainText("LaTeX", latex))
-            }) { Text("复制 LaTeX") }
+            }) { Text(rm4UiText("复制 LaTeX", "Copy LaTeX")) }
         }
     }
 }
@@ -826,16 +826,16 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
                         val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                         manager?.setPrimaryClip(ClipData.newPlainText("science_result", summary))
                         exportStatus = "已复制结果"
-                    }) { Text("复制结果") }
+                    }) { Text(rm4UiText("复制结果", "Copy result")) }
                 }
                 if (block.variables.isNotEmpty()) {
                     TextButton(onClick = {
                         parameterController.reset(defaultValues)
                         exportStatus = "已恢复默认参数"
-                    }) { Text("恢复默认") }
+                    }) { Text(rm4UiText("恢复默认", "Reset defaults")) }
                 }
                 TextButton(onClick = { showDetails = !showDetails }) {
-                    Text(if (showDetails) "收起详情" else "计算详情")
+                    Text(if (showDetails) rm4UiText("收起详情", "Hide details") else rm4UiText("计算详情", "Calculation details"))
                 }
             }
             if (exportStatus != null) {
@@ -873,11 +873,11 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
                                 val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                 manager?.setPrimaryClip(ClipData.newPlainText("science_result_json", json))
                                 exportStatus = "已复制 JSON"
-                            }) { Text("复制 JSON", style = MaterialTheme.typography.labelSmall) }
+                            }) { Text(rm4UiText("复制 JSON", "Copy JSON"), style = MaterialTheme.typography.labelSmall) }
                             TextButton(onClick = {
                                 pendingExportPayload = Rm4ScienceExport.buildCalcJson(block, env).toString()
                                 exportLauncher.launch("science-result.json")
-                            }) { Text("导出 JSON 文件", style = MaterialTheme.typography.labelSmall) }
+                            }) { Text(rm4UiText("导出 JSON 文件", "Export JSON file"), style = MaterialTheme.typography.labelSmall) }
                         }
                     }
                     block.variables.filter { it.description.isNotBlank() }.forEach { variable ->
@@ -888,7 +888,7 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
                         )
                     }
                     if (block.assumptions.isNotEmpty()) {
-                        Text("适用条件：" + block.assumptions.joinToString("；"), style = MaterialTheme.typography.labelSmall, color = variant)
+                        Text(rm4UiText("适用条件：", "Assumptions: ") + block.assumptions.joinToString("；"), style = MaterialTheme.typography.labelSmall, color = variant)
                     }
                     if (!dependencyResult.ok && dependencyResult.message.isNotBlank()) {
                         Text("依赖关系：${dependencyResult.message}", style = MaterialTheme.typography.labelSmall, color = errorColor)
@@ -1282,6 +1282,7 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
     var localZoom by rememberSaveable(block) { mutableStateOf(1.0f) }
     var touchPoint by remember(plotData, mode) { mutableStateOf<Rm4PlotSamplePoint?>(null) }
     val density = LocalDensity.current
+    val samplingTimeoutMessage = rm4UiText("采样超时，请缩小范围或减少表达式", "Sampling timed out; narrow the range or reduce expressions")
 
     LaunchedEffect(animationRunning, animation?.variable, animation?.min, animation?.max, animation?.speed, animation?.loop) {
         val anim = animation ?: return@LaunchedEffect
@@ -1314,8 +1315,11 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
         // 节流/去抖：滑杆快速变化时取消上一轮并合并短时间内的重复采样。
         kotlinx.coroutines.delay(40)
         try {
-            val computed = withTimeoutOrNull(1800) {
-                withContext(Dispatchers.Default) {
+            // 超时计时必须和采样计算处在同一后台调度器：若在主线程上下文计时，
+            // 首次组合/仪器化主线程被大文档布局阻塞时，即使后台采样已完成也会被误判超时，
+            // 随后永久停在采样占位/错误提示直到参数变化。放到 Default 后由后台事件循环准确计时。
+            val computed = withContext(Dispatchers.Default) {
+                withTimeoutOrNull(1800) {
                     computePlotData(block, mode, expressions, xMin, xMax, yMin, yMax, plotEnv)
                 }
             }
@@ -1323,7 +1327,7 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                 plotData = computed
                 plotError = null
             } else {
-                plotError = "采样超时，请缩小范围或减少表达式"
+                plotError = samplingTimeoutMessage
             }
         } catch (cancellation: CancellationException) {
             // 参数变化会取消上一轮采样；取消不是错误，绝不能把内部协程异常显示给用户。
@@ -1381,7 +1385,7 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                 horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
             ) {
                 OutlinedButton(onClick = { animationRunning = !animationRunning }) {
-                    Text(if (animationRunning) "暂停动画" else "播放动画")
+                    Text(if (animationRunning) rm4UiText("暂停动画", "Pause animation") else rm4UiText("播放动画", "Play animation"))
                 }
                 Text(
                     "${animation.variable} = ${formatRm4Number(parameterValues[animation.variable] ?: animation.min)}",
@@ -1408,7 +1412,7 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            plotError ?: "采样计算中…",
+                            plotError ?: rm4UiText("采样计算中…", "Sampling…"),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (plotError != null) scheme.error else variant,
                         )
@@ -1482,16 +1486,16 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
             Text(note, style = MaterialTheme.typography.labelSmall, color = variant)
         }
         if (data?.kind == "surface3d") {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+                verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
             ) {
-                TextButton(onClick = { yaw -= 15f }) { Text("左转") }
-                TextButton(onClick = { yaw += 15f }) { Text("右转") }
-                TextButton(onClick = { zoom = (zoom * 0.85f).coerceIn(0.55f, 2.4f) }) { Text("缩小") }
-                TextButton(onClick = { zoom = (zoom * 1.18f).coerceIn(0.55f, 2.4f) }) { Text("放大") }
-                TextButton(onClick = { yaw = 35f; pitch = 26f; zoom = 1f }) { Text("重置") }
+                TextButton(onClick = { yaw -= 15f }) { Text(rm4UiText("左转", "Left")) }
+                TextButton(onClick = { yaw += 15f }) { Text(rm4UiText("右转", "Right")) }
+                TextButton(onClick = { zoom = (zoom * 0.85f).coerceIn(0.55f, 2.4f) }) { Text(rm4UiText("缩小", "Zoom out")) }
+                TextButton(onClick = { zoom = (zoom * 1.18f).coerceIn(0.55f, 2.4f) }) { Text(rm4UiText("放大", "Zoom in")) }
+                TextButton(onClick = { yaw = 35f; pitch = 26f; zoom = 1f }) { Text(rm4UiText("重置", "Reset")) }
             }
             Text(
                 "拖动旋转 · 双指缩放 · 视角 ${yaw.toInt()}° / ${pitch.toInt()}° / ${"%.1f".format(zoom)}×",
@@ -1526,21 +1530,21 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
             if (data != null && data.kind != "surface3d" && data.kind != "geometry") {
                 if (localZoom > 1.01f) {
                     TextButton(onClick = { localZoom = (localZoom / 1.25f).coerceAtLeast(1f) }) {
-                        Text("缩小视图", style = MaterialTheme.typography.labelSmall)
+                        Text(rm4UiText("缩小视图", "Zoom out"), style = MaterialTheme.typography.labelSmall)
                     }
                     Text("${"%.1f".format(localZoom)}×", style = MaterialTheme.typography.labelSmall, color = variant)
                 }
                 TextButton(onClick = { localZoom = (localZoom * 1.25f).coerceAtMost(4f) }) {
-                    Text("局部放大", style = MaterialTheme.typography.labelSmall)
+                    Text(rm4UiText("局部放大", "Zoom in"), style = MaterialTheme.typography.labelSmall)
                 }
                 if (localZoom > 1.01f) {
                     TextButton(onClick = { localZoom = 1f }) {
-                        Text("重置视图", style = MaterialTheme.typography.labelSmall)
+                        Text(rm4UiText("重置视图", "Reset view"), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
             TextButton(onClick = { showPlotDetails = !showPlotDetails }) {
-                Text(if (showPlotDetails) "收起图表详情" else "图表详情", style = MaterialTheme.typography.labelSmall)
+                Text(if (showPlotDetails) rm4UiText("收起图表详情", "Hide chart details") else rm4UiText("图表详情", "Chart details"), style = MaterialTheme.typography.labelSmall)
             }
         }
         if (showPlotDetails) {
@@ -1558,7 +1562,7 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                             "$yLabel${if (yUnit.isNotBlank()) " ($yUnit)" else ""} ∈ [${Rm4PlotMath.formatAxisLabel(data.yRange.first)},${Rm4PlotMath.formatAxisLabel(data.yRange.second)}]"
                         Text(rangeText, style = MaterialTheme.typography.labelSmall, color = variant)
                         if (localZoom > 1.01f) {
-                            Text("局部放大 ${"%.2f".format(localZoom)}×（以视口中心缩放显示，原始数据与采样范围不变）", style = MaterialTheme.typography.labelSmall, color = variant)
+                            Text(rm4UiText("局部放大 ${"%.2f".format(localZoom)}×（以视口中心缩放显示，原始数据与采样范围不变）", "Zoomed ${"%.2f".format(localZoom)}× (centered on the viewport; raw data and sampling range are unchanged)"), style = MaterialTheme.typography.labelSmall, color = variant)
                         }
                     }
                     if (block.details.isNotBlank()) {
@@ -2198,7 +2202,7 @@ private fun GeometryBoard(
                 color = variant,
             )
             if (overrides.isNotEmpty()) {
-                TextButton(onClick = { overrides = emptyMap(); dragging = null }) { Text("重置几何") }
+                TextButton(onClick = { overrides = emptyMap(); dragging = null }) { Text(rm4UiText("重置几何", "Reset geometry")) }
             }
         }
     }
@@ -2252,7 +2256,7 @@ private fun RichTable(block: Rm4RichBlock) {
         val labels = block.rows.mapIndexed { index, row ->
             row.firstOrNull()?.takeIf { columnIndex != 0 && it.isNotBlank() } ?: "${index + 1}"
         }
-        Text("表图联动 · $columnName", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(rm4UiText("表图联动 · $columnName", "Table–chart link · $columnName"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
@@ -2486,7 +2490,7 @@ private fun RichChart(block: Rm4RichBlock) {
         if (block.title.isNotBlank()) Text(block.title, style = MaterialTheme.typography.titleSmall)
         if (kind == "pie" || kind == "donut") {
             if (slices.isEmpty()) {
-                Text("暂无可绘制的分类数据", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                Text(rm4UiText("暂无可绘制的分类数据", "No categorical data to plot"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 return@Column
             }
             val total = slices.sumOf { it.value }
@@ -2541,7 +2545,7 @@ private fun RichChart(block: Rm4RichBlock) {
                 if (kind == "donut") {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(Rm4DisplayFormat.number(total, 4), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
-                        Text("合计", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                        Text(rm4UiText("合计", "Total"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                     }
                 }
             }
@@ -2818,16 +2822,16 @@ private fun RichChart(block: Rm4RichBlock) {
         ) {
             if (localZoom > 1.01f) {
                 TextButton(onClick = { localZoom = (localZoom / 1.25f).coerceAtLeast(1f) }) {
-                    Text("缩小视图", style = MaterialTheme.typography.labelSmall)
+                    Text(rm4UiText("缩小视图", "Zoom out"), style = MaterialTheme.typography.labelSmall)
                 }
                 Text("${"%.1f".format(localZoom)}×", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
             TextButton(onClick = { localZoom = (localZoom * 1.25f).coerceAtMost(4f) }) {
-                Text("局部放大", style = MaterialTheme.typography.labelSmall)
+                Text(rm4UiText("局部放大", "Zoom in"), style = MaterialTheme.typography.labelSmall)
             }
             if (localZoom > 1.01f) {
                 TextButton(onClick = { localZoom = 1f }) {
-                    Text("重置视图", style = MaterialTheme.typography.labelSmall)
+                    Text(rm4UiText("重置视图", "Reset view"), style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -3007,6 +3011,7 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
     }
     var sampled by remember { mutableStateOf<Rm4ScienceResult<List<List<Pair<Double, Double>>>>?>(null) }
     var samplingError by remember { mutableStateOf<String?>(null) }
+    val functionTimeoutMessage = rm4UiText("函数采样超时，请缩小范围或减少参数", "Function sampling timed out; narrow the range or reduce parameters")
     LaunchedEffect(block.expression, params, xMin, xMax) {
         sampled = null
         samplingError = null
@@ -3015,17 +3020,21 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
             return@LaunchedEffect
         }
         kotlinx.coroutines.delay(40)
-        val outcome = runCatching {
-            withTimeoutOrNull(1800) {
-                withContext(Dispatchers.Default) {
+        val result = try {
+            withContext(Dispatchers.Default) {
+                withTimeoutOrNull(1800) {
                     Rm4ScienceOperations.executeFunctionPlot(normalization.expression, params, xMin, xMax, 360)
                 }
             }
+        } catch (cancellation: CancellationException) {
+            // 参数/区间快速变化时旧任务被取消，不能把 CancellationException 文本写进新任务的状态。
+            throw cancellation
+        } catch (failure: Throwable) {
+            samplingError = failure.message?.takeIf { it.isNotBlank() } ?: "函数采样失败"
+            return@LaunchedEffect
         }
-        val result = outcome.getOrNull()
         when {
-            result == null -> samplingError = outcome.exceptionOrNull()?.message?.takeIf { it.isNotBlank() }
-                ?: "函数采样超时，请缩小范围或减少参数"
+            result == null -> samplingError = functionTimeoutMessage
             !result.ok -> samplingError = result.message.ifBlank { "函数采样失败" }
             result.value.isNullOrEmpty() -> samplingError = "函数在区间 [$xMin, $xMax] 内没有可绘制点；请检查定义域与参数"
             else -> sampled = result
@@ -3096,7 +3105,7 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
                     modifier = Modifier.fillMaxWidth().height(180.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("采样计算中…", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                    Text(rm4UiText("采样计算中…", "Sampling…"), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                 }
                 else -> Box(modifier = Modifier.fillMaxWidth().height(metrics.chartHeightDp.dp)) {
                     Canvas(
@@ -3161,16 +3170,16 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
         ) {
             if (localZoom > 1.01f) {
                 TextButton(onClick = { localZoom = (localZoom / 1.25f).coerceAtLeast(1f) }) {
-                    Text("缩小视图", style = MaterialTheme.typography.labelSmall)
+                    Text(rm4UiText("缩小视图", "Zoom out"), style = MaterialTheme.typography.labelSmall)
                 }
                 Text("${"%.1f".format(localZoom)}×", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
             }
             TextButton(onClick = { localZoom = (localZoom * 1.25f).coerceAtMost(4f) }) {
-                Text("局部放大", style = MaterialTheme.typography.labelSmall)
+                Text(rm4UiText("局部放大", "Zoom in"), style = MaterialTheme.typography.labelSmall)
             }
             if (localZoom > 1.01f) {
                 TextButton(onClick = { localZoom = 1f }) {
-                    Text("重置视图", style = MaterialTheme.typography.labelSmall)
+                    Text(rm4UiText("重置视图", "Reset view"), style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -3672,7 +3681,7 @@ private fun RichPowerConverter(block: Rm4RichBlock) {
                 )
                 if (stages.size > 1) {
                     TextButton(onClick = { stageIndex = if (safeStage == 0) 1 else 0 }) {
-                        Text(if (safeStage == 0) "切换到关断" else "切换到导通", style = MaterialTheme.typography.labelSmall)
+                        Text(if (safeStage == 0) rm4UiText("切换到关断", "Switch to OFF") else rm4UiText("切换到导通", "Switch to ON"), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -3707,16 +3716,16 @@ private fun RichPowerConverter(block: Rm4RichBlock) {
                 sampleRange = if (zoomStage) stageRange else null,
                 showAxis = true,
             )
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+                verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
             ) {
                 TextButton(onClick = { zoomStage = !zoomStage }) {
-                    Text(if (zoomStage) "显示全周期" else "放大所选阶段", style = MaterialTheme.typography.labelSmall)
+                    Text(if (zoomStage) rm4UiText("显示全周期", "Show full cycle") else rm4UiText("放大所选阶段", "Zoom selected stage"), style = MaterialTheme.typography.labelSmall)
                 }
                 TextButton(onClick = { showDetails = !showDetails }) {
-                    Text(if (showDetails) "收起工作原理" else "工作原理", style = MaterialTheme.typography.labelSmall)
+                    Text(if (showDetails) rm4UiText("收起工作原理", "Hide working principle") else rm4UiText("工作原理", "Working principle"), style = MaterialTheme.typography.labelSmall)
                 }
             }
             if (showDetails) {
@@ -4297,7 +4306,7 @@ private fun RichCircuit(block: Rm4RichBlock) {
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text("蓝：电压波形  绿：电流波形", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(rm4UiText("蓝：电压波形  绿：电流波形", "Blue: voltage waveform Green: current waveform"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -4494,7 +4503,7 @@ private fun RichSimulator(block: Rm4RichBlock) {
                 val points = sampled.value
                 if (sampled.ok && points != null) {
                     Rm4WaveCanvas(samples = points.map { it.second })
-                    Text("y = ax² + bx + c · 拖动滑块实时更新图像", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(rm4UiText("y = ax² + bx + c · 拖动滑块实时更新图像", "y = ax² + bx + c · drag sliders to update the plot"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     Text(sampled.message.ifBlank { "函数采样失败" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                 }

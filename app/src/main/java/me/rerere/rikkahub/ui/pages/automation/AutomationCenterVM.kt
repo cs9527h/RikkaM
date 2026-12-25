@@ -33,6 +33,9 @@ class AutomationCenterVM(
     private val remoteClient: me.rerere.rikkahub.data.automation.RemoteTaskClient,
     private val resources: me.rerere.rikkahub.data.automation.AutomationResourceRecorder,
 ) : ViewModel() {
+    // 避免把 Activity Context 长期保存在 ViewModel 中；调度只需应用级 Context。
+    private val appContext: Context = context.applicationContext ?: context
+
     val tasks = repository.tasks.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
@@ -78,9 +81,9 @@ class AutomationCenterVM(
                     return@launch
                 }
                 refreshRemote()
-                AutomationScheduler.scheduleRemotePoll(context, task, delayMs = 1_000)
+                AutomationScheduler.scheduleRemotePoll(appContext, task, delayMs = 1_000)
             } else if (trigger.kind != AutomationTriggerKind.EVENT) {
-                AutomationScheduler.schedule(context, task)
+                AutomationScheduler.schedule(appContext, task)
             }
         }
     }
@@ -103,7 +106,7 @@ class AutomationCenterVM(
             val affected = remoteStore.revokeNode(node.id)
             affected.forEach { binding ->
                 repository.markFailure(binding.taskId, "节点凭据已撤销，任务已停止")
-                AutomationScheduler.cancel(context, binding.taskId)
+                AutomationScheduler.cancel(appContext, binding.taskId)
                 remoteStore.clearBinding(binding.taskId)
             }
             refreshRemote()
@@ -129,9 +132,9 @@ class AutomationCenterVM(
         viewModelScope.launch {
             val updated = repository.setEnabled(task.id, enabled) ?: return@launch
             if (enabled && triggerStore.spec(task.id).kind != AutomationTriggerKind.EVENT) {
-                AutomationScheduler.schedule(context, updated)
+                AutomationScheduler.schedule(appContext, updated)
             } else if (!enabled) {
-                AutomationScheduler.cancel(context, task.id)
+                AutomationScheduler.cancel(appContext, task.id)
             }
         }
     }
@@ -139,14 +142,14 @@ class AutomationCenterVM(
     fun runNow(task: AutomationTask) {
         viewModelScope.launch {
             val updated = repository.setEnabled(task.id, true) ?: return@launch
-            AutomationScheduler.runNow(context, updated.copy(nextRunAt = System.currentTimeMillis()))
+            AutomationScheduler.runNow(appContext, updated.copy(nextRunAt = System.currentTimeMillis()))
         }
     }
 
     fun cancel(task: AutomationTask) {
         viewModelScope.launch {
             repository.cancel(task.id)
-            AutomationScheduler.cancel(context, task.id)
+            AutomationScheduler.cancel(appContext, task.id)
             // 远程任务还要通知节点终止，否则手机取消了、服务器还在烧模型额度。
             remoteRunner.cancelRemote(task)
             refreshRemote()
@@ -156,7 +159,7 @@ class AutomationCenterVM(
 
     fun delete(task: AutomationTask) {
         viewModelScope.launch {
-            AutomationScheduler.cancel(context, task.id)
+            AutomationScheduler.cancel(appContext, task.id)
             remoteRunner.cancelRemote(task)
             repository.delete(task.id)
             runHistory.forget(task.id)

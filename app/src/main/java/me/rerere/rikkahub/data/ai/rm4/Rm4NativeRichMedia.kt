@@ -48,6 +48,32 @@ object Rm4NativeRichMedia {
         "rm4-sim" to "simulator",
     )
 
+    // 热路径静态正则：逐行/逐组件重复编译正则在密集富媒体消息上会产生大量短命对象。
+    private val tableRowHint = Regex("(?m)^\\s*\\|?.+\\|\\s*$")
+    private val tableDelimiter = Regex("(?m)^\\s*\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?\\s*$")
+    private val tableHeaderSeparator = Regex("^\\s*\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?\\s*$")
+    private val itemPair = Regex("\"(?:title|label|name)\"\\s*:\\s*\"([^\"]{1,80})\"[^}]{0,300}?\"(?:text|value)\"\\s*:\\s*\"([^\"]{1,160})\"")
+    private val fenceOpen = Regex("^(```+|~~~+)([^`\\s]*).*$")
+    private val blocksArray = Regex("\"blocks\"\\s*:\\s*\\[")
+    private val typeField = Regex("\"type\"\\s*:\\s*\"([A-Za-z0-9_\\-]+)\"")
+    private val labelFind = Regex("\\\\label\\{([A-Za-z0-9_\\-]{1,64})\\}")
+    private val labelStrip = Regex("\\\\label\\{[^}]*\\}")
+    private val trailingComma = Regex(",(?=\\s*[}\\]])")
+    private val dataUnit = Regex("[%％¥￥$€£]|(?:km|cm|mm|kg|mg|ms|Hz|kHz|MHz|V|mV|A|mA|W|kW|Ω|kΩ|°C|℃|mol|Pa|kPa|MPa|L|mL)m?\\b")
+    private val simpleIdentifier = Regex("[A-Za-z_][A-Za-z0-9_]{0,31}")
+    private val fracCommand = Regex("\\\\[dt]?frac\\{([^{}]+)\\}\\{([^{}]+)\\}")
+    private val sqrtCommand = Regex("\\\\sqrt\\{([^{}]+)\\}")
+    private val whitespaceRun = Regex("\\s+")
+    private val flowArrow = Regex("(?:-->|==>|-\\.->|---)")
+    private val flowToken = Regex("^([A-Za-z0-9_\\-]+)\\s*(?:\\(\\(([^)]*)\\)\\)|\\(([^)]*)\\)|\\[([^\\]]*)\\]|\\{([^}]*)\\})?$")
+    private val flowEdgeLabel = Regex("\\|([^|]{1,32})\\|")
+    private val flowLeadingEdgeLabel = Regex("^\\|[^|]*\\|\\s*")
+    private val flowRoundNode = Regex("^[A-Za-z0-9_\\-]*\\(\\((.+?)\\)\\)$")
+    private val flowRoundParen = Regex("^[A-Za-z0-9_\\-]*\\((.+?)\\)$")
+    private val flowSquare = Regex("^[A-Za-z0-9_\\-]*\\[(.+?)]$")
+    private val flowBrace = Regex("^[A-Za-z0-9_\\-]*\\{(.+?)}$")
+    private val keyValueBullet = Regex("^\\s*[-*]\\s+(?:\\*\\*)?([^：:\\n]{1,24}?)(?:\\*\\*)?\\s*[：:]\\s*(.+)$")
+
     fun prepare(markdown: String, streaming: Boolean = false): Rm4NativePrepared {
         if (markdown.isBlank()) {
             return Rm4NativePrepared(Rm4RichParseResult(listOf(Rm4RichSegment.Markdown(markdown))))
@@ -192,9 +218,7 @@ object Rm4NativeRichMedia {
         if (markdown.contains("```rm4-") || markdown.contains("~~~rm4-")) return true
         if (markdown.contains("$$")) return true
         // GFM 表格不能被气泡分段拆散，否则表头与数据行会落入不同文本块。
-        if (Regex("(?m)^\\s*\\|?.+\\|\\s*$").containsMatchIn(markdown) &&
-            Regex("(?m)^\\s*\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?\\s*$").containsMatchIn(markdown)
-        ) return true
+        if (tableRowHint.containsMatchIn(markdown) && tableDelimiter.containsMatchIn(markdown)) return true
         return false
     }
 
@@ -210,7 +234,7 @@ object Rm4NativeRichMedia {
         val summary = listOf(title, body, caption).filter { it.isNotBlank() }.distinct()
         texts += summary
         // 表格/卡片类载荷尽量提取为普通文字，不展示 key/value JSON。
-        val itemMatches = Regex("\"(?:title|label|name)\"\\s*:\\s*\"([^\"]{1,80})\"[^}]{0,300}?\"(?:text|value)\"\\s*:\\s*\"([^\"]{1,160})\"")
+        val itemMatches = itemPair
             .findAll(payload)
             .take(12)
             .map { "${it.groupValues[1]}：${it.groupValues[2]}" }
@@ -234,7 +258,7 @@ object Rm4NativeRichMedia {
     private fun parseFenceOpen(line: String): Pair<String, String>? {
         val trimmed = line.trimStart()
         if (!trimmed.startsWith('`') && !trimmed.startsWith('~')) return null
-        val match = Regex("^(```+|~~~+)([^`\\s]*).*$").find(trimmed) ?: return null
+        val match = fenceOpen.find(trimmed) ?: return null
         val marker = match.groupValues[1]
         val lang = match.groupValues[2].trim().lowercase()
         return marker to lang
@@ -254,8 +278,8 @@ object Rm4NativeRichMedia {
     private fun looksLikeRichJson(payload: String): Boolean {
         val trimmed = payload.trim()
         if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return false
-        if (trimmed.contains("\"blocks\"")) return Regex(""""blocks"\s*:\s*\[""").containsMatchIn(trimmed)
-        val type = Regex("\"type\"\\s*:\\s*\"([A-Za-z0-9_\\-]+)\"").find(trimmed)?.groupValues?.getOrNull(1)
+        if (trimmed.contains("\"blocks\"")) return blocksArray.containsMatchIn(trimmed)
+        val type = typeField.find(trimmed)?.groupValues?.getOrNull(1)
         return type != null && isKnownOrAliasType(type)
     }
 
@@ -463,8 +487,8 @@ object Rm4NativeRichMedia {
 
     private fun mathBlock(payload: String): Rm4RichBlock {
         var text = payload.trim().removePrefix("$$").removeSuffix("$$").trim()
-        val label = Regex("\\\\label\\{([A-Za-z0-9_\\-]{1,64})\\}").find(text)?.groupValues?.getOrNull(1).orEmpty()
-        text = text.replace(Regex("\\\\label\\{[^}]*\\}"), "").trim()
+        val label = labelFind.find(text)?.groupValues?.getOrNull(1).orEmpty()
+        text = text.replace(labelStrip, "").trim()
         return Rm4RichBlock(type = "math", id = label, text = text)
     }
 
@@ -473,7 +497,7 @@ object Rm4NativeRichMedia {
     // ---------------------------------------------------------------------
 
     private fun isTableHeaderSeparator(line: String): Boolean =
-        Regex("^\\s*\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?\\s*$").matches(line)
+        tableHeaderSeparator.matches(line)
 
     private fun splitTableRow(line: String): List<String> {
         val raw = line.trim()
@@ -510,8 +534,6 @@ object Rm4NativeRichMedia {
         return doc.takeIf { Rm4RichProtocol.validate(it) == null }
     }
 
-    private val keyValueBullet = Regex("^\\s*[-*]\\s+(?:\\*\\*)?([^：:\\n]{1,24}?)(?:\\*\\*)?\\s*[：:]\\s*(.+)$")
-
     private fun isKeyValueBullet(line: String): Boolean = keyValueBullet.matches(line)
 
     private fun parseKeyValueBullet(line: String): Pair<String, String>? {
@@ -525,7 +547,7 @@ object Rm4NativeRichMedia {
     private fun shouldBecomeDataCard(items: List<Rm4RichBlock>): Boolean {
         if (items.size !in 2..16) return false
         if (items.any { it.title.length > 24 || it.text.length > 160 }) return false
-        val dataSignals = items.count { it.text.any { ch -> ch.isDigit() } || Regex("[%％¥￥$€£]|(?:km|cm|mm|kg|mg|ms|Hz|kHz|MHz|V|mV|A|mA|W|kW|Ω|kΩ|°C|℃|mol|Pa|kPa|MPa|L|mL)m?\\b").containsMatchIn(it.text) }
+        val dataSignals = items.count { it.text.any { ch -> ch.isDigit() } || dataUnit.containsMatchIn(it.text) }
         if (dataSignals >= maxOf(1, (items.size + 1) / 2)) return true
         // 少量纯文字键值（如状态：正常 / 风险：低）也作为紧凑数据卡展示，但避免把完整句子拆散。
         return items.size >= 3 && items.all { it.text.length <= 18 && !it.text.contains('。') }
@@ -550,11 +572,11 @@ object Rm4NativeRichMedia {
         val lines = payload.lines().map { it.trim() }.filter { it.isNotEmpty() }.drop(1)
         val labels = linkedMapOf<String, String>()
         val edgeLabels = mutableMapOf<String, String>()
-        val arrows = Regex("(?:-->|==>|-\\.->|---)")
+        val arrows = flowArrow
         fun cleanLabel(raw: String): Pair<String, String>? {
             val t = raw.trim().trimEnd(';').trim()
             if (t.isEmpty()) return null
-            val m = Regex("^([A-Za-z0-9_\\-]+)\\s*(?:\\(\\(([^)]*)\\)\\)|\\(([^)]*)\\)|\\[([^\\]]*)\\]|\\{([^}]*)\\})?$").find(t)
+            val m = flowToken.find(t)
             if (m != null) {
                 val id = m.groupValues[1]
                 val label = listOf(2, 3, 4, 5).map { m.groupValues[it] }.firstOrNull { it.isNotBlank() } ?: id
@@ -578,8 +600,8 @@ object Rm4NativeRichMedia {
                     if (raw.startsWith("|")) raw.substringAfter('|', raw).trim() else raw
                 }
                 // 处理 `A -->|是| B` 这种标准边标签写法。
-                val edgeText = Regex("\\|([^|]{1,32})\\|").find(rightRaw)?.groupValues?.getOrNull(1)?.trim()
-                val rightToken = rightRaw.replace(Regex("^\\|[^|]*\\|\\s*"), "").trim()
+                val edgeText = flowEdgeLabel.find(rightRaw)?.groupValues?.getOrNull(1)?.trim()
+                val rightToken = rightRaw.replace(flowLeadingEdgeLabel, "").trim()
                 val right = cleanLabel(rightToken) ?: continue
                 labels.putIfAbsent(left.first, left.second)
                 labels.putIfAbsent(right.first, right.second)
@@ -605,10 +627,10 @@ object Rm4NativeRichMedia {
         fun indentOf(line: String): Int = line.takeWhile { it == ' ' || it == '\t' }.sumOf { if (it == '\t') 2 else 1 }
         fun cleanMindText(raw: String): String {
             var t = raw.trim()
-            val node = Regex("^[A-Za-z0-9_\\-]*\\(\\((.+?)\\)\\)$").find(t)
-                ?: Regex("^[A-Za-z0-9_\\-]*\\((.+?)\\)$").find(t)
-                ?: Regex("^[A-Za-z0-9_\\-]*\\[(.+?)]$").find(t)
-                ?: Regex("^[A-Za-z0-9_\\-]*\\{(.+?)}$").find(t)
+            val node = flowRoundNode.find(t)
+                ?: flowRoundParen.find(t)
+                ?: flowSquare.find(t)
+                ?: flowBrace.find(t)
             if (node != null) t = node.groupValues[1]
             return t.trim().trim('"', '\'')
         }
@@ -667,12 +689,16 @@ object Rm4NativeRichMedia {
     private fun decodeRichJson(payload: String, impliedType: String): Rm4RichDocument? {
         if (payload.isBlank()) return null
         val cleaned = extractJsonPayload(payload) ?: return null
-        if (cleaned.length > Rm4RichProtocol.MAX_BYTES || cleaned.toByteArray(Charsets.UTF_8).size > Rm4RichProtocol.MAX_BYTES) return null
-        val attempts = listOf(
-            cleaned,
-            cleaned.replace(Regex(",(?=\\s*[}\\]])"), ""),
-            cleaned.replace('“', '"').replace('”', '"').replace("，", ","),
-        ).distinct()
+        if (cleaned.length > Rm4RichProtocol.MAX_BYTES || exceedsUtf8Bytes(cleaned, Rm4RichProtocol.MAX_BYTES)) return null
+        // 大多数合法载荷第一次即可解码：修复分支延迟到确实失败后再构造，避免为每个
+        // 图表/计算组件重复执行两次正则替换并产生大量临时字符串。
+        val attempts = sequence {
+            yield(cleaned)
+            val repaired = trailingComma.replace(cleaned, "")
+            if (repaired != cleaned) yield(repaired)
+            val punctuation = cleaned.replace('“', '"').replace('”', '"').replace("，", ",")
+            if (punctuation != cleaned && punctuation != repaired) yield(punctuation)
+        }
         for (candidate in attempts) {
             if (!boundedJsonDepth(candidate)) continue
             val element = try {
@@ -690,6 +716,25 @@ object Rm4NativeRichMedia {
             if (Rm4RichProtocol.validate(normalized) == null) return normalized
         }
         return null
+    }
+
+    /** UTF-8 字节上限检查，避免为每个小载荷分配一份 ByteArray 再丢弃。 */
+    private fun exceedsUtf8Bytes(text: String, limit: Int): Boolean {
+        var bytes = 0
+        var i = 0
+        while (i < text.length) {
+            val code = text[i].code
+            val width = when {
+                code < 0x80 -> 1
+                code < 0x800 -> 2
+                code in 0xD800..0xDBFF && i + 1 < text.length && text[i + 1].code in 0xDC00..0xDFFF -> 4
+                else -> 3
+            }
+            bytes += width
+            if (bytes > limit) return true
+            i += if (width == 4) 2 else 1
+        }
+        return false
     }
 
     private fun extractJsonPayload(payload: String): String? {
@@ -793,7 +838,7 @@ object Rm4NativeRichMedia {
         if (type == "math") {
             val id = primitiveText("id").orEmpty()
             if (id.isBlank()) {
-                Regex("\\\\label\\{([A-Za-z0-9_\\-]{1,64})\\}").find(primitiveText("text").orEmpty())?.let {
+                labelFind.find(primitiveText("text").orEmpty())?.let {
                     map["id"] = JsonPrimitive(it.groupValues[1])
                 }
             }
@@ -847,8 +892,8 @@ object Rm4NativeRichMedia {
             val type = b.normalizedType
             if (type == "math") {
                 var latex = b.text.ifBlank { b.expression }.trim()
-                val label = Regex("\\\\label\\{([A-Za-z0-9_\\-]{1,64})\\}").find(latex)?.groupValues?.getOrNull(1).orEmpty()
-                latex = latex.replace(Regex("\\\\label\\{[^}]*\\}"), "").trim()
+                val label = labelFind.find(latex)?.groupValues?.getOrNull(1).orEmpty()
+                latex = latex.replace(labelStrip, "").trim()
                 b = b.copy(id = b.id.ifBlank { label }, text = latex, expression = b.expression)
             }
             if (type == "science_calc") {
@@ -903,7 +948,7 @@ object Rm4NativeRichMedia {
         if (!evaluated.ok) return emptyList()
         val normalizedLhs = lhs.trim().removePrefix("$").removeSuffix("$").trim().removeSurrounding("{", "}")
         val outputName = when {
-            normalizedLhs.matches(Regex("[A-Za-z_][A-Za-z0-9_]{0,31}")) -> normalizedLhs
+            normalizedLhs.matches(simpleIdentifier) -> normalizedLhs
             normalizedLhs.isNotBlank() && normalizedLhs.length <= 24 -> normalizeLatexSymbols(normalizedLhs)
             else -> "结果"
         }.ifBlank { "结果" }
@@ -926,15 +971,15 @@ object Rm4NativeRichMedia {
         s = s.replace("\\cdot", "*").replace("\\times", "*").replace("\\div", "/")
         repeat(6) {
             val next = s
-                .replace(Regex("\\\\[dt]?frac\\{([^{}]+)\\}\\{([^{}]+)\\}"), "(($1)/($2))")
-                .replace(Regex("\\\\sqrt\\{([^{}]+)\\}"), "sqrt($1)")
+                .replace(fracCommand, "(($1)/($2))")
+                .replace(sqrtCommand, "sqrt($1)")
             if (next == s) return@repeat
             s = next
         }
         s = normalizeLatexSymbols(s)
         s = s.replace("{", "(").replace("}", ")")
         s = s.replace("−", "-").replace("×", "*").replace("÷", "/").replace("·", "*")
-        return s.replace(Regex("\\s+"), " ").trim()
+        return s.replace(whitespaceRun, " ").trim()
     }
 
     private fun normalizeLatexSymbols(input: String): String {

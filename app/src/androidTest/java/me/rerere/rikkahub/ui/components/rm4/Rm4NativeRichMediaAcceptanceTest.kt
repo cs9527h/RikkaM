@@ -90,6 +90,7 @@ private fun RichMediaTestHost(
     settings: Settings,
     colorScheme: androidx.compose.material3.ColorScheme = lightColorScheme(),
     dark: Boolean = false,
+    language: Rm4UiLanguage = Rm4UiLanguage.ZH,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
@@ -97,6 +98,7 @@ private fun RichMediaTestHost(
         LocalNavController provides remember { Navigator(mutableListOf()) },
         LocalToaster provides rememberToasterState(),
         LocalDarkMode provides dark,
+        LocalRm4UiLanguage provides language,
     ) {
         MaterialExpressiveTheme(colorScheme = colorScheme) {
             Surface(
@@ -316,6 +318,11 @@ class Rm4NativeRichMediaAcceptanceTest {
 
         // 流程图/表格/数据卡片来自同一份普通 Markdown 回复，滚动到对应位置留截图证据。
         waitForSciencePlot()
+        // Markdown 数学表格：滚到表头确认表头/数据行/公式单元格都在实际视口内，并单独留证。
+        compose.onNodeWithText("物理量").performScrollTo().assertExists()
+        compose.onNodeWithText("电流").assertExists()
+        compose.waitForIdle()
+        saveScreenshot("rm4-native-410-table-formula.png")
         compose.onNodeWithText("结果").performScrollTo().assertExists()
         compose.onNodeWithText("输入 12 V", substring = true).assertExists()
         compose.waitForIdle()
@@ -373,7 +380,7 @@ class Rm4NativeRichMediaAcceptanceTest {
         val streamingState = mutableStateOf(true)
         val settings = Settings(displaySetting = DisplaySetting(enableRichUi = true))
         compose.setContent {
-            RichMediaTestHost(settings = settings) {
+            RichMediaTestHost(settings = settings, language = Rm4UiLanguage.EN) {
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -391,7 +398,15 @@ class Rm4NativeRichMediaAcceptanceTest {
         compose.waitUntil(timeoutMillis = 15_000) {
             compose.onAllNodesWithText("Reading notes / 阅读示例", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("正在生成交互内容", substring = true).performScrollTo().assertExists()
+        compose.onNodeWithText("Generating interactive content", substring = true).performScrollTo().assertExists()
+        assertTrue(compose.onAllNodesWithText("正在生成", substring = true).fetchSemanticsNodes().isEmpty())
+        // 英文界面不得再混入中文操作标签。
+        listOf("恢复默认", "复制结果", "技术详情", "局部放大").forEach { chineseLabel ->
+            assertTrue(
+                "English UI leaked Chinese label: $chineseLabel",
+                compose.onAllNodesWithText(chineseLabel, substring = true).fetchSemanticsNodes().isEmpty(),
+            )
+        }
         assertTrue(compose.onAllNodesWithText("\"blocks\"", substring = true).fetchSemanticsNodes().isEmpty())
         saveScreenshot("rm4-native-410-streaming-pending.png")
 
@@ -415,6 +430,8 @@ class Rm4NativeRichMediaAcceptanceTest {
         )
         assertTrue(compose.onAllNodesWithText("\"blocks\"", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithText("\"parameters\"", substring = true).fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithText("Reset defaults", substring = true).performScrollTo().assertExists()
+        compose.onNodeWithText("Zoom in", substring = true).performScrollTo().assertExists()
         compose.onNodeWithText("Reading notes / 阅读示例", substring = true).performScrollTo()
         compose.waitForIdle()
         saveScreenshot("rm4-native-410-english-subjects-top.png")
@@ -473,6 +490,8 @@ class Rm4NativeRichMediaAcceptanceTest {
         compose.waitUntil(timeoutMillis = 20_000) {
             compose.onAllNodesWithText("I = 3", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
+        // 先等函数图真实采样完成，再开始各形态截图，避免折叠屏截图停留在“采样计算中”占位。
+        waitForSciencePlot()
         // 折叠屏外屏宽度约 444dp，深色主题。
         val foldableWidth = compose.onNodeWithTag("rm4-native-layout-root").fetchSemanticsNode().size.width / densityState.floatValue
         assertTrue("expected foldable width 400..520dp, got $foldableWidth", foldableWidth in 400f..520f)
@@ -489,6 +508,7 @@ class Rm4NativeRichMediaAcceptanceTest {
             scrollState.dispatchRawDelta(-scrollState.value.toFloat())
         }
         compose.waitForIdle()
+        waitForSciencePlot()
         val tabletWidth = compose.onNodeWithTag("rm4-native-layout-root").fetchSemanticsNode().size.width / densityState.floatValue
         assertTrue("expected tablet width >= 600dp, got $tabletWidth", tabletWidth >= 600f)
         compose.onNodeWithText("I = 3", substring = true).performScrollTo().assertExists()
@@ -502,6 +522,7 @@ class Rm4NativeRichMediaAcceptanceTest {
             scrollState.dispatchRawDelta(-scrollState.value.toFloat())
         }
         compose.waitForIdle()
+        waitForSciencePlot()
         val landscapeWidth = compose.onNodeWithTag("rm4-native-layout-root").fetchSemanticsNode().size.width / densityState.floatValue
         val landscapeHeight = compose.onNodeWithTag("rm4-native-layout-root").fetchSemanticsNode().size.height / densityState.floatValue
         assertTrue("expected landscape 640x320dp, got ${landscapeWidth}x$landscapeHeight", landscapeWidth >= 600f && landscapeHeight in 300f..340f)
@@ -519,6 +540,7 @@ class Rm4NativeRichMediaAcceptanceTest {
             scrollState.dispatchRawDelta(-scrollState.value.toFloat())
         }
         compose.waitForIdle()
+        waitForSciencePlot()
         compose.onNodeWithText("I = 3", substring = true).performScrollTo().assertExists()
         compose.onNodeWithContentDescription("电阻：", substring = true).assertExists()
         compose.runOnIdle { scrollState.dispatchRawDelta(-scrollState.value.toFloat()) }

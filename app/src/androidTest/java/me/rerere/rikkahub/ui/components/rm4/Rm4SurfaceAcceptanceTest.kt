@@ -85,6 +85,7 @@ class Rm4SurfaceAcceptanceTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(base.density, fontScale = fontScaleState.floatValue),
                 LocalSettings provides settings,
+                LocalRm4UiLanguage provides Rm4UiLanguage.ZH,
             ) {
                 MaterialExpressiveTheme(
                     colorScheme = if (darkState.value) darkColorScheme() else lightColorScheme(),

@@ -65,7 +65,7 @@ class Rm4MathLayoutRegressionTest {
     fun shortFormulaKeepsInlineLayoutWithoutFullscreenButton() {
         compose.setContent {
             MaterialExpressiveTheme {
-                CompositionLocalProvider(LocalSettings provides Settings()) {
+                CompositionLocalProvider(LocalSettings provides Settings(), LocalRm4UiLanguage provides Rm4UiLanguage.ZH) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -107,6 +107,7 @@ class Rm4MathLayoutRegressionTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(base.density, fontScale = fontScale),
                 LocalSettings provides Settings(),
+                LocalRm4UiLanguage provides Rm4UiLanguage.ZH,
             ) {
                 MaterialExpressiveTheme {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -141,6 +142,7 @@ class Rm4MathLayoutRegressionTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(base.density, fontScale = 2f),
                 LocalSettings provides Settings(),
+                LocalRm4UiLanguage provides Rm4UiLanguage.ZH,
             ) {
                 MaterialExpressiveTheme {
                     Column(

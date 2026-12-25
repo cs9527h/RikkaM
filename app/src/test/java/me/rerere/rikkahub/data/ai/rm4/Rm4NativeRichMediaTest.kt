@@ -376,6 +376,24 @@ class Rm4NativeRichMediaTest {
     }
 
     @Test
+    fun `oversized multibyte payload is rejected by utf8 size without allocating bytes`() {
+        // 字符数小于 MAX_BYTES，但 UTF-8 字节数为 3 倍；必须与按字节截断保持同一上限。
+        val huge = "中".repeat(Rm4RichProtocol.MAX_BYTES / 2) // 65,536 字符 / 196,608 字节
+        val markdown = "开头。\n```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"text\",\"text\":\"$huge\"}]}\n```\n结尾。"
+        val prepared = Rm4NativeRichMedia.prepare(markdown)
+        val visible = prepared.result.segments.joinToString("\n") { segment ->
+            when (segment) {
+                is Rm4RichSegment.Markdown -> segment.text
+                is Rm4RichSegment.Component -> segment.document.blocks.joinToString { it.text }
+                is Rm4RichSegment.Invalid -> segment.raw
+            }
+        }
+        assertTrue(visible.contains("开头"))
+        assertTrue(visible.contains("结尾"))
+        assertFalse(visible.contains("\"blocks\""))
+    }
+
+    @Test
     fun `oversized protocol payload fails closed without exposing raw json`() {
         val huge = "A".repeat(Rm4RichProtocol.MAX_BYTES + 256)
         val markdown = "开头摘要。\n```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"text\",\"text\":\"$huge\"}]}\n```\n后续说明。"
