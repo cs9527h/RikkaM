@@ -1,0 +1,22 @@
+{
+  "format_version": 1,
+  "package": "com.rikkahub.mate",
+  "version_before": 10,
+  "files": [
+    {
+      "path": "files/upgrade-contract/3f21686fc2fa4640a071731724ebae55.bin",
+      "sha256": "409a09a1693855e63d9ac14e578a04a469da85c90a8852be57eb68f927238274"
+    },
+    {
+      "path": "files/legacy-mate-backup/upgrade-contract-3f21686fc2fa4640a071731724ebae55.bin",
+      "sha256": "409a09a1693855e63d9ac14e578a04a469da85c90a8852be57eb68f927238274"
+    },
+    {
+      "path": "databases/mate_liyu_v1.db",
+      "sha256": "b159a950e06fa958f517b47e835e4eee2e82e6f9705012f1870c288de4cd91f2"
+    }
+  ],
+  "scope": "Legacy DB/sidecars, legacy backup directory and synthetic private files; not chat-semantic migration",
+  "status": "passed",
+  "version_after": 120
+}

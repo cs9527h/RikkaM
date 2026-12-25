@@ -1,0 +1,20 @@
+old
+prompt characters=5759
+plain chars=66000 p50=20.175947 p95=24.412823 ms
+charts chars=6090 p50=4.718664 p95=27.209412 ms
+stream-prefix chars=6106 p50=4.828371 p95=22.674915 ms
+incremental
+prompt characters=5759
+plain chars=66000 p50=14.984487 p95=40.101105 ms
+charts chars=6090 p50=6.893613 p95=24.065668 ms
+stream-prefix chars=6106 p50=1.940655 p95=3.275543 ms
+incremental
+prompt characters=5759
+plain chars=66000 p50=9.631163 p95=22.089671 ms
+charts chars=6090 p50=6.886552 p95=16.656485 ms
+stream-prefix chars=6106 p50=3.294781 p95=4.743232 ms
+old
+prompt characters=5759
+plain chars=66000 p50=22.046651 p95=41.092564 ms
+charts chars=6090 p50=4.282515 p95=14.421125 ms
+stream-prefix chars=6106 p50=2.938743 p95=4.723162 ms

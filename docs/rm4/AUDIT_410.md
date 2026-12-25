@@ -37,3 +37,26 @@
 - 备份独立 JVM 修复前 11 项中 1 失败，修复后 11/11 通过。科学计算独立 JVM 修复前 5/5 失败，最终含多项式边界 6/6 通过。Kotlin 2.4.21、JUnit 4.13.2、JRE 21。独立运行仅编译目标源码与必要依赖。
 - 99a2855 的 app 单测 2954 项中 1 失败、1 跳过。Rm4NativeRichMediaTest.kt 的普通 invoice JSON 因 blocks 字段被错误分段。e5066de 收紧 JSON 识别并保留断言。
 - 全量 Python 脚本 514 项有 3 项失败，均涉及官网历史时间线与当前正式版固件。8e63fb8 更新临时测试数据并核验双语各 8 条，官网与原生富媒体专项重跑 38/38 通过。没有改动正式页面。
+
+## 签名候选 a80962bd3dc5bcf61a6a2c3d2c9d27d44b5eab13
+
+证据限定在这个提交。PR 继续保持 Draft，暂不建议正式发布。
+
+- [签名与升级](https://github.com/cs9527h/RikkaM/actions/runs/51775479931)通过。从 [APK 归档](https://github.com/cs9527h/RikkaM/actions/runs/51775479931/artifacts/17845750399) 和原候选归档 17836068156 独立解压，分别用 sha256sum、apksigner 和 aapt2 核对。新 APK 19,619,573 B，比 6911f23c7 小 1,904 B。SHA-256 为 `8d1fd9dd626e0199f8c8085e93152fff9a4373d17782db7fd53cd8fba4c2ee2f`。V2 证书 SHA-256 为 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`，与原候选相同。com.rikkahub.mate，4.1.0 / 120，minSdk 26、targetSdk 37，arm64-v8a 与 x86_64。
+- [覆盖升级数据](https://github.com/cs9527h/RikkaM/actions/runs/51775479931/artifacts/17845845149) signed-upgrade-data.json 显示 0.2.4 (10) → 4.1.0 (120) passed。旧数据库、备份目录样本、私有文件样本三项哈希保持。未覆盖全部历史聊天语义和设备组合。[Android 8](https://github.com/cs9527h/RikkaM/actions/runs/51775485822) 日志确认全历史版本迁移、用量行保留及项目隔离测试通过。
+- [CI](https://github.com/cs9527h/RikkaM/actions/runs/51775486012) 上传的 13 模块 XML 合计 3,875 项，3,873 通过、0 失败、0 错误。真实 API 缓存测试与 PDF 语料测试各跳过一项。Lint 报告 0 错误、191 警告、13 提示。第四套记忆盲测 Recall@5 为 119/120，20 个无答案问题中仍有 5 个误召回。
+- 本地 Python 全量 514 项复跑通过。独立 Kotlin/JVM 跑 64 项解析图表与计算、70 项布局及科学测试、6 项视觉预处理和 11 项备份恢复，全部通过。与 CI 有重叠，不重复累计。独立运行使用 JRE 21、Kotlin 编译器 2.4.21，图形类使用 AndroidX UI 1.10.5，完整 Android 构建以 CI 为准。本地 Gradle 缺 Java 编译器。
+- 同机 API 35 x86_64 模拟器 perf-summary.json 比较 0.2.4 与本候选。五次冷启动中位数 2,143 → 1,898 ms，PSS 78,043 → 78,037 KB，卡顿帧 101/105 → 84/84，p99 150 → 550 ms。尾延迟异常，不能从单次模拟器采样归因，需真机可重复滚动基准。
+- 桌面 JVM 仅替换 Rm4NativeRichMedia，复用当前协议依赖。按旧、新、新、旧顺序每次 5 次预热、25 次采样，66,000 字符普通 Markdown 解析中位数分别为 20.18、14.98、9.63、22.05 ms，70 个连续小图表为 4.72、6.89、6.89、4.28 ms。密集图表存在回退风险，不能作为手机帧率。提示词为 5,759 字符，尚无真实 API 计费、上下文占用和缓存对照。
+
+## 门禁与画面复核
+
+a80962b 的 10 个工作流最终全部成功。[首次仪器化](https://github.com/cs9527h/RikkaM/actions/runs/51775486012/job/160062773465) 在 Rm4SurfaceAcceptanceTest.kt 第 109 行等待 6 种绘图语义 15 秒超时。[同提交重试](https://github.com/cs9527h/RikkaM/actions/runs/51775486012/job/160071313568) 保留原断言与时限，misc XML 共 71 项通过，含 21 项 rm4-surface、5 项 Rm4NativeRichMediaAcceptanceTest。未定位偶发超时根因，需记录各图实际采样耗时和超时状态。
+
+[新截图、校验清单与原始数值](../acceptance/rm4-audit-410/)来自 API 35 模拟器 [17846762324](https://github.com/cs9527h/RikkaM/actions/runs/51775486012/artifacts/17846762324) 和候选升级归档。14 张原生截图中 8 张与旧记录逐字节相同。plain-model-top 与 parameter-linked 可见 12 V 下电阻从 4 Ω 到 8 Ω、电流从 3 A 到 1.5 A。饼图和环形图有三种不同颜色，两个进度条显示 75%，季度横轴为 Q1 到 Q3。英文示例仍有中文操作标签，foldable-dark 仍停在采样中，flow-table 没有完整表格，大字体和横屏底部有系统遮罩。截图来自组件宿主和模拟回复，不构成外部模型或整机验收。
+
+其他成功运行包括 [APK 体积](https://github.com/cs9527h/RikkaM/actions/runs/51775485827)、[依赖](https://github.com/cs9527h/RikkaM/actions/runs/51775485798)、[聊天滚动](https://github.com/cs9527h/RikkaM/actions/runs/51775486022)、[界面规范](https://github.com/cs9527h/RikkaM/actions/runs/51775485837)、[回归证据](https://github.com/cs9527h/RikkaM/actions/runs/51775485886)、[死代码](https://github.com/cs9527h/RikkaM/actions/runs/51775485841)和[路径标签](https://github.com/cs9527h/RikkaM/actions/runs/51775485821)。工作流成功仅表示其实际运行的检查通过。
+
+## 交付建议
+
+保持 Draft，优先复测异常尾延迟、绘图等待和密集图表，补实机与真实供应商证据，继续追踪 Lint、无答案召回、跨会话与英文混排。用户批准前不合并、不发布、不更新镜像。

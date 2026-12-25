@@ -1,0 +1,50 @@
+{
+  "note": "API35 x86_64 模拟器同机基线；仅数值指标，不含界面文本；真机/耗电分布仍未验收",
+  "device": {},
+  "baseline": {
+    "cold_start_ms": [
+      1930,
+      2275,
+      2143,
+      2093,
+      2400
+    ],
+    "cold_start_median_ms": 2143,
+    "memory": {
+      "total_pss_kb": 78043,
+      "java_heap_kb": 33704,
+      "native_heap_kb": 12344
+    },
+    "render_frames": {
+      "total_frames_rendered": 105,
+      "janky_frames": 101,
+      "p50_ms": 101,
+      "p90_ms": 150,
+      "p95_ms": 150,
+      "p99_ms": 150
+    }
+  },
+  "candidate": {
+    "cold_start_ms": [
+      1898,
+      2325,
+      1796,
+      2128,
+      1667
+    ],
+    "cold_start_median_ms": 1898,
+    "memory": {
+      "total_pss_kb": 78037,
+      "java_heap_kb": 32180,
+      "native_heap_kb": 11628
+    },
+    "render_frames": {
+      "total_frames_rendered": 84,
+      "janky_frames": 84,
+      "p50_ms": 97,
+      "p90_ms": 133,
+      "p95_ms": 150,
+      "p99_ms": 550
+    }
+  }
+}
