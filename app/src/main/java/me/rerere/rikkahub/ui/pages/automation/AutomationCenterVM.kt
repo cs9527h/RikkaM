@@ -25,7 +25,7 @@ import me.rerere.rikkahub.data.automation.RemoteTaskRunner
 
 class AutomationCenterVM(
     private val repository: AutomationTaskRepository,
-    private val context: Context,
+    context: Context,
     private val runHistory: me.rerere.rikkahub.data.automation.AutomationRunHistory,
     private val triggerStore: AutomationTriggerStore,
     private val remoteStore: RemoteNodeStore,

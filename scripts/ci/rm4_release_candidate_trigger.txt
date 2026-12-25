@@ -1,1 +1,1 @@
-2026-12-25T13:17:30Z candidate 4.1.0 - English acceptance labels and flexible captures
+2026-12-25T13:39:00Z candidate 4.1.0 - remove ViewModel context field
