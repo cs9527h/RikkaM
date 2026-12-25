@@ -9,15 +9,15 @@
 [下載安裝](https://github.com/cs9527h/RikkaM/releases) · [更新日誌](CHANGELOG_MATE.md) · [使用指南](docs/MATE_USER_GUIDE.md) · [回報問題](https://github.com/cs9527h/RikkaM/issues)
 
 <!-- RELEASE-BLOCK:BEGIN -->
-> **最新正式版：v4.0.2**（2026-12-25，commit `acf103ef`）
+> **最新正式版：v4.1.0**（2026-12-25，commit `ca6b9970`）
 >
-> 安裝包：[RikkaM-4.0.2.apk](https://github.com/cs9527h/RikkaM/releases/download/v4.0.2/RikkaM-4.0.2.apk) · 18.7 MB · universal（arm64-v8a + x86_64）
+> 安裝包：[RikkaM-4.1.0.apk](https://github.com/cs9527h/RikkaM/releases/download/v4.1.0/RikkaM-4.1.0.apk) · 18.7 MB · universal（arm64-v8a + x86_64）
 >
-> SHA-256：`03ef2355c703289ff34eee6d8cd6fe8118ff5a005204cd7717d9a0078337b893`
+> SHA-256：`b8acf89df3ec10174f78c1ccd2ae0c5aa0ad6c1079a2fad9e85a07fdb1d4c77b`
 >
-> 本版摘要：富媒体排版与交互体验专项优化：按知识点聚合文字、公式、图形、参数、结果与交互控件，共享参数并去除重复标题/滑块/图表，技术信息默认折叠为可展开详情，提供简洁/舒适/专业三种展示模式，统一图表坐标轴/单位/图例/局部放大与三维空间表达，适用于数学、物理、化学、电气、计算机、经济等通用学科。
+> 本版摘要：富媒体升级为软件内置、默认启用、跨模型通用的聊天基础能力：不依赖模型供应商或 Function Calling，普通文本模型也能在自然聊天中自动生成图文混排、公式、表格、流程图、数据卡片与交互计算；复用既有 RM4 渲染与本地科学引擎，支持流式修复、历史恢复与弱模型回退。
 >
-> 完整說明見 [v4.0.2 更新日誌](docs/releases/4.0.2.md)。
+> 完整說明見 [v4.1.0 更新日誌](docs/releases/4.1.0.md)。
 <!-- RELEASE-BLOCK:END -->
 
 ## 快速開始
