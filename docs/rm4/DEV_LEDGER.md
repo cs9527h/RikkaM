@@ -1,7 +1,20 @@
+> **4.1.0 审计候选 a80962b**　[独立审计与修复记录](AUDIT_410.md)。签名包 19,619,573 B，CI 重试后通过。性能与设备验收未关闭，暂缓发布。下方 6911f23c7 为历史记录。#873 维持 Draft，未获正式发布批准。
+
 # RM4 开发台账（RikkaM 4.0）
 
 基线：`master` @ `cbbb91e8f`（4.0.2 正式发布并自动同步 README/官网后；4.0.2 发布目标提交 `acf103ef3`，tag `v4.0.2`；4.0.1 发布目标提交 `d8808a4c5`，tag `v4.0.1`；4.0.0 发布目标提交 `43ad0fbad`，tag `v4.0.0`）；PR：#868、#871、#872 均已合并，4.0.2 已由用户批准正式发布。
 审计后按真实工作项扩展为 RM4-001 至 RM4-114（114 项，含通用科学计算升级 10 项），不凑数；`完成` 表示生产代码与自动化测试已落盘，`部分` 表示仍有明确缺口，`外部阻塞` 表示只缺真实 API Key/外部服务，`待实现` 表示尚未完成。CI 与真机证据以 GitHub Actions run 和 `RM_RESUME.md` 为准，未通过不写成已验收。
+
+### 2026-12-25 原生智能富媒体架构升级 4.1.0（最终候选验收通过，Draft PR #873，未发布）
+
+- 状态与边界：开发分支 `feat/native-rich-media`，最终候选提交 **`6911f23c71755cc82d6f68822e0483ca188898d1`**（基线 4.0.2 发布后 master `3da0da2972ad07774e4dce867a072b0c4ec3ac3a`）；Draft PR #873 保持 Draft，未合并、未发布，正式版仍为 v4.0.2，未改历史 Release/国内镜像/官网/应用内更新；不计入 RM4-001..114 完成数，不新增需求编号，不提高任何既有验收状态。
+- 已实现并落盘：`Rm4NativeRichMedia.kt`（供应商无关本地管线：协议围栏/类型别名/富结构 json、GFM 表格公式、展示公式编号、Mermaid flow/mindmap、键值 data_card、弱模型容错、`science_calc` 本地补全与求值、非法可读回退隐藏 JSON、流式未闭合隐藏与修复）、`Rm4DisplayFormat.kt`、`Rm4ChartEngine.kt`（独立浅/深固定调色板、颜色合法性/对比度/色差/重复校验与回退、饼图/环形图多系列切片、进度解析）、`Rm4RichProtocol.kt`（`validate`、`math`/`data_card`、`colors`/`progress`/`series.color` 等校验）、`Rm4RichRenderer.kt`（原生管线入口、`RichDataCard`、通用 `RichChart` 固定调色板/饼图多系列/分类轴/抽稀标签/触摸提示、`RichProgressChart` 环形进度与线性进度条并使用 `RmTheme.shapes.capsulePercent` 设计令牌）、`Rm4RichUiPrompt.kt`（默认、跨模型、无工具提示词；按意图选图、本地进度计算、隐藏内部技术信息）、`ChatRequestFactory.kt`（无 `ModelAbility.TOOL` 门槛默认注入）、`ChatMessage.kt`（原生管线单文档判定）。
+- 测试与静态证据：`Rm4NativeRichMediaTest` 14、`Rm4NativePromptInjectionTest` 3、`Rm4ChartEngineTest` 6（本机受限内存 Gradle 6/6 通过）、Compose `Rm4NativeRichMediaAcceptanceTest` 4 项；`scripts/test_native_rich_media_regressions.py` 9/9、`scripts/check_version_consistency.py` 通过（4.1.0/120，`updates.json` 104 条）；RM-011 本地清点 `literal_shape=0` 且其他类别为 0（未改基线）。
+- 本轮两个失败门禁根因修复（`6911f23c7`）：① 线性进度条 `missing color #B45309, matched=0` 经查颜色解析（namedColors 大写 hex 已转小写）、调色板对比度回退与 JVM 测试均正常；失败截图显示填充条已绘制但被测试 `performScrollTo()` 留在视口底部约 48px 系统导航栏 scrim 下，合成后像素约为 `(236,217,202)`。测试改用根滚动节点 `ScrollBy` 将节点居中并断言位于安全采样带、为最后一张图加底部滚动余量；未增加固定等待、未降低 RGB 容差 12 与 `minPixels=20`；修复后测试通过且 `chart-progress.png` 显示饱和 `#B45309`。② RM-011 两处 `RoundedCornerShape(7.dp)` 改为 `RmTheme.shapes.capsulePercent`，CI 清点归零，未放宽基线。
+- 最终全绿证据（GitHub API 复核，提交 `6911f23c7` 共 10 个工作流 `completed success`）：`CI build` run `51752212787`（Build/test/lint `159987591805`、主仪器化 `159987591708`、misc `159987591752`、guards `159987591794`、pr-only `159987591675` 等全部 success；misc 21 批次 70 用例通过/0 失败/0 错误/0 assumption skip，`Rm4NativeRichMediaAcceptanceTest` 4/4 且 `chartPaletteCustomColorsProgressAndCategoryAxisRenderNatively` 实际通过）；Android 8 `51752212757`、APK size `51752212741`、RM-011 `51752212737`、Regression evidence `51752212795`、Dead code `51752212735`、Chat window scroll `51752212743`、Dependency audit `51752212762`、PR path labels `51752212865` 均 success。
+- 候选与覆盖升级（不公开发布）：候选 run `51752205038`（build `159987473780`、upgrade `159993331118`）success；artifact `RM4-release-candidate-apk` ID `17836068156`：`RikkaM-4.1.0.apk` **19,621,477 B（<25,000,000 B）**，SHA-256 **`409b05b2c39aad836e46fc97d0cb292905bbc4c55962df473406ce8af95b8940`**（独立 `sha256sum` 与 `SHA256SUMS.txt` 一致）；独立 `apksigner` V2 通过，证书 SHA-256 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`；`aapt2` 确认 `com.rikkahub.mate`、4.1.0/120、minSdk 26、targetSdk 37、`arm64-v8a x86_64`；0.2.4(v10)→4.1.0(v120) `signed-upgrade-data.json` `status=passed`，保留旧 `databases/mate_liyu_v1.db`、`files/upgrade-contract/...bin`、`files/legacy-mate-backup/...bin` 三项 SHA（仅旧 DB/sidecar/legacy 备份口径）；`perf-summary.json` 仅 API35 x86_64 模拟器（冷启动中位 1855→1594 ms、PSS 75,714→77,864 KB、janky 104/117→83/93、p99 129→150 ms，非真机/耗电结论）。
+- 截图验收：`docs/acceptance/rm4-native-410/` 归档 artifact `CI-instrumented-misc`（ID `17836456013`，run `51752212787`/job `159987591752`）14 张 `rm4-native-410-*.png`、逐张审查 README 与 SHA-256；已目视确认共享参数单滑块、参数联动、流式/弱模型回退、英文多学科、普通手机/折叠屏/平板/横屏/浅深色/200% 字号无重叠裁切、饼图/环形图三色不单色、环形/线性进度与分类轴清晰。如实记录轻微限制：`foldable-dark` 帧图表区为异步“采样计算中...”占位、`flow-table` 帧表格未进入当前滚动视口、`english-subjects-top` 有既有 `编号:` 中文前缀、`tablet-light`/`landscape-light` 为 `Density(0.5f)` 合成约束且像素字体较小、多图底部有测试宿主系统导航栏 scrim；均无阻断，不等同真机/平板/折叠屏人工走查。
+- 文档同步：`docs/releases/4.1.0.md`、`RM_RESUME.md` 顶部、本台账、`docs/rm4/NATIVE_RICH_MEDIA.md`、`CHANGELOG_MATE.md` 均已写入最终真实证据；真实外部 API Key、真机/平板/折叠屏/横屏人工截图、TalkBack 真人朗读、真机性能/耗电与独立第三方审查仍为未验收/外部限制，RM4 114 项计数口径与 RM3 欠账未变化。下一步保持 Draft PR #873，等待用户批准后再发布，不扩大开发范围。
 
 ### 2026-12-25 RikkaM 4.0.2 富媒体排版与交互体验专项正式发布（已发布）
 
@@ -182,3 +195,10 @@
 | RM4-112 | 07 RM Science Engine | 修复已发现既有计算缺陷（Rm4Expression 变量大小写、并联 RLC 等效阻抗、抛体 90°） | **完成** | 变量键统一小写归一；并联 RLC 存等效 R_eq/X_eq；抛体允许 0-90°；新增幂/一元负号优先级、未定义变量与除零错误；独立回归测试 | — |
 | RM4-113 | 07 RM Science Engine | 安全与轻量化（原生 Compose、安全声明式协议、无高权限代码、基础 APK<=25MB） | **完成** | 原生 Kotlin 纯函数与协议限额；OCR 包按需下载、回环服务仅回环随机前缀白名单、WebView 拒绝非本地/回环请求；CI Package slimming guards 通过；正式发布 run `51495368455`：`RikkaM-4.0.0.apk` 19,520,509 B（18.6 MB，<25,000,000）、SHA-256 `e3c801c7b5369fde5682635a56efeb61ce805ef9d82219c39a9996cbed398f49`、包名 `com.rikkahub.mate`、version 4.0.0/117、minSdk 26、arm64-v8a+x86_64、V2 证书 `e4b90a5f...f2c94a`；0.2.4 v10→v117 覆盖升级通过且旧数据库/sidecar/备份文件 SHA 保留；国内镜像同哈希同字节 | 真机安全隔离复核与独立审查仍属外部验收；发布后页面/台账已同步 |
 | RM4-114 | 07 RM Science Engine | Science Engine 文档、提示词与 RM_RESUME 同步 | **完成** | Rm4RichUiPrompt 增加 science_calc/science_plot/science_compute 说明；更新 DEV_LEDGER/ROADMAP/ARCHITECTURE/USER_GUIDE/RM_RESUME | 随 CI 结果更新验证记录 |
+
+
+## 2026-12-25 审计收尾记录（9948788d8，未改变 114 项计数口径）
+
+- 完成：采样超时成功/取消语义、英文操作与状态标签（45 处）、密集解析热路径优化（正则常量化/惰性修复/无分配 UTF-8 检查）、提示词精简至 4550 字符、ViewModel applicationContext/StaticFieldLeak 清零、Android ICU 正则转义、公式表格/折叠屏/横屏/200% 截图补强与英文标签断言。
+- 验证：10 个工作流全 success；CI 3876 项（3874 通过/0 失败/2 跳过）；misc 71 用例通过；Lint 0 错误/190 警告/13 提示；签名候选 19,622,073 B / SHA-256 `453cf6bd…4a23` / 原证书 / 双 ABI / 0.2.4→4.1.0 覆盖升级 passed；15 张截图归档 `docs/acceptance/rm4-audit-410-closure/`。
+- 仍部分/未闭合：RM4-104 独立审查仍缺；RM4-108 跨进程取消/内存硬限额未做；RM4-111 全领域独立复核仍缺；记忆无答案误召回 5/20 为仅命中实体类结构性上限，未改生产算法；真实模型 API、真机/平板/折叠屏、TalkBack、真实 PDF 语料、厂商 ROM、长期使用与 RM3 历史欠账未验收。保持 Draft #873，未发布。

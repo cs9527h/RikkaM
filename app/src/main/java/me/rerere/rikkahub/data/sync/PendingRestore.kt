@@ -61,6 +61,11 @@ internal class PendingRestore(
                 val target = targetFile(entry.path)
                 val original = File(pending, "originals/${entry.path}")
                 val source = File(pending, "payload/${entry.path}")
+                // Moving a whole folder into originals would erase unrelated children on commit.
+                // Check both locations because an older installer may have already moved it.
+                check(!target.isDirectory && !original.isDirectory) {
+                    "Restore file conflicts with an existing directory"
+                }
                 if (entry.install && !source.exists()) {
                     // A previous process already moved this source into place.
                     check(target.isFile) { "Interrupted restore is missing ${entry.path}" }

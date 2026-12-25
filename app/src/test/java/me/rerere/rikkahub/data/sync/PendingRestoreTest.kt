@@ -203,6 +203,23 @@ class PendingRestoreTest {
         assertEquals("font", File(temporary.root, "files/fonts/custom.ttf").readText())
     }
 
+    @Test fun fileCollidingWithLiveDirectoryKeepsNestedFilesAndOriginalDatabase() = runBlocking {
+        write(database(), "old database")
+        write(File(database().path + "-wal"), "old wal")
+        val nested = write(File(temporary.root, "files/skills/project/notes.txt"), "user notes")
+        val restore = restore()
+        val staging = restore.createStagingDirectory()
+        write(File(staging, "payload/database/rikka_hub"), "new database")
+        write(File(staging, "payload/files/skills/project"), "flat file")
+        restore.publish(staging)
+
+        assertThrows(RestoreFailedException::class.java) { runBlocking { restore.apply { } } }
+        assertEquals("user notes", nested.readText())
+        assertEquals("old database", database().readText())
+        assertEquals("old wal", File(database().path + "-wal").readText())
+        assertFalse(restore.apply { error("Failed restore must not be replayed") })
+    }
+
     @Test fun cannotReplaceAlreadyPendingRestore() {
         stage(restore())
         assertThrows(IllegalStateException::class.java) { restore().createStagingDirectory() }

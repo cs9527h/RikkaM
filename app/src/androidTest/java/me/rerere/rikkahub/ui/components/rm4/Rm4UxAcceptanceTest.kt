@@ -113,7 +113,7 @@ class Rm4UxAcceptanceTest {
         assertTrue(parsed.segments.any { it is Rm4RichSegment.Component })
         val settings = Settings()
         compose.setContent {
-            CompositionLocalProvider(LocalSettings provides settings) {
+            CompositionLocalProvider(LocalSettings provides settings, LocalRm4UiLanguage provides Rm4UiLanguage.ZH) {
                 MaterialExpressiveTheme(colorScheme = lightColorScheme()) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
@@ -186,7 +186,7 @@ class Rm4UxAcceptanceTest {
         val scrollState = ScrollState(0)
         val settings = Settings()
         compose.setContent {
-            CompositionLocalProvider(LocalSettings provides settings) {
+            CompositionLocalProvider(LocalSettings provides settings, LocalRm4UiLanguage provides Rm4UiLanguage.ZH) {
                 MaterialExpressiveTheme(colorScheme = lightColorScheme()) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         Box(Modifier.fillMaxSize().verticalScroll(scrollState)) {

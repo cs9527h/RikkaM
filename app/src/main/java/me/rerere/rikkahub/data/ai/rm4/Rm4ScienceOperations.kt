@@ -148,6 +148,7 @@ object Rm4ScienceOperations {
         for ((name, element) in map) {
             val primitive = element as? JsonPrimitive ?: throw ScienceArgException("$key.$name 必须是数字或数字字符串")
             val raw = primitive.contentOrNull ?: throw ScienceArgException("$key.$name 格式错误")
+            if (raw.length > 4096) throw ScienceArgException("$key.$name 十进制输入过长")
             val value = try { BigDecimal(raw) } catch (_: Exception) { throw ScienceArgException("$key.$name 不是合法十进制数") }
             out[name] = value
         }
@@ -692,7 +693,7 @@ object Rm4ScienceOperations {
             val value = Rm4ScienceEngine.evaluateHighPrecision(expression, variables)
             if (value == null) respond(
                 operation, Rm4ScienceStatus.UNSUPPORTED,
-                "高精度求值仅支持 + - * /、整数幂（-100..100）及有限变量，且长度 <= 512；不支持的函数/非整数幂不会伪造结果",
+                "高精度求值仅支持 + - * /、整数幂（-100..100）及有限变量，十进制精度与 scale 绝对值上限为 4096，且表达式长度 <= 512；不支持的函数/非整数幂不会伪造结果",
                 displayLatex = displayLatex, structuredExpression = expression, precision = "BigDecimal DECIMAL128（34 位十进制有效数字）",
             ) else respond(
                 operation, Rm4ScienceStatus.EXACT, "DECIMAL128 高精度求值完成",

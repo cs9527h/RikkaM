@@ -40,9 +40,15 @@ data class Rm4Complex(val re: Double, val im: Double = 0.0) {
     operator fun minus(other: Rm4Complex) = Rm4Complex(re - other.re, im - other.im)
     operator fun times(other: Rm4Complex) = Rm4Complex(re * other.re - im * other.im, re * other.im + im * other.re)
     operator fun div(other: Rm4Complex): Rm4Complex {
-        val denom = other.re * other.re + other.im * other.im
-        if (denom == 0.0) return Rm4Complex(Double.NaN, Double.NaN)
-        return Rm4Complex((re * other.re + im * other.im) / denom, (im * other.re - re * other.im) / denom)
+        // Scale before squaring so a large (or tiny) divisor cannot overflow (or vanish).
+        val scale = maxOf(abs(other.re), abs(other.im))
+        if (scale == 0.0 || !scale.isFinite()) return Rm4Complex(Double.NaN, Double.NaN)
+        val c = other.re / scale
+        val d = other.im / scale
+        val denom = c * c + d * d
+        val a = if (scale < 1.0 && abs(re) > Double.MAX_VALUE * scale) (re / denom) / scale else (re / scale) / denom
+        val b = if (scale < 1.0 && abs(im) > Double.MAX_VALUE * scale) (im / denom) / scale else (im / scale) / denom
+        return Rm4Complex(a * c + b * d, b * c - a * d)
     }
     fun abs(): Double = hypot(re, im)
     fun arg(): Double = atan2(if (im == 0.0) 0.0 else im, re)
@@ -54,7 +60,12 @@ data class Rm4Complex(val re: Double, val im: Double = 0.0) {
         return Rm4Complex(sqrt(r) * cos(theta), sqrt(r) * sin(theta))
     }
     fun pow(other: Rm4Complex): Rm4Complex {
-        if (re == 0.0 && im == 0.0) return if (other == Rm4Complex(0.0)) Rm4Complex(1.0) else Rm4Complex(0.0)
+        if (!isFinite() || !other.isFinite()) return Rm4Complex(Double.NaN, Double.NaN)
+        if (re == 0.0 && im == 0.0) return when {
+            other.im != 0.0 || other.re < 0.0 -> Rm4Complex(Double.NaN, Double.NaN)
+            other.re == 0.0 -> Rm4Complex(1.0)
+            else -> Rm4Complex(0.0)
+        }
         val mag = exp(other.re * ln(abs()) - other.im * arg())
         val ang = other.im * ln(abs()) + other.re * arg()
         return Rm4Complex(mag * cos(ang), mag * sin(ang))
@@ -250,17 +261,24 @@ object Rm4ScienceEngine {
         )
     }
 
-    /** BigDecimal 高精度四则/整数幂/平方根求值（不支持三角函数时返回 null，由调用方如实提示）。 */
+    // A short exponent in a variable or nested powers can imply billions of zeros.
+    // Bound each operand before scale alignment, integer conversion or plain formatting.
+    private fun BigDecimal.bounded(): BigDecimal {
+        require(scale() in -4096..4096 && precision() <= 4096)
+        return this
+    }
+
+    /** BigDecimal 高精度四则及整数幂求值。 */
     fun evaluateHighPrecision(expression: String, variables: Map<String, BigDecimal> = emptyMap()): String? {
         if (expression.isBlank() || expression.length > 512) return null
         return try {
-            val parser = HighPrecisionParser(expression, variables.entries.associate { it.key.lowercase() to it.value } + mapOf(
+            val parser = HighPrecisionParser(expression, variables.entries.associate { it.key.lowercase() to it.value.bounded() } + mapOf(
                 "pi" to BigDecimal("3.14159265358979323846264338327950288419716939937510"),
                 "e" to BigDecimal("2.71828182845904523536028747135266249775724709369995"),
             ))
             val v = parser.parse(0)
             parser.skip()
-            if (!parser.atEnd || parser.hasUnsupported) null else v.round(MathContext.DECIMAL128).stripTrailingZeros().toPlainString()
+            if (!parser.atEnd || parser.hasUnsupported) null else v.round(MathContext.DECIMAL128).stripTrailingZeros().bounded().toPlainString()
         } catch (_: Exception) { null }
     }
 
@@ -287,7 +305,7 @@ object Rm4ScienceEngine {
                     '*' -> left * right
                     '/' -> if (right.compareTo(BigDecimal.ZERO) == 0) throw ArithmeticException() else left.divide(right, MathContext.DECIMAL128)
                     else -> BigDecimal.ZERO
-                }
+                }.bounded()
             }
             return left
         }
@@ -311,8 +329,8 @@ object Rm4ScienceEngine {
                 val rounded = exponent.setScale(0, java.math.RoundingMode.HALF_UP)
                 if (rounded.toInt() in -100..100 && exponent.compareTo(BigDecimal(rounded.toInt())) == 0) {
                     val n = rounded.toInt()
-                    return if (n >= 0) base.pow(n, MathContext.DECIMAL128)
-                    else BigDecimal.ONE.divide(base.pow(-n, MathContext.DECIMAL128), MathContext.DECIMAL128)
+                    val power = base.pow(abs(n), MathContext.DECIMAL128).bounded()
+                    return if (n >= 0) power else BigDecimal.ONE.divide(power, MathContext.DECIMAL128).bounded()
                 }
                 hasUnsupported = true
                 return BigDecimal.ZERO
@@ -345,6 +363,8 @@ object Rm4ScienceEngine {
             if (!parser.atEnd) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "复数表达式存在未解析字符")
             if (!v.isFinite()) Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "复数结果非有限值或除零")
             else Rm4ScienceResult(v, Rm4ScienceStatus.COMPUTED, "复数浮点运算结果（主值分支）", precision = "IEEE-754 double")
+        } catch (_: ArithmeticException) {
+            Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "复数运算超出定义域或数值范围")
         } catch (_: Exception) { Rm4ScienceResult(status = Rm4ScienceStatus.UNSUPPORTED, message = "不支持的复数表达式或超出主值定义域") }
     }
 
@@ -363,6 +383,7 @@ object Rm4ScienceEngine {
                 pos++
                 val right = parse(prec + 1)
                 left = when (op) { '+' -> left + right; '-' -> left - right; '*' -> left * right; '/' -> left / right; else -> left }
+                if (!left.isFinite()) throw ArithmeticException()
             }
             return left
         }
@@ -379,10 +400,11 @@ object Rm4ScienceEngine {
 
         private fun parsePower(): Rm4Complex {
             val base = parsePrimary()
+            if (!base.isFinite()) throw ArithmeticException()
             skip()
             if (pos < s.length && s[pos] == '^') {
                 pos++
-                return base.pow(parseUnary())
+                return base.pow(parseUnary()).also { if (!it.isFinite()) throw ArithmeticException() }
             }
             return base
         }
@@ -428,6 +450,9 @@ object Rm4ScienceEngine {
     private class PolyParser(private val s: String, private val variable: String) {
         var pos = 0
 
+        // Bound the expansion *before* multiplying dense coefficient maps.
+        private fun Rm4Polynomial.degree() = coeffs.keys.maxOrNull() ?: 0
+
         fun parseExpression(min: Int): Rm4Polynomial {
             var left = parseUnary()
             while (pos < s.length) {
@@ -439,9 +464,13 @@ object Rm4ScienceEngine {
                 left = when (op) {
                     '+' -> left + right
                     '-' -> left - right
-                    '*' -> left * right
+                    '*' -> {
+                        require(left.degree() + right.degree() <= 256)
+                        left * right
+                    }
                     else -> left
                 }
+                require(left.coeffs.values.all { it.isFinite() })
             }
             return left
         }
@@ -463,8 +492,10 @@ object Rm4ScienceEngine {
                 val rawExp = exponent.coeffs[0]?.takeIf { exponent.coeffs.size == 1 && exponent.coeffs.containsKey(0) } ?: error("pow")
                 val rounded = kotlin.math.round(rawExp)
                 if (abs(rawExp - rounded) > 1e-9) error("pow")
-                if (rounded.toInt() !in 0..20) error("pow")
-                return base.pow(rounded.toInt()) ?: error("pow")
+                if (rounded.toInt() !in 0..20 || base.degree() * rounded.toInt() > 256) error("pow")
+                val powered = base.pow(rounded.toInt()) ?: error("pow")
+                require(powered.coeffs.values.all { it.isFinite() })
+                return powered
             }
             return base
         }
@@ -474,7 +505,9 @@ object Rm4ScienceEngine {
             if (s[pos] == '(') { pos++; val v = parseExpression(0); if (pos >= s.length || s[pos] != ')') error(")"); pos++; return v }
             if (s[pos].isDigit() || s[pos] == '.') {
                 val start = pos; while (pos < s.length && (s[pos].isDigit() || s[pos] == '.')) pos++
-                return Rm4Polynomial(mapOf(0 to s.substring(start, pos).toDouble()))
+                val number = s.substring(start, pos).toDouble()
+                require(number.isFinite())
+                return Rm4Polynomial(mapOf(0 to number))
             }
             if (s[pos] == variable[0]) { pos++; return Rm4Polynomial(mapOf(1 to 1.0)) }
             error("char")
@@ -722,10 +755,17 @@ object Rm4ScienceEngine {
         if (values.isEmpty()) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "统计样本为空")
         if (values.any { !it.isFinite() }) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "统计样本包含非有限值（NaN/Inf），请先清理数据")
         val sorted = values.sorted()
-        val mean = values.average()
+        val mean = values.average().takeIf { it.isFinite() } ?: values.sumOf { it / values.size }
         val variance = if (values.size > 1) values.sumOf { (it - mean) * (it - mean) } / (values.size - 1) else 0.0
         val populationVariance = values.sumOf { (it - mean) * (it - mean) } / values.size
-        val median = if (sorted.size % 2 == 1) sorted[sorted.size / 2] else (sorted[sorted.size / 2 - 1] + sorted[sorted.size / 2]) / 2
+        if (!mean.isFinite() || !variance.isFinite() || !populationVariance.isFinite()) {
+            return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "统计结果超出数值范围")
+        }
+        val mid = sorted.size / 2
+        val median = if (sorted.size % 2 == 1) sorted[mid] else {
+            val sum = sorted[mid - 1] + sorted[mid]
+            if (sum.isFinite()) sum / 2 else sorted[mid - 1] / 2 + sorted[mid] / 2
+        }
         return Rm4ScienceResult(
             value = mapOf(
                 "count" to values.size.toDouble(),
@@ -750,7 +790,7 @@ object Rm4ScienceEngine {
             return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "x、mean、sigma 必须为有限数")
         }
         if (sigma <= 0.0) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "sigma 必须大于 0")
-        val standardized = (x - mean) / sigma
+        val standardized = standardize(x, mean, sigma)
         val distribution = if (mean == 0.0 && sigma == 1.0) "标准正态分布 N(0,1)" else "正态分布 N(${mean}, ${sigma}²)"
         return Rm4ScienceResult(
             value = normalCdf(x, mean, sigma),
@@ -762,9 +802,14 @@ object Rm4ScienceEngine {
         )
     }
 
+    private fun standardize(x: Double, mean: Double, sigma: Double): Double {
+        val delta = x - mean
+        return if (delta.isFinite()) delta / sigma else x / sigma - mean / sigma
+    }
+
     fun normalCdf(x: Double, mean: Double = 0.0, sigma: Double = 1.0): Double {
         if (!sigma.isFinite() || sigma <= 0.0) return Double.NaN
-        return 0.5 * (1.0 + erf((x - mean) / (sigma * sqrt(2.0))))
+        return 0.5 * (1.0 + erf(standardize(x, mean, sigma) / sqrt(2.0)))
     }
     private fun erf(x: Double): Double {
         // Abramowitz & Stegun 7.1.26 近似，误差 < 1.5e-7（明确近似）。
@@ -785,13 +830,17 @@ object Rm4ScienceEngine {
         val slope = sxy / sxx; val intercept = ym - slope * xm
         val ssTot = ys.sumOf { (it - ym) * (it - ym) }
         val ssRes = xs.indices.sumOf { (ys[it] - (slope * xs[it] + intercept)).pow(2) }
-        val r2 = if (ssTot <= 1e-24) 1.0 else 1.0 - ssRes / ssTot
+        val constantY = ys.all { it == ys.first() }
+        if (!ssTot.isFinite() || (!constantY && ssTot == 0.0)) {
+            return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "回归方差超出数值范围")
+        }
+        val r2 = if (constantY) 1.0 else 1.0 - ssRes / ssTot
         val rmse = sqrt(ssRes / ys.size)
         if (!listOf(slope, intercept, r2, rmse).all { it.isFinite() }) return Rm4ScienceResult(status = Rm4ScienceStatus.ERROR, message = "回归结果非有限（数据可能溢出）")
         return Rm4ScienceResult(
             value = mapOf("slope" to slope, "intercept" to intercept, "r2" to r2, "rmse" to rmse, "n" to ys.size.toDouble()),
             status = Rm4ScienceStatus.COMPUTED,
-            message = if (ssTot <= 1e-24) "y 为常数，R² 约定为 1" else "普通最小二乘线性回归（浮点计算结果）",
+            message = if (constantY) "y 为常数，R² 约定为 1" else "普通最小二乘线性回归（浮点计算结果）",
             precision = "IEEE-754 double",
             errorEstimate = rmse,
             assumptions = listOf("模型 y = slope*x + intercept", "误差项零均值且同方差（仅用于推断时）"),

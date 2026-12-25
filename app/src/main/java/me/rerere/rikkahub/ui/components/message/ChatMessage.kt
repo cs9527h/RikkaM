@@ -89,6 +89,7 @@ import me.rerere.rikkahub.data.model.AssistantAffectScope
 import me.rerere.rikkahub.data.model.MessageNode
 import me.rerere.rikkahub.data.model.replaceRegexes
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
+import me.rerere.rikkahub.data.ai.rm4.Rm4NativeRichMedia
 import me.rerere.rikkahub.ui.components.rm4.Rm4MessageContent
 import me.rerere.rikkahub.ui.components.richtext.SelectableContent
 import me.rerere.rikkahub.ui.components.richtext.ZoomableAsyncImage
@@ -658,7 +659,7 @@ private fun MessagePartsBlock(
                                     val content = assistantVisibleText
                                     // RM4 富媒体协议块必须整体解析，不能按空行拆散 JSON。
                                     val hasRichProtocol = remember(content) {
-                                        content.contains("```rm4-ui") || content.contains("~~~rm4-ui")
+                                        Rm4NativeRichMedia.shouldRenderAsSingleDocument(content)
                                     }
                                     val splitByParagraph = settings.displaySetting.splitAssistantBubbleByParagraph && !hasRichProtocol
                                     // 拆成多个气泡只影响显示，消息本身还是一条

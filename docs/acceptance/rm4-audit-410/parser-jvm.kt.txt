@@ -1,0 +1,11 @@
+import me.rerere.rikkahub.data.ai.rm4.*
+import kotlin.system.measureNanoTime
+fun main() {
+    val ordinary="This is ordinary Markdown and inline math.\n\n".repeat(1500)
+    val rich="\n```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"chart\",\"kind\":\"bar\",\"values\":[1,2,3]}]}\n```\n".repeat(70)
+    println("prompt characters="+Rm4RichUiPrompt.build().length)
+    for ((label, value) in listOf("plain" to ordinary, "charts" to rich, "stream-prefix" to (rich + "\n```rm4-calc\n2+2"))) {
+        val samples=List(30) { measureNanoTime { check(Rm4NativeRichMedia.prepare(value, label=="stream-prefix").result.segments.isNotEmpty()) } / 1e6 }.drop(5).sorted()
+        println("$label chars=${value.length} p50=${samples[12]} p95=${samples[23]} ms")
+    }
+}

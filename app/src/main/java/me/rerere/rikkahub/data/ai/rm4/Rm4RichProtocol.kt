@@ -67,12 +67,26 @@ data class Rm4RichBlock(
     val matrix: List<List<Double>> = emptyList(),
     /** 科学绘图可选交互动画：按参数范围周期性推进变量并实时重采样。 */
     val animation: Rm4PlotAnimation? = null,
+    /** 模型指定图表颜色（#RGB/#RRGGBB/rgb()/颜色名），客户端会校验合法性、对比度与重复色。 */
+    val colors: List<String> = emptyList(),
+    /** 环形/线性进度：百分比（0–100 或 0–1）或与 completed/total 二选一。 */
+    val progress: Double? = null,
+    val total: Double? = null,
+    val completed: Double? = null,
+    val remaining: Double? = null,
+    val statusLabel: String = "",
+    val unit: String = "",
 ) {
     val normalizedType: String get() = type.trim().lowercase()
 }
 
 @Serializable
-data class Rm4Series(val name: String = "", val values: List<Double> = emptyList(), val x: List<Double> = emptyList())
+data class Rm4Series(
+    val name: String = "",
+    val values: List<Double> = emptyList(),
+    val x: List<Double> = emptyList(),
+    val color: String = "",
+)
 
 @Serializable
 data class Rm4Parameter(
@@ -155,7 +169,7 @@ object Rm4RichProtocol {
         "heading", "text", "markdown", "math", "chemistry", "table", "chart", "timeline", "comparison",
         "details", "quiz", "tool_status", "sources", "file", "function_plot", "callout",
         "image", "images", "image_carousel", "flow", "mindmap", "writing",
-        "svg", "circuit", "waveform", "simulator", "science_calc", "science_plot",
+        "svg", "circuit", "waveform", "simulator", "science_calc", "science_plot", "data_card",
     )
 
     fun parse(markdown: String): Rm4RichParseResult {
@@ -296,8 +310,17 @@ object Rm4RichProtocol {
         } catch (e: Exception) {
             return ParseOutcome.Error("富媒体 JSON 解析失败：${e.message?.take(120) ?: "格式错误"}")
         }
-        if (document.version != VERSION) return ParseOutcome.Error("不支持的富媒体协议版本 ${document.version}")
-        if (document.blocks.isEmpty()) return ParseOutcome.Error("富媒体文档没有组件")
+        validate(document)?.let { return ParseOutcome.Error(it) }
+        return ParseOutcome.Ok(document)
+    }
+
+    /**
+     * 校验已解码文档。原生本地管线在校正弱模型输出后复用同一套安全/边界规则，
+     * 不绕过协议对数量、深度、表达式与数值范围的限制。
+     */
+    fun validate(document: Rm4RichDocument): String? {
+        if (document.version != VERSION) return "不支持的富媒体协议版本 ${document.version}"
+        if (document.blocks.isEmpty()) return "富媒体文档没有组件"
         val ids = mutableSetOf<String>()
         var count = 0
         fun validate(block: Rm4RichBlock, depth: Int): String? {
@@ -309,25 +332,52 @@ object Rm4RichProtocol {
             val strings = listOf(
                 block.title, block.text, block.caption, block.url, block.status, block.details,
                 block.group, block.role, block.xLabel, block.yLabel, block.xUnit, block.yUnit,
-                block.zLabel, block.zUnit,
-            ) + block.labels + block.columns + block.options
+                block.zLabel, block.zUnit, block.statusLabel, block.unit,
+            ) + block.labels + block.columns + block.options + block.colors
             if (strings.any { it.length > MAX_STRING }) return "组件 ${block.id.ifBlank { block.type }} 文本超过 $MAX_STRING 字符"
             if (listOf(block.group, block.role, block.xLabel, block.yLabel, block.xUnit, block.yUnit, block.zLabel, block.zUnit)
                     .any { it.length > 128 }
             ) return "组件 ${block.id.ifBlank { block.type }} 语义标签超过 128 字符"
             if (block.expression.length > MAX_EXPRESSION) return "函数表达式超过 $MAX_EXPRESSION 字符"
+            if (block.colors.size > 16) return "图表颜色数量超过 16"
+            if (block.colors.any { it.length > 32 }) return "图表颜色值超过 32 字符"
+            if (block.series.any { it.color.length > 32 }) return "图表系列颜色值超过 32 字符"
             val type = block.normalizedType
             when (type) {
+                "math" -> {
+                    if (block.text.ifBlank { block.expression }.isBlank()) return "数学公式为空"
+                }
                 "chart" -> {
                     val chartKind = block.kind.ifBlank { "bar" }.lowercase()
-                    if (chartKind !in setOf("line", "bar", "pie", "scatter")) return "不支持的图表类型 $chartKind"
-                    if (chartKind == "scatter") {
-                        if (block.series.any { it.x.size != it.values.size }) return "散点图 x/y 数量不一致"
+                    if (chartKind !in setOf("line", "bar", "pie", "donut", "scatter", "progress", "ring_progress")) {
+                        return "不支持的图表类型 $chartKind"
+                    }
+                    if (chartKind in setOf("progress", "ring_progress")) {
+                        val total = block.total
+                        if (total != null && (!total.isFinite() || total <= 0.0)) return "进度总量必须大于 0"
+                        if (block.values.size > 2) return "进度图最多使用 completed/total 两个数值"
+                        if (block.series.any { it.values.size > 2 }) return "进度图系列数据不能超过 2 个数值"
+                        if (block.colors.size > 1) return "进度图只接受一个主色"
                     } else {
-                        if (block.labels.isNotEmpty() && block.values.isNotEmpty() && block.labels.size != block.values.size) {
-                            return "图表 labels 与 values 数量不一致"
+                        if (chartKind == "scatter") {
+                            if (block.series.any { it.x.size != it.values.size }) return "散点图 x/y 数量不一致"
+                        } else {
+                            if (block.labels.isNotEmpty() && block.values.isNotEmpty() && block.labels.size != block.values.size) {
+                                return "图表 labels 与 values 数量不一致"
+                            }
+                            if (block.series.any { it.values.size > MAX_CHART_POINTS }) return "图表数据点超过 $MAX_CHART_POINTS"
+                            if (chartKind in setOf("pie", "donut") &&
+                                block.values.isEmpty() && block.series.isEmpty()
+                            ) return "饼图/环形图缺少数据"
+                            if (chartKind == "pie" || chartKind == "donut") {
+                                val slices = block.values.ifEmpty { block.series.flatMap { it.values } }
+                                val total = slices.sum()
+                                if (slices.any { !it.isFinite() || it < 0.0 } || !total.isFinite() || total <= 0.0) {
+                                    return "饼图/环形图要求非负数值和有限的正总量"
+                                }
+                            }
+                            if (block.colors.size > 8 && chartKind in setOf("pie", "donut")) return "饼图/环形图颜色数量不能超过 8"
                         }
-                        if (block.series.any { it.values.size > MAX_CHART_POINTS }) return "图表数据点超过 $MAX_CHART_POINTS"
                     }
                 }
                 "chemistry" -> {
@@ -343,6 +393,11 @@ object Rm4RichProtocol {
                     if (block.options.size !in 2..6) return "测验选项必须为 2-6 个"
                     val answer = block.answer ?: return "测验缺少答案索引"
                     if (answer !in block.options.indices) return "测验答案索引越界"
+                }
+                "data_card" -> {
+                    if (block.items.isEmpty() && block.text.isBlank()) return "数据卡片没有条目"
+                    if (block.items.size > 16) return "数据卡片条目超过 16 个"
+                    if (block.items.any { it.title.length > 128 || it.text.length > 1024 }) return "数据卡片条目文本超限"
                 }
                 "function_plot" -> {
                     if (block.expression.isBlank()) return "函数图像缺少表达式"
@@ -386,7 +441,9 @@ object Rm4RichProtocol {
                 }
                 "science_calc" -> {
                     if (block.variables.size > 12) return "科学公式参数超过 12 个"
-                    if (block.outputs.isEmpty()) return "科学公式缺少输出定义"
+                    // 原生管线允许弱模型只写 expression，由本地科学引擎自动补全输出并求值；
+                    // 若表达式也为空则仍然必须提供 outputs。
+                    if (block.outputs.isEmpty() && (block.expression.isBlank() || block.expression.length > MAX_EXPRESSION)) return "科学公式缺少输出定义"
                     if (block.outputs.size > 8) return "科学公式输出超过 8 个"
                     if (block.outputs.any { it.expression.isBlank() || it.expression.length > MAX_EXPRESSION }) return "科学公式输出表达式为空或过长"
                     if (block.plotExpressions.size > 6 || block.plotExpressions.any { it.isBlank() || it.length > MAX_EXPRESSION }) return "科学公式绘图表达式超过 6 个或过长"
@@ -516,8 +573,8 @@ object Rm4RichProtocol {
             for (child in block.items) validate(child, depth + 1)?.let { return it }
             return null
         }
-        for (block in document.blocks) validate(block, 1)?.let { return ParseOutcome.Error(it) }
-        return ParseOutcome.Ok(document)
+        for (block in document.blocks) validate(block, 1)?.let { return it }
+        return null
     }
 
     fun isKnownType(type: String): Boolean = type.trim().lowercase() in KNOWN_TYPES
@@ -620,6 +677,7 @@ object Rm4Expression {
                     '/' -> if (right == 0.0) throw EvalFailure(Rm4ExpressionError.DIVISION_BY_ZERO, "除数不能为 0") else left / right
                     else -> Double.NaN
                 }
+                if (!left.isFinite()) throw EvalFailure(Rm4ExpressionError.DOMAIN, "中间结果超出数值范围")
             }
             return left
         }

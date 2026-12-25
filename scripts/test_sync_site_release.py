@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import check_site_consistency as site_gate  # noqa: E402
 import sync_site_release as sync  # noqa: E402
 
-EXPECTED_VERSIONS = ("4.0.0", "3.6.1", "3.6.0", "3.5.2", "3.5.1", "3.5.0", "3.4.0", "3.3.0")
+EXPECTED_VERSIONS = ("4.0.2", "4.0.1", "4.0.0", "3.6.1", "3.6.0", "3.5.2", "3.5.1", "3.5.0", "3.4.0", "3.3.0")
 
 
 def fake_release(version="4.0.1", date="2026-12-25", size=20123456) -> dict:
@@ -130,7 +130,10 @@ class SyncSiteTest(unittest.TestCase):
             self.assertIn("最新正式版", zh)
             self.assertNotIn("v3.3.0", zh)
             self.assertNotIn("v3.3.0", en)
-            self.assertIn("v3.4.0", zh)
+            for page in (zh, en):
+                self.assertIn("v3.5.0", page)
+                self.assertNotIn("v3.4.0", page)
+                self.assertEqual(page.count('class="version-tag"'), 8)
             self.assertEqual(zh.count("badge-latest"), 1)
 
     def test_sync_uses_english_translation_override(self):
@@ -185,17 +188,17 @@ class SyncSiteTest(unittest.TestCase):
     def test_current_release_is_noop_on_repository(self):
         import json
         updates = json.loads((ROOT / "app" / "src" / "main" / "assets" / "updates.json").read_text(encoding="utf-8"))
-        current_entry = next(entry for entry in updates["releases"] if entry.get("version") == "4.0.1")
+        current_entry = next(entry for entry in updates["releases"] if entry.get("version") == "4.0.2")
         release = {
-            "tag_name": "v4.0.1",
-            "published_at": "2026-12-24T12:13:59Z",
+            "tag_name": "v4.0.2",
+            "published_at": "2026-12-25T12:13:59Z",
             "body": "",
-            "_apk": "RikkaM-4.0.1.apk",
-            "_apk_size": 19552493,
-            "_apk_url": "https://github.com/cs9527h/RikkaM/releases/download/v4.0.1/RikkaM-4.0.1.apk",
+            "_apk": "RikkaM-4.0.2.apk",
+            "_apk_size": 19585709,
+            "_apk_url": "https://github.com/cs9527h/RikkaM/releases/download/v4.0.2/RikkaM-4.0.2.apk",
         }
         with tempfile.TemporaryDirectory() as tmp:
-            root = make_fixture(tmp, version="4.0.1", version_code=118, updates_entry=current_entry, strip_current=False)
+            root = make_fixture(tmp, version="4.0.2", version_code=119, updates_entry=current_entry, strip_current=False)
             zh_before = (root / "website" / "index.html").read_text(encoding="utf-8")
             current_sha = site_gate.parse_release_block(root)["sha256"]
             self.assertEqual(sync.sync_site(root, release, current_sha), [])

@@ -118,6 +118,7 @@ class Rm4Ux402AcceptanceTest {
         compose.setContent {
             CompositionLocalProvider(
                 LocalSettings provides Settings(displaySetting = DisplaySetting(richMediaDisplayMode = modeState.value)),
+                LocalRm4UiLanguage provides Rm4UiLanguage.ZH,
             ) {
                 MaterialExpressiveTheme(colorScheme = lightColorScheme()) {
                     Surface(
@@ -233,6 +234,7 @@ class Rm4Ux402AcceptanceTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(density = densityState.value, fontScale = fontScaleState.value),
                 LocalSettings provides Settings(displaySetting = DisplaySetting(richMediaDisplayMode = Rm4DisplayMode.COMFORTABLE)),
+                LocalRm4UiLanguage provides Rm4UiLanguage.ZH,
             ) {
                 MaterialExpressiveTheme(
                     colorScheme = if (darkState.value) darkColorScheme() else lightColorScheme(),
@@ -294,6 +296,7 @@ class Rm4Ux402AcceptanceTest {
         compose.setContent {
             CompositionLocalProvider(
                 LocalSettings provides Settings(displaySetting = DisplaySetting(richMediaDisplayMode = Rm4DisplayMode.COMFORTABLE)),
+                LocalRm4UiLanguage provides Rm4UiLanguage.ZH,
             ) {
                 MaterialExpressiveTheme(colorScheme = lightColorScheme()) {
                     Surface(
