@@ -12,15 +12,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -52,7 +55,9 @@ import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.context.LocalSettings
+import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.context.Navigator
+import me.rerere.ui.toast.rememberToasterState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -69,6 +74,33 @@ import java.io.FileOutputStream
  * - 普通 Markdown 表格含行内公式、Mermaid 流程图、展示公式与键值数据卡片自动原生渲染；
  * - 协议错误或 JSON 不会暴露给用户，普通文本仍可连续阅读。
  */
+/**
+ * 与真实 RouteActivity 对齐的富媒体测试宿主：统一提供设置、导航与 Toast 上下文，
+ * 避免普通 Markdown 代码块/公式等组件因缺少 CompositionLocal 在仪器化测试中失败。
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun RichMediaTestHost(
+    settings: Settings,
+    colorScheme: androidx.compose.material3.ColorScheme = lightColorScheme(),
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(
+        LocalSettings provides settings,
+        LocalNavController provides remember { Navigator(mutableListOf()) },
+        LocalToaster provides rememberToasterState(),
+    ) {
+        MaterialExpressiveTheme(colorScheme = colorScheme) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background,
+                contentColor = MaterialTheme.colorScheme.onBackground,
+                content = content,
+            )
+        }
+    }
+}
+
 @RunWith(AndroidJUnit4::class)
 class Rm4NativeRichMediaAcceptanceTest {
     @get:Rule val compose = createComposeRule()
@@ -159,25 +191,17 @@ class Rm4NativeRichMediaAcceptanceTest {
 
         val settings = Settings(displaySetting = DisplaySetting(enableRichUi = true))
         compose.setContent {
-            CompositionLocalProvider(LocalSettings provides settings) {
-                MaterialExpressiveTheme(colorScheme = lightColorScheme()) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.background,
-                        contentColor = MaterialTheme.colorScheme.onBackground,
-                    ) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .testTag("rm4-native-root")
-                                .verticalScroll(rememberScrollState()),
-                        ) {
-                            Rm4MessageContent(
-                                content = toolDisabledModelPromise,
-                                displayMode = me.rerere.rikkahub.data.ai.rm4.Rm4DisplayMode.COMFORTABLE,
-                            )
-                        }
-                    }
+            RichMediaTestHost(settings = settings) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("rm4-native-root")
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Rm4MessageContent(
+                        content = toolDisabledModelPromise,
+                        displayMode = me.rerere.rikkahub.data.ai.rm4.Rm4DisplayMode.COMFORTABLE,
+                    )
                 }
             }
         }
@@ -283,29 +307,18 @@ class Rm4NativeRichMediaAcceptanceTest {
         val streamingState = mutableStateOf(true)
         val settings = Settings(displaySetting = DisplaySetting(enableRichUi = true))
         compose.setContent {
-            CompositionLocalProvider(
-                LocalSettings provides settings,
-                LocalNavController provides Navigator(mutableListOf()),
-            ) {
-                MaterialExpressiveTheme(colorScheme = lightColorScheme()) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.background,
-                        contentColor = MaterialTheme.colorScheme.onBackground,
-                    ) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .testTag("rm4-native-root")
-                                .verticalScroll(rememberScrollState()),
-                        ) {
-                            Rm4MessageContent(
-                                content = contentState.value,
-                                streaming = streamingState.value,
-                                displayMode = Rm4DisplayMode.COMFORTABLE,
-                            )
-                        }
-                    }
+            RichMediaTestHost(settings = settings) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("rm4-native-root")
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Rm4MessageContent(
+                        content = contentState.value,
+                        streaming = streamingState.value,
+                        displayMode = Rm4DisplayMode.COMFORTABLE,
+                    )
                 }
             }
         }
@@ -371,26 +384,20 @@ class Rm4NativeRichMediaAcceptanceTest {
         compose.setContent {
             CompositionLocalProvider(
                 LocalDensity provides Density(density = densityState.floatValue, fontScale = fontScaleState.floatValue),
-                LocalSettings provides Settings(displaySetting = DisplaySetting()),
             ) {
-                MaterialExpressiveTheme(
+                RichMediaTestHost(
+                    settings = Settings(displaySetting = DisplaySetting()),
                     colorScheme = if (darkState.value) darkColorScheme() else lightColorScheme(),
                 ) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.background,
-                        contentColor = MaterialTheme.colorScheme.onBackground,
-                    ) {
-                        Box(Modifier.fillMaxSize()) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(heightState.floatValue.dp)
-                                    .testTag("rm4-native-layout-root")
-                                    .verticalScroll(scrollState),
-                            ) {
-                                Rm4MessageContent(content = layoutContent, displayMode = Rm4DisplayMode.COMFORTABLE)
-                            }
+                    Box(Modifier.fillMaxSize()) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(heightState.floatValue.dp)
+                                .testTag("rm4-native-layout-root")
+                                .verticalScroll(scrollState),
+                        ) {
+                            Rm4MessageContent(content = layoutContent, displayMode = Rm4DisplayMode.COMFORTABLE)
                         }
                     }
                 }
