@@ -18,9 +18,7 @@ def make_fixture(tmp: str) -> Path:
     root = Path(tmp)
     shutil.copy(ROOT / "README.md", root / "README.md")
     shutil.copytree(ROOT / "website", root / "website")
-    (root / "docs" / "releases").mkdir(parents=True)
-    for version in ("4.0.0", "3.6.1", "3.6.0", "3.5.2", "3.5.1", "3.5.0", "3.4.0", "3.3.0", "3.2.0"):
-        shutil.copy(ROOT / "docs" / "releases" / f"{version}.md", root / "docs" / "releases" / f"{version}.md")
+    shutil.copytree(ROOT / "docs" / "releases", root / "docs" / "releases")
     (root / ".github" / "workflows").mkdir(parents=True)
     shutil.copy(ROOT / ".github" / "workflows" / "pages.yml", root / ".github" / "workflows" / "pages.yml")
     shutil.copy(ROOT / ".github" / "workflows" / "sync-readme.yml", root / ".github" / "workflows" / "sync-readme.yml")
@@ -89,9 +87,9 @@ class SiteGateTest(unittest.TestCase):
     def test_detects_missing_release_notes_for_changelog_version(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = make_fixture(tmp)
-            (root / "docs" / "releases" / "3.4.0.md").unlink()
+            (root / "docs" / "releases" / "3.5.0.md").unlink()
             problems = gate.check_site(root)
-            self.assertTrue(any("3.4.0" in p for p in problems), problems)
+            self.assertTrue(any("3.5.0" in p for p in problems), problems)
 
     def test_detects_missing_viewport_and_language_switch(self):
         with tempfile.TemporaryDirectory() as tmp:
