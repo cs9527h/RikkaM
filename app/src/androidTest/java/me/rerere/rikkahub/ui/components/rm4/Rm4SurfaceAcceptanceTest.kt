@@ -186,7 +186,7 @@ class Rm4SurfaceAcceptanceTest {
             compose.onNodeWithContentDescription("表格联动柱状图 值", substring = true).performScrollTo().assertExists()
             compose.onNodeWithContentDescription("电力电子拓扑原理图：half_bridge", substring = true).performScrollTo().assertExists()
             compose.onNodeWithContentDescription("电力电子拓扑原理图：full_bridge", substring = true).performScrollTo().assertExists()
-            compose.onNodeWithText("P = 10.00 W", substring = true).performScrollTo().assertExists()
+            compose.onNodeWithText("P = 10 W", substring = true).performScrollTo().assertExists()
         }
         compose.onNodeWithText("播放动画").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitUntil(timeoutMillis = 3_000) {

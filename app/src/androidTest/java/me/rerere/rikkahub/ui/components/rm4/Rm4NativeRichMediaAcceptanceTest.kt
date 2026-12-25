@@ -50,7 +50,9 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4RichSegment
 import me.rerere.rikkahub.data.datastore.DisplaySetting
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.model.Assistant
+import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.context.LocalSettings
+import me.rerere.rikkahub.ui.context.Navigator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -267,7 +269,10 @@ class Rm4NativeRichMediaAcceptanceTest {
         val streamingState = mutableStateOf(true)
         val settings = Settings(displaySetting = DisplaySetting(enableRichUi = true))
         compose.setContent {
-            CompositionLocalProvider(LocalSettings provides settings) {
+            CompositionLocalProvider(
+                LocalSettings provides settings,
+                LocalNavController provides Navigator(mutableListOf()),
+            ) {
                 MaterialExpressiveTheme(colorScheme = lightColorScheme()) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
@@ -361,14 +366,16 @@ class Rm4NativeRichMediaAcceptanceTest {
                         color = MaterialTheme.colorScheme.background,
                         contentColor = MaterialTheme.colorScheme.onBackground,
                     ) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(heightState.floatValue.dp)
-                                .testTag("rm4-native-layout-root")
-                                .verticalScroll(scrollState),
-                        ) {
-                            Rm4MessageContent(content = layoutContent, displayMode = Rm4DisplayMode.COMFORTABLE)
+                        Box(Modifier.fillMaxSize()) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(heightState.floatValue.dp)
+                                    .testTag("rm4-native-layout-root")
+                                    .verticalScroll(scrollState),
+                            ) {
+                                Rm4MessageContent(content = layoutContent, displayMode = Rm4DisplayMode.COMFORTABLE)
+                            }
                         }
                     }
                 }
