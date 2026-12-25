@@ -104,8 +104,8 @@ class Rm4RichMedia411AcceptanceTest {
         compose.onNodeWithText("电流 I（A） · 右轴").assertExists()
         compose.onNodeWithContentDescription("左纵轴 电压 (V)，右纵轴 电流 (A)", substring = true).assertExists()
 
-        // 通用阶段式教学：点击第二阶段后内容切换。
-        compose.onNodeWithText("1. 导通").performScrollTo().assertExists()
+        // 通用阶段式教学：当前阶段标题与切换标签同文案（2 个节点），点击第二阶段标签后内容切换。
+        compose.onNodeWithText("1. 导通").assertExists()
         compose.onNodeWithText("开关导通，电感充电。").performScrollTo().assertExists()
         compose.onNodeWithText("2. 关断").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
