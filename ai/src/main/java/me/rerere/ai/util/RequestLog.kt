@@ -1,34 +1,18 @@
 package me.rerere.ai.util
 
 import android.util.Log
-import me.rerere.ai.BuildConfig
 
-/**
- * 打印请求体，只在调试构建里执行。
- *
- * 请求体带着历史消息里所有图片的 base64，可能有几十 MB；[body] 在发布版里不会被调用，
- * 免得为了一行日志把整个请求再序列化一遍。
- */
+/** 请求体可能含聊天、文件和凭据。默认不构造日志文本。 */
 internal inline fun logRequestBody(tag: String, name: String, body: () -> String) {
-    if (BuildConfig.DEBUG) Log.i(tag, "$name: ${body()}")
+    if (ResponseContentLogGate.isEnabled()) Log.i(tag, "$name: ${body()}")
 }
 
-/**
- * 响应内容日志门控。
- *
- * 生产路径只跟随 [BuildConfig.DEBUG]。单测需要观察「门关掉时连日志文本都不会构造」，
- * 因此把判定收在一个可替换的谓词里；默认值仍然是构建类型，发布版行为不变。
- */
+/** 仅供测试显式打开。调试构建也默认关闭正文日志。 */
 internal object ResponseContentLogGate {
-    var isEnabled: () -> Boolean = { BuildConfig.DEBUG }
+    var isEnabled: () -> Boolean = { false }
 }
 
-/**
- * 打印会带出对话内容的调试日志（流式事件、完整响应体等），只在调试构建里执行。
- *
- * 这些内容包含模型回复、推理过程和工具调用参数，发布版写进 logcat 既泄露隐私，
- * 又会按帧刷屏把环形缓冲区里别的日志挤掉（上游 #2415）。
- */
+/** 流式事件、模型回复和工具参数使用同一隐私边界。 */
 internal inline fun logResponseContent(tag: String, message: () -> String) {
     if (ResponseContentLogGate.isEnabled()) Log.d(tag, message())
 }
