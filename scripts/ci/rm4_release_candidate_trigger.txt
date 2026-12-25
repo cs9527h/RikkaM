@@ -1,1 +1,1 @@
-2026-12-25T11:00:43Z candidate 4.1.0 independent audit - native content, calculation, backup and logging
+2026-12-25T11:08:41Z candidate 4.1.0 - verify bounded SVG, science and JSON fallback
