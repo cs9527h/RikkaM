@@ -99,6 +99,17 @@ class NativeRichMedia411ContractsTest(unittest.TestCase):
         # 不依赖新的工具调用或二次模型请求。
         self.assertNotIn("function_call", body.lower())
 
+    def test_renderer_composable_copy_is_precomputed_outside_semantics_lambdas(self):
+        """semantics { } 不是 @Composable 上下文，rm4UiText 必须提前求值，否则 Compose 编译失败。"""
+        renderer = read(RENDERER)
+        self.assertNotIn("contentDescription = rm4UiText(", renderer)
+        self.assertIn("val copyDescription = rm4UiText(\"复制 LaTeX\", \"Copy LaTeX\")", renderer)
+        self.assertIn("contentDescription = copyDescription", renderer)
+        self.assertIn("val stagesDescription = rm4UiText(", renderer)
+        self.assertIn("val currentStageDescription = rm4UiText(", renderer)
+        self.assertIn("contentDescription = stagesDescription", renderer)
+        self.assertIn("contentDescription = currentStageDescription", renderer)
+
     def test_411_instrumentation_is_registered_in_ci_batch(self):
         self.assertTrue(ANDROID_TEST.is_file())
         workflow = read(WORKFLOW)

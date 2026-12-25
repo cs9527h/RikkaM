@@ -669,6 +669,7 @@ private fun RichMathBlock(block: Rm4RichBlock) {
     val latex = block.text.ifBlank { block.expression }
     val refNumber = LocalRm4EquationRefs.current[block.id.trim()]
     var copied by remember(latex) { mutableStateOf(false) }
+    val copyDescription = rm4UiText("复制 LaTeX", "Copy LaTeX")
     val copyLatex = {
         val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         manager?.setPrimaryClip(ClipData.newPlainText("LaTeX", latex))
@@ -699,7 +700,7 @@ private fun RichMathBlock(block: Rm4RichBlock) {
                     )
                     .semantics {
                         role = Role.Button
-                        contentDescription = rm4UiText("复制 LaTeX", "Copy LaTeX")
+                        contentDescription = copyDescription
                     },
                 contentAlignment = Alignment.Center,
             ) {
@@ -3002,6 +3003,14 @@ private fun RichStages(block: Rm4RichBlock) {
     var active by rememberSaveable(block.id, stages.size) { mutableStateOf(0) }
     val index = active.coerceIn(0, stages.lastIndex)
     val stage = stages[index]
+    val stagesDescription = rm4UiText(
+        "阶段式教学：共 ${stages.size} 个阶段，当前 ${index + 1}：${stage.title}",
+        "Interactive stages: ${stages.size} steps, current ${index + 1}: ${stage.title}",
+    )
+    val currentStageDescription = rm4UiText(
+        "当前阶段 ${index + 1}/${stages.size}：${stage.title}",
+        "Current step ${index + 1}/${stages.size}: ${stage.title}",
+    )
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
         if (block.title.isNotBlank()) Text(block.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         if (block.text.isNotBlank()) RichMarkdown(block.text)
@@ -3009,12 +3018,7 @@ private fun RichStages(block: Rm4RichBlock) {
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("rm4-stages-${block.id.ifBlank { "stages" }}")
-                .semantics {
-                    contentDescription = rm4UiText(
-                        "阶段式教学：共 ${stages.size} 个阶段，当前 ${index + 1}：${stage.title}",
-                        "Interactive stages: ${stages.size} steps, current ${index + 1}: ${stage.title}",
-                    )
-                },
+                .semantics { contentDescription = stagesDescription },
             horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
             verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
         ) {
@@ -3032,12 +3036,7 @@ private fun RichStages(block: Rm4RichBlock) {
             }
         }
         Column(
-            modifier = Modifier.fillMaxWidth().semantics {
-                contentDescription = rm4UiText(
-                    "当前阶段 ${index + 1}/${stages.size}：${stage.title}",
-                    "Current step ${index + 1}/${stages.size}: ${stage.title}",
-                )
-            },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = currentStageDescription },
             verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
         ) {
             if (stage.title.isNotBlank()) Text("${index + 1}. ${stage.title}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
