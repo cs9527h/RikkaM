@@ -70,8 +70,8 @@ object Rm4NativeRichMedia {
     private val flowLeadingEdgeLabel = Regex("^\\|[^|]*\\|\\s*")
     private val flowRoundNode = Regex("^[A-Za-z0-9_\\-]*\\(\\((.+?)\\)\\)$")
     private val flowRoundParen = Regex("^[A-Za-z0-9_\\-]*\\((.+?)\\)$")
-    private val flowSquare = Regex("^[A-Za-z0-9_\\-]*\\[(.+?)]$")
-    private val flowBrace = Regex("^[A-Za-z0-9_\\-]*\\{(.+?)}$")
+    private val flowSquare = Regex("^[A-Za-z0-9_\\-]*\\[(.+?)\\]$")
+    private val flowBrace = Regex("^[A-Za-z0-9_\\-]*\\{(.+?)\\}$")
     private val keyValueBullet = Regex("^\\s*[-*]\\s+(?:\\*\\*)?([^：:\\n]{1,24}?)(?:\\*\\*)?\\s*[：:]\\s*(.+)$")
 
     fun prepare(markdown: String, streaming: Boolean = false): Rm4NativePrepared {
