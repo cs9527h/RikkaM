@@ -1,8 +1,8 @@
 {
-  "version": "4.0.2",
+  "version": "4.1.0",
   "measured": false,
-  "physicalDeviceStatus": "unmeasured_for_4.0.2",
-  "source": "4.0.2 富媒体排版与交互体验专项正式版：仅有 API35 模拟器候选/覆盖升级运行摘要，未做真机复测",
+  "physicalDeviceStatus": "unmeasured_for_4.1.0",
+  "source": "4.1.0 原生智能富媒体架构升级正式版：API35 x86_64 模拟器候选/覆盖升级与同机性能摘要通过；未做真机复测",
   "device": "Xiaomi 24129PN74C · Android API 37 · arm64-v8a · 8 核 · 120Hz · RAM 15113MB",
   "buildType": "release",
   "thresholdPercent": 10,
@@ -12,8 +12,13 @@
     "nativeHeapMb": 28,
     "ramAvailMb": 5453
   },
-  "note": "4.0.2 未做真机复测，不能当作 4.0.2 真机性能结论；模拟器同机摘要见 RM4 候选/升级证据与 RM_RESUME。",
+  "note": "4.1.0 未做真机性能、耗电与长期运行复测，不将模拟器结果当作真机性能结论；同机模拟器摘要见 docs/acceptance/rm4-audit-410-closure/perf-summary.json 与 RM_RESUME。",
   "versionHistory": [
+    {
+      "version": "4.1.0",
+      "measured": "unmeasured",
+      "source": "原生智能富媒体架构升级版：自动化与模拟器门禁、签名候选与覆盖升级通过；真机未复测"
+    },
     {
       "version": "4.0.2",
       "measured": "unmeasured",
