@@ -43,8 +43,13 @@ Rm4RichRenderer 既有组件 + 新增 RichDataCard / RichTableCell 数学渲染
   明示“默认启用、不依赖 Function Calling / 工具调用”，`science_compute` 降为可选高级能力。
 - `Rm4DisplayFormat.kt`
   全组件共享的数字与参数名展示格式：去掉无意义尾零、小量科学计数法、常见参数中文名。
+- `Rm4ChartEngine.kt`
+  独立于系统动态主题的浅/深固定调色板；解析模型指定颜色（#RGB/#RRGGBB/rgb()/常用色名），
+  校验合法性、与背景对比度、色差与重复颜色并安全回退；饼图/环形图多系列切片与进度百分比解析。
 - `Rm4RichRenderer.kt`
   入口切换到原生管线；表格单元格支持 `$...$`/LaTeX 公式；新增 `RichDataCard`；
+  `RichChart` 统一支持饼图/环形图/柱状图/折线图/散点图与模型指定颜色，分类图使用真实分类轴并抽稀标签；
+  `RichProgressChart` 新增原生环形进度图与线性进度条（中心百分比、已完成/剩余/总量/状态标签）；
   独立 `Rm4DocumentView` 也复用本地补全；输出数字统一使用共享格式。
 - `ChatRequestFactory.kt`
   `buildSystemPrompt` 默认注入原生富媒体说明；`ModelType.CHAT` 即可，无 `ModelAbility.TOOL` 要求。
@@ -94,16 +99,24 @@ Rm4RichRenderer 既有组件 + 新增 RichDataCard / RichTableCell 数学渲染
 - JVM：`Rm4NativeRichMediaTest`（14 项：普通文本不变、代码围栏保留、表格公式、展示公式编号、Mermaid、
   数据卡片、本地计算、弱模型容错、非法回退、流式隐藏/最终修复、数字格式）；
   `Rm4NativePromptInjectionTest`（3 项：无工具 CHAT 模型默认注入、显式关闭、非 CHAT 不注入）；
+  `Rm4ChartEngineTest`（6 项：颜色解析/对比度校验/重复色回退/饼图多系列切片/进度解析，本机受限内存 Gradle 6/6 通过）；
   同批回归 `Rm4RichProtocolTest`（13 项）与 `Rm4RichUiPromptTest`（2 项）。
-- 仪器化：`Rm4NativeRichMediaAcceptanceTest`（无工具纯文本模型回复经真实 Compose 渲染出本地计算
-  `I = 3`、共享参数控件、表格、流程图、数据卡片，并完成滚动）。
-- 静态契约：`scripts/test_native_rich_media_regressions.py`（8 项）与
-  `scripts/test_rm4_release_regressions.py`（13 项）。
-- 以下为开发分支验证状态，不等同正式验收或发布：2026-12-25 在本机 4GB 环境以进程内 Kotlin 编译运行
-  上述 JVM 测试，32 项全部通过（`BUILD SUCCESSFUL`）；静态契约脚本 21 项通过；仓库静态门禁
-  （品牌/版本/官网/诊断脱敏/模块边界/多语言/数据库/工作流权限/台账/优化计划/证据门禁）通过。
-  Android 仪器化、Lint、APK 体积/签名/覆盖升级尚未在本地完成，需由 GitHub Actions CI 真实运行后
-  据实回填；不把本文件或静态检查当作仪器化/真机验收。
+- 仪器化：`Rm4NativeRichMediaAcceptanceTest`（4 项）覆盖无工具纯文本模型经真实 Compose 渲染出本地计算
+  `I = 3`、共享参数单滑块与修改联动、表格/流程图/数据卡片、英文多学科+流式未闭合回退+弱模型缺 version/尾逗号、
+  折叠屏/平板/横屏/200% 字号布局约束，以及饼图/环形图模型三色像素、环形/线性进度、分类轴与页面不泄漏
+  `COMPUTED`/`blocks`。最终提交 `6911f23c7` 的 `CI build` run `51752212787` 全部 success，misc 21 批次
+  **70 用例通过/0 失败/0 错误/0 assumption skip**；Android 8 run `51752212757`、APK size run `51752212741`、
+  RM-011 run `51752212737` 等共 10 个工作流全部 success。
+- 静态契约：`scripts/test_native_rich_media_regressions.py`（9 项）与 `scripts/test_rm4_release_regressions.py`（13 项）；
+  `scripts/check_version_consistency.py` 通过（4.1.0/120，`updates.json` 104 条）。
+- 候选 APK（不公开发布，artifact ID `17836068156`）：`RikkaM-4.1.0.apk` **19,621,477 B**
+  （<25,000,000 B 门禁），SHA-256 `409b05b2c39aad836e46fc97d0cb292905bbc4c55962df473406ce8af95b8940`；
+  独立 `apksigner` V2 通过，证书 SHA-256 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`；
+  `aapt2` 确认 `com.rikkahub.mate`、4.1.0/120、minSdk 26、targetSdk 37、`arm64-v8a x86_64`；
+  0.2.4(v10)→4.1.0(v120) 覆盖升级 `passed`，旧 DB/sidecar/legacy 备份保留（仅对应文件口径）。
+- 截图：`docs/acceptance/rm4-native-410/` 归档最终 14 张与逐张审查；详细证据与限制见 `docs/releases/4.1.0.md`。
+  4.1.0 仍为 Draft PR #873 候选，未发布、未合并，正式版仍为 v4.0.2。
 - 限制：本地自动计算只处理白名单表达式与单等式，不替代符号代数/数值积分等高级能力；
   Mermaid 仅支持常见 flowchart/graph 与 mindmap 子集；复杂布局/嵌套子图回退原代码块；
-  弱模型格式修复只做有限安全归一化，验证仍走 `Rm4RichProtocol.validate`。
+  弱模型格式修复只做有限安全归一化，验证仍走 `Rm4RichProtocol.validate`；
+  真实外部模型 API Key、真机/平板/折叠屏人工走查、TalkBack、真机性能/耗电与独立第三方审查仍未验收。
