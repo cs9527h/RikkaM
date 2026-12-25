@@ -18,6 +18,9 @@ TRANSFORMER = ROOT / "app/src/main/java/me/rerere/rikkahub/data/ai/transformers/
 EXPORT = ROOT / "app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm4ScienceExport.kt"
 IMAGE_TOOL = ROOT / "app/src/main/java/me/rerere/rikkahub/data/ai/tools/local/ImageGenerationTool.kt"
 PREFERENCES = ROOT / "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt"
+SEMANTIC_LAYOUT = ROOT / "app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm4SemanticLayout.kt"
+CHAT_MESSAGE = ROOT / "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt"
+PLOT_MATH = ROOT / "app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm4PlotMath.kt"
 
 
 def read(path: Path) -> str:
@@ -101,6 +104,38 @@ class Rm4ReleaseRegressionsTest(unittest.TestCase):
         self.assertIn("R.string.setting_chat_layout_compact_desc", text)
         self.assertNotIn("简洁模式：助手消息不显示气泡", text)
         self.assertNotIn("舒适模式：助手消息不显示气泡", text)
+
+    def test_4_0_2_semantic_layout_and_chart_contracts_stay_compile_safe(self):
+        layout = read(SEMANTIC_LAYOUT)
+        self.assertIn("val shared: Boolean get() = blocks.size > 1 && controls.isNotEmpty()\n}", layout)
+        message = read(CHAT_MESSAGE)
+        self.assertIn("displayMode = settings.displaySetting.richMediaDisplayMode", message)
+        self.assertNotIn("displayMode = settings.richMediaDisplayMode", message)
+        text = read(RENDERER)
+        self.assertIn("import me.rerere.rikkahub.data.ai.rm4.Rm4MarkdownTechnicalSplit", text)
+        self.assertIn("stateSaver = listSaver<Map<String, Double>, String>(", text)
+        self.assertIn("flat.chunked(2).filter { it.size == 2 }", text)
+        self.assertIn("val nearest = value.toInt()", text)
+        self.assertIn("kotlin.math.abs(value - nearest) < 1e-6 && nearest in block.labels.indices", text)
+
+    def test_4_0_1_slider_label_and_formula_metadata_wrap_for_large_fonts(self):
+        text = read(RENDERER)
+        self.assertIn("val labelWidth = (108f * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)).dp", text)
+        self.assertIn("modifier = Modifier.width(labelWidth)", text)
+        start = text.index("private fun RichMathBlock")
+        tail = text[start:]
+        next_fun = tail.find("\nprivate fun ", len("private fun RichMathBlock"))
+        section = tail[:next_fun] if next_fun >= 0 else tail
+        self.assertIn("FlowRow(", section)
+        self.assertIn("verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2)", section)
+
+    def test_4_0_1_plot_renderer_imports_theme_tokens_and_drops_unused_helper(self):
+        text = read(RENDERER)
+        self.assertIn("import androidx.compose.foundation.layout.fillMaxSize", text)
+        self.assertIn("import me.rerere.rikkahub.data.ai.rm4.Rm4PlotViewport", text)
+        self.assertIn("val flowColor = scheme.", text)
+        self.assertNotIn("val flowColor = Color(0xFF20A464)", text)
+        self.assertNotIn("internal fun squaredDistance", read(PLOT_MATH))
 
 
 if __name__ == "__main__":
