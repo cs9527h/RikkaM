@@ -1,7 +1,9 @@
 package me.rerere.rikkahub.ui.theme
 
 import androidx.compose.ui.unit.dp
+import me.rerere.rikkahub.data.datastore.DisplaySetting
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -22,6 +24,16 @@ class Rm42DesignContractTest {
         assertTrue("用户气泡圆角应大于常规卡片圆角", Rm42Design.userBubbleRadius > Rm42Design.cardRadius)
         assertTrue("用户气泡内边距应保证触控舒适", Rm42Design.userBubblePaddingHorizontal >= 14.dp)
         assertTrue("用户气泡垂直内边距应避免文字贴边", Rm42Design.userBubblePaddingVertical >= 8.dp)
+    }
+
+    @Test
+    fun readingFirstHeaderIsOptInWithoutBreakingLegacyAvatarSettings() {
+        val display = DisplaySetting()
+        assertFalse("4.2 默认不渲染每条消息的重复身份栏", display.showMessageIdentityHeader)
+        // 旧开关保留，开启身份栏后仍可控制头像/模型图标/模型名称。
+        assertTrue(display.showUserAvatar)
+        assertTrue(display.showModelIcon)
+        assertTrue(display.showModelName)
     }
 
     @Test

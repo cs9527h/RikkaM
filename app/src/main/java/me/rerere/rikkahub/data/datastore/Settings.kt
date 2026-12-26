@@ -198,6 +198,11 @@ data class DisplaySetting(
     val userAvatar: Avatar = Avatar.Dummy,
     val userNickname: String = "",
     val showUserAvatar: Boolean = true,
+    /**
+     * 4.2 阅读优先布局：默认不在每条消息前重复渲染头像/模型名标题栏。
+     * 需要旧版身份栏时可显式开启，showUserAvatar/showModelIcon/showModelName 仍然生效。
+     */
+    val showMessageIdentityHeader: Boolean = false,
     val showAssistantBubble: Boolean = false,
     val splitAssistantBubbleByParagraph: Boolean = false,
     val bubbleOpacity: Float = 1.0f,

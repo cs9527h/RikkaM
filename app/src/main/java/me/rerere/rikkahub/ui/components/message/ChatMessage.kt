@@ -267,7 +267,30 @@ fun ChatMessage(
         // 2.3.2：间距全部显式给出，让元信息块的顶边能取到 0（与块内那一段同值）
         verticalArrangement = Arrangement.spacedBy(RmSpace.None.value)
     ) {
-        // 4.2 阅读优先：模型名已在顶栏呈现，不再在每条回复上方重复头像/名字标题栏。
+        // 4.2 阅读优先：默认不在每条回复上方重复头像/名字标题栏；
+        // 用户显式开启后仍可恢复旧身份栏，showUserAvatar/showModelIcon/showModelName 继续生效。
+        if (settings.displaySetting.showMessageIdentityHeader && !message.parts.isEmptyUIMessage()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.messageHeaderGap.value, Alignment.End),
+            ) {
+                ChatMessageAssistantAvatar(
+                    message = message,
+                    model = model,
+                    assistant = assistant,
+                    loading = loading,
+                    modifier = Modifier.weight(1f)
+                )
+                ChatMessageUserAvatar(
+                    message = message,
+                    avatar = settings.userAvatar,
+                    nickname = settings.userNickname,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(Modifier.height(spacing.messageVertical.value))
+        }
         CompositionLocalProvider(
             LocalTextStyle provides textStyle,
             LocalWorkspaceId provides assistant?.workspaceId?.toString(),
@@ -628,7 +651,7 @@ private fun MessagePartsBlock(
                                         onLongPress = { onMessageLongPress(userVisibleText) },
                                         // 4.2：中性气泡靠右、限制宽度；不再使用高饱和 primaryContainer 和尖角尾巴。
                                         modifier = Modifier
-                                            .align(Alignment.End)
+                                            .align(Alignment.TopEnd)
                                             .widthIn(max = maxWidth * Rm42Design.userBubbleMaxWidthFraction)
                                             .animateContentSize(),
                                     ) {

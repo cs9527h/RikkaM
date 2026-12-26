@@ -708,6 +708,8 @@
   <string name="setting_display_page_show_token_usage_title">トークンとコンテキスト統計を表示</string>
   <string name="setting_display_page_show_updates_title">アップデートを表示</string>
   <string name="setting_display_page_show_user_avatar_desc">チャットメッセージにユーザーアバターを表示するかどうか</string>
+  <string name="setting_display_page_show_message_header_title">メッセージの識別ヘッダーを表示</string>
+  <string name="setting_display_page_show_message_header_desc">各メッセージの前にアバター、モデルアイコン、モデル名を表示します。読みやすさを優先するため既定ではオフです。</string>
   <string name="setting_display_page_show_user_avatar_title">ユーザーアバターを表示</string>
   <string name="setting_display_page_skip_crop_image_desc">画像選択後のトリミングを省略</string>
   <string name="setting_display_page_skip_crop_image_title">画像編集をスキップ</string>

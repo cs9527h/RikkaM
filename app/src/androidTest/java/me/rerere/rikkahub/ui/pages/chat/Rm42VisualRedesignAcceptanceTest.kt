@@ -252,20 +252,20 @@ class Rm42VisualRedesignAcceptanceTest {
         }
         compose.waitForIdle()
         compose.waitUntil(timeoutMillis = 15_000) {
-            compose.onAllNodesWithTag("rm42_assistant_content").fetchSemanticsNodes().isNotEmpty() &&
-                compose.onAllNodesWithTag("chat_input").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithTag("rm42_assistant_content", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodesWithTag("chat_input", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
 
         // 用户消息：中性气泡靠右且不超过 84% 宽度；旧版每消息头像/昵称标题不再渲染。
-        val userTurn = compose.onNodeWithTag("rm42_user_turn").getUnclippedBoundsInRoot()
-        val bubbles = compose.onAllNodesWithTag("chat_message_bubble").fetchSemanticsNodes()
+        val userTurn = compose.onNodeWithTag("rm42_user_turn", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val bubbles = compose.onAllNodesWithTag("chat_message_bubble", useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue("应仅用户消息使用气泡", bubbles.size == 1)
-        val bubble = compose.onAllNodesWithTag("chat_message_bubble")[0].getUnclippedBoundsInRoot()
+        val bubble = compose.onAllNodesWithTag("chat_message_bubble", useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
         val turnWidth = (userTurn.right - userTurn.left).value
         val bubbleWidth = (bubble.right - bubble.left).value
         assertTrue("用户气泡宽度 $bubbleWidth 应不超过阅读列 84% ($turnWidth)", bubbleWidth <= turnWidth * 0.86f + 1f)
         assertTrue("用户气泡应靠右", bubble.right.value <= userTurn.right.value + 1f && bubble.right.value >= userTurn.right.value - 24f)
-        assertTrue("消息操作栏必须存在", compose.onAllNodesWithTag("message_action_row").fetchSemanticsNodes().isNotEmpty())
+        assertTrue("消息操作栏必须存在", compose.onAllNodesWithTag("message_action_row", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
 
         // 浅色 100% 字号：顶部普通聊天阅读界面。
         val lightShot = screenshot("rm42-chat-light.png")
@@ -304,10 +304,10 @@ class Rm42VisualRedesignAcceptanceTest {
         screenshot("rm42-chat-light-font200.png")
 
         // 200% 字号下用户气泡仍不越出页面、输入栏和消息操作仍可访问。
-        val wideTurn = compose.onNodeWithTag("rm42_user_turn").getUnclippedBoundsInRoot()
-        val wideBubble = compose.onAllNodesWithTag("chat_message_bubble")[0].getUnclippedBoundsInRoot()
+        val wideTurn = compose.onNodeWithTag("rm42_user_turn", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val wideBubble = compose.onAllNodesWithTag("chat_message_bubble", useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
         assertTrue("200% 字号气泡不得越出页面", wideBubble.left.value >= -1f && wideBubble.right.value <= wideTurn.right.value + 1f)
-        assertTrue("200% 字号输入栏仍存在", compose.onAllNodesWithTag("chat_input").fetchSemanticsNodes().isNotEmpty())
+        assertTrue("200% 字号输入栏仍存在", compose.onAllNodesWithTag("chat_input", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
 
         // 回到 100% 字号，验证阶段切换是本地交互，不触发任何模型请求。
         compose.runOnIdle {

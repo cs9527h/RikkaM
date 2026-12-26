@@ -39,3 +39,24 @@
 - 禁止削弱既有安全、回归、编译、Lint、Android8、覆盖升级、签名及体积门禁。新增真实行为测试并推送 Draft PR；每个可见改动提供 before/after、源码、测试与已知限制。版本发布另行批准。
 - 多 Agent 可按聊天/排版、图表与科学交互、公式与表格、流式与性能、QA 分工；共享渲染文件明确所有权，主 Agent 统一视觉系统及集成。优先重构渲染而非改协议；不重复全项目审计。
 - 执行 Agent 必须继续实际改代码、编译、测试、归档，不止输出计划。首批补丁需要复跑既有 Python 契约、JVM/Android 仪器化，特别是 200% 长公式、完整滑块标签与参数联动；发现失败修真实根因，不以放宽断言或增加等待绕过。
+
+## 4.2.0 候选实现记录（随验收持续更新）
+
+### 设计系统与阅读优先聊天首版
+
+- 新增 `Rm42Design` 语义 token：阅读列宽上限 760dp；用户气泡最大宽度 84%、22dp 对称圆角、水平/垂直内边距 16/10dp；面板/卡片/代码/输入栏圆角 18/16/14/28dp；统一使用 Material3 颜色角色（`surfaceContainerHighest` 中性用户气泡、`surfaceContainerLow` 面板/代码/输入栏、`outlineVariant` 低透明度细边框），不建立第二套冲突主题。
+- 聊天消息：默认不渲染每条消息前重复的头像/模型名标题栏；助手回复继续铺在页面表面。为保留历史功能，新增 `DisplaySetting.showMessageIdentityHeader`（默认 `false`，9 种语言设置文案与设置页开关）；显式开启后恢复旧身份栏，`showUserAvatar`/`showModelIcon`/`showModelName` 仍生效。
+- 用户消息气泡：由 `primaryContainer` 改为中性 `surfaceContainerHighest`，靠右且最多占阅读列 84%，不再使用尖角尾巴；按下仅微收圆角。
+- 输入栏：单层 28dp 大圆角胶囊、1dp 细边框与轻阴影，内部 22dp 圆角 TextField，保留附件、快捷消息、语音、模型选择、全屏编辑、发送/停止及 48dp 无障碍命中区。
+- 排版/代码：Markdown 标题阶梯 1.42/1.28/1.16/1.07/1.0/0.94、半粗字重、1.32 行高、行内代码中性色与浅底、块间距跟随字号；代码块去掉深色头部条、14dp 圆角与细边框；`MarkdownBlock` 去掉额外 4dp 水平内边距。
+- 消息节奏：`RmSpacingTokens` 默认 `messageVertical=8dp`、`messageSameRoleGap=12dp`、`messageRoleChangeGap=24dp`、用户气泡内边距 16/10dp；保持 `contentBlockGap=Xs` 与 `messageMetaGap=None` 等既有布局/无障碍契约。
+- 新增真实生产路径验收 `Rm42VisualRedesignAcceptanceTest`：同一欧姆定律对话（普通 Markdown + 数学公式 + 代码 + `rm4-ui` 参数/图表/阶段）在浅色/深色、100%/200% 字号下截图（`rm42-chat-light.png`、`rm42-chat-dark.png`、`rm42-chat-light-font200.png`、`rm42-chat-rich.png`），同步写入 `files/rm4-screens` 与公共 `Pictures/RikkaM-RM4`，断言用户气泡宽度/对齐、消息操作栏、输入栏、公式/富媒体存在及阶段本地切换。
+- 源码契约：`scripts/test_rm42_visual_redesign_contracts.py`、`Rm42DesignContractTest`；新增测试类接 `rm4-surface` CI 批次（类清单与期望类一致）。
+
+### 尚未完成（不得提前关闭）
+
+- 公式/表格、图表与阶段教学并行改造的整合结果与真实截图复测。
+- 最终提交的完整 CI（主 CI、Android Lint、Android 8、APK size 等）和签名候选 APK 校验。
+- 4.1.1 与 4.2.0 同场景真实前后对照截图的逐张目视审查结论。
+- 320dp/常规手机/640dp/折叠屏、九语言人工验收、真机性能/耗电/TalkBack、真实外部模型 API 验证。
+- 完整图表手势缩放/平移/全屏、`science_plot` 双轴统一、跨阶段参数聚合、历史数值格式统一、记忆无答案误召回与 P99 尾延迟调查等遗留专项。

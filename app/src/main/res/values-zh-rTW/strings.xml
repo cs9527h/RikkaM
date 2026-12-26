@@ -717,6 +717,8 @@
   <string name="setting_display_page_show_token_usage_title">顯示Token和上下文統計</string>
   <string name="setting_display_page_show_updates_title">顯示更新</string>
   <string name="setting_display_page_show_user_avatar_desc">是否在聊天消息中顯示用戶頭像</string>
+  <string name="setting_display_page_show_message_header_title">顯示訊息身分列</string>
+  <string name="setting_display_page_show_message_header_desc">在每則訊息前顯示頭像、模型圖示與模型名稱；預設關閉以保持閱讀優先的簡潔版面</string>
   <string name="setting_display_page_show_user_avatar_title">顯示用戶頭像</string>
   <string name="setting_display_page_skip_crop_image_desc">選圖或拍照後跳過裁剪</string>
   <string name="setting_display_page_skip_crop_image_title">跳過圖片編輯</string>

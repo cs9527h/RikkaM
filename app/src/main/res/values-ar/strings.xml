@@ -867,6 +867,8 @@
   <string name="setting_display_page_show_token_usage_title">إظهار إحصاءات Token والسياق</string>
   <string name="setting_display_page_show_updates_title">إظهار التحديثات</string>
   <string name="setting_display_page_show_user_avatar_desc">تحديد ما إذا كان سيتم عرض صورة المستخدم الرمزية في رسائل الدردشة</string>
+  <string name="setting_display_page_show_message_header_title">عرض شريط هوية الرسالة</string>
+  <string name="setting_display_page_show_message_header_desc">إظهار الصورة الرمزية وأيقونة النموذج واسم النموذج قبل كل رسالة. معطّل افتراضيًا لتخطيط قراءة أنظف.</string>
   <string name="setting_display_page_show_user_avatar_title">إظهار صورة المستخدم الرمزية</string>
   <string name="setting_display_page_skip_crop_image_desc">تخطي القص بعد اختيار الصورة</string>
   <string name="setting_display_page_skip_crop_image_title">تخطي تعديل الصور</string>

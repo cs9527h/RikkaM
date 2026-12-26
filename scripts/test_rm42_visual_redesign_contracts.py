@@ -49,15 +49,12 @@ class Rm42VisualRedesignContracts(unittest.TestCase):
 
     def test_chat_message_uses_reading_first_layout_without_repeated_header(self):
         source = read("app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt")
-        # 不再在每条消息前渲染头像/模型名标题栏，避免重复标题与技术信息堆积。
-        self.assertNotIn(
-            "ChatMessageAssistantAvatar(\n                    message = message,",
-            source,
-        )
-        self.assertNotIn(
-            "ChatMessageUserAvatar(\n                    message = message,",
-            source,
-        )
+        # 默认不渲染每条消息前重复的头像/模型名标题栏；旧设置通过显式总开关保留。
+        self.assertIn("showMessageIdentityHeader", source)
+        self.assertIn("settings.displaySetting.showMessageIdentityHeader", source)
+        settings = read("app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt")
+        self.assertIn("val showMessageIdentityHeader: Boolean = false", settings)
+        self.assertNotIn("if (!message.parts.isEmptyUIMessage()) {\n            Row(", source)
         self.assertIn("BoxWithConstraints", source)
         self.assertIn("Rm42Design.userBubbleColor", source)
         self.assertIn("Rm42Design.userBubbleMaxWidthFraction", source)

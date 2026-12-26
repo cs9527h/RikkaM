@@ -140,11 +140,19 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                     title = { Text(stringResource(R.string.setting_page_message_display_settings)) },
                 ) {
                     switchItem(
-                        checked = displaySetting.showUserAvatar,
-                        onCheckedChange = { updateDisplaySetting(displaySetting.copy(showUserAvatar = it)) },
-                        supportingContent = { Text(stringResource(R.string.setting_display_page_show_user_avatar_desc)) },
-                        headlineContent = { Text(stringResource(R.string.setting_display_page_show_user_avatar_title)) },
+                        checked = displaySetting.showMessageIdentityHeader,
+                        onCheckedChange = { updateDisplaySetting(displaySetting.copy(showMessageIdentityHeader = it)) },
+                        supportingContent = { Text(stringResource(R.string.setting_display_page_show_message_header_desc)) },
+                        headlineContent = { Text(stringResource(R.string.setting_display_page_show_message_header_title)) },
                     )
+                    if (displaySetting.showMessageIdentityHeader) {
+                        switchItem(
+                            checked = displaySetting.showUserAvatar,
+                            onCheckedChange = { updateDisplaySetting(displaySetting.copy(showUserAvatar = it)) },
+                            supportingContent = { Text(stringResource(R.string.setting_display_page_show_user_avatar_desc)) },
+                            headlineContent = { Text(stringResource(R.string.setting_display_page_show_user_avatar_title)) },
+                        )
+                    }
                     formItem(
                         headlineContent = { Text(stringResource(R.string.setting_chat_layout_mode)) },
                     ) {

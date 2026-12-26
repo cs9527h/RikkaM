@@ -714,6 +714,8 @@
   <string name="setting_display_page_enable_latex_rendering_title">LaTeX-Darstellung aktivieren</string>
   <string name="setting_display_page_show_updates_title">Updates anzeigen</string>
   <string name="setting_display_page_show_user_avatar_desc">Ob dein Avatar in Chat-Nachrichten angezeigt wird</string>
+  <string name="setting_display_page_show_message_header_title">Nachrichten-Identitätsleiste anzeigen</string>
+  <string name="setting_display_page_show_message_header_desc">Avatar, Modellsymbol und Modellname vor jeder Nachricht anzeigen. Standardmäßig aus für ein klares Leselayout.</string>
   <string name="setting_display_page_show_user_avatar_title">Benutzeravatar anzeigen</string>
   <string name="setting_display_page_skip_crop_image_desc">Zuschneiden nach Bildauswahl überspringen</string>
   <string name="setting_display_page_skip_crop_image_title">Bildbearbeitung überspringen</string>
