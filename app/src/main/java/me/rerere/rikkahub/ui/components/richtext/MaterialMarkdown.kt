@@ -130,7 +130,7 @@ object MaterialMarkdownDefaults {
         details = { block, summary, content -> Details(block, summary, content) },
     )
 
-    private val HeadingScales = floatArrayOf(1.5f, 1.375f, 1.25f, 1.125f, 1f, 0.875f)
+    private val HeadingScales = floatArrayOf(1.42f, 1.28f, 1.16f, 1.07f, 1f, 0.94f)
 
     /** 标题字号按 [textStyle] 的字号等比放大，正文字号变化时标题跟着变 */
     @Composable
@@ -142,21 +142,22 @@ object MaterialMarkdownDefaults {
                 headings = HeadingScales.map { scale ->
                     if (fontSize.isSp) {
                         TextStyle(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = fontSize * scale,
-                            lineHeight = fontSize * (scale * 1.25f),
+                            lineHeight = fontSize * (scale * 1.32f),
                         )
                     } else {
-                        TextStyle(fontWeight = FontWeight.Bold)
+                        TextStyle(fontWeight = FontWeight.SemiBold)
                     }
                 },
                 link = SpanStyle(color = colorScheme.primary, textDecoration = TextDecoration.Underline),
                 inlineCode = SpanStyle(
-                    color = colorScheme.primary,
+                    color = colorScheme.onSurface,
+                    background = colorScheme.surfaceContainerHigh,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 0.9.em,
                 ),
-                blockSpacing = 12.dp,
+                blockSpacing = 14.dp,
                 markerColor = colorScheme.primary,
                 // RM-019：引用块标记原来用 outlineVariant，深色模式只有 1.2–1.8:1，改次要文字色后 ≥5.36:1
                 quoteColor = colorScheme.onSurfaceVariant,

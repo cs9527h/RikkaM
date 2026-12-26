@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import me.rerere.rikkahub.data.datastore.DisplaySetting
+import me.rerere.rikkahub.ui.theme.Rm42Design
 
 // 顶部栏按钮的浮动胶囊容器，背景效果与底部输入框保持一致；
 // 背景单独一层，按 [showBackground] 淡入淡出，按钮本身始终显示
@@ -29,7 +30,7 @@ fun ChatTopBarCapsule(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val containerColor = Rm42Design.composerColor
     val backgroundAlpha by animateFloatAsState(
         targetValue = if (showBackground) 1f else 0f,
         label = "ChatTopBarCapsuleBackground",
@@ -48,7 +49,7 @@ fun ChatTopBarCapsule(
                         shape = CircleShape,
                     ),
                 shape = CircleShape,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                border = BorderStroke(1.dp, Rm42Design.subtleHairlineColor),
                 color = if (displaySetting.enableBlurEffect) Color.Transparent else containerColor,
                 content = {},
             )

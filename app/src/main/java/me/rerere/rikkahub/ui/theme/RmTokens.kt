@@ -311,14 +311,14 @@ object RmTextScale {
  */
 data class RmSpacingTokens(
     // 聊天消息内部节奏
-    val messageVertical: RmSpace = RmSpace.Xs,
+    val messageVertical: RmSpace = RmSpace.Sm,
     val messageHeaderGap: RmSpace = RmSpace.Sm,
     val messageActionGap: RmSpace = RmSpace.Xs,
     val messageActionRowPadding: RmSpace = RmSpace.Xs,
     /** 同角色连续消息：贴紧，形成一组。 */
-    val messageSameRoleGap: RmSpace = RmSpace.Sm,
+    val messageSameRoleGap: RmSpace = RmSpace.Md,
     /** 角色切换：拉开，让「谁在说话」一眼可见。 */
-    val messageRoleChangeGap: RmSpace = RmSpace.Xl,
+    val messageRoleChangeGap: RmSpace = RmSpace.Xxl,
     val messageListPadding: RmSpace = RmSpace.Lg,
     // 通用区域内边距
     val cardPadding: RmSpace = RmSpace.Lg,
@@ -401,7 +401,7 @@ data class RmSizeTokens(
 
 /** 聊天界面专用的视觉常量（RM-013）。 */
 data class RmChatTokens(
-    val bubblePaddingHorizontal: RmSpace = RmSpace.Md,
+    val bubblePaddingHorizontal: RmSpace = RmSpace.Lg,
     val bubblePaddingVertical: RmSpace = RmSpace.Snug,
     /** 头像直径：既有视觉 28dp，单独定义而不是借用间距档位，免得为了对齐标度把头像改小。 */
     val avatarSizeDp: Int = 28,

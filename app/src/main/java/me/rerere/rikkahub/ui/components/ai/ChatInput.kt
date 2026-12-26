@@ -127,6 +127,7 @@ import me.rerere.rikkahub.ui.pages.chat.VoicePhase
 import me.rerere.rikkahub.ui.pages.chat.VoiceSessionState
 import me.rerere.rikkahub.ui.theme.RmTextEmphasis
 import kotlin.uuid.Uuid
+import me.rerere.rikkahub.ui.theme.Rm42Design
 import me.rerere.rikkahub.ui.theme.RmSpace
 import me.rerere.rikkahub.ui.theme.RmTheme
 
@@ -159,18 +160,13 @@ fun ChatInput(
     onStopVoiceMode: () -> Unit = {},
 ) {
     val toaster = LocalToaster.current
-    val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val containerColor = Rm42Design.composerColor
 
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
 
-    val themeShape = MaterialTheme.shapes.largeIncreased
-    val containerShape = RoundedCornerShape(
-        topStart = themeShape.topStart,
-        topEnd = themeShape.topEnd,
-        bottomEnd = themeShape.bottomEnd,
-        bottomStart = themeShape.bottomStart,
-    )
+    // 4.2：一个柔和的大圆角输入胶囊，而不是多层带边框的卡片。
+    val containerShape = Rm42Design.composerShape
     val modelListState = rememberModelListState(
         modelId = chatModel?.id,
         providers = settings.providers,
@@ -264,11 +260,12 @@ fun ChatInput(
                         ),
                     shape = containerShape,
                     tonalElevation = 0.dp,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    shadowElevation = 1.dp,
+                    border = BorderStroke(1.dp, Rm42Design.hairlineColor),
                     color = if (settings.displaySetting.enableBlurEffect) Color.Transparent else containerColor,
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = RmSpace.Sm.value, vertical = RmSpace.Xs.value),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(RmSpace.Hairline.value)
                     ) {
                         if (voiceState.phase != VoicePhase.Off) {
@@ -679,7 +676,7 @@ private fun TextInputRow(
                 .onFocusChanged {
                     isFocused = it.isFocused
                 },
-            shape = MaterialTheme.shapes.largeIncreased,
+            shape = Rm42Design.composerContentShape,
             placeholder = {
                 Text(stringResource(R.string.chat_input_placeholder))
             },
@@ -687,7 +684,7 @@ private fun TextInputRow(
             // 输入框会从 56dp 一下长到 80dp，这就是"打字时输入框突然变胖"的来源。
             // 收到 12/6 之后聚焦高度 48+12=60dp，文字也不再被 16dp 空白架空。
             // 高度下限仍是 M3 的 TextFieldDefaults.MinHeight = 56dp（改它需要重写 decorationBox），多行扩展不变。
-            contentPadding = PaddingValues(start = RmSpace.Md.value, top = RmSpace.Tight.value, end = RmSpace.Md.value, bottom = RmSpace.Tight.value),
+            contentPadding = PaddingValues(start = 14.dp, top = 6.dp, end = 14.dp, bottom = 6.dp),
             lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,

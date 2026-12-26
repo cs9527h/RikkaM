@@ -1,14 +1,19 @@
 {
-  "version": "4.1.1",
+  "version": "4.2.0",
   "measured": false,
-  "physicalDeviceStatus": "unmeasured_for_4.1.1",
-  "source": "4.1.1 原生富媒体体验深度优化版：API35 x86_64 模拟器候选/覆盖升级与同机性能摘要通过；未做真机复测",
+  "physicalDeviceStatus": "unmeasured_for_4.2.0",
+  "source": "4.2.0 全新聊天体验与视觉重塑开发候选：尚无 4.2.0 正式性能采样；未做真机复测",
   "device": "未做真机采样（仅 API35 x86_64 模拟器）",
   "buildType": "release",
   "thresholdPercent": 10,
   "metrics": {},
-  "note": "4.1.1 未做真机性能、耗电与长期运行复测，不将模拟器结果当作真机性能结论；同机模拟器摘要见 docs/releases/4.1.1.md 与 docs/rm411/DEV_LEDGER.md。",
+  "note": "4.2.0 未做真机性能、耗电与长期运行复测，不将模拟器结果当作真机性能结论；开发候选性能对比与限制见 docs/releases/4.2.0.md 与 docs/rm420/。",
   "versionHistory": [
+    {
+      "version": "4.2.0",
+      "measured": "unmeasured",
+      "source": "全新聊天体验与视觉重塑：4.2.0 正式性能采样待完成；真机未复测"
+    },
     {
       "version": "4.1.1",
       "measured": "unmeasured",
