@@ -4633,7 +4633,7 @@ private fun Rm4WaveCanvas(
             Rm4PlotSeries.splitFiniteSegments(points.map { it.x to it.y }).forEach { segment ->
                 val path = Path()
                 segment.forEachIndexed { i, (x, y) ->
-                    val px = left + (right - left) * x / (data.size - 1)
+                    val px = left + (right - left) * (x.toFloat() / (data.size - 1).toFloat())
                     val py = midY - (y / maxAbs * (bottom - top) / 2f).toFloat()
                     if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
                 }

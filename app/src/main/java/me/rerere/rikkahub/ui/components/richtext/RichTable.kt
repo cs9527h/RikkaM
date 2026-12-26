@@ -16,6 +16,7 @@ import me.rerere.bettertext.markdown.MarkdownInlineContent
 import me.rerere.bettertext.markdown.TableCell
 import me.rerere.bettertext.markdown.plainText
 import me.rerere.ui.table.DataTable
+import kotlin.math.max
 
 /**
  * 表格列宽策略：短标签列收紧到可读下限，长文本列给足换行宽度；
