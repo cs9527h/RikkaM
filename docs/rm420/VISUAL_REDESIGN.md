@@ -60,3 +60,12 @@
 - 4.1.1 与 4.2.0 同场景真实前后对照截图的逐张目视审查结论。
 - 320dp/常规手机/640dp/折叠屏、九语言人工验收、真机性能/耗电/TalkBack、真实外部模型 API 验证。
 - 完整图表手势缩放/平移/全屏、`science_plot` 双轴统一、跨阶段参数聚合、历史数值格式统一、记忆无答案误召回与 P99 尾延迟调查等遗留专项。
+
+
+## 2026-12-27 最终候选收口记录
+
+- 最终源码提交 `45399a10c7fbcf15ca1867e8d2ca7c764df0add7`：修复 `DataTable` 第一阶段 subcompose 泄漏重复语义节点（首轮仅测尺寸，`clearAndSetSemantics {}`，保留第二轮真实无障碍单元格）；图表全屏入口改为 `全屏查看` 并带唯一内容描述，避免与公式 `全屏` 冲突；`Rm42VisualRedesignAcceptanceTest` 的富媒体截图滚动到参数面板。
+- CI run `51983263630`：misc job `160724594291` success，0 `CONNECTED_TEST_FAILURE`，`Rm4SurfaceAcceptanceTest`、`Rm4MathLayoutRegressionTest`、`Rm4NativeRichMediaAcceptanceTest`、`Rm4RichMedia411AcceptanceTest`、`Rm42VisualRedesignAcceptanceTest` 全部通过；`Instrumented tests (pr-only gates)` 收尾时仍在运行（未计通过）。其余关联工作流（APK size、Android 8、RM-011/018/021、Regression evidence 等）success；候选工作流 `51983331031` success。
+- 候选 APK：`RikkaM-4.2.0.apk` 19,646,537 B，SHA-256 `b73d9a8da52f712af5a60b47fd978d50d5738f366a52dfec66c0db0920d2ba72`，V2 证书 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`，包名 4.2.0/122 minSdk 26 targetSdk 37 arm64-v8a+x86_64；0.2.4(v10)→4.2.0(v122) 覆盖升级 passed（DB/sidecar/legacy 备份保留）；性能数据仅 API35 x86_64 模拟器（非真机）。
+- 前后截图与逐张审查归档 `docs/acceptance/rm42/README.md`；未完成项保持：完整图表手势/缩放/平移/全屏、science_plot 双轴统一、跨阶段参数聚合、历史数值格式统一、流式/多设备矩阵、记忆无答案误召回 5/20、P99 可重复性调查、真实外部 API/真机/耗电/无障碍/多语言人工验收。
+- PR #876 保持 Draft；未经用户明确批准不合并、不发布 4.2.0、不更新官网/国内镜像。
