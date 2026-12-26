@@ -1582,8 +1582,15 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                         Text(rm4UiText("重置视图", "Reset view"), style = MaterialTheme.typography.labelSmall)
                     }
                 }
-                TextButton(onClick = { fullscreen = true }) {
-                    Text(rm4UiText("全屏", "Full screen"), style = MaterialTheme.typography.labelSmall)
+                val plotFullscreenLabel = rm4UiText(
+                    "全屏查看：${block.title.ifBlank { block.id.ifBlank { "图表" } }}",
+                    "View full screen: ${block.title.ifBlank { block.id.ifBlank { "chart" } }}",
+                )
+                TextButton(
+                    onClick = { fullscreen = true },
+                    modifier = Modifier.semantics { contentDescription = plotFullscreenLabel },
+                ) {
+                    Text(rm4UiText("全屏查看", "Full screen view"), style = MaterialTheme.typography.labelSmall)
                 }
             }
             TextButton(onClick = { showPlotDetails = !showPlotDetails }) {

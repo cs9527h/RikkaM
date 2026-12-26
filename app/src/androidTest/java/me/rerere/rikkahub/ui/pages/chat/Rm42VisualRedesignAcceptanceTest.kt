@@ -285,8 +285,19 @@ class Rm42VisualRedesignAcceptanceTest {
         compose.waitUntil(timeoutMillis = 15_000) {
             compose.onAllNodesWithText("参数变化与交互图表", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("确定已知量", substring = true).performScrollTo()
+        val richHeading = compose.onNodeWithText("参数变化与交互图表", substring = true)
+        richHeading.performScrollTo()
         compose.waitForIdle()
+        val headingTopDp = richHeading.getUnclippedBoundsInRoot().top.value
+        if (headingTopDp > 16f) {
+            val density = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
+            compose.onNodeWithTag("rm42-chat-list").performSemanticsAction(SemanticsActions.ScrollBy) {
+                it(0f, (headingTopDp - 12f) * density)
+            }
+            compose.waitForIdle()
+        }
+        val settledTopDp = richHeading.getUnclippedBoundsInRoot().top.value
+        assertTrue("富媒体截图应滚动到参数/图表区域，实际 top=$settledTopDp", settledTopDp < 80f)
         screenshot("rm42-chat-rich.png")
 
         compose.runOnIdle { dark.value = true }
