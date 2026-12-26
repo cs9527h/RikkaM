@@ -1,8 +1,8 @@
 # RikkaM 4.1.1 开发台账（原生富媒体体验深度优化与通用交互升级）
 
 - 分支：`feat/rm-4.1.1-rich-media`；基线：4.1.0 正式发布后的 `master`（4.1.0 合并提交 `ca6b997015db4a38035fe2701d359aa1f47d3d70`，正式版 `v4.1.0`）。
-- 版本：`4.1.1` / `versionCode 121`；状态：**Draft 候选，未合并、未发布、未改官网/镜像**。
-- 核心提交：`47ba3f1d3`（代码 + 单测/仪器化 + CI 接入 + 静态守卫）；最终代码/候选提交 **`aa27d997f5d5014a29269649caf231db0b899ef4`**（修复提交 `56d96d817`、`95bf35ee3`、`8efcf0fc5`、`b2b0aa786` 等见提交栈）；`aa27d997f` 后为 docs-only 证据提交。
+- 版本：`4.1.1` / `versionCode 121`；状态：**正式发布 v4.1.1**；历史候选验收记录保留，正式发布及未验收边界见 `docs/releases/4.1.1.md`。
+- 核心提交：`47ba3f1d3`（代码 + 单测/仪器化 + CI 接入 + 静态守卫）；最终代码/候选提交 **`aa27d997f5d5014a29269649caf231db0b899ef4`**（修复提交 `56d96d817`、`95bf35ee3`、`8efcf0fc5`、`b2b0aa786` 等见提交栈）；`aa27d997f` 后有文档/截图证据提交，以及最终 HEAD 的版本说明、性能基线记录和官网翻译更新；正式构建重新验收。
 - 约束：保留 `com.rikkahub.mate`、历史正式签名与覆盖升级、Android 8.0/API 26、arm64-v8a+x86_64、九种语言、历史聊天/记忆/数据库/备份、匿名遥测、无广告、不新增付费 API、不绑定厂商、不降门禁、通用 APK ≤ 25,000,000 B。
 
 ## 状态汇总
@@ -212,7 +212,7 @@
 
 | 内容 | 真实结果 |
 |---|---|
-| PR | #874 保持 Draft/open，未合并、未发布、未改官网/镜像 |
+| PR | 候选阶段为 Draft/open；正式发布后已合并，详见版本说明 |
 | CI build | run **51918110178**（https://github.com/cs9527h/RikkaM/actions/runs/51918110178）全部 job success：Build/test/lint、pr-only、guards、主仪器化、misc |
 | misc 归档实证 | artifact `CI-instrumented-misc` ID `17900423483`：`rm4-surface` 9 类 22 tests / 0 failures / 0 errors / 0 skipped；`Rm4NativeRichMediaAcceptanceTest` 5/5、`Rm4RichMedia411AcceptanceTest` 1/1、`Rm4Ux402AcceptanceTest` 3/3 |
 | RM Android 8 | run 51918110141 success |
@@ -234,3 +234,14 @@
 - `8efcf0fc5`：`Rm4Ux402AcceptanceTest` 触摸提示断言同步 `电阻（Ω） =`。
 - `b2b0aa786`：修正 `rm4-surface` 期望类参数逗号笔误并加 Python 契约防回退（未放宽证据门禁）。
 - `aa27d997f`：411 截图同步导出公共 Pictures，保证最终 CI artifact 可归档审查。
+
+
+## 正式发布补充
+
+- GitHub Release [v4.1.1](https://github.com/cs9527h/RikkaM/releases/tag/v4.1.1) 于 2026-12-26 13:40 UTC（北京时间 21:40）发布，stable，PR #874 已合并；合并 SHA `0153c72f541f631c2d5ccbdbbe197422e7871b7b`，最终 PR HEAD `e9cf1fda0581996fb4421b063b8132e42e5bfb13`。
+- 最终 HEAD 的 9 项 PR 工作流均成功（主 CI 另有成功复跑 51948639007）；候选之后除文档/截图外还更新了应用内版本说明、性能基线记录与官网版本翻译，正式构建重新验收，不能将候选等同正式产物。
+- [正式发布流水线 51950757564](https://github.com/cs9527h/RikkaM/actions/runs/51950757564) 全部四个 job success：preflight 160621899089、签名构建 160622002960、0.2.4 覆盖升级 160636210443、发布及镜像 160637282402。正式 APK 两个兼容资产均 19,637,845 B，SHA-256 `70b9519b5c68a1bb9aa52c2f47b9dfb9729eb3a0bc7d1da79c2db99071f72086`；签名构建的 ABI/包名/证书/校验和 guard 通过，预期原证书 SHA-256 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`。覆盖升级为模拟器证据，不等同完整聊天语义迁移。
+- 发布 job 日志确认镜像 APK 双名及 manifest 经过 HTTPS 下载和哈希校验，输出 mirror verified: 4.1.1, 19637845 B，SHA256 与正式资产一致；[README 同步 51955832135](https://github.com/cs9527h/RikkaM/actions/runs/51955832135) 与 [官网部署 51955874381](https://github.com/cs9527h/RikkaM/actions/runs/51955874381) 均成功，README 已显示 v4.1.1；源码 updates.json 首项 4.1.1。
+- 本次发布后核查通过 GitHub API 与 Actions 日志完成；本地网络无法连接 GitHub、国内镜像及官网，未独立下载 APK 或实际访问官网，未进行真实模型 API、真机、TalkBack、耗电和长期运行验收。
+- 合并后 RM-072 历史审计 [51950757574](https://github.com/cs9527h/RikkaM/actions/runs/51950757574) 失败：127 个生产修复提交中 1 个（`7aee8b755`）未被识别为有测试。该提交实际同时新增 Python 契约测试 `test_renderer_composable_copy_is_precomputed_outside_semantics_lambdas`；已复核最终源码及测试，补充现有 RM-072 证据映射，不改审计规则或生产代码。新提交 CI 结果须以实际运行结果为准，不预先声称审计通过。
+- 上述候选阶段的历史测试、未验收及未完成事项保留；不启动 4.1.2，不重发或覆盖已发布资产。
