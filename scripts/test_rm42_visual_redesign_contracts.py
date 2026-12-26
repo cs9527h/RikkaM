@@ -51,7 +51,7 @@ class Rm42VisualRedesignContracts(unittest.TestCase):
         source = read("app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt")
         # 默认不渲染每条消息前重复的头像/模型名标题栏；旧设置通过显式总开关保留。
         self.assertIn("showMessageIdentityHeader", source)
-        self.assertIn("settings.displaySetting.showMessageIdentityHeader", source)
+        self.assertIn("settings.showMessageIdentityHeader", source)
         settings = read("app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt")
         self.assertIn("val showMessageIdentityHeader: Boolean = false", settings)
         self.assertNotIn("if (!message.parts.isEmptyUIMessage()) {\n            Row(", source)

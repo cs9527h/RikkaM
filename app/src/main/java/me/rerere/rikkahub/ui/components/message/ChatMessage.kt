@@ -269,7 +269,7 @@ fun ChatMessage(
     ) {
         // 4.2 阅读优先：默认不在每条回复上方重复头像/名字标题栏；
         // 用户显式开启后仍可恢复旧身份栏，showUserAvatar/showModelIcon/showModelName 继续生效。
-        if (settings.displaySetting.showMessageIdentityHeader && !message.parts.isEmptyUIMessage()) {
+        if (settings.showMessageIdentityHeader && !message.parts.isEmptyUIMessage()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
