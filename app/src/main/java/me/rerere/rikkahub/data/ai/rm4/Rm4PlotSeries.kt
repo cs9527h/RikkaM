@@ -74,12 +74,12 @@ object Rm4PlotSeries {
     /**
      * 清洗轴刻度：保留有限值并夹取到 [min, max]，升序去重。
      * 间距小于 [min, max] 1e-9 的重复刻度只保留靠前的一个，
-     * 避免浮点误差造成重复标签或异常顺序。范围非法时回退到两端。
+     * 避免浮点误差造成重复标签或异常顺序。边界非有限时返回空刻度；
+     * 范围非法（max <= min）时回退到升序的两端，仍保证升序契约。
      */
     fun cleanAxisTicks(ticks: List<Double>, min: Double, max: Double): List<Double> {
-        if (!min.isFinite() || !max.isFinite() || max <= min) {
-            return listOf(min, max).filter { it.isFinite() }.distinct()
-        }
+        if (!min.isFinite() || !max.isFinite()) return emptyList()
+        if (max <= min) return listOf(max, min).distinct()
         val sorted = ticks.filter { it.isFinite() && it >= min && it <= max }.sorted()
         val minGap = (max - min) * 1e-9
         val out = mutableListOf<Double>()

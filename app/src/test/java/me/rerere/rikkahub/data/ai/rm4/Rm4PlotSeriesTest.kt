@@ -29,17 +29,31 @@ class Rm4PlotSeriesTest {
     }
 
     @Test
-    fun `missing point at edges and single point segments are dropped`() {
+    fun `missing point at edges and single point segments are dropped without bridging`() {
+        // 缺失点把两侧切成独立分段；长度不足 2 的分段被丢弃，绝不跨缺失点桥接。
         val points = listOf(
             Double.NaN to 0.0,
             1.0 to 1.0,
             2.0 to Double.NEGATIVE_INFINITY,
             3.0 to 3.0,
         )
-        val segments = Rm4PlotSeries.splitFiniteSegments(points)
-        assertEquals(1, segments.size)
-        assertEquals(listOf(1.0 to 1.0, 3.0 to 3.0), segments[0])
+        assertTrue(Rm4PlotSeries.splitFiniteSegments(points).isEmpty())
         assertTrue(Rm4PlotSeries.splitFiniteSegments(listOf(0.0 to Double.NaN)).isEmpty())
+
+        // 两侧各有 >=2 个有限点时各自成段，尾部的孤立点被丢弃。
+        val withSolidSegments = listOf(
+            0.0 to 0.0,
+            1.0 to 1.0,
+            2.0 to Double.NaN,
+            3.0 to 3.0,
+            4.0 to 4.0,
+            5.0 to Double.POSITIVE_INFINITY,
+            6.0 to 6.0,
+        )
+        val segments = Rm4PlotSeries.splitFiniteSegments(withSolidSegments)
+        assertEquals(2, segments.size)
+        assertEquals(listOf(0.0 to 0.0, 1.0 to 1.0), segments[0])
+        assertEquals(listOf(3.0 to 3.0, 4.0 to 4.0), segments[1])
     }
 
     @Test
