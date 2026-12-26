@@ -1,6 +1,10 @@
 package me.rerere.rikkahub.ui.components.rm4
 
+import android.content.ContentValues
 import android.graphics.Bitmap
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
@@ -72,6 +76,20 @@ class Rm4RichMedia411AcceptanceTest {
         val file = File(dir, name)
         FileOutputStream(file).use { output -> image.compress(Bitmap.CompressFormat.PNG, 100, output) }
         assertTrue("screenshot not saved: ${file.absolutePath}", file.isFile && file.length() > 0L)
+        // connectedAndroidTest 结束会卸载应用并清理 filesDir；同步写入公共 Pictures，供 CI 归档与逐张审查。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/RikkaM-RM4")
+            }
+            val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            if (uri != null) {
+                context.contentResolver.openOutputStream(uri)?.use { output ->
+                    image.compress(Bitmap.CompressFormat.PNG, 100, output)
+                }
+            }
+        }
     }
 
     @Test

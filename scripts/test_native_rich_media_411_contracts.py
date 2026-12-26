@@ -134,6 +134,9 @@ class NativeRichMedia411ContractsTest(unittest.TestCase):
         self.assertIn("复制 LaTeX", test_src)
         self.assertIn("rm4-stage-content-teaching", test_src)
         self.assertIn("SemanticsProperties.Selected", test_src)
+        # 411 截图必须同步导出公共 Pictures（connectedAndroidTest 卸载会清掉 filesDir，否则 CI artifact 无图可审）。
+        self.assertIn("MediaStore.Images.Media.EXTERNAL_CONTENT_URI", test_src)
+        self.assertIn('Environment.DIRECTORY_PICTURES + "/RikkaM-RM4"', test_src)
         # 触摸提示与图例共用语义名称“电阻（Ω）”，不得退回旧裸系列名断言。
         ux402 = read(ROOT / "app/src/androidTest/java/me/rerere/rikkahub/ui/components/rm4/Rm4Ux402AcceptanceTest.kt")
         self.assertIn("电阻（Ω） =", ux402)
