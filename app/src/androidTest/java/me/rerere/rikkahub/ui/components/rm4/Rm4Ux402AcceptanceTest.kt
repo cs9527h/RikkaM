@@ -332,7 +332,7 @@ class Rm4Ux402AcceptanceTest {
             .performTouchInput { click(Offset(width / 2f, height / 2f)) }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("图表触摸提示", substring = true).assertExists()
-        compose.onAllNodesWithText("电阻 =", substring = true).fetchSemanticsNodes().let { assertTrue(it.isNotEmpty()) }
+        compose.onAllNodesWithText("电阻（Ω） =", substring = true).fetchSemanticsNodes().let { assertTrue(it.isNotEmpty()) }
         saveScreenshot("rm4-ux-402-generic-chart.png", "rm4-chart-root")
 
         compose.onNodeWithText("局部放大").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }

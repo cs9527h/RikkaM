@@ -126,6 +126,10 @@ class NativeRichMedia411ContractsTest(unittest.TestCase):
         self.assertIn("复制 LaTeX", test_src)
         self.assertIn("rm4-stage-content-teaching", test_src)
         self.assertIn("SemanticsProperties.Selected", test_src)
+        # 触摸提示与图例共用语义名称“电阻（Ω）”，不得退回旧裸系列名断言。
+        ux402 = read(ROOT / "app/src/androidTest/java/me/rerere/rikkahub/ui/components/rm4/Rm4Ux402AcceptanceTest.kt")
+        self.assertIn("电阻（Ω） =", ux402)
+        self.assertNotIn('onAllNodesWithText("电阻 =", substring = true)', ux402)
 
 
 if __name__ == "__main__":
