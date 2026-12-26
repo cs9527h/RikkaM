@@ -128,14 +128,35 @@ class Rm4ReleaseRegressionsTest(unittest.TestCase):
 
     def test_4_0_1_slider_label_and_formula_metadata_wrap_for_large_fonts(self):
         text = read(RENDERER)
-        self.assertIn("val labelWidth = (108f * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)).dp", text)
-        self.assertIn("modifier = Modifier.width(labelWidth)", text)
+        # 4.2 removes the fixed-width / ellipsis approach instead of merely widening it.
+        slider = text[text.index("private fun Rm42ParameterSlider"):text.index("private fun formatRm4Number")]
+        self.assertIn("Column(", slider)
+        self.assertGreaterEqual(slider.count("Modifier.fillMaxWidth()"), 3)
+        self.assertIn('append("$formattedValue$unit")', slider)
+        self.assertIn('contentDescription = "$label：$formattedValue$unit"', slider)
+        self.assertNotIn("TextOverflow.Ellipsis", slider)
+        self.assertNotIn("maxLines = 1", slider)
+        self.assertNotIn("Modifier.width(", slider)
+        science = text[text.index("private fun RichScienceControl"):text.index("private data class Rm4PlotData")]
+        compact = text[text.index("private fun CompactParameterRow"):text.index("private fun Rm42ParameterSlider")]
+        self.assertIn("Rm42ParameterSlider(", science)
+        self.assertIn("Rm42ParameterSlider(", compact)
         start = text.index("private fun RichMathBlock")
         tail = text[start:]
         next_fun = tail.find("\nprivate fun ", len("private fun RichMathBlock"))
         section = tail[:next_fun] if next_fun >= 0 else tail
         self.assertIn("FlowRow(", section)
         self.assertIn("verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2)", section)
+
+    def test_4_2_formula_reader_hides_raw_source_and_keeps_width(self):
+        math = read(ROOT / "app/src/main/java/me/rerere/rikkahub/ui/components/richtext/MathBlock.kt")
+        self.assertIn("var showSource by rememberSaveable(latex) { mutableStateOf(false) }", math)
+        self.assertIn("showSource = false; expanded = true", math)
+        self.assertIn("if (showSource) {", math)
+        self.assertIn('Modifier.testTag("rm42-formula-source")', math)
+        self.assertIn("FlowRow(", math)
+        self.assertNotIn("fontSize = MaterialTheme.typography.titleLarge.fontSize", math)
+        self.assertNotIn(".horizontalScroll(", math)
 
     def test_4_0_1_plot_renderer_imports_theme_tokens_and_drops_unused_helper(self):
         text = read(RENDERER)

@@ -470,7 +470,7 @@ private fun Rm4DocumentLayoutView(
     includeTechnical: Boolean,
 ) {
     val metrics = currentRm4Metrics()
-    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value * metrics.rowGapScale)) {
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Md.value * metrics.rowGapScale)) {
         val duplicateDocTitle = layout.groups.any { group ->
             group.blocks.size > 1 && group.title.trim().equals(document.title.trim(), ignoreCase = true)
         }
@@ -489,7 +489,7 @@ private fun Rm4SemanticGroupView(group: Rm4SemanticGroup) {
     val sharedParams = LocalRm4SharedParams.current
     val metrics = currentRm4Metrics()
     val showGroupTitle = group.blocks.size > 1 && group.title.isNotBlank()
-    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value * metrics.rowGapScale)) {
+    Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value * metrics.rowGapScale)) {
         if (showGroupTitle) {
             Text(
                 group.title,
@@ -1008,34 +1008,15 @@ private fun RichScienceControl(
             )
         }
         else -> {
-            // 大字号下同步放宽标签列，避免数值被省略号吞掉；普通字号保持紧凑的 108dp。
-            val labelWidth = (108f * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)).dp
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
-            ) {
-                Text(
-                    "$label = ${formatRm4Number(value)}$unit",
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.width(labelWidth),
-                )
-                Slider(
-                    value = value.toFloat().coerceIn(variable.min.toFloat(), variable.max.toFloat()),
-                    onValueChange = { raw ->
-                        val stepped = if (variable.step > 0) {
-                            (Math.round(raw / variable.step) * variable.step).coerceIn(variable.min, variable.max)
-                        } else raw.toDouble().coerceIn(variable.min, variable.max)
-                        onChange(stepped)
-                    },
-                    modifier = Modifier.weight(1f).semantics {
-                        contentDescription = "$label：${formatRm4Number(value)}$unit"
-                    },
-                    valueRange = variable.min.toFloat()..variable.max.toFloat(),
-                )
-            }
+            Rm42ParameterSlider(
+                label = label,
+                unit = unit,
+                value = value,
+                min = variable.min,
+                max = variable.max,
+                step = variable.step,
+                onChange = onChange,
+            )
         }
     }
 }
@@ -3618,30 +3599,57 @@ private fun CompactParameterRow(
     unit: String,
     onChange: (String, Double) -> Unit,
 ) {
-    Row(
+    Rm42ParameterSlider(
+        label = Rm4DisplayFormat.parameterLabel(spec.name),
+        unit = unit,
+        value = value,
+        min = spec.min,
+        max = spec.max,
+        step = spec.step,
+        onChange = { onChange(spec.name, it) },
+    )
+}
+
+/** Reading-first layout: the complete label/value is above a full-width control,
+ * rather than competing with the slider for a fixed-width column. */
+@Composable
+private fun Rm42ParameterSlider(
+    label: String,
+    unit: String,
+    value: Double,
+    min: Double,
+    max: Double,
+    step: Double,
+    onChange: (Double) -> Unit,
+) {
+    val formattedValue = formatRm4Number(value)
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+        verticalArrangement = Arrangement.spacedBy(RmSpace.Hairline.value),
     ) {
         Text(
-            "${Rm4DisplayFormat.parameterLabel(spec.name)} = ${formatRm4Number(value)}$unit",
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(98.dp),
+            text = buildAnnotatedString {
+                append("$label = ")
+                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) {
+                    append("$formattedValue$unit")
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Slider(
-            value = value.toFloat().coerceIn(spec.min.toFloat(), spec.max.toFloat()),
+            value = value.toFloat().coerceIn(min.toFloat(), max.toFloat()),
             onValueChange = { raw ->
-                val stepped = if (spec.step > 0) {
-                    (Math.round(raw / spec.step) * spec.step).coerceIn(spec.min, spec.max)
-                } else raw.toDouble().coerceIn(spec.min, spec.max)
-                onChange(spec.name, stepped)
+                val stepped = if (step > 0) {
+                    (Math.round(raw / step) * step).coerceIn(min, max)
+                } else raw.toDouble().coerceIn(min, max)
+                onChange(stepped)
             },
-            modifier = Modifier.weight(1f).semantics {
-                contentDescription = "${Rm4DisplayFormat.parameterLabel(spec.name)}：${formatRm4Number(value)}$unit"
+            modifier = Modifier.fillMaxWidth().semantics {
+                contentDescription = "$label：$formattedValue$unit"
             },
-            valueRange = spec.min.toFloat()..spec.max.toFloat(),
+            valueRange = min.toFloat()..max.toFloat(),
         )
     }
 }

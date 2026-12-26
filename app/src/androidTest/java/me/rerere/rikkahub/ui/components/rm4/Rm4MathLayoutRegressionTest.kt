@@ -23,6 +23,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -161,6 +162,12 @@ class Rm4MathLayoutRegressionTest {
         compose.onNodeWithText("全屏").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
         compose.onNodeWithText("公式查看").assertExists()
+        compose.onNodeWithTag("rm42-formula-source").assertDoesNotExist()
+        compose.onNodeWithText("显示 LaTeX 源码").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("rm42-formula-source").performScrollTo().assertExists()
+        compose.onNodeWithText("隐藏 LaTeX 源码").performScrollTo().performClick()
+        compose.onNodeWithTag("rm42-formula-source").assertDoesNotExist()
         compose.onNodeWithText("复制 LaTeX").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
         compose.onNodeWithText("关闭").performSemanticsAction(SemanticsActions.OnClick) { it() }

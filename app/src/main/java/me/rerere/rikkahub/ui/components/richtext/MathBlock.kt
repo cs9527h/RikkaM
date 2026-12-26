@@ -6,7 +6,7 @@ import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,12 +27,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.takeOrElse
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import me.rerere.bettertext.latex.LatexBlock
+import me.rerere.rikkahub.ui.components.rm4.rm4UiText
 import me.rerere.rikkahub.ui.theme.RmInset
 import me.rerere.rikkahub.ui.theme.RmSpace
 
@@ -46,36 +48,32 @@ fun MathBlock(
     val style = LocalTextStyle.current
     val context = LocalContext.current
     var expanded by rememberSaveable(latex) { mutableStateOf(false) }
+    var showSource by rememberSaveable(latex) { mutableStateOf(false) }
     val textSize = fontSize.takeOrElse { style.fontSize }
     val textColor = style.color.takeOrElse { LocalContentColor.current }
     val isLongFormula = latex.length > 32 || latex.contains("\\\\") || latex.contains("\\begin") || latex.contains('\n')
 
     Column(modifier = modifier) {
-        Row(
+        // The formula keeps the entire available width. The action sits below it,
+        // and LatexBlock remains the only horizontal scrolling owner.
+        Box(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
+            contentAlignment = Alignment.CenterStart,
         ) {
-            Box(
-                modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.CenterStart,
+            LatexBlock(
+                latex = latex,
+                modifier = Modifier.padding(RmSpace.Sm.value),
+                fontSize = textSize,
+                color = textColor,
+            )
+        }
+        if (isLongFormula) {
+            TextButton(
+                onClick = { showSource = false; expanded = true },
+                modifier = Modifier.align(Alignment.End),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = RmSpace.Sm.value, vertical = RmSpace.Hairline.value),
             ) {
-                // LatexBlock 自带横向滚动（BoxWithConstraints + horizontalScroll）；
-                // 外层不能再次添加 horizontalScroll，否则内层会收到无限最大宽度并抛异常。
-                LatexBlock(
-                    latex = latex,
-                    modifier = Modifier.padding(RmSpace.Sm.value),
-                    fontSize = textSize,
-                    color = textColor,
-                )
-            }
-            if (isLongFormula) {
-                TextButton(
-                    onClick = { expanded = true },
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = RmSpace.Sm.value, vertical = RmSpace.Hairline.value),
-                ) {
-                    Text("全屏", style = MaterialTheme.typography.labelSmall)
-                }
+                Text(rm4UiText("全屏", "Full screen"), style = MaterialTheme.typography.labelSmall)
             }
         }
     }
@@ -99,25 +97,24 @@ fun MathBlock(
                         .padding(RmSpace.Md.value),
                     verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
                 ) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+                        verticalArrangement = Arrangement.spacedBy(RmSpace.Hairline.value),
                     ) {
-                        Text("公式查看", style = MaterialTheme.typography.titleMedium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
-                            TextButton(onClick = {
-                                val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                manager?.setPrimaryClip(ClipData.newPlainText("LaTeX", latex))
-                            }) { Text("复制 LaTeX") }
-                            TextButton(onClick = { expanded = false }) { Text("关闭") }
-                        }
+                        Text(rm4UiText("公式查看", "Formula"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
+                        TextButton(onClick = {
+                            val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            manager?.setPrimaryClip(ClipData.newPlainText("LaTeX", latex))
+                        }) { Text(rm4UiText("复制 LaTeX", "Copy LaTeX")) }
+                        TextButton(onClick = { expanded = false }) { Text(rm4UiText("关闭", "Close")) }
                     }
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
                             .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
                     ) {
                         Box(
                             modifier = Modifier.fillMaxWidth(),
@@ -126,16 +123,23 @@ fun MathBlock(
                             LatexBlock(
                                 latex = latex,
                                 modifier = Modifier.padding(RmSpace.Sm.value),
-                                fontSize = MaterialTheme.typography.titleLarge.fontSize,
+                                fontSize = textSize,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
+                        TextButton(onClick = { showSource = !showSource }) {
+                            Text(if (showSource) rm4UiText("隐藏 LaTeX 源码", "Hide LaTeX source")
+                                 else rm4UiText("显示 LaTeX 源码", "Show LaTeX source"))
+                        }
+                        if (showSource) {
+                            Text(
+                                latex,
+                                modifier = Modifier.testTag("rm42-formula-source"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
-                    Text(
-                        latex,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
         }
