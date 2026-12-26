@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
@@ -157,7 +157,7 @@ class Rm42VisualRedesignAcceptanceTest {
         val dark = mutableStateOf(false)
         val fontScale = mutableFloatStateOf(1f)
         val settings = Settings.dummy()
-        val scrollState = rememberScrollState()
+        val scrollState = ScrollState(0)
         val idleAsr = object : CustomAsrState {
             override val state = MutableStateFlow(ASRState())
             override fun start(onTranscriptChange: (String) -> Unit) = Unit
