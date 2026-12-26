@@ -119,6 +119,14 @@ class NativeRichMedia411ContractsTest(unittest.TestCase):
         workflow = read(WORKFLOW)
         self.assertIn("me.rerere.rikkahub.ui.components.rm4.Rm4RichMedia411AcceptanceTest", workflow)
         self.assertGreaterEqual(workflow.count("me.rerere.rikkahub.ui.components.rm4.Rm4RichMedia411AcceptanceTest"), 2)
+        # 防止 whitespace 分隔的期望类参数误写成逗号（会被 verify 脚本当成一个不存在的类名，证据门禁必失败）。
+        batch_lines = [line for line in workflow.splitlines() if "run_instrumented_test_batch.sh rm4-surface" in line]
+        self.assertEqual(1, len(batch_lines))
+        batch_line = batch_lines[0]
+        expected_part = batch_line.split("'")[2].split()
+        class_part = batch_line.split("'")[1].split(",")
+        self.assertTrue(all("," not in item for item in expected_part))
+        self.assertEqual(class_part, expected_part)
         test_src = read(ANDROID_TEST)
         self.assertIn("48.9%", test_src)
         self.assertIn("右纵轴", test_src)
