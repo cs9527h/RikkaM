@@ -61,8 +61,10 @@ import me.rerere.rikkahub.ui.components.message.ChatMessage
 import me.rerere.rikkahub.ui.components.rm4.LocalRm4UiLanguage
 import me.rerere.rikkahub.ui.components.rm4.Rm4UiLanguage
 import me.rerere.rikkahub.ui.context.LocalASRState
+import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.context.LocalSettings
 import me.rerere.rikkahub.ui.context.LocalToaster
+import me.rerere.rikkahub.ui.context.Navigator
 import me.rerere.rikkahub.ui.hooks.ChatInputState
 import me.rerere.rikkahub.ui.hooks.CustomAsrState
 import me.rerere.ui.toast.rememberToasterState
@@ -171,6 +173,7 @@ class Rm42VisualRedesignAcceptanceTest {
                 LocalASRState provides idleAsr,
                 LocalSettings provides settings,
                 LocalToaster provides rememberToasterState(),
+                LocalNavController provides remember { Navigator(mutableListOf()) },
                 LocalRm4UiLanguage provides Rm4UiLanguage.ZH,
             ) {
                 MaterialExpressiveTheme(
