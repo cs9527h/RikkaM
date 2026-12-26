@@ -57,7 +57,7 @@
 ## 候选 APK 与覆盖升级
 
 - 候选 artifact `RM4-release-candidate-apk` ID **17900447523**，`RikkaM-4.1.1.apk` **19,637,909 B**，SHA-256 **`e29906e567cc538e8572e59f990f2fb1dd1c9f4ff3ac00d73e63a16e03ba97fc`**，`SHA256SUMS.txt` 本地校验 OK；APK 内嵌 revision `aa27d997f5d5014a29269649caf231db0b899ef4`。
-- 本地 `apksigner`：V2 通过，证书 DN `CN=Rikkahub-M, OU=Mate, O=Rikkahub-M, L=Beijing, C=CN`、SHA-256 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`；`aapt2`：`com.rikkahub.mate`、4.1.1/121、minSdk 26、targetSdk 37、`arm64-v8a x86_64`。
+- 本地 `apksigner`：V2 通过，证书主题沿用历史正式签名（旧品牌字面量只保留在正式签名证书与 `docs/releases/4.1.1.md` 白名单记录中，完整 DN 见该版本说明）、SHA-256 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`；`aapt2`：`com.rikkahub.mate`、4.1.1/121、minSdk 26、targetSdk 37、`arm64-v8a x86_64`。
 - 升级 artifact `RM4-release-candidate-upgrade-screens` ID **17901515218**：`signed-upgrade-data.json` `status=passed`、`version_before=10`、`version_after=121`，旧 DB `b159a950…` 与 sidecar/legacy 备份 `409a09a1…` 保留；仅 API35 x86_64 模拟器。
 - 性能（同 artifact `perf-summary.json`，仅 API35 x86_64 模拟器同机 0.2.4 基线，非真机）：冷启动中位 2340→2197 ms；PSS 76,026→75,542 KB；Java 32,628→30,872 KB；Native 12,064→11,268 KB；渲染帧/掉帧 113/109→89/84；p50 101→89 ms、p90 125→133 ms、p95 150→150 ms、p99 150→550 ms（抖动如实记录）。
 - 截图审查见 `docs/acceptance/rm-411/README.md`（Agent 自行目视，非独立审查）。
