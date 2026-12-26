@@ -30,7 +30,6 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -93,12 +92,12 @@ class Rm42VisualRedesignAcceptanceTest {
 
         在同一段电路中，电流与电压成正比、与电阻成反比：
 
-        $$I = \frac{U}{R}$$
+        ${'$'}${'$'}I = \frac{U}{R}${'$'}${'$'}
 
         当电压为 12 V、电阻为 4 Ω 时：
 
-        - 电流：$I = 12 / 4 = 3\,\mathrm{A}$
-        - 功率：$P = U I = 36\,\mathrm{W}$
+        - 电流：${'$'}I = 12 / 4 = 3\,\mathrm{A}${'$'}
+        - 功率：${'$'}P = U I = 36\,\mathrm{W}${'$'}
 
         ```kotlin
         fun ohmLaw(voltage: Double, resistance: Double): Double {
@@ -224,6 +223,7 @@ class Rm42VisualRedesignAcceptanceTest {
                                     .align(Alignment.TopCenter)
                                     .widthIn(max = CHAT_CONTENT_MAX_WIDTH)
                                     .fillMaxWidth()
+                                    .testTag("rm42-chat-list")
                                     .verticalScroll(scrollState)
                                     .padding(horizontal = 16.dp, vertical = 8.dp),
                             ) {
@@ -272,12 +272,11 @@ class Rm42VisualRedesignAcceptanceTest {
 
         // 浅色 100% 字号：顶部普通聊天阅读界面。
         val lightShot = screenshot("rm42-chat-light.png")
-        val lightPixels = lightShot.toPixelMap()
         var nonBackground = 0
-        val bg = lightPixels[4, 4]
-        for (y in 0 until lightPixels.height step 8) {
-            for (x in 0 until lightPixels.width step 8) {
-                if (lightPixels[x, y] != bg) nonBackground++
+        val bg = lightShot.getPixel(4, 4)
+        for (y in 0 until lightShot.height step 8) {
+            for (x in 0 until lightShot.width step 8) {
+                if (lightShot.getPixel(x, y) != bg) nonBackground++
             }
         }
         assertTrue("截图内容不能为空白：$nonBackground", nonBackground > 500)
@@ -290,10 +289,8 @@ class Rm42VisualRedesignAcceptanceTest {
         compose.waitForIdle()
         screenshot("rm42-chat-rich.png")
 
-        compose.runOnIdle {
-            dark.value = true
-            scrollState.scrollTo(0)
-        }
+        compose.runOnIdle { dark.value = true }
+        compose.onNodeWithTag("rm42-chat-list").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -100_000f) }
         compose.waitForIdle()
         val darkShot = screenshot("rm42-chat-dark.png")
         assertTrue("深色截图不能为空", darkShot.width > 0 && darkShot.height > 0)
@@ -301,8 +298,8 @@ class Rm42VisualRedesignAcceptanceTest {
         compose.runOnIdle {
             dark.value = false
             fontScale.floatValue = 2f
-            scrollState.scrollTo(0)
         }
+        compose.onNodeWithTag("rm42-chat-list").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -100_000f) }
         compose.waitForIdle()
         screenshot("rm42-chat-light-font200.png")
 

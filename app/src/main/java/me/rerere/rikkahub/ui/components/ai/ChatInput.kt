@@ -265,7 +265,7 @@ fun ChatInput(
                     color = if (settings.displaySetting.enableBlurEffect) Color.Transparent else containerColor,
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = RmSpace.Snug.value, vertical = RmSpace.Tight.value),
                         verticalArrangement = Arrangement.spacedBy(RmSpace.Hairline.value)
                     ) {
                         if (voiceState.phase != VoicePhase.Off) {
@@ -684,7 +684,7 @@ private fun TextInputRow(
             // 输入框会从 56dp 一下长到 80dp，这就是"打字时输入框突然变胖"的来源。
             // 收到 12/6 之后聚焦高度 48+12=60dp，文字也不再被 16dp 空白架空。
             // 高度下限仍是 M3 的 TextFieldDefaults.MinHeight = 56dp（改它需要重写 decorationBox），多行扩展不变。
-            contentPadding = PaddingValues(start = 14.dp, top = 6.dp, end = 14.dp, bottom = 6.dp),
+            contentPadding = PaddingValues(start = 14.dp, top = RmSpace.Tight.value, end = 14.dp, bottom = RmSpace.Tight.value),
             lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
