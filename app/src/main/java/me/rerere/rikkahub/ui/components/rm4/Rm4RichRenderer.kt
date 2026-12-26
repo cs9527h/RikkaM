@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -2386,7 +2387,7 @@ private fun RichProgressChart(block: Rm4RichBlock, kind: String) {
     val primaryColor = Rm4ChartPalette.resolve(block.colors, 1, dark, background).colors.first()
     val unitText = progress.unit.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
     fun amount(value: Double): String = "${Rm4DisplayFormat.number(value, 4)}$unitText"
-    val percentText = Rm4DisplayFormat.percentValue(progress.percent, 1)
+    val percentText = Rm4DisplayFormat.percentValue(progress.percent, 1, trim = true)
     val summary = if (kind == "ring_progress") {
         "环形进度 $percentText：已完成 ${amount(progress.completed)}，剩余 ${amount(progress.remaining)}，总量 ${amount(progress.total)}，状态 ${progress.statusLabel}"
     } else {
@@ -3024,22 +3025,31 @@ private fun RichStages(block: Rm4RichBlock) {
         ) {
             stages.forEachIndexed { i, item ->
                 val label = "${i + 1}. ${item.title.ifBlank { rm4UiText("阶段 ${i + 1}", "Step ${i + 1}") }}"
+                val tabModifier = Modifier.semantics { selected = i == index }
                 if (i == index) {
-                    OutlinedButton(onClick = { active = i }) {
+                    OutlinedButton(onClick = { active = i }, modifier = tabModifier) {
                         Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 } else {
-                    TextButton(onClick = { active = i }) {
+                    TextButton(onClick = { active = i }, modifier = tabModifier) {
                         Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
         }
         Column(
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = currentStageDescription },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("rm4-stage-content-${block.id.ifBlank { "stages" }}")
+                .semantics { contentDescription = currentStageDescription },
             verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
         ) {
-            if (stage.title.isNotBlank()) Text("${index + 1}. ${stage.title}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            // 阶段标题已在所选标签中展示；内容区仅保留轻量进度标记，避免同一标题重复出现两次。
+            Text(
+                rm4UiText("阶段 ${index + 1}/${stages.size}", "Stage ${index + 1}/${stages.size}"),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             if (stage.text.isNotBlank()) RichMarkdown(stage.text)
             if (stage.expression.isNotBlank()) MathBlock(latex = stage.expression, modifier = Modifier.fillMaxWidth())
             stage.items.forEach { child -> Rm4BlockView(child) }

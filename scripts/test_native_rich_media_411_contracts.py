@@ -43,7 +43,7 @@ class NativeRichMedia411ContractsTest(unittest.TestCase):
         # 整数直出且不在 1e7 以下使用科学计数法，避免 1195 -> 1.195E3 类回归。
         self.assertIn("value == value.toLong().toDouble()", text)
         renderer = read(RENDERER)
-        self.assertIn("Rm4DisplayFormat.percentValue(progress.percent, 1)", renderer)
+        self.assertIn("Rm4DisplayFormat.percentValue(progress.percent, 1, trim = true)", renderer)
         self.assertIn("Rm4DisplayFormat.number(value)", renderer)
 
     def test_generic_dual_axis_legend_and_axis_semantics_are_wired(self):
@@ -82,6 +82,10 @@ class NativeRichMedia411ContractsTest(unittest.TestCase):
         self.assertIn("阶段式教学组件需要 2-8 个阶段", protocol)
         self.assertIn("private fun RichStages(block: Rm4RichBlock)", renderer)
         self.assertIn("rm4-stages-", renderer)
+        # 阶段标题只展示一次（选中标签），内容区使用“阶段 N/M”进度标记与选中状态语义。
+        self.assertIn("rm4-stage-content-", renderer)
+        self.assertIn("selected = i == index", renderer)
+        self.assertNotIn('Text("${index + 1}. ${stage.title}"', renderer)
         # 公式复制保持轻量可点按/长按，同时保留无障碍语义与全屏查看入口。
         self.assertIn("combinedClickable(", renderer)
         self.assertIn("onLongClick = copyLatex", renderer)
@@ -120,6 +124,8 @@ class NativeRichMedia411ContractsTest(unittest.TestCase):
         self.assertIn("右纵轴", test_src)
         self.assertIn("2. 关断", test_src)
         self.assertIn("复制 LaTeX", test_src)
+        self.assertIn("rm4-stage-content-teaching", test_src)
+        self.assertIn("SemanticsProperties.Selected", test_src)
 
 
 if __name__ == "__main__":

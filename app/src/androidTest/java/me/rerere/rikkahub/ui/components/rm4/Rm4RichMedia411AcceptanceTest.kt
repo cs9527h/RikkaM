@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -27,6 +28,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.ui.context.LocalSettings
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -104,13 +106,28 @@ class Rm4RichMedia411AcceptanceTest {
         compose.onNodeWithText("电流 I（A） · 右轴").assertExists()
         compose.onNodeWithContentDescription("左纵轴 电压 (V)，右纵轴 电流 (A)", substring = true).assertExists()
 
-        // 通用阶段式教学：当前阶段标题与切换标签同文案（2 个节点），点击第二阶段标签后内容切换。
-        compose.onNodeWithText("1. 导通").assertExists()
+        // 通用阶段式教学：阶段标题只展示在切换标签一次，内容区使用“阶段 1/2”进度标记，避免重复标题。
+        fun contentDescriptionOf(selectorTag: String): String =
+            compose.onNodeWithTag(selectorTag).fetchSemanticsNode().config
+                .getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" ")
+        fun selectedStateOf(text: String): Boolean? =
+            compose.onNodeWithText(text).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected)
+        assertEquals("阶段式教学：共 2 个阶段，当前 1：导通", contentDescriptionOf("rm4-stages-teaching"))
+        assertEquals("当前阶段 1/2：导通", contentDescriptionOf("rm4-stage-content-teaching"))
+        assertEquals(1, compose.onAllNodesWithText("1. 导通").fetchSemanticsNodes().size)
+        compose.onNodeWithText("阶段 1/2").assertExists()
         compose.onNodeWithText("开关导通，电感充电。").performScrollTo().assertExists()
+        assertEquals(true, selectedStateOf("1. 导通"))
+        assertEquals(false, selectedStateOf("2. 关断"))
         compose.onNodeWithText("2. 关断").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
-        compose.onNodeWithText("关断阶段说明", substring = true).assertDoesNotExist()
+        assertEquals("阶段式教学：共 2 个阶段，当前 2：关断", contentDescriptionOf("rm4-stages-teaching"))
+        assertEquals("当前阶段 2/2：关断", contentDescriptionOf("rm4-stage-content-teaching"))
+        assertEquals(1, compose.onAllNodesWithText("2. 关断").fetchSemanticsNodes().size)
+        compose.onNodeWithText("阶段 2/2").assertExists()
         compose.onNodeWithText("开关关断，电感续流。").performScrollTo().assertExists()
+        assertEquals(false, selectedStateOf("1. 导通"))
+        assertEquals(true, selectedStateOf("2. 关断"))
         saveScreenshot("rm4-411-stages.png")
 
         // 轻量公式复制入口：语义仍为“复制 LaTeX”，点按后有状态反馈。

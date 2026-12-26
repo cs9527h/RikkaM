@@ -32,6 +32,9 @@ class Rm4DisplayFormatTest {
         assertEquals("48.86%", Rm4DisplayFormat.percent(0.48855274, 2))
         assertEquals("50%", Rm4DisplayFormat.percent(0.5, 1, trim = true))
         assertEquals("48.9%", Rm4DisplayFormat.percentValue(48.855274))
+        // 进度图使用 trim=true：精确整数百分比不显示 .0，非整数仍保留一位有效小数。
+        assertEquals("75%", Rm4DisplayFormat.percentValue(75.0, 1, trim = true))
+        assertEquals("48.9%", Rm4DisplayFormat.percentValue(48.855274, 1, trim = true))
         assertEquals("1.23e-4", Rm4DisplayFormat.scientific(0.000123, 3))
         assertEquals("1.235e+3", Rm4DisplayFormat.scientific(1234.5, 4))
         assertEquals("1e+3", Rm4DisplayFormat.scientific(999.9, 1))
