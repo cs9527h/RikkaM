@@ -23,6 +23,7 @@ CHAT_MESSAGE = ROOT / "app/src/main/java/me/rerere/rikkahub/ui/components/messag
 PLOT_MATH = ROOT / "app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm4PlotMath.kt"
 AUTOMATION_VM = ROOT / "app/src/main/java/me/rerere/rikkahub/ui/pages/automation/AutomationCenterVM.kt"
 NATIVE_RICH_MEDIA = ROOT / "app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm4NativeRichMedia.kt"
+PLOT_SERIES = ROOT / "app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm4PlotSeries.kt"
 
 
 def read(path: Path) -> str:
@@ -178,6 +179,43 @@ class Rm4ReleaseRegressionsTest(unittest.TestCase):
         self.assertIn(r'Regex("^[A-Za-z0-9_\\-]*\\{(.+?)\\}$")', text)
         self.assertNotIn(r'Regex("^[A-Za-z0-9_\\-]*\\[(.+?)]$")', text)
         self.assertNotIn(r'Regex("^[A-Za-z0-9_\\-]*\\{(.+?)}$")', text)
+
+    def test_4_2_0_plot_series_pure_helpers_expose_segment_sort_tick_logic(self):
+        series = read(PLOT_SERIES)
+        for symbol in ("splitFiniteSegments", "sortByXStable", "alignIndexed", "cleanAxisTicks"):
+            self.assertIn(symbol, series)
+
+    def test_4_2_0_renderer_wires_shared_segments_clean_ticks_and_ordered_points(self):
+        text = read(RENDERER)
+        self.assertIn("import me.rerere.rikkahub.data.ai.rm4.Rm4PlotSeries", text)
+        self.assertIn("import me.rerere.rikkahub.data.ai.rm4.Rm4AlignedPoint", text)
+        # 分段折线（NaN/缺失点不跨点连线）至少覆盖：科学曲线、矩阵变换填充、分布填充、通用折线、波形
+        self.assertGreaterEqual(text.count("Rm4PlotSeries.splitFiniteSegments"), 4)
+        self.assertIn("Rm4PlotSeries.cleanAxisTicks", text)
+        self.assertIn("Rm4PlotSeries.alignIndexed", text)
+
+    def test_4_2_0_legend_toggle_is_available_on_science_and_common_charts(self):
+        text = read(RENDERER)
+        self.assertIn("var showLegend by rememberSaveable(block)", text)
+        self.assertIn('rm4UiText("隐藏图例", "Hide legend")', text)
+        self.assertIn('rm4UiText("显示图例", "Show legend")', text)
+
+    def test_4_2_0_stages_chips_are_compact_horizontally_scrollable(self):
+        text = read(RENDERER)
+        start = text.index("private fun RichStages")
+        end = text.index("\nprivate fun ", start + 20)
+        stages = text[start:end]
+        self.assertIn("horizontalScroll(rememberScrollState())", stages)
+        self.assertIn("maxLines = 1", stages)
+        self.assertIn("RichMarkdown(stage.text)", stages)
+        self.assertIn("MathBlock(latex = stage.expression", stages)
+
+    def test_4_2_0_science_plot_fullscreen_dialog_present(self):
+        text = read(RENDERER)
+        self.assertIn("import androidx.compose.ui.window.Dialog", text)
+        self.assertIn("import androidx.compose.ui.window.DialogProperties", text)
+        self.assertIn("fullscreen = true", text)
+        self.assertIn("DialogProperties(usePlatformDefaultWidth = false)", text)
 
 
 if __name__ == "__main__":
