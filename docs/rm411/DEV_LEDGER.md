@@ -2,7 +2,7 @@
 
 - 分支：`feat/rm-4.1.1-rich-media`；基线：4.1.0 正式发布后的 `master`（4.1.0 合并提交 `ca6b997015db4a38035fe2701d359aa1f47d3d70`，正式版 `v4.1.0`）。
 - 版本：`4.1.1` / `versionCode 121`；状态：**Draft 候选，未合并、未发布、未改官网/镜像**。
-- 核心提交：`47ba3f1d3`（代码 + 单测/仪器化 + CI 接入 + 静态守卫）；版本/文档提交见下方 SHA 记录。
+- 核心提交：`47ba3f1d3`（代码 + 单测/仪器化 + CI 接入 + 静态守卫）；最终代码/候选提交 **`aa27d997f5d5014a29269649caf231db0b899ef4`**（修复提交 `56d96d817`、`95bf35ee3`、`8efcf0fc5`、`b2b0aa786` 等见提交栈）；`aa27d997f` 后为 docs-only 证据提交。
 - 约束：保留 `com.rikkahub.mate`、历史正式签名与覆盖升级、Android 8.0/API 26、arm64-v8a+x86_64、九种语言、历史聊天/记忆/数据库/备份、匿名遥测、无广告、不新增付费 API、不绑定厂商、不降门禁、通用 APK ≤ 25,000,000 B。
 
 ## 状态汇总
@@ -11,18 +11,18 @@
 |---|---|---|---|
 | P0 | P0-1 默认原生富媒体调用链与跨模型兼容核实 | 已核实（基线） | 4.1.0 已实现并保留；本轮补充提示词、双轴/stages/参数 ID 协议与验收 |
 | P0 | P0-2 自动内容表现形式与不过度可视化 | 已核实（基线+提示词） | 4.1.0 规则保留，提示词补充“不虚构数据/不过度图表”一致性 |
-| P1 | P1-1 统一数值格式系统 | 已实现，本地测试通过 | `Rm4DisplayFormat.kt` 重写 + `Rm4DisplayFormatTest` |
-| P1 | P1-2 通用图表双纵轴与语义化图例 | 已实现，本地测试通过；仪器化待 CI | 新 `Rm4ChartSemantics.kt` + 协议/渲染器 |
-| P1 | P1-3 参数显式 ID 与共享状态隔离 | 已实现，本地测试通过；仪器化待 CI | `Rm4SemanticLayout.kt` + 控制器 |
-| P1 | P1-4 通用阶段式教学组件 `stages` | 已实现，本地测试通过；仪器化待 CI | 协议校验 + `RichStages` |
-| P1 | P1-5 公式轻量复制与无障碍 | 已实现；仪器化待 CI | `RichMathBlock` combinedClickable + 语义 |
+| P1 | P1-1 统一数值格式系统 | 已实现，JVM 单测 + CI 通过 | `Rm4DisplayFormat.kt`；修复进度 `75%` trim，`Rm4DisplayFormatTest` 36 项组合通过 |
+| P1 | P1-2 通用图表双纵轴与语义化图例 | 已实现，JVM + 仪器化 + CI 通过 | `Rm4ChartSemantics.kt`；`Rm4NativeRichMediaAcceptanceTest` 5/5、`Rm4Ux402AcceptanceTest` 3/3、`Rm4RichMedia411AcceptanceTest` 1/1 |
+| P1 | P1-3 参数显式 ID 与共享状态隔离 | 已实现，JVM + 仪器化 + CI 通过 | `Rm4SemanticLayout.kt` + 控制器；`Rm4RichProtocol411Test` 与 CI 仪器化通过 |
+| P1 | P1-4 通用阶段式教学组件 `stages` | 已实现，JVM + 仪器化 + CI 通过 | 协议校验 + `RichStages`；修复重复标题，补 `Selected`/描述语义，411 测试通过 |
+| P1 | P1-5 公式轻量复制与无障碍 | 已实现，仪器化 + CI 通过 | `RichMathBlock` combinedClickable + 复制 LaTeX 语义；411 测试点击后 `已复制` 通过 |
 | P1 | P1-6 提示词同步新能力且保持有界 | 已实现，本地测试通过 | 4875 字符 ≤5000 |
-| P1 | P1-7 生产路径仪器化验收与 CI 接线 | 已添加，待 CI 运行 | `Rm4RichMedia411AcceptanceTest` 已入 `rm4-surface` 批次 |
+| P1 | P1-7 生产路径仪器化验收与 CI 接线 | 已通过 | 最终 run 51918110178：misc 9 类 22 用例 0 失败；修复期望参数分隔并加契约守卫 |
 | P1 | P1-8 完整图表手势（双指缩放/平移/全屏/图例显隐） | 未完成 | 台账如实保留，不在本轮虚报 |
-| P1 | P1-9 流式/历史全生命周期 4.1.1 专项与多设备截图矩阵 | 部分待 CI | 既有 4.1.0 覆盖保留；本轮新增截图待 CI 归档审查 |
+| P1 | P1-9 流式/历史全生命周期 4.1.1 专项与多设备截图矩阵 | 部分完成 | 既有 4.1.0 流式/多设备覆盖保留；411 两张截图归档并目视审查；stages 深色/200% 独立截图未单独产出 |
 | P2 | P2-1 记忆无答案误召回 5/20 | 保持原算法（未关闭） | 依 `docs/memory/audit-410-fp-analysis.md` 结论记录 |
-| P2 | P2-2 同环境 4.1.0 vs 4.1.1 性能对照 | 待 CI/模拟器 | 本机禁止 app Gradle，不伪造数据 |
-| P2 | P2-3 通用组件剩余体验（进度/表格/SI 全组件统一等） | 部分完成 | 进度/通用格式已统一，其余按台账继续 |
+| P2 | P2-2 同环境 4.1.0 vs 4.1.1 性能对照 | 已取得模拟器同机数据（非真机） | 最终候选 artifact `perf-summary.json`：0.2.4 同机基线 vs 4.1.1 候选，API35 x86_64 模拟器；p99 抖动如实记录 |
+| P2 | P2-3 通用组件剩余体验（进度/表格/SI 全组件统一等） | 部分完成 | 进度/通用格式已统一；表格/部分结果卡片尚未全面迁移，未新增组件数量 |
 
 ## P0
 
@@ -206,3 +206,31 @@
 | 截图审查 | 待记录 |
 | 本地离线 Kotlin 35 tests | OK（见 `docs/rm411/IMPLEMENTATION.md`） |
 | 本地 Python 契约/静态检查 | 见 `docs/rm411/IMPLEMENTATION.md` 最终记录 |
+
+
+## 最终收尾证据（最终代码提交 `aa27d997f5d5014a29269649caf231db0b899ef4`）
+
+| 内容 | 真实结果 |
+|---|---|
+| PR | #874 保持 Draft/open，未合并、未发布、未改官网/镜像 |
+| CI build | run **51918110178**（https://github.com/cs9527h/RikkaM/actions/runs/51918110178）全部 job success：Build/test/lint、pr-only、guards、主仪器化、misc |
+| misc 归档实证 | artifact `CI-instrumented-misc` ID `17900423483`：`rm4-surface` 9 类 22 tests / 0 failures / 0 errors / 0 skipped；`Rm4NativeRichMediaAcceptanceTest` 5/5、`Rm4RichMedia411AcceptanceTest` 1/1、`Rm4Ux402AcceptanceTest` 3/3 |
+| RM Android 8 | run 51918110141 success |
+| APK size | run 51918110143 success；4.1.0 正式 19,622,401 B → 4.1.1 候选 19,637,909 B（+15,508 B） |
+| 其他 PR 工作流 | Regression evidence 51918110161、Dead code 51918110191、Dependency audit 51918110159、RM-011 51918110199、Chat window scroll 51918110156、PR path labels 51918110134 均 success |
+| RM4 release candidate | run **51918127150** success（build job `160518735357`、upgrade job `160522753696`） |
+| 候选 APK | artifact `RM4-release-candidate-apk` ID `17900447523`；`RikkaM-4.1.1.apk` 19,637,909 B，SHA-256 `e29906e567cc538e8572e59f990f2fb1dd1c9f4ff3ac00d73e63a16e03ba97fc`；内嵌 revision `aa27d997f…`；V2 证书 SHA-256 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`；`com.rikkahub.mate`、4.1.1/121、minSdk 26、targetSdk 37、`arm64-v8a x86_64` |
+| 覆盖升级 | artifact `RM4-release-candidate-upgrade-screens` ID `17901515218`：0.2.4(v10)→4.1.1(v121) `status=passed`；旧 DB `b159a950…`、sidecar/legacy 备份 `409a09a1…` 保留；仅 API35 x86_64 模拟器 |
+| 性能（仅模拟器） | 最终 run `perf-summary.json`：基线 0.2.4 同机冷启动中位 2340→2197 ms；PSS 76,026→75,542 KB；Java 32,628→30,872 KB；Native 12,064→11,268 KB；帧/掉帧 113/109→89/84；p50 101→89 ms、p90 125→133 ms、p95 150→150 ms、p99 150→550 ms（抖动如实记录，非真机） |
+| 截图 | artifact 共 35 张 PNG；`rm4-411-stages.png` 40,588 B / SHA-256 `64392f9a…73ca2`；`rm4-411-formula.png` 38,294 B / SHA-256 `adeb5608…8e78`；已归档 `docs/acceptance/rm-411/` 并由 Agent 目视审查（非独立审查）；见 README |
+| 本地离线 Kotlin | 36 tests OK（Rm4DisplayFormatTest/Rm4ChartSemanticsTest/Rm4RichProtocol411Test/Rm4NativeRichMediaTest） |
+| 本地 Python | 523 tests OK；check_version_consistency：4.1.1/121，updates.json 105 条 |
+| 审计文档 | `docs/rm411/AUDIT_411.md`、`docs/releases/4.1.1.md`、`docs/rm411/IMPLEMENTATION.md`、`RM_RESUME.md` 与 docs-only 证据提交同步 |
+
+### 本轮真实失败修复记录
+
+- `56d96d817`：进度图 `75.0% → 75%`（`percentValue(..., trim = true)`，保留无障碍 `ContentDescription` 断言）；阶段标题重复产品问题修复（内容区 `阶段 N/M`，标签 `Selected`，内容区描述与测试语义断言，未用 `onFirst()`）。
+- `95bf35ee3`：补 `SemanticsConfiguration.getOrNull` 导入。
+- `8efcf0fc5`：`Rm4Ux402AcceptanceTest` 触摸提示断言同步 `电阻（Ω） =`。
+- `b2b0aa786`：修正 `rm4-surface` 期望类参数逗号笔误并加 Python 契约防回退（未放宽证据门禁）。
+- `aa27d997f`：411 截图同步导出公共 Pictures，保证最终 CI artifact 可归档审查。
