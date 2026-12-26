@@ -39,6 +39,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -79,12 +81,12 @@ class Rm42BeforeChatBaselineTest {
 
         在同一段电路中，电流与电压成正比、与电阻成反比：
 
-        $$I = \frac{U}{R}$$
+        ${'$'}${'$'}I = \frac{U}{R}${'$'}${'$'}
 
         当电压为 12 V、电阻为 4 Ω 时：
 
-        - 电流：$I = 12 / 4 = 3\,\mathrm{A}$
-        - 功率：$P = U I = 36\,\mathrm{W}$
+        - 电流：${'$'}I = 12 / 4 = 3\,\mathrm{A}${'$'}
+        - 功率：${'$'}P = U I = 36\,\mathrm{W}${'$'}
 
         ```kotlin
         fun ohmLaw(voltage: Double, resistance: Double): Double {
@@ -209,6 +211,7 @@ class Rm42BeforeChatBaselineTest {
                                     .align(Alignment.TopCenter)
                                     .widthIn(max = CHAT_CONTENT_MAX_WIDTH)
                                     .fillMaxWidth()
+                                    .testTag("rm4-before-chat-list")
                                     .verticalScroll(scrollState)
                                     .padding(horizontal = 16.dp, vertical = 8.dp),
                             ) {
@@ -247,17 +250,15 @@ class Rm42BeforeChatBaselineTest {
         compose.onNodeWithText("确定已知量", substring = true).performScrollTo()
         compose.waitForIdle()
         screenshot("rm421-before-chat-rich.png")
-        compose.runOnIdle {
-            dark.value = true
-            scrollState.scrollTo(0)
-        }
+        compose.runOnIdle { dark.value = true }
+        compose.onNodeWithTag("rm4-before-chat-list").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -100_000f) }
         compose.waitForIdle()
         screenshot("rm421-before-chat-dark.png")
         compose.runOnIdle {
             dark.value = false
             fontScale.floatValue = 2f
-            scrollState.scrollTo(0)
         }
+        compose.onNodeWithTag("rm4-before-chat-list").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -100_000f) }
         compose.waitForIdle()
         screenshot("rm421-before-chat-light-font200.png")
     }
