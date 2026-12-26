@@ -217,6 +217,37 @@ class Rm4ReleaseRegressionsTest(unittest.TestCase):
         self.assertIn("fullscreen = true", text)
         self.assertIn("DialogProperties(usePlatformDefaultWidth = false)", text)
 
+    def test_4_2_formula_reader_zoom_steps_and_table_column_widths(self):
+        math = read(ROOT / "app/src/main/java/me/rerere/rikkahub/ui/components/richtext/MathBlock.kt")
+        # 全屏查看器保留源码默认折叠契约，并提供档位缩放入口。
+        self.assertIn("var showSource by rememberSaveable(latex) { mutableStateOf(false) }", math)
+        self.assertIn("FormulaZoomSteps = listOf(1f, 1.25f, 1.5f, 1.75f, 2f)", math)
+        self.assertIn("HugeIcons.ZoomIn", math)
+        self.assertIn("HugeIcons.ZoomOut", math)
+        self.assertIn("textSize * zoom", math)
+        # 横向滚动仍只由 LatexBlock 持有，外层不叠加横向滚动。
+        self.assertNotIn(".horizontalScroll(", math)
+
+        material = read(ROOT / "app/src/main/java/me/rerere/rikkahub/ui/components/richtext/MaterialMarkdown.kt")
+        # 旧的固定 80/200dp 列宽被按内容估算的 RichTable 取代。
+        self.assertNotIn("List(columnCount) { 80.dp }", material)
+        self.assertNotIn("List(columnCount) { 200.dp }", material)
+        self.assertIn("RichTable(", material)
+
+        rich_table = read(ROOT / "app/src/main/java/me/rerere/rikkahub/ui/components/richtext/RichTable.kt")
+        self.assertIn("val minWidth = 72.dp", rich_table)
+        self.assertIn("columnMinWidths", rich_table)
+        self.assertIn("columnMaxWidths", rich_table)
+        self.assertIn("MarkdownInlineContent", rich_table)
+
+        markdown = read(ROOT / "app/src/main/java/me/rerere/rikkahub/ui/components/richtext/Markdown.kt")
+        # 表格轻量全屏入口与共用渲染接入；卡片不再套厚边框/容器背景。
+        self.assertIn("HugeIcons.Fullscreen", markdown)
+        self.assertIn("tableFullscreen", markdown)
+        self.assertIn("RichTable(", markdown)
+        self.assertNotIn("surfaceContainerHighest", markdown)
+        self.assertNotIn(".border(BorderStroke", markdown)
+
 
 if __name__ == "__main__":
     unittest.main()
