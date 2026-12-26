@@ -226,7 +226,7 @@ class Rm4MathLayoutRegressionTest {
             | 项目 | 数值 | 说明 |
             | --- | --- | --- |
             | 电阻 | 12 Ω | 这是一段非常长的说明文字，用来验证表格单元格在窄列宽下能够完整换行显示，不会被挤压成单字竖排或省略号截断。 |
-            | 公式 | $E=mc^2$ | 能量与质量的关系 |
+            | 公式 | ${'$'}E=mc^2${'$'} | 能量与质量的关系 |
         """.trimIndent()
         compose.setContent {
             CompositionLocalProvider(LocalSettings provides Settings(), LocalRm4UiLanguage provides Rm4UiLanguage.ZH) {
