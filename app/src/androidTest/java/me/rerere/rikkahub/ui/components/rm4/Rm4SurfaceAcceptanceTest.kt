@@ -22,11 +22,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
@@ -40,6 +42,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -48,6 +51,7 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4RichProtocol
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichSegment
 import me.rerere.rikkahub.ui.context.LocalSettings
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import java.io.File
 import java.io.FileOutputStream
@@ -345,8 +349,22 @@ class Rm4SurfaceAcceptanceTest {
         compose.waitForIdle()
         val sliderNodes = compose.onAllNodesWithContentDescription("电压 U：", substring = true, useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue("滑块语义节点必须存在", sliderNodes.isNotEmpty())
-        val sliderBounds = compose.onAllNodesWithContentDescription("电压 U：", substring = true, useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
-        assertTrue("滑块触控高度 ${sliderBounds.bottom - sliderBounds.top} 应 >= 48dp", (sliderBounds.bottom - sliderBounds.top).value >= 48f * 0.99f)
+        assertEquals("滑块只允许一个可聚焦语义节点，避免 TalkBack 重复停顿", 1, sliderNodes.size)
+        val sliderNode = compose.onAllNodesWithContentDescription("电压 U：", substring = true, useUnmergedTree = true)[0]
+        val sliderBounds = sliderNode.getUnclippedBoundsInRoot()
+        assertTrue("滑块无障碍触控高度 ${sliderBounds.bottom - sliderBounds.top} 应 >= 48dp", (sliderBounds.bottom - sliderBounds.top).value >= 48f * 0.99f)
+        // 真实边缘触控：点在 48dp 容器顶部 2px（远离 20dp 视觉 thumb 中心），仍必须改变参数。
+        sliderNode.performTouchInput { click(Offset(width * 0.82f, 2f)) }
+        compose.waitForIdle()
+        assertTrue(
+            "48dp 容器顶部边缘触控必须命中滑块",
+            compose.onAllNodesWithText("电压 U = 12 V", substring = true).fetchSemanticsNodes().isEmpty(),
+        )
+        // 无障碍 SetProgress 必须能回到声明值并联动结果。
+        compose.onNodeWithContentDescription("电压 U：", substring = true)
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(12f) }
+        compose.waitForIdle()
+        compose.onNodeWithText("电压 U = 12 V", substring = true).assertExists()
         saveRm421Screenshot("rm421-02-controls-font200.png")
 
         // 03 深色图表 + 全屏入口 + 按钮放大。

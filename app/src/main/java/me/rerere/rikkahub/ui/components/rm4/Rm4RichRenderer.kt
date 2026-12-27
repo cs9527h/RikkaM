@@ -86,11 +86,15 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.window.Dialog
@@ -178,6 +182,7 @@ import me.rerere.rikkahub.ui.theme.RmTheme
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 private val LocalRm4EquationRefs = compositionLocalOf { emptyMap<String, Int>() }
 internal val LocalRm4DisplayMode = compositionLocalOf { Rm4DisplayMode.COMFORTABLE }
@@ -4372,6 +4377,15 @@ private fun Rm42ParameterSlider(
     var showExactInput by remember { mutableStateOf(false) }
     var exactDraft by remember { mutableStateOf(formattedValue) }
     var exactInvalid by remember { mutableStateOf(false) }
+    val snapToStep: (Double) -> Double = { raw ->
+        val clamped = raw.coerceIn(safeMin, safeMax)
+        if (step > 0 && (safeMax - safeMin) / step <= 10_000.0) {
+            (Math.round(clamped / step) * step).coerceIn(safeMin, safeMax)
+        } else clamped
+    }
+    val semanticsSteps = if (step > 0 && (safeMax - safeMin) / step <= 10_000.0) {
+        (((safeMax - safeMin) / step).roundToInt() - 1).coerceAtLeast(0)
+    } else 0
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(RmSpace.Hairline.value),
@@ -4394,44 +4408,59 @@ private fun Rm42ParameterSlider(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Slider(
-            state = sliderState,
-            onValueChange = { raw ->
-                val clamped = raw.toDouble().coerceIn(safeMin, safeMax)
-                val stepped = if (step > 0 && (safeMax - safeMin) / step <= 10_000.0) {
-                    (Math.round(clamped / step) * step).coerceIn(safeMin, safeMax)
-                } else clamped
-                onChange(stepped)
-            },
-            onValueChangeFinished = {
-                val snapped = if (step > 0 && (safeMax - safeMin) / step <= 10_000.0) {
-                    (Math.round(sliderState.value / step.toFloat()) * step).toFloat().coerceIn(safeMin.toFloat(), safeMax.toFloat())
-                } else sliderState.value
-                sliderState.value = snapped
-            },
+        // Interactive semantics sit on a real 48dp-high container. Material3's Slider
+        // publishes its inner visual (20dp) bounds in the unmerged semantics tree, which
+        // left TalkBack focusing only the thumb strip even after outer heightIn changes.
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .semantics {
+                .heightIn(min = Rm42Design.controlMinTouchTarget)
+                .semantics(mergeDescendants = true) {
                     contentDescription = "$label：$formattedValue$unit"
-                }
-                .heightIn(min = Rm42Design.controlMinTouchTarget),
-            colors = sliderColors,
-            interactionSource = interactionSource,
-            thumb = {
-                SliderDefaults.Thumb(
-                    interactionSource = interactionSource,
-                    thumbSize = DpSize(Rm42Design.sliderThumbSize, Rm42Design.sliderThumbSize),
-                )
-            },
-            track = { state ->
-                SliderDefaults.Track(
-                    sliderState = state,
-                    modifier = Modifier.height(Rm42Design.sliderTrackHeight),
-                    colors = sliderColors,
-                    trackCornerSize = 99.dp,
-                )
-            },
-        )
+                    progressBarRangeInfo = ProgressBarRangeInfo(
+                        current = sliderState.value,
+                        range = safeMin.toFloat()..safeMax.toFloat(),
+                        steps = semanticsSteps,
+                    )
+                    setProgress { raw ->
+                        val snapped = snapToStep(raw.toDouble())
+                        sliderState.value = snapped.toFloat()
+                        onChange(snapped)
+                        true
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Slider(
+                state = sliderState,
+                onValueChange = { raw -> onChange(snapToStep(raw.toDouble())) },
+                onValueChangeFinished = {
+                    val snapped = if (step > 0 && (safeMax - safeMin) / step <= 10_000.0) {
+                        (Math.round(sliderState.value / step.toFloat()) * step).toFloat().coerceIn(safeMin.toFloat(), safeMax.toFloat())
+                    } else sliderState.value
+                    sliderState.value = snapped
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clearAndSetSemantics { },
+                colors = sliderColors,
+                interactionSource = interactionSource,
+                thumb = {
+                    SliderDefaults.Thumb(
+                        interactionSource = interactionSource,
+                        thumbSize = DpSize(Rm42Design.sliderThumbSize, Rm42Design.sliderThumbSize),
+                    )
+                },
+                track = { state ->
+                    SliderDefaults.Track(
+                        sliderState = state,
+                        modifier = Modifier.height(Rm42Design.sliderTrackHeight),
+                        colors = sliderColors,
+                        trackCornerSize = 99.dp,
+                    )
+                },
+            )
+        }
     }
     if (showExactInput) {
         AlertDialog(
