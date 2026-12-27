@@ -341,7 +341,7 @@ class Rm4SurfaceAcceptanceTest {
 
         // 02 控件与 200% 字号：滑块触控目标 >=48dp，数值与单位不被省略号截断。
         resetView(fontScale = 2f)
-        compose.onNodeWithText("电压 U = 12V", substring = true).performScrollTo()
+        compose.onNodeWithText("电压 U = 12 V", substring = true).performScrollTo()
         compose.waitForIdle()
         val sliderNodes = compose.onAllNodesWithContentDescription("电压 U：", substring = true, useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue("滑块语义节点必须存在", sliderNodes.isNotEmpty())
