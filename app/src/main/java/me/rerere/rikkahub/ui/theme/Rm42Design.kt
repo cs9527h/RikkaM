@@ -51,6 +51,44 @@ object Rm42Design {
     const val readingBodySizeSp = 16f
     const val readingBodyLineHeightSp = 24f
 
+    /** 4.2.1 rich-media interaction and result semantics (same Material3 color roles). */
+    val controlMinTouchTarget = 48.dp
+    val sliderTrackHeight = 4.dp
+    val sliderThumbSize = 20.dp
+    val sliderTrackInactiveAlpha = 0.28f
+    val resultHeroMinHeight = 72.dp
+    val resultCellMinHeight = 60.dp
+    val resultCellRadius = 14.dp
+    val resultHairlineAlpha = 0.42f
+
+    // One restrained surface scale for results, chart frames and controls.
+    val resultPrimarySurface: Color
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerLow
+
+    val resultSecondarySurface: Color
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
+
+    val chartAxisColor: Color
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outline.copy(alpha = 0.48f)
+
+    val chartGridColor: Color
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
+
+    val chartLabelColor: Color
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurfaceVariant
+
+    val sliderActiveColor: Color
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary.copy(alpha = 0.82f)
+
+    val sliderInactiveColor: Color
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outlineVariant.copy(alpha = sliderTrackInactiveAlpha)
+
+    val sliderThumbColor: Color
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surface
+
+    val sliderThumbBorderColor: Color
+        @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
+
     val blockGap = RmSpace.Lg.value
     val sectionGap = RmSpace.Xxl.value
 

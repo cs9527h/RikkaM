@@ -17,6 +17,11 @@ enum class Rm4DisplayMode(val label: String) {
             visiblePrimaryParameters = 2,
             showInlineStatus = false,
             showBlockMeta = false,
+            chartGridAlpha = 0.38f,
+            resultPrimarySizeSp = 26f,
+            resultSecondarySizeSp = 16f,
+            maxResultColumns = 2,
+            showResultDescriptions = false,
         )
         COMFORTABLE -> Rm4DisplayMetrics(
             contentGapScale = 1.0f,
@@ -25,6 +30,11 @@ enum class Rm4DisplayMode(val label: String) {
             visiblePrimaryParameters = 3,
             showInlineStatus = false,
             showBlockMeta = false,
+            chartGridAlpha = 0.50f,
+            resultPrimarySizeSp = 34f,
+            resultSecondarySizeSp = 19f,
+            maxResultColumns = 2,
+            showResultDescriptions = false,
         )
         PROFESSIONAL -> Rm4DisplayMetrics(
             contentGapScale = 1.16f,
@@ -33,6 +43,11 @@ enum class Rm4DisplayMode(val label: String) {
             visiblePrimaryParameters = 4,
             showInlineStatus = true,
             showBlockMeta = true,
+            chartGridAlpha = 0.70f,
+            resultPrimarySizeSp = 30f,
+            resultSecondarySizeSp = 18f,
+            maxResultColumns = 3,
+            showResultDescriptions = true,
         )
     }
 }
@@ -44,6 +59,12 @@ data class Rm4DisplayMetrics(
     val visiblePrimaryParameters: Int,
     val showInlineStatus: Boolean,
     val showBlockMeta: Boolean,
+    /** 4.2.1：模式间真实视觉差异——网格线强度、主/次结果字号、结果网格列数与描述显隐。 */
+    val chartGridAlpha: Float = 0.50f,
+    val resultPrimarySizeSp: Float = 34f,
+    val resultSecondarySizeSp: Float = 19f,
+    val maxResultColumns: Int = 2,
+    val showResultDescriptions: Boolean = false,
 )
 
 /** 一个知识点内共享的参数控件描述（来自 science_calc.variables 或各交互组件的 parameters）。 */

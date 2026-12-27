@@ -165,6 +165,21 @@ object Rm4DisplayFormat {
         return if (unit.isBlank()) num else "$num $unit"
     }
 
+    /** 输出结果的展示有效数字下限：4.2.1 起结果区默认至少保留 6 位有效数字，
+     * 防止 14.4 因参数 digits=2 被排版压成 14；digits 只作为下限，不能削减必要信息。 */
+    const val MIN_OUTPUT_SIGNIFICANT_DIGITS = 6
+
+    /** 计算结果专用数值：digits 只可提升精度，低于 6 位时自动提升到 6 位有效数字。 */
+    fun outputNumber(value: Double, digits: Int = 6): String =
+        number(value, maxOf(digits.coerceIn(1, 12), MIN_OUTPUT_SIGNIFICANT_DIGITS))
+
+    /** 计算结果专用带单位格式：14.4 + "W" -> "14.4 W"，空单位不留尾随空格。 */
+    fun outputQuantity(value: Double, unit: String, digits: Int = 6): String {
+        val num = outputNumber(value, digits)
+        val trimmedUnit = unit.trim()
+        return if (trimmedUnit.isBlank()) num else "$num $trimmedUnit"
+    }
+
     private fun groupInteger(text: String, locale: Locale): String {
         val negative = text.startsWith("-")
         val digits = text.removePrefix("-")
@@ -200,4 +215,8 @@ object Rm4DisplayFormat {
         val sign = if (exponent >= 0) "+" else ""
         return "${mantissa}e$sign$exponent"
     }
+
+    /** 参数精确输入解析：支持小数与前后空白，拒绝 NaN/Infinity 和越界值。 */
+    fun parseParameterInput(raw: String, min: Double, max: Double): Double? =
+        raw.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it >= min && it <= max }
 }
