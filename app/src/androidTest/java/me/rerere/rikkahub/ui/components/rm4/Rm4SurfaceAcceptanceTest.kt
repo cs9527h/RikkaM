@@ -55,6 +55,7 @@ import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.context.LocalSettings
 import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.context.Navigator
+import me.rerere.rikkahub.ui.theme.LocalDarkMode
 import me.rerere.ui.toast.rememberToasterState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -316,6 +317,7 @@ class Rm4SurfaceAcceptanceTest {
             val base = LocalDensity.current
             CompositionLocalProvider(
                 LocalDensity provides Density(base.density * densityScaleState.floatValue, fontScale = fontScaleState.floatValue),
+                LocalDarkMode provides darkState.value,
                 LocalSettings provides settings,
                 LocalNavController provides remember { Navigator(mutableListOf()) },
                 LocalToaster provides rememberToasterState(),
