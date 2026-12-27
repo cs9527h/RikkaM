@@ -53,7 +53,9 @@ import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichSegment
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.context.LocalSettings
+import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.context.Navigator
+import me.rerere.ui.toast.rememberToasterState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import java.io.File
@@ -316,6 +318,7 @@ class Rm4SurfaceAcceptanceTest {
                 LocalDensity provides Density(base.density * densityScaleState.floatValue, fontScale = fontScaleState.floatValue),
                 LocalSettings provides settings,
                 LocalNavController provides remember { Navigator(mutableListOf()) },
+                LocalToaster provides rememberToasterState(),
                 LocalRm4UiLanguage provides languageState.value,
             ) {
                 MaterialExpressiveTheme(
