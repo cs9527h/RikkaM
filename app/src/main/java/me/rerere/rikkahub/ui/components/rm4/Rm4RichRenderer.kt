@@ -4482,7 +4482,14 @@ private fun Rm42ParameterSlider(
                 thumb = {
                     SliderDefaults.Thumb(
                         interactionSource = interactionSource,
-                        colors = sliderColors,
+                        // Keep the 20dp thumb visible on both light and dark surfaces.
+                        // The disabled Material3 visual primitive otherwise collapses its
+                        // default surface-colored thumb into the background and leaves
+                        // only a track gap; primary matches the pre-4.2.1-refinement thumb.
+                        colors = SliderDefaults.colors(
+                            thumbColor = Rm42Design.sliderThumbBorderColor,
+                            disabledThumbColor = Rm42Design.sliderThumbBorderColor,
+                        ),
                         thumbSize = DpSize(Rm42Design.sliderThumbSize, Rm42Design.sliderThumbSize),
                         enabled = false,
                     )
