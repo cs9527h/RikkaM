@@ -708,6 +708,8 @@
   <string name="setting_display_page_show_token_usage_title">Показывать статистику токенов и контекста</string>
   <string name="setting_display_page_show_updates_title">Показывать обновления</string>
   <string name="setting_display_page_show_user_avatar_desc">Отображать аватар пользователя в сообщениях чата</string>
+  <string name="setting_display_page_show_message_header_title">Показывать заголовок сообщения</string>
+  <string name="setting_display_page_show_message_header_desc">Показывать аватар, значок и название модели перед каждым сообщением. По умолчанию отключено для чистого чтения.</string>
   <string name="setting_display_page_show_user_avatar_title">Показывать аватар пользователя</string>
   <string name="setting_display_page_skip_crop_image_desc">Пропускать обрезку после выбора фото</string>
   <string name="setting_display_page_skip_crop_image_title">Пропустить редактирование изображения</string>

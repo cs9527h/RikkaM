@@ -10,9 +10,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -105,6 +108,7 @@ import me.rerere.rikkahub.ui.context.LocalSettings
 import me.rerere.rikkahub.ui.context.LocalWorkspaceId
 import me.rerere.rikkahub.ui.theme.LocalChatFontFamily
 import me.rerere.rikkahub.ui.theme.RmSpace
+import me.rerere.rikkahub.ui.theme.Rm42Design
 import me.rerere.rikkahub.ui.theme.RmTheme
 import me.rerere.rikkahub.ui.theme.bubbleShape
 import me.rerere.rikkahub.ui.theme.rememberChatFontFamily
@@ -263,10 +267,11 @@ fun ChatMessage(
         // 2.3.2：间距全部显式给出，让元信息块的顶边能取到 0（与块内那一段同值）
         verticalArrangement = Arrangement.spacedBy(RmSpace.None.value)
     ) {
-        if (!message.parts.isEmptyUIMessage()) {
+        // 4.2 阅读优先：默认不在每条回复上方重复头像/名字标题栏；
+        // 用户显式开启后仍可恢复旧身份栏，showUserAvatar/showModelIcon/showModelName 继续生效。
+        if (settings.showMessageIdentityHeader && !message.parts.isEmptyUIMessage()) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(spacing.messageHeaderGap.value, Alignment.End),
             ) {
@@ -634,20 +639,27 @@ private fun MessagePartsBlock(
                         }
                         val textContent = @Composable {
                             if (role == MessageRole.USER) {
-                                ChatMessageBubble(
-                                    role = role,
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = settings.displaySetting.bubbleOpacity),
-                                    onClick = { onUserMessageClick?.invoke() },
-                                    onLongPress = { onMessageLongPress(userVisibleText) },
-                                    // 用户气泡不占满整行，和助手的回复错开
+                                BoxWithConstraints(
                                     modifier = Modifier
-                                        .padding(start = visual.contentStartInset.value)
-                                        .animateContentSize(),
+                                        .fillMaxWidth()
+                                        .testTag("rm42_user_turn"),
                                 ) {
-                                    MarkdownBlock(
-                                        content = userVisibleText,
-                                        onClickCitation = handleClickCitation
-                                    )
+                                    ChatMessageBubble(
+                                        role = role,
+                                        color = Rm42Design.userBubbleColor.copy(alpha = settings.displaySetting.bubbleOpacity),
+                                        onClick = { onUserMessageClick?.invoke() },
+                                        onLongPress = { onMessageLongPress(userVisibleText) },
+                                        // 4.2：中性气泡靠右、限制宽度；不再使用高饱和 primaryContainer 和尖角尾巴。
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .widthIn(max = maxWidth * Rm42Design.userBubbleMaxWidthFraction)
+                                            .animateContentSize(),
+                                    ) {
+                                        MarkdownBlock(
+                                            content = userVisibleText,
+                                            onClickCitation = handleClickCitation
+                                        )
+                                    }
                                 }
                             } else {
                                 val showAssistantBubble = if (settings.displaySetting.chatLayoutMode == ChatLayoutMode.CLASSIC) {
@@ -679,7 +691,7 @@ private fun MessagePartsBlock(
                                             key(index) {
                                                 ChatMessageBubble(
                                                     role = role,
-                                                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = settings.displaySetting.bubbleOpacity),
+                                                    color = Rm42Design.assistantBubbleColor.copy(alpha = settings.displaySetting.bubbleOpacity),
                                                     onLongPress = { onMessageLongPress(paragraph) },
                                                     modifier = if (streamingText) Modifier else Modifier.animateContentSize(),
                                                 ) {
@@ -699,7 +711,9 @@ private fun MessagePartsBlock(
                                         streaming = streamingText,
                                         displayMode = settings.displaySetting.richMediaDisplayMode,
                                         onClickCitation = handleClickCitation,
-                                        modifier = if (streamingText) Modifier else Modifier.animateContentSize()
+                                        modifier = Modifier
+                                            .testTag("rm42_assistant_content")
+                                            .then(if (streamingText) Modifier else Modifier.animateContentSize())
                                     )
                                 }
                             }
@@ -798,13 +812,15 @@ private fun ChatMessageBubble(
             latestOnLongPress?.invoke()
         }
     }
-    val shapeTokens = RmTheme.shapes
-    val chatTokens = RmTheme.chat
-    val shape = shapeTokens.bubbleShape(
-        isUser = role == MessageRole.USER,
-        pressProgress = pressProgress,
-    )
-    val contentColor = contentColorFor(color)
+    val isUser = role == MessageRole.USER
+    val restingRadius = if (isUser) Rm42Design.userBubbleRadius else Rm42Design.assistantBubbleRadius
+    // 4.2：阅读优先的对称圆角气泡；按下只做极轻的收紧反馈，不再使用聊天气泡尾巴。
+    val shape = RoundedCornerShape(restingRadius * (1f - pressProgress * 0.08f))
+    val contentColor = if (isUser || color == Rm42Design.assistantBubbleColor) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        contentColorFor(color)
+    }
     Box(
         modifier = modifier
             .testTag("chat_message_bubble")
@@ -827,10 +843,17 @@ private fun ChatMessageBubble(
                     Modifier
                 },
             )
-            // MarkdownBlock 自带 4dp 的水平内边距
             .padding(
-                horizontal = chatTokens.bubblePaddingHorizontal.value,
-                vertical = chatTokens.bubblePaddingVertical.value,
+                horizontal = if (isUser) {
+                    Rm42Design.userBubblePaddingHorizontal
+                } else {
+                    Rm42Design.assistantBubblePaddingHorizontal
+                },
+                vertical = if (isUser) {
+                    Rm42Design.userBubblePaddingVertical
+                } else {
+                    Rm42Design.assistantBubblePaddingVertical
+                },
             ),
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) { content() }

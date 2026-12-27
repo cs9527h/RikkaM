@@ -708,6 +708,8 @@
   <string name="setting_display_page_show_token_usage_title">토큰 및 컨텍스트 통계 표시</string>
   <string name="setting_display_page_show_updates_title">업데이트 표시</string>
   <string name="setting_display_page_show_user_avatar_desc">채팅 메시지에 사용자 아바타를 표시할지 여부</string>
+  <string name="setting_display_page_show_message_header_title">메시지 신원 헤더 표시</string>
+  <string name="setting_display_page_show_message_header_desc">각 메시지 앞에 아바타, 모델 아이콘 및 모델 이름을 표시합니다. 읽기 중심의 깔끔한 레이아웃을 위해 기본적으로 꺼져 있습니다.</string>
   <string name="setting_display_page_show_user_avatar_title">사용자 아바타 표시</string>
   <string name="setting_display_page_skip_crop_image_desc">이미지 선택 후 자르기 생략</string>
   <string name="setting_display_page_skip_crop_image_title">이미지 편집 건너뛰기</string>

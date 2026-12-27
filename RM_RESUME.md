@@ -1,3 +1,11 @@
+> **4.2.0 全新聊天体验与视觉重塑（Draft PR #876，候选收口，未合并/未发布）**
+>
+> - 分支 `feat/rm-4.2.0-visual-redesign`，最终源码提交 **`45399a10c7fbcf15ca1867e8d2ca7c764df0add7`**；版本 4.2.0 / versionCode 122；Draft PR #876 保持 Draft。
+> - 最终源码 CI run `51983263630`：`Build, test and lint`、主仪器化、guards、misc（0 失败，`Rm4SurfaceAcceptanceTest`、`Rm4MathLayoutRegressionTest`、`Rm4NativeRichMediaAcceptanceTest` 5、`Rm4RichMedia411AcceptanceTest`、`Rm42VisualRedesignAcceptanceTest` 全通过）success；`Instrumented tests (pr-only gates)` 收尾时仍在运行。APK size、Android 8、RM-011/018/021、Regression evidence、Dead code、Dependency audit、Chat window scroll、PR path labels success。
+> - 候选 run `51983331031` success；artifact `RM4-release-candidate-apk` `17926597364`：`RikkaM-4.2.0.apk` **19,646,537 B** / SHA-256 **`b73d9a8da52f712af5a60b47fd978d50d5738f366a52dfec66c0db0920d2ba72`**，V2 证书 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`，`com.rikkahub.mate` 4.2.0/122、minSdk 26、targetSdk 37、arm64-v8a+x86_64；0.2.4→4.2.0 覆盖升级 passed（DB/sidecar/legacy 保留）。性能仅 API35 x86_64 模拟器：冷启动中位 1906→2085 ms、PSS 75,982→78,022 KB、janky 112→83、p99 133→150 ms（0.2.4 基线，非真机/非 4.1.1 A/B）。
+> - 前后对照截图归档 `docs/acceptance/rm42/`（Agent 目视审查）；文档见 `docs/releases/4.2.0.md`、`docs/rm420/VISUAL_REDESIGN.md`。
+> - 未完成：pr-only gates 最终确认；完整图表手势/缩放/平移/全屏、science_plot 双轴统一、跨阶段参数聚合、历史数值格式统一、流式/多设备矩阵、记忆无答案误召回 5/20、P99 重复性调查、真实外部 API/真机/耗电/无障碍/多语言人工验收。未合并、未发布、未改官网/国内镜像。
+>
 > **4.1.1 原生富媒体体验深度优化与通用交互升级（正式发布）**
 >
 > - 正式版 v4.1.1 已于北京时间 2026-12-26 21:40 发布，PR #874 合并 `0153c72f`；正式 APK 19,637,845 B / SHA-256 `70b9519b5c68a1bb9aa52c2f47b9dfb9729eb3a0bc7d1da79c2db99071f72086`。发布 run 51950757564（含正式签名、覆盖升级、镜像下载校验）及官网部署 51955874381 成功；详见 `docs/releases/4.1.1.md`。RM-072 主线历史审计 51950757574 曾失败，已补 `7aee8b755` 既有 Python 契约测试证据映射，复跑待确认。下列候选数据为历史验收。

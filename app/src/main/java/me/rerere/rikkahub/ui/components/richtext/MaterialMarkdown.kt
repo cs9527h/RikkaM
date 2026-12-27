@@ -37,7 +37,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,16 +44,12 @@ import androidx.compose.ui.unit.em
 import me.rerere.bettertext.markdown.MarkdownBlock
 import me.rerere.bettertext.markdown.MarkdownComponents
 import me.rerere.bettertext.markdown.MarkdownInline
-import me.rerere.bettertext.markdown.MarkdownInlineContent
 import me.rerere.bettertext.markdown.MarkdownTheme
-import me.rerere.bettertext.markdown.TableCell
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.rikkahub.utils.MarkdownRenderTiming
 import me.rerere.hugeicons.stroke.ArrowRight01
 import me.rerere.hugeicons.stroke.Image02
-import me.rerere.ui.table.DataTable
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.math.max
 import me.rerere.bettertext.markdown.Markdown as BetterMarkdown
 import me.rerere.rikkahub.ui.theme.RmSpace
 
@@ -130,7 +125,7 @@ object MaterialMarkdownDefaults {
         details = { block, summary, content -> Details(block, summary, content) },
     )
 
-    private val HeadingScales = floatArrayOf(1.5f, 1.375f, 1.25f, 1.125f, 1f, 0.875f)
+    private val HeadingScales = floatArrayOf(1.42f, 1.28f, 1.16f, 1.07f, 1f, 0.94f)
 
     /** 标题字号按 [textStyle] 的字号等比放大，正文字号变化时标题跟着变 */
     @Composable
@@ -142,21 +137,22 @@ object MaterialMarkdownDefaults {
                 headings = HeadingScales.map { scale ->
                     if (fontSize.isSp) {
                         TextStyle(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = fontSize * scale,
-                            lineHeight = fontSize * (scale * 1.25f),
+                            lineHeight = fontSize * (scale * 1.32f),
                         )
                     } else {
-                        TextStyle(fontWeight = FontWeight.Bold)
+                        TextStyle(fontWeight = FontWeight.SemiBold)
                     }
                 },
                 link = SpanStyle(color = colorScheme.primary, textDecoration = TextDecoration.Underline),
                 inlineCode = SpanStyle(
-                    color = colorScheme.primary,
+                    color = colorScheme.onSurface,
+                    background = colorScheme.surfaceContainerHigh,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 0.9.em,
                 ),
-                blockSpacing = 12.dp,
+                blockSpacing = 14.dp,
                 markerColor = colorScheme.primary,
                 // RM-019：引用块标记原来用 outlineVariant，深色模式只有 1.2–1.8:1，改次要文字色后 ≥5.36:1
                 quoteColor = colorScheme.onSurfaceVariant,
@@ -272,47 +268,11 @@ object MaterialMarkdownDefaults {
         outerBorder: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         shape: Shape = MaterialTheme.shapes.small,
     ) {
-        val columnCount = max(table.header.size, table.rows.maxOfOrNull { it.size } ?: 0)
-        val headers: List<@Composable () -> Unit> = table.header.mapIndexed { index, cell ->
-            @Composable {
-                TableCellContent(cell, table.alignments.getOrNull(index), FontWeight.SemiBold)
-            }
-        }
-        val rows: List<List<@Composable () -> Unit>> = table.rows.map { row ->
-            row.mapIndexed { index, cell ->
-                @Composable {
-                    TableCellContent(cell, table.alignments.getOrNull(index), null)
-                }
-            }
-        }
-        DataTable(
-            headers = headers,
-            rows = rows,
+        RichTable(
+            table = table,
             modifier = modifier,
-            columnMinWidths = List(columnCount) { 80.dp },
-            columnMaxWidths = List(columnCount) { 200.dp },
-            columnAlignments = List(columnCount) { index ->
-                table.alignments.getOrNull(index)?.toCellAlignment() ?: Alignment.CenterStart
-            },
-            bodyCellAlignment = { row, column ->
-                table.rows.getOrNull(row)?.getOrNull(column)?.style?.textAlign?.toCellAlignment()
-            },
             outerBorder = outerBorder,
             shape = shape,
         )
     }
-}
-
-private fun TextAlign.toCellAlignment(): Alignment? = when (this) {
-    TextAlign.Unspecified -> null
-    TextAlign.Center -> Alignment.Center
-    TextAlign.End, TextAlign.Right -> Alignment.CenterEnd
-    else -> Alignment.CenterStart
-}
-
-@Composable
-private fun TableCellContent(cell: TableCell, columnAlign: TextAlign?, fontWeight: FontWeight?) {
-    val columnStyle = TextStyle(fontWeight = fontWeight, textAlign = columnAlign ?: TextAlign.Unspecified)
-    // 单元格自己的样式优先于列的对齐方式和表头的字重；列宽由内容决定，单元格在列内的对齐交给表格
-    MarkdownInlineContent(cell.content, style = columnStyle.merge(cell.style))
 }

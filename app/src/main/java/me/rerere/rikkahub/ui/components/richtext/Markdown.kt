@@ -9,15 +9,14 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -30,14 +29,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +59,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -62,12 +68,15 @@ import kotlinx.datetime.toLocalDateTime
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Copy01
 import me.rerere.hugeicons.stroke.Download04
+import me.rerere.hugeicons.stroke.Fullscreen
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
+import me.rerere.rikkahub.ui.components.rm4.rm4UiText
 import me.rerere.rikkahub.ui.context.LocalSettings
 import me.rerere.rikkahub.ui.context.LocalWorkspaceId
 import me.rerere.rikkahub.ui.modifier.onClick
 import me.rerere.rikkahub.ui.theme.JetbrainsMono
+import me.rerere.rikkahub.ui.theme.RmInset
 import me.rerere.rikkahub.ui.theme.RmSpace
 import me.rerere.rikkahub.ui.theme.RmTypeScale
 import me.rerere.bettertext.latex.LatexInline
@@ -166,7 +175,7 @@ fun MarkdownBlock(
                 fontFeatureSettings = "'calt' 0, 'liga' 0, 'clig' 0",
             ),
             // 段落间距跟随字号，调整字体大小时保持比例
-            blockSpacing = if (fontSize.isSp) with(density) { fontSize.toDp() } else defaultTheme.blockSpacing,
+            blockSpacing = if (fontSize.isSp) with(density) { fontSize.toDp() * 0.875f } else defaultTheme.blockSpacing,
             quotedText = SpanStyle(color = quoteColor).takeIf { enableQuoteHighlight },
         )
     }
@@ -218,7 +227,7 @@ fun MarkdownBlock(
 
     MaterialMarkdown(
         content = content,
-        modifier = modifier.padding(horizontal = 4.dp),
+        modifier = modifier,
         style = style,
         theme = theme,
         components = components,
@@ -345,12 +354,13 @@ private fun parseColorCode(code: String): Color? {
     return null
 }
 
-// 表格卡片（工具栏 + 表格）
+// 表格：轻量工具栏 + 表格本体；宽表横向滚动，长文本在列内完整换行，可进入全屏查看。
 @Composable
 private fun TableCard(table: MarkdownBlock.Table) {
     val clipboardManager = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    var tableFullscreen by rememberSaveable { mutableStateOf(false) }
 
     val tableCsv = remember(table) { buildTableCsv(table) }
     // HTML 写出的表格没有 Markdown 源码，复制时退回到 CSV
@@ -374,21 +384,15 @@ private fun TableCard(table: MarkdownBlock.Table) {
         }
     }
 
-    Column(
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.large)
-            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = RmSpace.Xs.value, vertical = RmSpace.Hairline.value),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "表格",
+                text = rm4UiText("表格", "Table"),
                 fontSize = RmTypeScale.BodySmall.sizeSp.sp,
                 lineHeight = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -435,13 +439,74 @@ private fun TableCard(table: MarkdownBlock.Table) {
                         .padding(RmSpace.Xs.value)
                         .size(iconSize)
                 )
+
+                Icon(
+                    imageVector = HugeIcons.Fullscreen,
+                    contentDescription = rm4UiText("全屏查看表格", "View table full screen"),
+                    tint = iconTint,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(RmTheme.shapes.micro.dp))
+                        .onClick { tableFullscreen = true }
+                        .padding(RmSpace.Xs.value)
+                        .size(iconSize)
+                )
             }
         }
-        MaterialMarkdownDefaults.Table(
+        RichTable(
             table = table,
             outerBorder = null,
             shape = RectangleShape,
         )
+    }
+
+    if (tableFullscreen) {
+        Dialog(
+            onDismissRequest = { tableFullscreen = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(RmSpace.Md.value),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = RmInset.Tight.dp,
+                shape = MaterialTheme.shapes.large,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(RmSpace.Md.value),
+                    verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            rm4UiText("表格", "Table"),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = { tableFullscreen = false }) {
+                            Text(rm4UiText("关闭", "Close"))
+                        }
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        RichTable(
+                            table = table,
+                            outerBorder = null,
+                            shape = RectangleShape,
+                            longColumnMaxWidth = 280.dp,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

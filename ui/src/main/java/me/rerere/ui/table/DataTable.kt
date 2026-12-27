@@ -24,6 +24,7 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
@@ -89,7 +90,8 @@ fun DataTable(
                         padding = cellPadding,
                         border = cellBorder,
                         background = headerBackground,
-                        alignment = columnAlignments.getOrNull(c) ?: cellAlignment
+                        alignment = columnAlignments.getOrNull(c) ?: cellAlignment,
+                        modifier = Modifier.clearAndSetSemantics {},
                     ) {
                         headers.getOrNull(c)?.invoke()
                     }
@@ -111,7 +113,8 @@ fun DataTable(
                         padding = cellPadding,
                         border = cellBorder,
                         background = bg,
-                        alignment = bodyCellAlignment?.invoke(r, c) ?: columnAlignments.getOrNull(c) ?: cellAlignment
+                        alignment = bodyCellAlignment?.invoke(r, c) ?: columnAlignments.getOrNull(c) ?: cellAlignment,
+                        modifier = Modifier.clearAndSetSemantics {},
                     ) {
                         rows[r].getOrNull(c)?.invoke()
                     }
@@ -236,10 +239,11 @@ private fun CellBox(
     border: BorderStroke?,
     background: Color,
     alignment: Alignment,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .then(if (background != Color.Transparent) Modifier.background(background) else Modifier)
             .then(if (border != null) Modifier.border(border) else Modifier)
             .padding(padding),

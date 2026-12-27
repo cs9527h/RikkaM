@@ -81,6 +81,7 @@ import me.rerere.rikkahub.ui.theme.AtomOneDarkPalette
 import me.rerere.rikkahub.ui.theme.AtomOneLightPalette
 import me.rerere.rikkahub.ui.theme.JetbrainsMono
 import me.rerere.rikkahub.ui.theme.LocalDarkMode
+import me.rerere.rikkahub.ui.theme.Rm42Design
 import me.rerere.rikkahub.ui.theme.RmSpace
 import me.rerere.rikkahub.ui.theme.RmTypeScale
 import me.rerere.rikkahub.utils.toDp
@@ -144,15 +145,15 @@ fun HighlightCodeBlock(
 
     Column(
         modifier = modifier
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large)
-            .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer),
+            .border(1.dp, Rm42Design.hairlineColor, Rm42Design.codeShape)
+            .clip(Rm42Design.codeShape)
+            .background(Rm42Design.codeBlockColor),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .padding(horizontal = 12.dp, vertical = 8.dp)
+                // 4.2：去掉厚重色带，语言标签和操作按钮安静地贴在代码上方。
+                .padding(horizontal = 6.dp, vertical = 0.dp)
         ) {
             HighlightCodeActions(
                 language = languageInfo,
@@ -172,7 +173,7 @@ fun HighlightCodeBlock(
         Column(
             modifier = Modifier
                 .then(if (completeCodeBlock) Modifier.animateContentSize() else Modifier)
-                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+                .padding(start = 14.dp, end = 14.dp, top = 0.dp, bottom = 12.dp)
         ) {
             when {
                 canInlinePreview && previewMode -> {
