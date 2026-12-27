@@ -4411,10 +4411,10 @@ private fun Rm42ParameterSlider(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = Rm42Design.controlMinTouchTarget)
                 .semantics {
                     contentDescription = "$label：$formattedValue$unit"
-                },
+                }
+                .heightIn(min = Rm42Design.controlMinTouchTarget),
             colors = sliderColors,
             interactionSource = interactionSource,
             thumb = {
