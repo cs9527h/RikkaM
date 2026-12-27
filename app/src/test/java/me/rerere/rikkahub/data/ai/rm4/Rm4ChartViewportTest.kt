@@ -21,13 +21,13 @@ class Rm4ChartViewportTest {
     fun `zoom keeps span finite and centered without leaving base bounds`() {
         val base = 0.0 to 10.0
         val zoomed = Rm4ChartViewport.zoomBy(Rm4ChartViewport.reset(), 2f)
-        assertEquals(2f, zoomed.zoom, eps)
+        assertEquals(2.0, zoomed.zoom.toDouble(), eps)
         val range = Rm4ChartViewport.xRange(base, zoomed)
         assertEquals(5.0, range.second - range.first, eps)
         assertEquals(5.0, (range.first + range.second) / 2f, eps)
         // 缩放不会超过最大倍率，也不会越出原始范围。
         val max = Rm4ChartViewport.zoomBy(Rm4ChartViewport.reset(), 99f)
-        assertEquals(Rm4ChartViewport.MAX_ZOOM, max.zoom, eps)
+        assertEquals(Rm4ChartViewport.MAX_ZOOM.toDouble(), max.zoom.toDouble(), eps)
         val maxRange = Rm4ChartViewport.xRange(base, max)
         assertTrue(maxRange.first >= base.first - eps && maxRange.second <= base.second + eps)
         // 缩小到 1x 以下恢复默认视图，不允许显示原始数据之外的区域。
@@ -59,7 +59,7 @@ class Rm4ChartViewportTest {
             width = 300f,
             height = 200f,
         )
-        assertEquals(2f, state.zoom, eps)
+        assertEquals(2.0, state.zoom.toDouble(), eps)
         val moved = Rm4ChartViewport.transformByGesture(state, 1f, 60f, 0f, 300f, 200f)
         val view = Rm4ChartViewport.xRange(0.0 to 10.0, moved)
         assertEquals(5.0, view.second - view.first, eps)

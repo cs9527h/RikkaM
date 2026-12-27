@@ -353,7 +353,7 @@ class Rm4SurfaceAcceptanceTest {
         compose.onNodeWithText("对照图表").performScrollTo()
         compose.waitForIdle()
         saveRm421Screenshot("rm421-03-chart-dark.png")
-        compose.onNodeWithTag("rm4-chart-fullscreen-button").performScrollTo().performClick()
+        compose.onAllNodesWithTag("rm4-chart-fullscreen-button")[0].performScrollTo().performClick()
         compose.waitForIdle()
         assertTrue("图表全屏画布必须存在", compose.onAllNodesWithTag("rm4-chart-fullscreen", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         compose.onNodeWithText("关闭").performClick()
