@@ -415,7 +415,7 @@ class Rm4SurfaceAcceptanceTest {
 
         // 05 窄屏科学绘图。
         resetView(densityScale = 1.35f)
-        compose.onNodeWithContentDescription("科学绘图 function", substring = true).performScrollTo()
+        compose.onAllNodesWithContentDescription("科学绘图 function", substring = true)[0].performScrollTo()
         compose.waitForIdle()
         saveRm421Screenshot("rm421-05-science-plot-narrow.png")
 
@@ -487,7 +487,7 @@ class Rm4SurfaceAcceptanceTest {
         // 15 普通长回答、代码与写作草稿。
         compose.onNodeWithText("普通长回答、代码与写作").performScrollTo()
         compose.waitForIdle()
-        compose.onNodeWithText("写作草稿：实验摘要").performScrollTo().assertExists()
+        compose.onNodeWithText("草稿仅本地编辑，不会自动发送。").performScrollTo().assertExists()
         saveRm421Screenshot("rm421-15-long-answer-code.png")
 
         // 16 第二轮对话：切换富媒体消息后独立初始化参数，不继承上一轮组件的临时状态。
