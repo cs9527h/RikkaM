@@ -12,6 +12,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -4373,15 +4375,18 @@ private fun Rm42ParameterSlider(
         inactiveTrackColor = Rm42Design.sliderInactiveColor,
         activeTickColor = Color.Transparent,
         inactiveTickColor = Color.Transparent,
+        disabledThumbColor = Rm42Design.sliderThumbColor,
+        disabledActiveTrackColor = Rm42Design.sliderActiveColor,
+        disabledInactiveTrackColor = Rm42Design.sliderInactiveColor,
+        disabledActiveTickColor = Color.Transparent,
+        disabledInactiveTickColor = Color.Transparent,
     )
+    val onChangeState = rememberUpdatedState(onChange)
     var showExactInput by remember { mutableStateOf(false) }
     var exactDraft by remember { mutableStateOf(formattedValue) }
     var exactInvalid by remember { mutableStateOf(false) }
     val snapToStep: (Double) -> Double = { raw ->
-        val clamped = raw.coerceIn(safeMin, safeMax)
-        if (step > 0 && (safeMax - safeMin) / step <= 10_000.0) {
-            (Math.round(clamped / step) * step).coerceIn(safeMin, safeMax)
-        } else clamped
+        snapRm42SliderValue(raw, safeMin, safeMax, step)
     }
     val semanticsSteps = if (step > 0 && (safeMax - safeMin) / step <= 10_000.0) {
         (((safeMax - safeMin) / step).roundToInt() - 1).coerceAtLeast(0)
@@ -4408,9 +4413,10 @@ private fun Rm42ParameterSlider(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        // Interactive semantics sit on a real 48dp-high container. Material3's Slider
-        // publishes its inner visual (20dp) bounds in the unmerged semantics tree, which
-        // left TalkBack focusing only the thumb strip even after outer heightIn changes.
+        // The full 48dp row is the real pointer + semantics target. Material3 Slider's
+        // pointer input only covers its 20dp visual layout, so it is used here as a
+        // disabled visual primitive while this container owns tap, horizontal drag and
+        // TalkBack SetProgress over the entire 48dp height.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -4425,21 +4431,49 @@ private fun Rm42ParameterSlider(
                     setProgress { raw ->
                         val snapped = snapToStep(raw.toDouble())
                         sliderState.value = snapped.toFloat()
-                        onChange(snapped)
+                        onChangeState.value(snapped)
                         true
+                    }
+                }
+                .pointerInput(safeMin, safeMax, step) {
+                    val thumbPadding = (Rm42Design.sliderThumbSize / 2).toPx()
+                    val usableWidth = (size.width - thumbPadding * 2f).coerceAtLeast(1f)
+                    fun valueAt(x: Float): Double {
+                        val fraction = ((x - thumbPadding) / usableWidth).coerceIn(0f, 1f)
+                        return safeMin + fraction * (safeMax - safeMin)
+                    }
+                    fun commit(raw: Double) {
+                        val snapped = snapRm42SliderValue(raw, safeMin, safeMax, step)
+                        if (kotlin.math.abs(snapped - sliderState.value.toDouble()) > 1e-6) {
+                            sliderState.value = snapped.toFloat()
+                            onChangeState.value(snapped)
+                        }
+                    }
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val startX = down.position.x
+                        val startValue = sliderState.value.toDouble()
+                        var dragging = false
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            val dx = change.position.x - startX
+                            if (!dragging && kotlin.math.abs(dx) > viewConfiguration.touchSlop) dragging = true
+                            if (dragging) {
+                                commit(startValue + (dx / usableWidth) * (safeMax - safeMin))
+                                change.consume()
+                            }
+                        }
+                        if (!dragging) commit(valueAt(startX))
                     }
                 },
             contentAlignment = Alignment.Center,
         ) {
             Slider(
                 state = sliderState,
-                onValueChange = { raw -> onChange(snapToStep(raw.toDouble())) },
-                onValueChangeFinished = {
-                    val snapped = if (step > 0 && (safeMax - safeMin) / step <= 10_000.0) {
-                        (Math.round(sliderState.value / step.toFloat()) * step).toFloat().coerceIn(safeMin.toFloat(), safeMax.toFloat())
-                    } else sliderState.value
-                    sliderState.value = snapped
-                },
+                onValueChange = {},
+                enabled = false,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clearAndSetSemantics { },
@@ -4448,7 +4482,9 @@ private fun Rm42ParameterSlider(
                 thumb = {
                     SliderDefaults.Thumb(
                         interactionSource = interactionSource,
+                        colors = sliderColors,
                         thumbSize = DpSize(Rm42Design.sliderThumbSize, Rm42Design.sliderThumbSize),
+                        enabled = false,
                     )
                 },
                 track = { state ->
@@ -4456,6 +4492,7 @@ private fun Rm42ParameterSlider(
                         sliderState = state,
                         modifier = Modifier.height(Rm42Design.sliderTrackHeight),
                         colors = sliderColors,
+                        enabled = false,
                         trackCornerSize = 99.dp,
                     )
                 },
@@ -4505,6 +4542,13 @@ private fun Rm42ParameterSlider(
             },
         )
     }
+}
+
+private fun snapRm42SliderValue(raw: Double, min: Double, max: Double, step: Double): Double {
+    val clamped = raw.coerceIn(min, max)
+    return if (step > 0 && (max - min) / step <= 10_000.0) {
+        (Math.round(clamped / step) * step).coerceIn(min, max)
+    } else clamped
 }
 
 private fun formatRm4Number(value: Double): String = when {

@@ -247,7 +247,7 @@ class Rm4SurfaceAcceptanceTest {
           {"type":"heading","kind":"h2","text":"4.2.1 富媒体精修验收"},
           {"type":"science_calc","id":"calc421","text":"结果主次与精度","variables":[
             {"name":"U","label":"电压 U","default":12,"min":1,"max":24,"step":1,"unit":"V"},
-            {"name":"I","label":"电流 I","default":3,"min":0.5,"max":5,"step":0.5,"unit":"A"},
+            {"name":"I","label":"电流 I","default":1.2,"min":0.5,"max":5,"step":0.1,"unit":"A"},
             {"name":"mode","label":"显示模式","default":0,"min":0,"max":2,"step":1,"control":"select","options":["浅色","深色","自动"]},
             {"name":"precision","label":"精确输入","default":24,"min":0,"max":24,"step":1,"unit":"V","control":"input"}
           ],"outputs":[
@@ -267,7 +267,27 @@ class Rm4SurfaceAcceptanceTest {
             {"type":"stage","title":"代入公式","text":"P = U I。","expression":"P=UI"},
             {"type":"stage","title":"校核单位","text":"结果为 W。","expression":"1W=1V\\cdot A"}
           ]},
-          {"type":"chart","id":"prog421","kind":"progress","title":"任务进度","values":[72,100],"labels":["已完成","总量"]}
+          {"type":"heading","kind":"h2","text":"阅读进度与统计"},
+          {"type":"chart","id":"reading421","kind":"progress","title":"阅读进度","completed":1195,"total":2446,"unit":"章","statusLabel":"已读 1195 章"},
+          {"type":"science_plot","id":"stats421","kind":"statistics","title":"每周阅读时长","values":[18,22,25,31,28,35,40,36,29,33,27,24],"xLabel":"分钟","yLabel":"频数"},
+          {"type":"science_plot","id":"dist421","kind":"distribution","expression":"normal","title":"正态分布","parameters":[{"name":"mu","min":-5,"max":5,"default":0,"step":0.1},{"name":"sigma","min":0.2,"max":3,"default":1,"step":0.1}]},
+          {"type":"science_plot","id":"step421","kind":"function","expression":"floor(x)","xMin":-3,"xMax":3,"title":"阶跃函数"},
+          {"type":"science_plot","id":"ts421","kind":"time_series","title":"时间序列","xLabel":"t","xUnit":"s","yLabel":"幅值","yUnit":"V","series":[{"name":"采样","x":[0,1,2,3,4],"values":[2,3,2.5,4,3.5]}]},
+          {"type":"heading","kind":"h2","text":"普通长回答、代码与写作"},
+          {"type":"text","text":"结论：先写清假设，再给出推导与可复核的示例，复杂问题拆成可验证的小步骤。\n\n~~~python\ndef power(voltage, current):\n    # 计算直流功率\n    return voltage * current\n~~~\n\n写作建议：先给结论，再补证据与限制；长回答保持段落短、标题清晰，避免把关键数字埋在长段落里。"},
+          {"type":"writing","id":"wr421","title":"写作草稿：实验摘要","text":"本实验在相同条件下比较两组参数，记录电压、电流与功率，并保留误差来源与改进方向。","caption":"草稿仅本地编辑，不会自动发送。"}
+        ]}
+        ```
+    """.trimIndent()
+
+    private val secondTurnJson = """
+        ```rm4-ui
+        {"version":1,"blocks":[
+          {"type":"heading","kind":"h2","text":"第二轮：参数联动复核"},
+          {"type":"science_calc","id":"calcTurn2","text":"独立参数组","variables":[
+            {"name":"U2","label":"电压 U2","default":6,"min":1,"max":24,"step":1,"unit":"V"},
+            {"name":"I2","label":"电流 I2","default":1.2,"min":0.5,"max":5,"step":0.1,"unit":"A"}
+          ],"outputs":[{"name":"P2","expression":"U2*I2","unit":"W","digits":2,"primary":true}]}
         ]}
         ```
     """.trimIndent()
@@ -277,6 +297,10 @@ class Rm4SurfaceAcceptanceTest {
         val parsed = Rm4RichProtocol.parse(rich421Json)
         assertTrue(parsed.errors.joinToString("; "), parsed.errors.isEmpty())
         val doc = parsed.segments.filterIsInstance<Rm4RichSegment.Component>().single().document
+        val secondParsed = Rm4RichProtocol.parse(secondTurnJson)
+        assertTrue(secondParsed.errors.joinToString("; "), secondParsed.errors.isEmpty())
+        val secondDoc = secondParsed.segments.filterIsInstance<Rm4RichSegment.Component>().single().document
+        val turnState = mutableStateOf(1)
         val darkState = mutableStateOf(false)
         val fontScaleState = mutableFloatStateOf(1f)
         val densityScaleState = mutableFloatStateOf(1f)
@@ -311,7 +335,11 @@ class Rm4SurfaceAcceptanceTest {
                                         .fillMaxWidth()
                                         .verticalScroll(rememberScrollState()),
                                 ) {
-                                    Rm4DocumentView(doc)
+                                    if (turnState.value == 2) {
+                                        Rm4DocumentView(secondDoc)
+                                    } else {
+                                        Rm4DocumentView(doc)
+                                    }
                                 }
                             }
                         }
@@ -338,8 +366,9 @@ class Rm4SurfaceAcceptanceTest {
         // 01 计算结果主次与精度：14.4 不再被截成 14，重复输出不显示，主结果大数字清晰。
         compose.onNodeWithText("结果主次与精度").performScrollTo()
         compose.waitForIdle()
-        compose.onNodeWithText("P = 36 W", substring = true).assertExists()
-        compose.onNodeWithText("Q = 72 var", substring = true).assertExists()
+        compose.onNodeWithText("P = 14.4 W", substring = true).assertExists()
+        compose.onNodeWithText("Q = 28.8 var", substring = true).assertExists()
+        assertTrue("14.4 W 不得被截成 14 W", compose.onAllNodesWithText("P = 14 W", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue("重复表达式输出不应出现", compose.onAllNodesWithText("P_repeat", substring = true).fetchSemanticsNodes().isEmpty())
         saveRm421Screenshot("rm421-01-result-controls-light.png")
 
@@ -369,7 +398,7 @@ class Rm4SurfaceAcceptanceTest {
 
         // 03 深色图表 + 全屏入口 + 按钮放大。
         resetView(dark = true)
-        compose.onNodeWithText("对照图表").performScrollTo()
+        compose.onNodeWithText("双轴与折线").performScrollTo()
         compose.waitForIdle()
         saveRm421Screenshot("rm421-03-chart-dark.png")
         compose.onAllNodesWithTag("rm4-chart-fullscreen-button")[0].performScrollTo().performClick()
@@ -431,5 +460,46 @@ class Rm4SurfaceAcceptanceTest {
         compose.onNodeWithText("4.2.1 富媒体精修验收").performScrollTo()
         compose.waitForIdle()
         saveRm421Screenshot("rm421-10-reading-surface.png")
+
+        // 11 阅读进度与数据统计：整数章数不使用科学计数法，百分数按有效数字显示。
+        compose.onNodeWithText("阅读进度与统计").performScrollTo()
+        compose.waitForIdle()
+        compose.onNodeWithText("48.9%").performScrollTo().assertExists()
+        compose.onNodeWithText("已读 1195 章").assertExists()
+        saveRm421Screenshot("rm421-11-progress-stats.png")
+
+        // 12 正态分布：概率密度/累积分布与均值、标准差滑块。
+        compose.onNodeWithText("正态分布").performScrollTo()
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithContentDescription("科学绘图 distribution：PDF；CDF", substring = true).fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithContentDescription("均值 μ（mu）：", substring = true).assertExists()
+        saveRm421Screenshot("rm421-12-normal-distribution.png")
+
+        // 13 阶跃/不连续函数与时间序列。
+        compose.onNodeWithText("阶跃函数").performScrollTo()
+        compose.waitForIdle()
+        saveRm421Screenshot("rm421-13-step-function.png")
+        compose.onNodeWithText("时间序列").performScrollTo()
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithContentDescription("科学绘图 time_series", substring = true).fetchSemanticsNodes().isNotEmpty())
+        saveRm421Screenshot("rm421-14-time-series.png")
+
+        // 15 普通长回答、代码与写作草稿。
+        compose.onNodeWithText("普通长回答、代码与写作").performScrollTo()
+        compose.waitForIdle()
+        compose.onNodeWithText("写作草稿：实验摘要").performScrollTo().assertExists()
+        saveRm421Screenshot("rm421-15-long-answer-code.png")
+
+        // 16 第二轮对话：切换富媒体消息后独立初始化参数，不继承上一轮组件的临时状态。
+        compose.runOnIdle { turnState.value = 2 }
+        compose.waitForIdle()
+        compose.onNodeWithText("第二轮：参数联动复核").performScrollTo()
+        compose.waitForIdle()
+        compose.onNodeWithText("P2 = 7.2 W", substring = true).assertExists()
+        compose.onNodeWithContentDescription("电压 U2：", substring = true)
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(12f) }
+        compose.waitForIdle()
+        compose.onNodeWithText("P2 = 14.4 W", substring = true).assertExists()
+        saveRm421Screenshot("rm421-16-multiturn-rich.png")
     }
 }
