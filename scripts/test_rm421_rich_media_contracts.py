@@ -69,6 +69,9 @@ class Rm421RichMediaContracts(unittest.TestCase):
         self.assertIn("Rm42ChoiceChip", renderer)
         self.assertIn("SliderState(", renderer)
         self.assertIn("Rm42Design.controlMinTouchTarget", renderer)
+        # 4.2.1 滑块在禁用态 Material3 视觉原语下仍必须保持 20dp 主色圆点可见。
+        self.assertIn("disabledThumbColor = Rm42Design.sliderThumbBorderColor", renderer)
+        self.assertIn("thumbSize = DpSize(Rm42Design.sliderThumbSize, Rm42Design.sliderThumbSize)", renderer)
         self.assertIn("parseParameterInput", renderer)
         self.assertIn("上一阶段", renderer)
         self.assertIn("下一阶段", renderer)
