@@ -993,7 +993,7 @@ private fun RichResultPrimary(row: Rm4ResultRow, metrics: Rm4DisplayMetrics) {
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
         ) {
             if (row.output.description.isNotBlank()) {
                 Text(row.output.description, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
@@ -1059,7 +1059,7 @@ private fun RichResultGrid(rows: List<Rm4ResultRow>, columns: Int, metrics: Rm4D
                     ) {
                         Column(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
                         ) {
                             if (metrics.showResultDescriptions && row.output.description.isNotBlank()) {
                                 Text(row.output.description, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
@@ -1899,15 +1899,6 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
     }
 }
 
-private fun zoomCenter(range: Pair<Double, Double>, zoom: Float): Pair<Double, Double> {
-    val factor = zoom.toDouble().coerceAtLeast(1.0)
-    val center = (range.first + range.second) / 2.0
-    val half = (range.second - range.first) / 2.0 / factor
-    val a = center - half
-    val b = center + half
-    return if (a.isFinite() && b.isFinite() && b > a) a to b else range
-}
-
 private data class Rm4ProjectedVertex(val x: Float, val y: Float, val depth: Double)
 private data class Rm4SurfaceQuad(val depth: Double, val points: List<Rm4ProjectedVertex>, val color: Color)
 
@@ -2539,13 +2530,19 @@ private fun RichTable(block: Rm4RichBlock) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(block.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                TextButton(onClick = { showFullscreen = true }) {
+                TextButton(
+                    onClick = { showFullscreen = true },
+                    modifier = Modifier.testTag("rm4-table-fullscreen-button"),
+                ) {
                     Text(rm4UiText("全屏查看", "Full screen view"), style = MaterialTheme.typography.labelSmall)
                 }
             }
         } else {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { showFullscreen = true }) {
+                TextButton(
+                    onClick = { showFullscreen = true },
+                    modifier = Modifier.testTag("rm4-table-fullscreen-button"),
+                ) {
                     Text(rm4UiText("全屏查看", "Full screen view"), style = MaterialTheme.typography.labelSmall)
                 }
             }
@@ -3239,7 +3236,10 @@ private fun RichChart(block: Rm4RichBlock) {
                     Text(rm4UiText("重置视图", "Reset view"), style = MaterialTheme.typography.labelSmall)
                 }
             }
-            TextButton(onClick = { showFullscreen = true }) {
+            TextButton(
+                onClick = { showFullscreen = true },
+                modifier = Modifier.testTag("rm4-chart-fullscreen-button"),
+            ) {
                 Text(rm4UiText("全屏查看", "Full screen view"), style = MaterialTheme.typography.labelSmall)
             }
             if (legend.isNotEmpty()) {
@@ -4314,7 +4314,7 @@ private fun Rm42ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit
     Surface(
         color = if (selected) scheme.primaryContainer.copy(alpha = 0.72f) else Rm42Design.resultSecondarySurface,
         contentColor = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
-        shape = RoundedCornerShape(24.dp),
+        shape = RmTheme.shapes.large,
         modifier = Modifier
             .heightIn(min = Rm42Design.controlMinTouchTarget)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),

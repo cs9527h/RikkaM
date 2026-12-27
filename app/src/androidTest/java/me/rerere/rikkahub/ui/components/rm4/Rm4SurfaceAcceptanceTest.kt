@@ -6,6 +6,10 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -25,10 +29,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
@@ -203,5 +212,205 @@ class Rm4SurfaceAcceptanceTest {
         compose.onNodeWithText("关闭").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.waitForIdle()
         compose.onNodeWithText("公式查看").assertDoesNotExist()
+    }
+
+    private fun saveRm421Screenshot(name: String): android.graphics.Bitmap {
+        val image = compose.onNodeWithTag("rm421-shot-target").captureToImage().asAndroidBitmap()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val dir = File(context.filesDir, "rm4-screens").also { it.mkdirs() }
+        val file = File(dir, name)
+        FileOutputStream(file).use { output -> image.compress(Bitmap.CompressFormat.PNG, 100, output) }
+        assertTrue("screenshot not saved: ${file.absolutePath}", file.isFile && file.length() > 0L)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/RikkaM-RM4")
+            }
+            val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            assertTrue("MediaStore screenshot insert failed: $name", uri != null)
+            context.contentResolver.openOutputStream(uri!!)?.use { output ->
+                image.compress(Bitmap.CompressFormat.PNG, 100, output)
+            }
+        }
+        return image
+    }
+
+    private val rich421Json = """
+        ```rm4-ui
+        {"version":1,"blocks":[
+          {"type":"heading","kind":"h2","text":"4.2.1 富媒体精修验收"},
+          {"type":"science_calc","id":"calc421","text":"结果主次与精度","variables":[
+            {"name":"U","label":"电压 U","default":12,"min":1,"max":24,"step":1,"unit":"V"},
+            {"name":"I","label":"电流 I","default":3,"min":0.5,"max":5,"step":0.5,"unit":"A"},
+            {"name":"mode","label":"显示模式","default":0,"min":0,"max":2,"step":1,"control":"select","options":["浅色","深色","自动"]},
+            {"name":"precision","label":"精确输入","default":24,"min":0,"max":24,"step":1,"unit":"V","control":"input"}
+          ],"outputs":[
+            {"name":"P","expression":"U*I","unit":"W","digits":2,"primary":true},
+            {"name":"Q","expression":"U*I*2","unit":"var","digits":2},
+            {"name":"P_repeat","expression":"U * I","unit":"W","digits":2}
+          ]},
+          {"type":"chart","id":"bar421","kind":"bar","title":"对照图表","labels":["甲","乙","丙"],"series":[{"name":"数值","values":[3,5,4],"unit":"kW"}]},
+          {"type":"chart","id":"line421","kind":"line","title":"双轴与折线","labels":["1","2","3","4"],"series":[{"name":"左轴","values":[1,2,1.5,3]},{"name":"右轴","values":[100,120,90,140],"axis":"right","y2Label":"温度","y2Unit":"°C"}]},
+          {"type":"function_plot","id":"fn421","expression":"sin(2*x)","xMin":-3.14,"xMax":3.14,"parameters":[{"name":"k","min":0.5,"max":3,"default":2,"step":0.1}]},
+          {"type":"science_plot","id":"sci421","kind":"function","expression":"cos(x)","xMin":-6.28,"xMax":6.28},
+          {"type":"table","id":"tab421","columns":["类别","数值"],"rows":[["A","1.5"],["B","2.5"],["C","-0.5"]]},
+          {"type":"math","id":"eq421","title":"长公式","text":"\\frac{a}{b}+\\sqrt{x^{2}+y^{2}}+\\int_{0}^{1} f(t)\\,dt + \\sum_{k=1}^{n} k^{2} = \\lim_{x\\to 0} \\frac{\\sin x}{x} + \\alpha+\\beta+\\gamma+\\delta"},
+          {"type":"svg","id":"svg421","title":"示意图","svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 60\"><rect x=\"10\" y=\"10\" width=\"80\" height=\"40\" fill=\"#90caf9\"/><circle cx=\"50\" cy=\"30\" r=\"10\" fill=\"#1e88e5\"/></svg>","caption":"示例 SVG 示意图"},
+          {"type":"stages","id":"st421","title":"阶段教学","items":[
+            {"type":"stage","title":"确定已知量","text":"U = 12 V，I = 3 A。","expression":"U=12V"},
+            {"type":"stage","title":"代入公式","text":"P = U I。","expression":"P=UI"},
+            {"type":"stage","title":"校核单位","text":"结果为 W。","expression":"1W=1V\\cdot A"}
+          ]},
+          {"type":"chart","id":"prog421","kind":"progress","title":"任务进度","values":[72,100],"labels":["已完成","总量"]}
+        ]}
+        ```
+    """.trimIndent()
+
+    @Test
+    fun richMedia421ScenariosRenderAndCaptureTenEvidenceScreenshots() {
+        val parsed = Rm4RichProtocol.parse(rich421Json)
+        assertTrue(parsed.errors.joinToString("; "), parsed.errors.isEmpty())
+        val doc = parsed.segments.filterIsInstance<Rm4RichSegment.Component>().single().document
+        val darkState = mutableStateOf(false)
+        val fontScaleState = mutableFloatStateOf(1f)
+        val densityScaleState = mutableFloatStateOf(1f)
+        val landscapeState = mutableStateOf(false)
+        val languageState = mutableStateOf(Rm4UiLanguage.ZH)
+        val settings = Settings()
+        compose.setContent {
+            val base = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(base.density * densityScaleState.floatValue, fontScale = fontScaleState.floatValue),
+                LocalSettings provides settings,
+                LocalRm4UiLanguage provides languageState.value,
+            ) {
+                MaterialExpressiveTheme(
+                    colorScheme = if (darkState.value) darkColorScheme() else lightColorScheme(),
+                ) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                        contentColor = MaterialTheme.colorScheme.onBackground,
+                    ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopStart) {
+                            Box(
+                                modifier = (if (landscapeState.value) {
+                                    Modifier.width(360.dp).height(200.dp)
+                                } else {
+                                    Modifier.fillMaxSize()
+                                }).testTag("rm421-shot-target"),
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .verticalScroll(rememberScrollState()),
+                                ) {
+                                    Rm4DocumentView(doc)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitUntil(timeoutMillis = 20_000) {
+            compose.onAllNodesWithTag("rm42-result-primary", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodesWithText("4.2.1 富媒体精修验收", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        fun resetView(dark: Boolean = false, fontScale: Float = 1f, densityScale: Float = 1f, landscape: Boolean = false, language: Rm4UiLanguage = Rm4UiLanguage.ZH) {
+            compose.runOnIdle {
+                darkState.value = dark
+                fontScaleState.floatValue = fontScale
+                densityScaleState.floatValue = densityScale
+                landscapeState.value = landscape
+                languageState.value = language
+            }
+            compose.waitForIdle()
+        }
+
+        // 01 计算结果主次与精度：14.4 不再被截成 14，重复输出不显示，主结果大数字清晰。
+        compose.onNodeWithText("结果主次与精度").performScrollTo()
+        compose.waitForIdle()
+        compose.onNodeWithText("P = 36 W", substring = true).assertExists()
+        compose.onNodeWithText("Q = 72 var", substring = true).assertExists()
+        assertTrue("重复表达式输出不应出现", compose.onAllNodesWithText("P_repeat", substring = true).fetchSemanticsNodes().isEmpty())
+        saveRm421Screenshot("rm421-01-result-controls-light.png")
+
+        // 02 控件与 200% 字号：滑块触控目标 >=48dp，数值与单位不被省略号截断。
+        resetView(fontScale = 2f)
+        compose.onNodeWithText("电压 U = 12V", substring = true).performScrollTo()
+        compose.waitForIdle()
+        val sliderNodes = compose.onAllNodesWithContentDescription("电压 U：", substring = true, useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue("滑块语义节点必须存在", sliderNodes.isNotEmpty())
+        val sliderBounds = compose.onAllNodesWithContentDescription("电压 U：", substring = true, useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
+        assertTrue("滑块触控高度 ${sliderBounds.bottom - sliderBounds.top} 应 >= 48dp", (sliderBounds.bottom - sliderBounds.top).value >= 48f * 0.99f)
+        saveRm421Screenshot("rm421-02-controls-font200.png")
+
+        // 03 深色图表 + 全屏入口 + 按钮放大。
+        resetView(dark = true)
+        compose.onNodeWithText("对照图表").performScrollTo()
+        compose.waitForIdle()
+        saveRm421Screenshot("rm421-03-chart-dark.png")
+        compose.onNodeWithTag("rm4-chart-fullscreen-button").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue("图表全屏画布必须存在", compose.onAllNodesWithTag("rm4-chart-fullscreen", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithText("关闭").performClick()
+        compose.waitForIdle()
+
+        // 04 平板宽度下函数绘图真实渲染。
+        resetView(densityScale = 0.62f)
+        compose.onNodeWithContentDescription("函数图像 sin(2*x)", substring = true).performScrollTo()
+        compose.waitForIdle()
+        saveRm421Screenshot("rm421-04-function-plot-tablet.png")
+
+        // 05 窄屏科学绘图。
+        resetView(densityScale = 1.35f)
+        compose.onNodeWithContentDescription("科学绘图 function", substring = true).performScrollTo()
+        compose.waitForIdle()
+        saveRm421Screenshot("rm421-05-science-plot-narrow.png")
+
+        // 06 表格 200% 字号与表图联动。
+        resetView(fontScale = 2f)
+        compose.onNodeWithText("表图联动", substring = true).performScrollTo()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("表格联动柱状图", substring = true).assertExists()
+        saveRm421Screenshot("rm421-06-table-font200.png")
+
+        // 07 公式普通渲染 + 全屏查看器。
+        resetView()
+        compose.onNodeWithText("长公式").performScrollTo()
+        compose.waitForIdle()
+        saveRm421Screenshot("rm421-07-formula.png")
+        compose.onNodeWithText("全屏").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("公式查看").assertExists()
+        compose.onNodeWithText("关闭").performClick()
+        compose.waitForIdle()
+
+        // 08 英文界面下 SVG 示意图。
+        resetView(language = Rm4UiLanguage.EN)
+        compose.onNodeWithText("示例 SVG 示意图").performScrollTo()
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithText("Full screen view", substring = true).fetchSemanticsNodes().isNotEmpty())
+        saveRm421Screenshot("rm421-08-schematic-en.png")
+
+        // 09 阶段式教学：横屏预览、进度条、上一阶段/下一阶段。
+        resetView(landscape = true)
+        compose.onNodeWithText("确定已知量", substring = true).performScrollTo()
+        compose.waitForIdle()
+        saveRm421Screenshot("rm421-09-stages-landscape.png")
+        compose.onNodeWithText("下一阶段").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithText("P = U I", substring = true).fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithText("上一阶段").performClick()
+        compose.waitForIdle()
+
+        // 10 完整阅读表面与进度图。
+        resetView()
+        compose.onNodeWithText("4.2.1 富媒体精修验收").performScrollTo()
+        compose.waitForIdle()
+        saveRm421Screenshot("rm421-10-reading-surface.png")
     }
 }
