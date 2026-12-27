@@ -40,8 +40,8 @@ class Rm4ChartViewportTest {
         val base = 0.0 to 10.0
         val zoomed = Rm4ChartViewport.zoomBy(Rm4ChartViewport.reset(), 2f)
         val moved = Rm4ChartViewport.panByPixels(zoomed, dx = 100f, dy = 0f, width = 200f, height = 200f)
-        // 2x 可见跨度 5，拖动半个视口宽度 => 窗口中心左移 1.25。
-        assertEquals(3.75, (Rm4ChartViewport.xRange(base, moved).first + Rm4ChartViewport.xRange(base, moved).second) / 2, eps)
+        // 2x 可见跨度 5，拖动半个视口宽度 => 内容跟随手指移动 2.5，窗口中心从 5 左移到 2.5。
+        assertEquals(2.5, (Rm4ChartViewport.xRange(base, moved).first + Rm4ChartViewport.xRange(base, moved).second) / 2, eps)
         val clamped = Rm4ChartViewport.panByPixels(zoomed, dx = 10_000f, dy = 10_000f, width = 200f, height = 200f)
         assertEquals(0.0, Rm4ChartViewport.xRange(base, clamped).first, eps)
         assertEquals(5.0, Rm4ChartViewport.xRange(base, clamped).second, eps)
