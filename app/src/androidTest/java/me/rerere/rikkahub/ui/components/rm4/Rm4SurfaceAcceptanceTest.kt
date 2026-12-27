@@ -362,6 +362,12 @@ class Rm4SurfaceAcceptanceTest {
             }
             compose.waitForIdle()
         }
+        fun waitPlotReady() {
+            compose.waitUntil(timeoutMillis = 8_000) {
+                compose.onAllNodesWithText("采样计算中…", substring = true).fetchSemanticsNodes().isEmpty()
+            }
+            compose.waitForIdle()
+        }
 
         // 01 计算结果主次与精度：14.4 不再被截成 14，重复输出不显示，主结果大数字清晰。
         compose.onNodeWithText("结果主次与精度").performScrollTo()
@@ -410,13 +416,13 @@ class Rm4SurfaceAcceptanceTest {
         // 04 平板宽度下函数绘图真实渲染。
         resetView(densityScale = 0.62f)
         compose.onNodeWithContentDescription("函数图像 sin(2*x)", substring = true).performScrollTo()
-        compose.waitForIdle()
+        waitPlotReady()
         saveRm421Screenshot("rm421-04-function-plot-tablet.png")
 
         // 05 窄屏科学绘图。
         resetView(densityScale = 1.35f)
         compose.onAllNodesWithContentDescription("科学绘图 function", substring = true)[0].performScrollTo()
-        compose.waitForIdle()
+        waitPlotReady()
         saveRm421Screenshot("rm421-05-science-plot-narrow.png")
 
         // 06 表格 200% 字号与表图联动。
@@ -470,17 +476,17 @@ class Rm4SurfaceAcceptanceTest {
 
         // 12 正态分布：概率密度/累积分布与均值、标准差滑块。
         compose.onNodeWithText("正态分布").performScrollTo()
-        compose.waitForIdle()
+        waitPlotReady()
         assertTrue(compose.onAllNodesWithContentDescription("科学绘图 distribution：PDF；CDF", substring = true).fetchSemanticsNodes().isNotEmpty())
         compose.onNodeWithContentDescription("均值 μ（mu）：", substring = true).assertExists()
         saveRm421Screenshot("rm421-12-normal-distribution.png")
 
         // 13 阶跃/不连续函数与时间序列。
         compose.onNodeWithText("阶跃函数").performScrollTo()
-        compose.waitForIdle()
+        waitPlotReady()
         saveRm421Screenshot("rm421-13-step-function.png")
         compose.onNodeWithText("时间序列").performScrollTo()
-        compose.waitForIdle()
+        waitPlotReady()
         assertTrue(compose.onAllNodesWithContentDescription("科学绘图 time_series", substring = true).fetchSemanticsNodes().isNotEmpty())
         saveRm421Screenshot("rm421-14-time-series.png")
 
