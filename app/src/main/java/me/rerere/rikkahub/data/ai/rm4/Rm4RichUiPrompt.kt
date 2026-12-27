@@ -17,7 +17,7 @@ RikkaM 原生富媒体是软件内置的跨模型聊天能力：不依赖模型�
 规则：
 - 同一知识点用相同 `group` 聚合，合并重复标题/滑块/图表并共享参数；`role`=explanation|visual|parameters|result|interaction。
 - 图表/绘图给真实 `xLabel/yLabel/xUnit/yUnit`（三维加 `zLabel/zUnit`）；一次回复最多 3 个交互组件；先结论/思路，再必要图或交互，最后简短解释。数值由客户端统一格式化，无需指定整数/科学计数法或小数位。
-- 原始 JSON、采样/计算日志、COMPUTED、内部状态不写正文，放 `details`/`assumptions` 或 `tool_status`（默认折叠）；只留必要适用条件与不确定性。
+- 原始 JSON、采样/计算日志、COMPUTED、内部状态不写正文，放 `details`/`assumptions` 或 `tool_status`（技术详情默认折叠）；只留必要适用条件与不确定性。
 - 不确定的识别/推测说明置信度；组件不替代事实说明。无法保证 JSON 合法时退回普通 Markdown；不输出半截/未闭合 `rm4-ui`，不在正文重复 JSON。
 组件（只写必要字段，无注释/尾逗号）：
 - heading/text/markdown；math：LaTeX text，支持 `\begin{aligned}` 与 `\begin{cases}`；id 自动编号，正文用 \ref{id}/\eqref{id}，长推导可放 details。
