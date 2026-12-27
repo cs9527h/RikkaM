@@ -21,6 +21,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -50,7 +51,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichProtocol
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichSegment
+import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.context.LocalSettings
+import me.rerere.rikkahub.ui.context.Navigator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import java.io.File
@@ -312,6 +315,7 @@ class Rm4SurfaceAcceptanceTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(base.density * densityScaleState.floatValue, fontScale = fontScaleState.floatValue),
                 LocalSettings provides settings,
+                LocalNavController provides remember { Navigator(mutableListOf()) },
                 LocalRm4UiLanguage provides languageState.value,
             ) {
                 MaterialExpressiveTheme(
