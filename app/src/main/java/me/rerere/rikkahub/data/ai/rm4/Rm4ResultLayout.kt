@@ -1,8 +1,5 @@
 package me.rerere.rikkahub.data.ai.rm4
 
-import kotlin.math.abs
-import kotlin.math.floor
-
 /** 结果区中单个输出经过本地求值后的展示模型。 */
 data class Rm4ResultRow(
     val output: Rm4ScienceOutput,
@@ -51,7 +48,7 @@ object Rm4ResultLayout {
                 removed++
                 return@forEachIndexed
             }
-            val result = results.getOrNull(index) ?: Rm4ScienceResult(
+            val result: Rm4ScienceResult<Double> = results.getOrNull(index) ?: Rm4ScienceResult(
                 value = null,
                 status = Rm4ScienceStatus.ERROR,
                 message = "缺少本地求值结果",

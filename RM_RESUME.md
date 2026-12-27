@@ -1,3 +1,10 @@
+> **4.2.1 原生富媒体视觉精修与交互体验升级（Draft 候选，未发布，未经明确批准不合并/不发布）**
+>
+> - 分支 `feat/rm-4.2.1-rich-media-refinement`，Draft PR **#877**，基于 4.2.0 最终 master `0974541e2`；版本候选 `4.2.1 / versionCode 123`，`release.yml` `VERSION: '4.2.1'`、`updates.json` 顶部候选条目、`docs/releases/4.2.1.md`。正式版仍为 4.2.0，不修改 Release/官网/镜像。
+> - 已完成实现：`Rm4ResultLayout` 主/次/等网格与去重；`Rm4DisplayFormat.outputNumber/outputQuantity` 至少 6 位有效数字；协议 `primary` 字段；`Rm4ChartViewport` 缩放/平移纯模型；`Rm42RichVisuals` 共享图表 token、全屏 Dialog、双指手势 modifier；`Rm42Design` 控件/结果/图表 token；`Rm4SemanticLayout` 三模式差异；`Rm4RichRenderer` 接入结果 hero/网格、48dp 轻量滑轨与精确输入、单选 chip/范围错误、科学绘图/通用图表/函数绘图全屏与手势、表格全屏、SVG 全屏、阶段进度/导航；`MathBlock` 面板表面与 48dp 按钮；Prompt 增加 `primary` 且 4896≤5000 字符。
+> - 自动化：新增 JVM 测试 `Rm4ResultLayoutTest`、`Rm4ChartViewportTest`、`Rm4RichProtocol421Test`、显示格式/设计/语义布局断言；`Rm4SurfaceAcceptanceTest` 新增 `richMedia421ScenariosRenderAndCaptureTenEvidenceScreenshots` 覆盖十类场景与 `rm421-*.png` 截图；新增 `scripts/test_rm421_rich_media_contracts.py`。本地 Python 契约/版本一致性待最终提交复核；CI 结果、签名候选 APK、截图归档、性能对比与剩余问题以 Draft PR 最新证据为准。
+> - 严格约束保持：包名 `com.rikkahub.mate`、正式签名、minSdk 26、targetSdk 37、`arm64-v8a x86_64`、九语言、历史数据兼容、无广告/匿名遥测、不新增默认模型请求、不硬编码样例、不降低门禁；未获用户明确批准不合并/不发布 4.2.1。
+>
 > **4.2.0 全新聊天体验与视觉重塑（正式发布，稳定版 v4.2.0）**
 >
 > - 正式版 **v4.2.0**（4.2.0 / versionCode 122）于 **2026-12-27T06:16:08Z（北京时间 14:16:08）** 发布，非 Draft/非 Pre-release；PR #876 合并提交 **`b7b69b2d1ea1f7f433ad38b3188f11091fcc7431`**；最终源码提交 `45399a10c7fbcf15ca1867e8d2ca7c764df0add7`，发布前文档提交 `73af0b3834e818163304e6180409e5101b5bce9c`。

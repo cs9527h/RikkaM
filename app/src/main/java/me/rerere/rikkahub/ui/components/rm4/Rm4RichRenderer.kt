@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -2864,6 +2865,7 @@ private fun RichChart(block: Rm4RichBlock) {
     }
     var chartViewState by remember(block) { mutableStateOf(Rm4ChartViewState()) }
     val localZoom = chartViewState.zoom
+    val chartDensity = LocalDensity.current
     var showLegend by rememberSaveable(block) { mutableStateOf(true) }
     var showFullscreen by rememberSaveable(block) { mutableStateOf(false) }
     val categorical = kind == "bar" || (
@@ -3050,24 +3052,26 @@ private fun RichChart(block: Rm4RichBlock) {
                                 val rightBaseRange = Rm4ChartSemantics.axisRange(block, Rm4ChartAxisSide.RIGHT, kind)
                                 val displayLeft = Rm4ChartViewport.xRange(leftBaseRange, chartViewState)
                                 val displayRight = Rm4ChartViewport.xRange(rightBaseRange, chartViewState)
-                                val vp = Rm4PlotMath.computeViewport(
-                                    width = viewportSize.width.toFloat(),
-                                    height = viewportSize.height.toFloat(),
-                                    xRange = Rm4ChartViewport.xRange(baseXRange, chartViewState),
-                                    yRange = displayLeft,
-                                    equalAspect = false,
-                                    leftMargin = 46.dp.toPx(),
-                                    rightMargin = if (hasSecondaryAxis) 46.dp.toPx() else 14.dp.toPx(),
-                                    topMargin = 12.dp.toPx(),
-                                    bottomMargin = 36.dp.toPx(),
-                                )
+                                val vp = with(chartDensity) {
+                                    Rm4PlotMath.computeViewport(
+                                        width = viewportSize.width.toFloat(),
+                                        height = viewportSize.height.toFloat(),
+                                        xRange = Rm4ChartViewport.xRange(baseXRange, chartViewState),
+                                        yRange = displayLeft,
+                                        equalAspect = false,
+                                        leftMargin = 46.dp.toPx(),
+                                        rightMargin = if (hasSecondaryAxis) 46.dp.toPx() else 14.dp.toPx(),
+                                        topMargin = 12.dp.toPx(),
+                                        bottomMargin = 36.dp.toPx(),
+                                    )
+                                }
                                 if (vp != null) {
                                     fun yPx(value: Double, side: Rm4ChartAxisSide): Float {
                                         if (side == Rm4ChartAxisSide.LEFT) return vp.sy(value)
                                         val span = (displayRight.second - displayRight.first).takeIf { it > 1e-12 } ?: 1.0
                                         return vp.top + ((displayRight.second - value) / span * vp.height).toFloat()
                                     }
-                                    val maxDistance = 48.dp.toPx()
+                                    val maxDistance = with(chartDensity) { 48.dp.toPx() }
                                     var best: Rm4ChartTouch? = null
                                     var bestDistance = maxDistance * maxDistance
                                     series.forEachIndexed { si, item ->
@@ -3136,6 +3140,8 @@ private fun RichChart(block: Rm4RichBlock) {
                     labelColor = chartLabelColor,
                     onSurface = colors.onSurface,
                     viewState = chartViewState,
+                    xLabel = xLabel,
+                    xUnit = xUnit,
                 )
             }
         }
@@ -3181,6 +3187,8 @@ private fun RichChart(block: Rm4RichBlock) {
                             labelColor = chartLabelColor,
                             onSurface = colors.onSurface,
                             viewState = chartViewState,
+                            xLabel = xLabel,
+                            xUnit = xUnit,
                         )
                     }
                 }
@@ -3265,6 +3273,8 @@ private fun DrawScope.drawRm4ChartCanvas(
     labelColor: Color,
     onSurface: Color,
     viewState: Rm4ChartViewState,
+    xLabel: String,
+    xUnit: String,
 ) {
         val allValues = series.flatMap { it.values }.filter { it.isFinite() }
         if (allValues.isEmpty()) return
@@ -3286,9 +3296,9 @@ private fun DrawScope.drawRm4ChartCanvas(
         }
         val leftBaseRange = Rm4ChartSemantics.axisRange(block, Rm4ChartAxisSide.LEFT, kind)
         val rightBaseRange = Rm4ChartSemantics.axisRange(block, Rm4ChartAxisSide.RIGHT, kind)
-        val displayX = Rm4ChartViewport.xRange(baseXRange, chartViewState)
-        val displayLeft = Rm4ChartViewport.xRange(leftBaseRange, chartViewState)
-        val displayRight = Rm4ChartViewport.xRange(rightBaseRange, chartViewState)
+        val displayX = Rm4ChartViewport.xRange(baseXRange, viewState)
+        val displayLeft = Rm4ChartViewport.xRange(leftBaseRange, viewState)
+        val displayRight = Rm4ChartViewport.xRange(rightBaseRange, viewState)
         val vp = Rm4PlotMath.computeViewport(
             width = size.width,
             height = size.height,
@@ -4314,7 +4324,7 @@ private fun Rm42ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit
     Surface(
         color = if (selected) scheme.primaryContainer.copy(alpha = 0.72f) else Rm42Design.resultSecondarySurface,
         contentColor = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
-        shape = RmTheme.shapes.large,
+        shape = Rm42Design.compactShape,
         modifier = Modifier
             .heightIn(min = Rm42Design.controlMinTouchTarget)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
@@ -4343,7 +4353,7 @@ private fun Rm42ParameterSlider(
     val sliderState = remember {
         SliderState(
             value = value.toFloat().coerceIn(safeMin.toFloat(), safeMax.toFloat()),
-            valueRange = safeMin.toFloat()..safeMax.toFloat(),
+            trackRange = safeMin.toFloat()..safeMax.toFloat(),
             steps = 0,
         )
     }

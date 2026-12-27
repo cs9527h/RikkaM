@@ -70,7 +70,7 @@ class Rm4DisplayFormatTest {
         assertEquals("14.4 W", Rm4DisplayFormat.outputQuantity(14.4, "W", 2))
         assertEquals("48.8553", Rm4DisplayFormat.outputNumber(48.855274, 2))
         assertEquals("0.333333", Rm4DisplayFormat.outputNumber(1.0 / 3.0, 2))
-        assertEquals("1.234568e-4", Rm4DisplayFormat.outputNumber(0.000123456789, 2))
+        assertEquals("1.23457e-4", Rm4DisplayFormat.outputNumber(0.000123456789, 2))
         assertEquals("10 W", Rm4DisplayFormat.outputQuantity(10.0, "W"))
         assertEquals("12.345678", Rm4DisplayFormat.outputNumber(12.345678, 8))
         assertEquals("14.4", Rm4DisplayFormat.outputQuantity(14.4, "   "))
