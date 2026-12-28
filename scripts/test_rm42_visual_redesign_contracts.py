@@ -37,7 +37,7 @@ class Rm42VisualRedesignContracts(unittest.TestCase):
         self.assertIn("已正式发布", released)
         self.assertNotIn("开发候选，未发布", released)
         baseline = json.loads(read("docs/perf/baseline.json"))
-        self.assertEqual("4.2.0", baseline["version"])
+        self.assertEqual("4.2.1", baseline["version"])
         self.assertFalse(baseline["measured"])
 
     def test_design_tokens_are_centralized(self):

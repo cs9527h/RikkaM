@@ -1,14 +1,19 @@
 {
-  "version": "4.2.0",
+  "version": "4.2.1",
   "measured": false,
-  "physicalDeviceStatus": "unmeasured_for_4.2.0",
-  "source": "4.2.0 全新聊天体验与视觉重塑开发候选：尚无 4.2.0 正式性能采样；未做真机复测",
+  "physicalDeviceStatus": "unmeasured_for_4.2.1",
+  "source": "4.2.1 原生富媒体视觉精修与交互体验升级正式发布前基线状态：仅 API35 x86_64 模拟器验收，未做真机性能、耗电与长期运行复测",
   "device": "未做真机采样（仅 API35 x86_64 模拟器）",
   "buildType": "release",
   "thresholdPercent": 10,
   "metrics": {},
-  "note": "4.2.0 未做真机性能、耗电与长期运行复测，不将模拟器结果当作真机性能结论；开发候选性能对比与限制见 docs/releases/4.2.0.md 与 docs/rm420/。",
+  "note": "4.2.1 正式发布未做真机性能、耗电与长期运行复测，不将模拟器结果当作真机性能结论；4.2.0 vs 4.2.1 模拟器对照与限制见 docs/acceptance/rm421/README.md 与 docs/releases/4.2.1.md。",
   "versionHistory": [
+    {
+      "version": "4.2.1",
+      "measured": "unmeasured",
+      "source": "原生富媒体视觉精修版：主 CI 7/7、签名候选、0.2.4 覆盖升级与 API35 x86_64 模拟器性能/长会话门禁通过；真机未复测"
+    },
     {
       "version": "4.2.0",
       "measured": "unmeasured",
