@@ -385,7 +385,8 @@ private val textPreviewKinds = setOf(
 @Composable
 private fun ManagedFilePreviewBody(content: ManagedPreviewContent, source: File, displayName: String) {
     if (content.previewError != null) {
-        val message = content.previewError!!.ifBlank { stringResource(R.string.file_preview_preview_failed) }
+        val fallback = stringResource(R.string.file_preview_preview_failed)
+        val message = content.previewError!!.ifBlank { fallback }
         Text(message, Modifier.padding(RmSpace.Xxl.value), color = MaterialTheme.colorScheme.error)
         return
     }
