@@ -3,15 +3,15 @@
 简体中文是项目默认语言，完整介绍请看 [项目首页 README.md](README.md)。
 
 <!-- RELEASE-BLOCK:BEGIN -->
-> **最新正式版：v4.2.0**（2026-12-27，commit `b7b69b2d`）
+> **最新正式版：v4.2.1**（2026-12-28，commit `ede1deed`）
 >
-> 安装包：[RikkaM-4.2.0.apk](https://github.com/cs9527h/RikkaM/releases/download/v4.2.0/RikkaM-4.2.0.apk) · 18.7 MB · universal（arm64-v8a + x86_64）
+> 安装包：[RikkaM-4.2.1.apk](https://github.com/cs9527h/RikkaM/releases/download/v4.2.1/RikkaM-4.2.1.apk) · 18.8 MB · universal（arm64-v8a + x86_64）
 >
-> SHA-256：`49c4b3b55a96c9b2a36f73a5f2b3baf9078f17490efa50bea09ae169e79f9a3d`
+> SHA-256：`4ce8b8e4a35a1af683ef0446af55c6b28e91432b988f3d97c8c985130bc23fec`
 >
-> 本版摘要：阅读优先的聊天界面与统一视觉系统：助手回复直接铺在页面表面，用户消息改为中性柔和气泡，输入栏整合为单层圆角胶囊，标题、正文、代码块、公式、表格和原生富媒体统一圆角、细边框与排版节奏；保留默认原生富媒体能力、历史数据与全部设置兼容，不新增默认模型请求。
+> 本版摘要：统一富媒体视觉 token 与三种显示模式；重构计算结果主次布局与数值精度保护，重做参数滑块与精确输入，升级通用图表与函数绘图的双指缩放/平移/全屏查看，强化表格全屏与高亮表头、公式面板与阶段式教学导航；未获明确批准前不合并、不发布。
 >
-> 完整说明见 [v4.2.0 更新日志](docs/releases/4.2.0.md)。
+> 完整说明见 [v4.2.1 更新日志](docs/releases/4.2.1.md)。
 <!-- RELEASE-BLOCK:END -->
 
 语言：[简体中文（默认）](README.md) · [English](README_EN.md) · [繁體中文](README_ZH_TW.md)
