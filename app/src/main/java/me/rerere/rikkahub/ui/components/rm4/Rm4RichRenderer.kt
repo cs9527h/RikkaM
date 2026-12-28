@@ -141,6 +141,7 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4ChemScript
 import me.rerere.rikkahub.data.ai.rm4.Rm4ChemistryFormatter
 import me.rerere.rikkahub.data.ai.rm4.Rm4EquationReferences
 import me.rerere.rikkahub.data.ai.rm4.Rm4ConsistencyIssue
+import me.rerere.rikkahub.data.ai.rm4.Rm4IncrementalParseCache
 import me.rerere.rikkahub.data.ai.rm4.Rm4DisplayMetrics
 import me.rerere.rikkahub.data.ai.rm4.Rm4DisplayMode
 import me.rerere.rikkahub.data.ai.rm4.Rm4ExplanationConsistency
