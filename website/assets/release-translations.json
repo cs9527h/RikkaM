@@ -97,5 +97,14 @@
       "Chat execution adds concurrency slots, a 10-minute lease timeout and step/tool budgets; remote MCP adds timeouts and output limits.",
       "Smaller APK: removed duplicate resources, compressed large icons and replaced the floating-window dependency."
     ]
+  },
+  "4.4.0": {
+    "summary": "Restores a plugin/tool-call rich-media architecture with plain Markdown by default, syncs upstream RikkaHub 3.4.1 fixes, closes audit findings, wires opt-in latency diagnostics, and expands nine-language UI coverage.",
+    "highlights": [
+      "Rich media is now a local tool (rich_media) that the model calls on demand; structured documents are validated locally and rendered with native Compose components, while ordinary chat no longer injects the full rich-media protocol.",
+      "Default chat system prompts drop about 1576-1914 tokens per turn (tiktoken); the rich_media tool definition is roughly 71-76% smaller than the old protocol block when tool calling is enabled.",
+      "Upstream RikkaHub 3.4.1 sync: database corruption no longer deletes the database (FTS index only is rebuilt), plus comma-decimal settings, keyboard residue, long-line diff crash and ChatGPT session header fixes.",
+      "Full-repo audit fixes rich_media envelope truncation and validation depth limits; opt-in latency tracing is wired into the real request/render path; nine-language copy and touch-target improvements."
+    ]
   }
 }
