@@ -159,6 +159,7 @@ UI 页面（ui/pages）
 | `66550b2d5` | `fix(audit)` | `app/.../tools/ChatToolFactory.kt`、`app/src/test/.../tools/ChatToolFactoryTruncationTest.kt`、`scripts/test_rm440_rich_media_plugin_contracts.py` |
 | `034c48009` | `fix(audit)` | `app/.../rm4/Rm4NativeRichMedia.kt`、`app/src/test/.../rm4/Rm4NativeRichMediaEnvelopeTest.kt` |
 | `f8606d217` | `test(audit)` | `scripts/test_rm440_debt_contracts.py` |
+| `198e09bcb` | `test(audit)` | `app/src/test/.../rm4/Rm4NativeRichMediaEnvelopeTest.kt`（成功用例 fixture 对齐） |
 
 ## 11. 第二轮未解决 / 限制
 
