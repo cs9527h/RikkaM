@@ -1,8 +1,9 @@
-# RikkaM 4.2.2 — 轻量化原生富媒体与智能阅读体验升级（开发候选）
+# RikkaM 4.2.2 — 轻量化原生富媒体与智能阅读体验升级（已正式发布）
 
 > 基线：4.2.1 正式 master `e5cab84c3`（发布提交 `ede1deed1`，正式 APK 19,672,757 B / SHA-256 `4ce8b8e4…`）。
-> 分支：`feat/rm-4.2.2-intelligent-reading`；版本 `4.2.2 / versionCode 124`。
-> **状态：开发候选，Draft PR；未合并、未发布、未改动 4.2.1 已发布资产、未修改官网/镜像，未启动 4.2.3。**
+> 分支：`feat/rm-4.2.2-intelligent-reading`；版本 `4.2.2 / versionCode 124`；PR #878 合并提交 `d752298d8`。
+> **状态：已正式发布稳定版 v4.2.2（2026-12-28T06:30:46Z / 北京时间 14:30:46）；发布流水线 run `52234576489` 四 job 全 success；正式 APK 19,676,649 B / SHA-256 `0fc7ed1153b755800a095f7c53618fce7000a310b91eb6522f7975f1ae6761f6`。未启动 4.2.3，未改动 4.2.1 已发布资产/官网/镜像。**
+
 
 ## 1. 交付范围与状态
 
@@ -17,14 +18,15 @@
 | 响应链路耗时诊断 | `Rm422LatencyTrace.kt` 本地追踪纯模型、`docs/rm422/LATENCY_ANALYSIS.md` 源码级审计 | 模型与审计已完成；真实模型 API 毫秒实测**未完成（无 API 凭据）** |
 | 自然提问 12 题验收 | `scripts/rm422_natural_questions.json`、`Rm422NaturalQuestionAcceptanceTest.kt`、`NATURAL_QUESTIONS.md` | 固定输出渲染验收已完成：主 CI misc 通过，12 张截图归档 `docs/acceptance/rm422/screenshots/` 并逐张目视审查；**真实模型生成验收未完成（无 API 凭据，阻塞）** |
 | 4.2.1 vs 4.2.2 性能对照 | `docs/acceptance/rm422/README.md`、`TOKEN_COMPARISON.md` | 提示词 Token 真实 BPE 对照完成（−31.23% / −30.85%）；5 组截图对照完成；**未做同机模拟器滑动帧率/冷启动/PSS 严格 A/B 与真实 API 耗时测量** |
-| 候选 APK / 覆盖升级 / 截图对照 | `docs/acceptance/rm422/README.md` | 主 CI run 52228464329 7/7 success；签名候选 `RikkaM-4.2.2.apk` 19,676,649 B / SHA-256 `721bab5f…`（run 52231436370，包校验通过）；覆盖升级当时 in_progress；12 题 + 6 张 4.2.2 回归截图已归档 |
+| 正式发布 / 覆盖升级 / 截图对照 | `docs/acceptance/rm422/README.md`、`docs/releases/4.2.2.md` | 正式发布 run `52234576489` 四 job 全 success；正式 `RikkaM-4.2.2.apk` 19,676,649 B / SHA-256 `0fc7ed11…`（内嵌 VCS `d752298d8`）；0.2.4→4.2.2 覆盖升级 artifact `18027318128` passed；官网/README/镜像已同步；候选阶段主 CI `52228464329` 7/7，12 题 + 16 张 4.2.2 回归截图已归档 |
 
 ## 2. 约束保持
 
 - 包名 `com.rikkahub.mate`、正式签名、minSdk 26、targetSdk 37、`arm64-v8a x86_64`、九语言与历史数据兼容不变。
 - 不新增默认模型请求次数；不关闭/强制降低模型思考；不硬编码学科/样例分支；不降低任何门禁；无广告/匿名遥测不变。
 - 提示词保持稳定常量，不随轮次累积；历史富媒体消息原样兼容保留。
-- 4.2.1 的已发布 Release 资产、官网页面、国内镜像未做任何修改。
+- 候选阶段未改动 4.2.1 的已发布 Release 资产、官网页面、国内镜像；正式发布后仅将官网/README/镜像/应用内更新指向 4.2.2，4.2.1 历史资产保持不变。
+- 正式发布前修复 RM-072 合并后缺口：`scripts/ci/rm072_exceptions.tsv` 为 `4227cf0f5` 补充真实测试证据（`Rm4IncrementalParseCacheTest.kt`、`scripts/test_rm422_intelligent_reading_contracts.py`），提交 `7ccc08b98`；Regression evidence run `52234833927` success，`--base v2.5.0 --strict` 142 个修复型提交全部通过。
 
 ## 3. 验收口径
 

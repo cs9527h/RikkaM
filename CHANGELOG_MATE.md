@@ -8,14 +8,14 @@
 
 # Mate · 更新日志
 
-## 4.2.2 — 轻量化原生富媒体与智能阅读体验升级（开发候选，未发布）
+## 4.2.2 — 轻量化原生富媒体与智能阅读体验升级（2026-12-28 正式发布）
 
 - 提示词治理：富媒体提示词 4900→3465 字符，tiktoken 实测 cl100k −31.23%、o200k −30.85%，仍保留无工具模型/省略 outputs/公式块等必要规则与稳定前缀。
 - 轻量协议：`type/字段` 递归别名归一化（calc/plot/func/sim/wave、expr/params/vars/outs/lbl），全名优先、旧协议完全兼容；列表项嵌套生效。
 - 流式与增量渲染：新增 `Rm4IncrementalParseCache`（稳定前缀复用、未闭合特殊围栏尾部重解析、4 条有界、结果与原生 prepare 等价），接入 `Rm4MessageContent`；渲染器按段 remember，流式跳过逐帧一致性检查，正文↔组件 8dp 语义间距。
 - 公式与数字阅读体验：普通公式去卡片、短公式无多余按钮、长公式保留轻量全屏，全部公式长按打开查看器（复制 LaTeX/源码/缩放）；结果默认 4 位有效数字与 SI 工程前缀（7.059 V、2 A、2 µA、14.4 W），完整精度可查看/复制。
 - 诊断与验收：新增默认关闭的 `Rm422LatencyTrace`（纯模型+8 单测，未接生产链路）与 `docs/rm422/LATENCY_ANALYSIS.md`；12 题固定输出生产管线渲染验收与截图归档 `docs/acceptance/rm422/`，5 组 4.2.1 对照；主 CI run `52228464329` 7/7 success，本地 Python 契约 549 OK。
-- 候选 APK：run `52231436370`，`RikkaM-4.2.2.apk` 19,676,649 B / SHA-256 `721bab5f…6f0c42`，签名/包名/minSdk/双 ABI 与正式版一致；Draft PR #878，未合并、未发布；0.2.4 覆盖升级当时 in_progress 未确认。真实模型 API 验收（无凭据）、真机性能/耗电、同机模拟器 A/B、TalkBack/九语言人工走查与独立审查未完成，详见 `docs/rm422/remaining-issues.md`。
+- 正式发布：版本 4.2.2 / versionCode 124 于 2026-12-28T06:30:46Z（北京时间 14:30:46）发布（PR #878 合并提交 `d752298d8`，发布流水线 run `52234576489` 四 job 全 success）。正式资产 `RikkaM-4.2.2.apk` / `Rikkahub-M-4.2.2.apk` **19,676,649 B**，SHA-256 `0fc7ed1153b755800a095f7c53618fce7000a310b91eb6522f7975f1ae6761f6`，`mapping-4.2.2.zip` 15,946,486 B / SHA-256 `fd5bf2fa9c47ee3001b60d317d08c754c7b7c95d0a9d597bb3bcff4015cef1c9`；0.2.4→4.2.2 覆盖升级 passed（artifact `18027318128`，仅 API35 x86_64 模拟器），官网/README/国内镜像已同步。RM-072 合并后缺口 `4227cf0f5` 已用真实测试证据补证（提交 `7ccc08b98`，Regression evidence run `52234833927` success）。真实模型 API 验收（无凭据）、真实 TTFT/Token 账单、`Rm422LatencyTrace` 接生产、4.2.1 vs 4.2.2 严格性能 A/B、真机性能/耗电、TalkBack/九语言人工走查与独立审查未完成，详见 `docs/releases/4.2.2.md` 与 `docs/rm422/remaining-issues.md`。
 
 ## 4.2.1 — 原生富媒体视觉精修与交互体验升级（2026-12-28 正式发布）
 

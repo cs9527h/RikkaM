@@ -1,9 +1,12 @@
-# RikkaM 4.2.2 验收记录（开发候选，Draft PR #878，未合并 / 未发布）
+# RikkaM 4.2.2 验收记录（候选阶段归档（已于 2026-12-28 正式发布））
 
-- 分支：`feat/rm-4.2.2-intelligent-reading`；版本 `4.2.2 / versionCode 124`；Draft PR [#878](https://github.com/cs9527h/RikkaM/pull/878)。
+- 分支：`feat/rm-4.2.2-intelligent-reading`；版本 `4.2.2 / versionCode 124`；PR [#878]（已合并）(https://github.com/cs9527h/RikkaM/pull/878)。
 - 代码与测试证据提交：`7b56fd5087139fd2af03d5da9531e40ab1bd1996`；主 CI run [`52228464329`](https://github.com/cs9527h/RikkaM/actions/runs/52228464329) **7/7 job 全部 success**（Build, test and lint / Instrumented tests / guards / misc / pr-only gates / Commit is still the tip / Scope changed paths）。
 - 候选构建提交：`31de8c73a…`，相对 `7b56fd508` 仅修改 `scripts/ci/rm4_release_candidate_trigger.txt` 用于触发 `RM4 release candidate`，生产代码、资源、Gradle 与签名配置完全一致。
-- 状态约束：Draft PR 保持 Draft，**未合并、未发布、未改动 4.2.1 已发布资产 / 官网 / 国内镜像、未启动 4.2.3**。
+- 状态：PR #878 已合并（合并提交 `d752298d8`），**RikkaM 4.2.2 已于 2026-12-28T06:30:46Z（北京时间 14:30:46）正式发布**；发布流水线 run `52234576489` 四 job 全 success；未启动 4.2.3，4.2.1 已发布资产/官网/镜像未被候选阶段改动。
+- 正式包：`RikkaM-4.2.2.apk` / `Rikkahub-M-4.2.2.apk` **19,676,649 B**，SHA-256 **`0fc7ed1153b755800a095f7c53618fce7000a310b91eb6522f7975f1ae6761f6`**，内嵌 VCS revision `d752298d8`；`mapping-4.2.2.zip` 15,946,486 B / SHA-256 `fd5bf2fa9c47ee3001b60d317d08c754c7b7c95d0a9d597bb3bcff4015cef1c9`；0.2.4→4.2.2 覆盖升级 artifact `18027318128` **passed**（仅 API35 x86_64 模拟器）。正式包与候选包哈希不同（候选仅作历史证据，见第 5 节）。
+- 同步：Sync README run `52240137443` success（commit `f860b4b9f`）、Pages run `52240185391` success；中英文官网、README、国内镜像（87 条）均显示 4.2.2 / 19,676,649 B / `0fc7ed11…`，本地下载 GitHub 与镜像双版本名 APK 逐字节一致。
+- RM-072：合并后暴露 `4227cf0f5` 缺口，提交 `7ccc08b98` 以 `Rm4IncrementalParseCacheTest.kt`、`scripts/test_rm422_intelligent_reading_contracts.py` 补真实证据映射；Regression evidence run `52234833927` success，本地 `--strict` PASS（142 个修复型提交均带测试或豁免）。
 
 ## 1. 提示词 Token 对照（真实 BPE 分词）
 
@@ -68,13 +71,11 @@
 - **仪器化（misc）**：artifact `CI-instrumented-misc` ID `18024316482`，`rm4-surface/screenshots/` 共 67 张 PNG，含 `rm422-natural-01..12` 全部 12 张自然提问截图与 4.2.2 上重跑的 `rm421-01..16` 回归截图；`Rm422NaturalQuestionAcceptanceTest` 通过。
 - **Python 契约套件（本地，最终复查）**：`python3 -m unittest discover -s scripts -p 'test_*.py'` → **549 tests OK**（0 failure / 0 error，74.2 s），包含 `test_rm422_intelligent_reading_contracts.py`（8 组：提示词 Token 降幅与必要规则、别名归一化、增量缓存、公式自然融入、数字格式、延迟诊断默认关闭无敏感信息、版本 4.2.2/124、12 题语料与验收边界）。
 
-## 5. 候选 APK 与覆盖升级
-
-## 5. 候选 APK 与覆盖升级
+## 5. 候选阶段签名 APK（历史证据，不冒充正式包）
 
 | 字段 | 值 |
 |---|---|
-| 候选运行 | `RM4 release candidate` run [`52231436370`](https://github.com/cs9527h/RikkaM/actions/runs/52231436370)，`Build signed RM4 candidate` **success**；`Verify signed in-place upgrade from 0.2.4` 在收口时仍 in_progress（结果未确认，不计为已通过） |
+| 候选运行 | `RM4 release candidate` run [`52231436370`](https://github.com/cs9527h/RikkaM/actions/runs/52231436370)，`Build signed RM4 candidate` **success**；候选阶段该 run 的 `Verify signed in-place upgrade from 0.2.4` 尚未确认（仅候选历史证据）；正式发布的 0.2.4→4.2.2 覆盖升级已由 run `52234576489` 的 artifact `18027318128` 确认 `status=passed`，见顶部。 |
 | Artifact | `RM4-release-candidate-apk` ID `18024034131` |
 | 文件 | `RikkaM-4.2.2.apk`（本地归档 `/tmp/cand18024034131/RikkaM-4.2.2.apk`） |
 | 大小 | **19,676,649 B**（上限 25,000,000 B；4.2.1 正式版 19,672,757 B，+3,892 B） |
@@ -85,7 +86,7 @@
 | 内嵌 VCS | `31de8c73aeb4d2cbde8196904bf3a87813a7da39`（相对 `7b56fd508` 仅候选触发文件） |
 | 归档校验 | `docs/acceptance/rm422/APK-SHA256SUMS.txt`、`APK-SIGNING.txt`、`APK-SIZE.md` |
 
-说明：候选包为开发候选，不冒充正式发布资产；0.2.4→4.2.2 覆盖升级结果在收口时尚未确认，未归档升级截图与 `perf-summary.json`。
+说明：本表为候选阶段签名包（run `52231436370`，内嵌 VCS `31de8c73a`）历史证据，不冒充正式发布资产；正式包与覆盖升级见顶部及 `docs/releases/4.2.2.md`。
 
 ## 6. 未完成 / 阻塞项（不得计为完成）
 

@@ -18,7 +18,7 @@ def read(rel: str) -> str:
 
 
 class Rm422IntelligentReadingContracts(unittest.TestCase):
-    def test_candidate_version_is_4_2_2_and_unreleased(self):
+    def test_released_version_is_4_2_2(self):
         gradle = read("app/build.gradle.kts")
         self.assertRegex(gradle, r"versionCode\s*=\s*124\b")
         self.assertRegex(gradle, r'versionName\s*=\s*"4\.2\.2"')
@@ -28,11 +28,9 @@ class Rm422IntelligentReadingContracts(unittest.TestCase):
         self.assertEqual("4.2.2", latest["version"])
         self.assertEqual("v4.2.2", latest["tag"])
         self.assertFalse(latest["prerelease"])
-        self.assertIn("开发候选", latest["body"])
-        self.assertIn("不发布", latest["body"])
         note = read("docs/releases/4.2.2.md")
-        self.assertIn("开发候选", note)
-        self.assertNotIn("已正式发布稳定版", note)
+        self.assertIn("已正式发布稳定版", note)
+        self.assertNotIn("开发候选，未发布", note)
         # 4.2.1 正式发布说明与资产完成状态不被 4.2.2 候选改写。
         released = read("docs/releases/4.2.1.md")
         self.assertIn("已正式发布", released)

@@ -2,17 +2,17 @@
   "version": "4.2.2",
   "measured": false,
   "physicalDeviceStatus": "unmeasured_for_4.2.2",
-  "source": "4.2.2 轻量化原生富媒体与智能阅读体验升级候选：仅 API35 x86_64 模拟器验收，未做真机性能、耗电与长期运行复测",
+  "source": "4.2.2 轻量化原生富媒体与智能阅读体验升级正式版：仅 API35 x86_64 模拟器验收，未做真机性能、耗电与长期运行复测",
   "device": "未做真机采样（仅 API35 x86_64 模拟器）",
   "buildType": "release",
   "thresholdPercent": 10,
   "metrics": {},
-  "note": "4.2.2 为开发候选，未正式发布；真机性能、耗电与长期运行未复测；模拟器对照与限制见 docs/rm422/README.md。",
+  "note": "4.2.2 正式发布未做真机性能、耗电与长期运行复测，不将模拟器结果当作真机性能结论；提示词 Token、截图与限制见 docs/rm422/README.md 与 docs/releases/4.2.2.md。",
   "versionHistory": [
     {
       "version": "4.2.2",
       "measured": "unmeasured",
-      "source": "轻量化原生富媒体与智能阅读候选：提示词/解析/渲染优化，真机未复测"
+      "source": "轻量化原生富媒体与智能阅读正式版：合并 CI、发布流水线、签名、0.2.4 覆盖升级与 API35 x86_64 模拟器数据通过；真机未复测"
     },
     {
       "version": "4.2.1",
