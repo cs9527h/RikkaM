@@ -250,6 +250,7 @@ object Rm4NativeRichMedia {
     fun decodeToolPayload(payload: String): Rm4RichDocument? {
         val cleaned = extractJsonPayload(payload) ?: return null
         if (cleaned.length > Rm4RichProtocol.MAX_BYTES || exceedsUtf8Bytes(cleaned, Rm4RichProtocol.MAX_BYTES)) return null
+        if (!boundedJsonDepth(cleaned)) return null
         val element = runCatching { lenientJson.parseToJsonElement(cleaned) }.getOrNull() ?: return null
         return decodeToolElement(element)
     }
@@ -261,8 +262,11 @@ object Rm4NativeRichMedia {
     fun parseToolEnvelopeDocument(text: String): Rm4RichDocument? {
         val cleaned = extractJsonPayload(text) ?: return decodeToolPayload(text)
         if (cleaned.length > Rm4RichProtocol.MAX_BYTES || exceedsUtf8Bytes(cleaned, Rm4RichProtocol.MAX_BYTES)) return null
+        if (!boundedJsonDepth(cleaned)) return null
         val element = runCatching { lenientJson.parseToJsonElement(cleaned) }.getOrNull() ?: return null
         val envelope = element as? JsonObject
+        // 显式声明失败的信封（ok:false）不能被顶层结构误判成可渲染文档；即使附带了 document 字段也拒绝。
+        if (envelope?.get("ok")?.let { it as? JsonPrimitive }?.booleanOrNull == false) return null
         val documentElement = envelope?.get("document") ?: element
         return decodeToolElement(documentElement)
     }
