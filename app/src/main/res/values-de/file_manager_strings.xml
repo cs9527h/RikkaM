@@ -53,4 +53,34 @@
     <string name="file_manager_clean_previous">Vorherige Seite</string>
     <string name="file_manager_clean_next">Nächste Seite</string>
     <string name="file_manager_clean_backup_active">Eine Sicherung oder Wiederherstellung läuft. Dateien werden erst danach bereinigt.</string>
+
+    <string name="file_preview_close">Vorschau schließen</string>
+    <string name="file_preview_title">Dateivorschau</string>
+    <string name="file_preview_export">Datei exportieren</string>
+    <string name="file_preview_truncated_document">Text nur aus den ersten %1$d KiB extrahiert; exportiere die Originaldatei für den vollständigen Text.</string>
+    <string name="file_preview_truncated_text">Nur die ersten %1$d KiB werden angezeigt; exportiere die vollständige Datei.</string>
+    <string name="file_preview_no_app">Keine App zum Öffnen dieser Datei gefunden. Du kannst sie zuerst exportieren.</string>
+    <string name="file_preview_open_failed">Öffnen fehlgeschlagen: %1$s</string>
+    <string name="file_preview_unavailable">Datei nicht verfügbar</string>
+    <string name="file_preview_opening">Wird geöffnet…</string>
+    <string name="file_preview_open_other">In anderer App öffnen</string>
+    <string name="file_preview_doc_no_text">Aus dem Dokument konnte kein Text extrahiert werden. Öffne die Originaldatei.</string>
+    <string name="file_preview_empty_file">Diese Datei ist leer</string>
+    <string name="file_preview_audio">Audiodatei
+Mit einer anderen App abspielen oder exportieren.</string>
+    <string name="file_preview_video">Videodatei
+Mit einer anderen App abspielen oder exportieren.</string>
+    <string name="file_preview_other_format">Keine integrierte Vorschau für dieses Format
+Mit anderer App öffnen oder exportieren.</string>
+    <string name="file_preview_image_decode_failed">Bild konnte nicht decodiert werden. Mit anderer App öffnen oder exportieren.</string>
+    <string name="file_preview_preview_failed">Vorschau fehlgeschlagen. Du kannst die Originaldatei exportieren.</string>
+    <string name="file_preview_timeout">Vorschau abgebrochen (Zeitüberschreitung). Exportiere die Originaldatei.</string>
+    <string name="file_preview_failed_retry">Vorschau fehlgeschlagen. Bitte erneut versuchen.</string>
+    <string name="file_preview_pdf_page">PDF-Seite %1$d</string>
+    <string name="file_preview_pdf_prev">Vorherige Seite</string>
+    <string name="file_preview_pdf_loading">Seite wird gelesen…</string>
+    <string name="file_preview_pdf_unknown_count">Seitenanzahl unbekannt</string>
+    <string name="file_preview_pdf_next">Nächste Seite</string>
+    <string name="file_preview_pdf_failed">PDF-Vorschau fehlgeschlagen: %1$s</string>
+    <string name="file_preview_pdf_corrupted">Datei beschädigt oder verschlüsselt</string>
 </resources>

@@ -53,4 +53,34 @@
     <string name="file_manager_clean_previous">上一頁</string>
     <string name="file_manager_clean_next">下一頁</string>
     <string name="file_manager_clean_backup_active">備份或還原正在進行，完成前不會清理任何檔案。</string>
+
+    <string name="file_preview_close">關閉預覽</string>
+    <string name="file_preview_title">檔案預覽</string>
+    <string name="file_preview_export">匯出檔案</string>
+    <string name="file_preview_truncated_document">僅擷取前 %1$d KiB 文字；完整內容請匯出原始檔案。</string>
+    <string name="file_preview_truncated_text">僅預覽前 %1$d KiB；完整檔案請匯出。</string>
+    <string name="file_preview_no_app">找不到可開啟此檔案的應用程式，可先匯出檔案。</string>
+    <string name="file_preview_open_failed">開啟失敗：%1$s</string>
+    <string name="file_preview_unavailable">檔案無法使用</string>
+    <string name="file_preview_opening">正在開啟…</string>
+    <string name="file_preview_open_other">以其他應用程式開啟</string>
+    <string name="file_preview_doc_no_text">文件無法擷取文字，可開啟原始檔案檢視。</string>
+    <string name="file_preview_empty_file">這是一個空檔案</string>
+    <string name="file_preview_audio">音訊檔案
+可使用其他應用程式播放或匯出。</string>
+    <string name="file_preview_video">影片檔案
+可使用其他應用程式播放或匯出。</string>
+    <string name="file_preview_other_format">此格式無內建預覽
+可使用其他應用程式開啟或匯出。</string>
+    <string name="file_preview_image_decode_failed">圖片解碼失敗，可使用其他應用程式開啟或匯出。</string>
+    <string name="file_preview_preview_failed">內容預覽失敗，可匯出原始檔案。</string>
+    <string name="file_preview_timeout">預覽逾時，可匯出原始檔案。</string>
+    <string name="file_preview_failed_retry">檔案預覽失敗，請重試</string>
+    <string name="file_preview_pdf_page">PDF 第 %1$d 頁</string>
+    <string name="file_preview_pdf_prev">上一頁</string>
+    <string name="file_preview_pdf_loading">正在讀取頁面</string>
+    <string name="file_preview_pdf_unknown_count">頁數無法取得</string>
+    <string name="file_preview_pdf_next">下一頁</string>
+    <string name="file_preview_pdf_failed">PDF 預覽失敗：%1$s</string>
+    <string name="file_preview_pdf_corrupted">檔案損毀或已加密</string>
 </resources>

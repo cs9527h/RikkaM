@@ -53,4 +53,34 @@
     <string name="file_manager_clean_previous">الصفحة السابقة</string>
     <string name="file_manager_clean_next">الصفحة التالية</string>
     <string name="file_manager_clean_backup_active">يتم تنفيذ نسخ احتياطي أو استعادة. لن يتم تنظيف أي ملف حتى ينتهي.</string>
+
+    <string name="file_preview_close">إغلاق المعاينة</string>
+    <string name="file_preview_title">معاينة الملف</string>
+    <string name="file_preview_export">تصدير الملف</string>
+    <string name="file_preview_truncated_document">تم استخراج النص من أول %1$d كيلوبايت فقط؛ صدّر الملف الأصلي للحصول على النص الكامل.</string>
+    <string name="file_preview_truncated_text">تتم معاينة أول %1$d كيلوبايت فقط؛ صدّر الملف الكامل.</string>
+    <string name="file_preview_no_app">لا يوجد تطبيق يمكنه فتح هذا الملف. يمكنك تصديره أولاً.</string>
+    <string name="file_preview_open_failed">فتح فشل: %1$s</string>
+    <string name="file_preview_unavailable">الملف غير متاح</string>
+    <string name="file_preview_opening">جارٍ الفتح…</string>
+    <string name="file_preview_open_other">فتح بتطبيق آخر</string>
+    <string name="file_preview_doc_no_text">لم يتم استخراج أي نص من المستند. افتح الملف الأصلي لعرضه.</string>
+    <string name="file_preview_empty_file">ملف فارغ</string>
+    <string name="file_preview_audio">ملف صوتي
+يمكن تشغيله أو تصديره بتطبيق آخر.</string>
+    <string name="file_preview_video">ملف فيديو
+يمكن تشغيله أو تصديره بتطبيق آخر.</string>
+    <string name="file_preview_other_format">لا توجد معاينة مدمجة لهذا التنسيق
+افتحه أو صدّره بتطبيق آخر.</string>
+    <string name="file_preview_image_decode_failed">تعذّر فك ترميز الصورة. افتحها أو صدّرها بتطبيق آخر.</string>
+    <string name="file_preview_preview_failed">فشلت المعاينة. يمكنك تصدير الملف الأصلي.</string>
+    <string name="file_preview_timeout">انتهت مهلة المعاينة. يمكنك تصدير الملف الأصلي.</string>
+    <string name="file_preview_failed_retry">فشلت المعاينة. يرجى المحاولة مرة أخرى.</string>
+    <string name="file_preview_pdf_page">صفحة PDF %1$d</string>
+    <string name="file_preview_pdf_prev">الصفحة السابقة</string>
+    <string name="file_preview_pdf_loading">جارٍ قراءة الصفحة…</string>
+    <string name="file_preview_pdf_unknown_count">عدد الصفحات غير متاح</string>
+    <string name="file_preview_pdf_next">الصفحة التالية</string>
+    <string name="file_preview_pdf_failed">تعذّرت معاينة PDF: %1$s</string>
+    <string name="file_preview_pdf_corrupted">الملف تالف أو مشفّر</string>
 </resources>

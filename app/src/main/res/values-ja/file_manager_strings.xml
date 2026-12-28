@@ -53,4 +53,34 @@
     <string name="file_manager_clean_previous">前のページ</string>
     <string name="file_manager_clean_next">次のページ</string>
     <string name="file_manager_clean_backup_active">バックアップまたは復元を実行中です。完了するまでファイルは削除されません。</string>
+
+    <string name="file_preview_close">プレビューを閉じる</string>
+    <string name="file_preview_title">ファイルプレビュー</string>
+    <string name="file_preview_export">ファイルをエクスポート</string>
+    <string name="file_preview_truncated_document">ドキュメントの先頭 %1$d KiB のみ抽出しています。全文は元ファイルをエクスポートしてください。</string>
+    <string name="file_preview_truncated_text">先頭 %1$d KiB のみプレビューしています。ファイル全体をエクスポートしてください。</string>
+    <string name="file_preview_no_app">このファイルを開けるアプリが見つかりません。先にエクスポートできます。</string>
+    <string name="file_preview_open_failed">開けませんでした: %1$s</string>
+    <string name="file_preview_unavailable">ファイルを利用できません</string>
+    <string name="file_preview_opening">開いています…</string>
+    <string name="file_preview_open_other">他のアプリで開く</string>
+    <string name="file_preview_doc_no_text">ドキュメントからテキストを抽出できませんでした。元のファイルを開いて確認してください。</string>
+    <string name="file_preview_empty_file">空のファイルです</string>
+    <string name="file_preview_audio">オーディオファイル
+他のアプリで再生またはエクスポートできます。</string>
+    <string name="file_preview_video">動画ファイル
+他のアプリで再生またはエクスポートできます。</string>
+    <string name="file_preview_other_format">この形式は内蔵プレビューに対応していません
+他のアプリで開くかエクスポートしてください。</string>
+    <string name="file_preview_image_decode_failed">画像をデコードできませんでした。他のアプリで開くかエクスポートしてください。</string>
+    <string name="file_preview_preview_failed">プレビューできませんでした。元のファイルをエクスポートできます。</string>
+    <string name="file_preview_timeout">プレビューがタイムアウトしました。元のファイルをエクスポートできます。</string>
+    <string name="file_preview_failed_retry">プレビューに失敗しました。再試行してください。</string>
+    <string name="file_preview_pdf_page">PDF %1$d ページ</string>
+    <string name="file_preview_pdf_prev">前のページ</string>
+    <string name="file_preview_pdf_loading">ページを読み込んでいます…</string>
+    <string name="file_preview_pdf_unknown_count">ページ数を取得できません</string>
+    <string name="file_preview_pdf_next">次のページ</string>
+    <string name="file_preview_pdf_failed">PDFプレビュー失敗: %1$s</string>
+    <string name="file_preview_pdf_corrupted">破損または暗号化されたファイル</string>
 </resources>

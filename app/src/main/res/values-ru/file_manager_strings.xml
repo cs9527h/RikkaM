@@ -53,4 +53,34 @@
     <string name="file_manager_clean_previous">Предыдущая страница</string>
     <string name="file_manager_clean_next">Следующая страница</string>
     <string name="file_manager_clean_backup_active">Выполняется резервное копирование или восстановление. Файлы не будут очищены до его завершения.</string>
+
+    <string name="file_preview_close">Закрыть предпросмотр</string>
+    <string name="file_preview_title">Предпросмотр файла</string>
+    <string name="file_preview_export">Экспорт файла</string>
+    <string name="file_preview_truncated_document">Извлечен текст только из первых %1$d КиБ; полный текст доступен после экспорта исходного файла.</string>
+    <string name="file_preview_truncated_text">Предпросмотр только первых %1$d КиБ; экспортируйте полный файл.</string>
+    <string name="file_preview_no_app">Не найдено приложение для открытия файла; сначала можно его экспортировать.</string>
+    <string name="file_preview_open_failed">Не удалось открыть: %1$s</string>
+    <string name="file_preview_unavailable">Файл недоступен</string>
+    <string name="file_preview_opening">Открытие…</string>
+    <string name="file_preview_open_other">Открыть в другом приложении</string>
+    <string name="file_preview_doc_no_text">Из документа не удалось извлечь текст; откройте исходный файл.</string>
+    <string name="file_preview_empty_file">Пустой файл</string>
+    <string name="file_preview_audio">Аудиофайл
+Можно воспроизвести или экспортировать в другом приложении.</string>
+    <string name="file_preview_video">Видеофайл
+Можно воспроизвести или экспортировать в другом приложении.</string>
+    <string name="file_preview_other_format">Для этого формата нет встроенного предпросмотра
+Откройте или экспортируйте в другом приложении.</string>
+    <string name="file_preview_image_decode_failed">Не удалось декодировать изображение; откройте или экспортируйте в другом приложении.</string>
+    <string name="file_preview_preview_failed">Не удалось показать предпросмотр; можно экспортировать исходный файл.</string>
+    <string name="file_preview_timeout">Предпросмотр превысил время ожидания; можно экспортировать исходный файл.</string>
+    <string name="file_preview_failed_retry">Предпросмотр не удался. Повторите попытку.</string>
+    <string name="file_preview_pdf_page">Страница PDF %1$d</string>
+    <string name="file_preview_pdf_prev">Предыдущая страница</string>
+    <string name="file_preview_pdf_loading">Чтение страницы…</string>
+    <string name="file_preview_pdf_unknown_count">Количество страниц недоступно</string>
+    <string name="file_preview_pdf_next">Следующая страница</string>
+    <string name="file_preview_pdf_failed">Не удалось показать PDF: %1$s</string>
+    <string name="file_preview_pdf_corrupted">Файл повреждён или зашифрован</string>
 </resources>
