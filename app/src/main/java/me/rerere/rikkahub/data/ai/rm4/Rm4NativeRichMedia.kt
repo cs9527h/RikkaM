@@ -48,6 +48,24 @@ object Rm4NativeRichMedia {
         "rm4-sim" to "simulator",
     )
 
+    // 4.2.2 轻量协议别名：短名归一化为旧全名协议；旧全名行为保持不变。
+    // 类型别名在嵌套 blocks/items 中递归生效。
+    private val typeAliases = mapOf(
+        "calc" to "science_calc",
+        "plot" to "science_plot",
+        "func" to "function_plot",
+        "sim" to "simulator",
+        "wave" to "waveform",
+    )
+    // 字段别名：若全名字段已存在且非空，全名优先，别名不覆盖。
+    private val fieldAliases = mapOf(
+        "expr" to "expression",
+        "params" to "parameters",
+        "vars" to "variables",
+        "outs" to "outputs",
+        "lbl" to "label",
+    )
+
     // 热路径静态正则：逐行/逐组件重复编译正则在密集富媒体消息上会产生大量短命对象。
     private val tableRowHint = Regex("(?m)^\\s*\\|?.+\\|\\s*$")
     private val tableDelimiter = Regex("(?m)^\\s*\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?\\s*$")
@@ -706,7 +724,8 @@ object Rm4NativeRichMedia {
             } catch (_: Exception) {
                 continue
             }
-            val normalizedElement = normalizeRichElement(element, impliedType) ?: continue
+            val aliasedElement = normalizeAliasElement(element) ?: continue
+            val normalizedElement = normalizeRichElement(aliasedElement, impliedType) ?: continue
             val document = try {
                 lenientJson.decodeFromJsonElement<Rm4RichDocument>(normalizedElement)
             } catch (_: Exception) {
@@ -749,6 +768,42 @@ object Rm4NativeRichMedia {
         val end = text.lastIndexOf(closing)
         if (end <= start) return null
         return text.substring(start, end + 1)
+    }
+
+    /**
+     * 递归把 4.2.2 轻量短名归一化为协议全名：类型别名替换 `type` 值；字段别名重命名键。
+     * 全名字段已存在且非空时保留全名，别名不覆盖；嵌套数组/对象（含 items）一并处理。
+     */
+    private fun normalizeAliasElement(element: JsonElement): JsonElement? = when (element) {
+        is JsonArray -> JsonArray(element.mapNotNull { normalizeAliasElement(it) })
+        is JsonObject -> {
+            val map = linkedMapOf<String, JsonElement>()
+            for ((key, value) in element) {
+                if (value is JsonNull) continue
+                val target = fieldAliases[key]
+                if (target != null) {
+                    if (!isNonEmptyValue(map[target])) {
+                        normalizeAliasElement(value)?.let { map[target] = it }
+                    }
+                } else {
+                    normalizeAliasElement(value)?.let { map[key] = it }
+                }
+            }
+            val rawType = (map["type"] as? JsonPrimitive)?.takeIf { it.isString }
+                ?.contentOrNull?.trim()?.lowercase().orEmpty()
+            typeAliases[rawType]?.let { map["type"] = JsonPrimitive(it) }
+            JsonObject(map)
+        }
+        else -> element
+    }
+
+    private fun isNonEmptyValue(element: JsonElement?): Boolean = when {
+        element == null -> false
+        element is JsonNull -> false
+        element is JsonPrimitive -> !element.contentOrNull.isNullOrBlank()
+        element is JsonArray -> element.isNotEmpty()
+        element is JsonObject -> element.isNotEmpty()
+        else -> true
     }
 
     private fun normalizeRichElement(element: JsonElement, impliedType: String): JsonElement? {
@@ -818,7 +873,7 @@ object Rm4NativeRichMedia {
             "formula", "latex", "equation" -> "math"
             "flowchart", "flow_chart" -> "flow"
             "mind_map", "mind-map" -> "mindmap"
-            "function", "function_graph", "plot" -> "function_plot"
+            "function", "function_graph" -> "function_plot"
             "calc", "calculation", "scientific_calc" -> "science_calc"
             "metric", "metric_card", "stat_card", "stat", "key_value" -> "data_card"
             "text_block", "paragraph" -> "markdown"
@@ -1018,8 +1073,8 @@ object Rm4NativeRichMedia {
         return Rm4RichProtocol.isKnownType(normalized) || normalized in setOf(
             "line", "bar", "pie", "scatter", "line_chart", "bar_chart", "pie_chart", "scatter_chart",
             "formula", "latex", "equation", "flowchart", "flow_chart", "mind_map", "mind-map",
-            "function", "function_graph", "plot", "calc", "calculation", "scientific_calc",
-            "metric", "metric_card", "stat_card", "stat", "key_value", "text_block", "paragraph",
+            "function", "function_graph", "plot", "func", "calc", "calculation", "scientific_calc",
+            "sim", "wave", "metric", "metric_card", "stat_card", "stat", "key_value", "text_block", "paragraph",
         )
     }
 }

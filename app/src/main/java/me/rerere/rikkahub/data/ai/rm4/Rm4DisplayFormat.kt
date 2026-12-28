@@ -165,20 +165,69 @@ object Rm4DisplayFormat {
         return if (unit.isBlank()) num else "$num $unit"
     }
 
-    /** 输出结果的展示有效数字下限：4.2.1 起结果区默认至少保留 6 位有效数字，
-     * 防止 14.4 因参数 digits=2 被排版压成 14；digits 只作为下限，不能削减必要信息。 */
+    /** 4.2.2 输出展示默认有效数字下限：digits 低于此档时自动提升到 4 位有效数字，
+     * 既不再统一压到 6 位，也不会把 14.4 这类有意义尾数削减成 14。 */
+    const val DEFAULT_OUTPUT_SIGNIFICANT_DIGITS = 4
+
+    /**
+     * 历史兼容常量（4.2.1 契约脚本字面量 `MIN_OUTPUT_SIGNIFICANT_DIGITS = 6`）。
+     * 4.2.2 起展示精度下限已下调为 [DEFAULT_OUTPUT_SIGNIFICANT_DIGITS]，本常量仅保留旧名与旧值，
+     * 不再参与新格式化逻辑；待 4.2.2 契约守卫同步后可移除。
+     */
     const val MIN_OUTPUT_SIGNIFICANT_DIGITS = 6
 
-    /** 计算结果专用数值：digits 只可提升精度，低于 6 位时自动提升到 6 位有效数字。 */
-    fun outputNumber(value: Double, digits: Int = 6): String =
-        number(value, maxOf(digits.coerceIn(1, 12), MIN_OUTPUT_SIGNIFICANT_DIGITS))
+    /** 查看/复制完整结果时保留的有效数字上限：最多 12 位，不做 4 位展示截断。 */
+    const val FULL_OUTPUT_SIGNIFICANT_DIGITS = 12
 
-    /** 计算结果专用带单位格式：14.4 + "W" -> "14.4 W"，空单位不留尾随空格。 */
-    fun outputQuantity(value: Double, unit: String, digits: Int = 6): String {
-        val num = outputNumber(value, digits)
+    /** 计算结果专用数值：digits 只作为下限，不得低于 [DEFAULT_OUTPUT_SIGNIFICANT_DIGITS]。 */
+    fun outputNumber(value: Double, digits: Int = DEFAULT_OUTPUT_SIGNIFICANT_DIGITS): String =
+        number(value, maxOf(digits.coerceIn(1, 12), DEFAULT_OUTPUT_SIGNIFICANT_DIGITS))
+
+    /**
+     * 计算结果专用带单位格式：14.4 + "W" -> "14.4 W"，空单位不留尾随空格。
+     * 对常见 SI 可加前缀单位，在极小量（|x| < 1e-3）或极大量（|x| >= 1e3）时使用工程前缀；
+     * 温度（°C/℃/°）、百分比（%）、角度与非 SI 单位不会被错误加前缀。
+     */
+    fun outputQuantity(value: Double, unit: String, digits: Int = DEFAULT_OUTPUT_SIGNIFICANT_DIGITS): String {
+        val trimmedUnit = unit.trim()
+        if (trimmedUnit.isBlank()) return outputNumber(value, digits)
+        if (!isSiPrefixableUnit(trimmedUnit)) return "${outputNumber(value, digits)} $trimmedUnit"
+        if (value.isNaN() || value.isInfinite()) return outputNumber(value, digits)
+        val magnitude = abs(value)
+        val effectiveDigits = maxOf(digits.coerceIn(1, 12), DEFAULT_OUTPUT_SIGNIFICANT_DIGITS)
+        return if (magnitude < 1.0e-3 || magnitude >= 1.0e3) {
+            siPrefix(value, trimmedUnit, effectiveDigits)
+        } else {
+            "${outputNumber(value, digits)} $trimmedUnit"
+        }
+    }
+
+    /** 完整精度数值：最多 [FULL_OUTPUT_SIGNIFICANT_DIGITS] 位有效数字，不丢尾数，供查看/复制完整结果。 */
+    fun fullOutputNumber(value: Double): String {
+        if (value.isNaN()) return "NaN"
+        if (value.isInfinite()) return if (value > 0) "∞" else "-∞"
+        if (value == 0.0) return "0"
+        if (abs(value) < 9.0e15 && value == value.toLong().toDouble()) return value.toLong().toString()
+        return BigDecimal.valueOf(value)
+            .round(MathContext(FULL_OUTPUT_SIGNIFICANT_DIGITS, RoundingMode.HALF_UP))
+            .stripTrailingZeros()
+            .toPlainString()
+    }
+
+    /** 完整精度带单位格式：单位原样保留，不做 SI 前缀换算。 */
+    fun fullOutputQuantity(value: Double, unit: String): String {
+        val num = fullOutputNumber(value)
         val trimmedUnit = unit.trim()
         return if (trimmedUnit.isBlank()) num else "$num $trimmedUnit"
     }
+
+    /**
+     * 支持 SI 词头（µ/m/k/M…）的单位集合。
+     * 注意：裸 `C` 既可能是库仑也容易与摄氏度混淆，暂不纳入；°C/℃/°、%、dB、h、min 及自定义单位均不加前缀。
+     */
+    private val siPrefixableUnits = setOf("A", "V", "W", "Ω", "F", "H", "Hz", "S", "J", "N", "Pa")
+
+    private fun isSiPrefixableUnit(unit: String): Boolean = unit in siPrefixableUnits
 
     private fun groupInteger(text: String, locale: Locale): String {
         val negative = text.startsWith("-")

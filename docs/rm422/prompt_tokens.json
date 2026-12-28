@@ -1,0 +1,28 @@
+{
+  "method": "tiktoken 真实 BPE 分词统计；cl100k_base 近似 GPT-4/4o 系列，o200k_base 近似 GPT-4.1/o 系列；其他厂商真实分词会不同，未用字符数冒充 Token",
+  "tiktokenVersion": "0.14.0",
+  "before": {
+    "label": "4.2.1 正式版富媒体提示词",
+    "rev": "master",
+    "chars": 4900,
+    "cl100k_base": 2783,
+    "o200k_base": 2279
+  },
+  "after": {
+    "label": "4.2.2 候选富媒体提示词",
+    "rev": "working-tree",
+    "chars": 3465,
+    "cl100k_base": 1914,
+    "o200k_base": 1576
+  },
+  "reduction": {
+    "cl100k_base": {
+      "tokens": 869,
+      "percent": 31.23
+    },
+    "o200k_base": {
+      "tokens": 703,
+      "percent": 30.85
+    }
+  }
+}
