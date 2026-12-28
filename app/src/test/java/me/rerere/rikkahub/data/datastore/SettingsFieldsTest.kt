@@ -197,6 +197,7 @@ private val SAMPLE = Settings(
     presetExtensions = listOf(PresetExtensionState(id = "skill.weread", installedVersion = 1)),
     wereadApiKey = "wrk-sample",
     pinnedMessageIds = setOf(id(50), id(51)),
+    richMediaToolMigrated = true,
 )
 
 private val STORED_KEYS = setOf(
@@ -263,6 +264,7 @@ private val STORED_KEYS = setOf(
     "web_server_access_password",
     "web_server_localhost_only",
     "default_assistant_migrated",
+    "rich_media_tool_migrated",
     "mode_injections",
     "lorebooks",
     "quick_messages",

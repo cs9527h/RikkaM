@@ -69,12 +69,17 @@ class NativeRichMediaContractTest(unittest.TestCase):
         self.assertNotIn("`$...$`", prompt)
         self.assertNotIn("$$...$$", prompt)
 
-    def test_prompt_injection_enabled_by_default_for_plain_chat_models(self):
+    def test_prompt_injection_gated_by_declarative_compat_and_master_switch(self):
         request = read(CHAT_REQUEST)
         self.assertIn("enableRichUi: Boolean = true", request)
-        self.assertIn("if (enableRichUi && ModelType.CHAT == model.type)", request)
+        self.assertIn("richMediaDeclarativeCompat: Boolean = false", request)
+        self.assertIn(
+            "if (enableRichUi && richMediaDeclarativeCompat && ModelType.CHAT == model.type)",
+            request,
+        )
         settings = read(SETTINGS)
         self.assertIn("val enableRichUi: Boolean = true", settings)
+        self.assertIn("val richMediaDeclarativeCompat: Boolean = false", settings)
 
     def test_chat_bubble_keeps_native_documents_together(self):
         message = read(CHAT_MESSAGE)

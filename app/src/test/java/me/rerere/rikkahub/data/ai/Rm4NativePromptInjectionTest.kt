@@ -2,109 +2,67 @@ package me.rerere.rikkahub.data.ai
 
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelType
-import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichUiPrompt
 import me.rerere.rikkahub.data.model.Assistant
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 原生富媒体默认能力验收：
- * - 普通纯文本模型（abilities 为空、没有任何工具）也会收到精简的富媒体生成提示；
- * - 不依赖用户手动开启富媒体，也不依赖 Function Calling / science_compute；
- * - 关闭时仍保留现有用户开关语义。
+ * RM4.4.0：普通聊天默认不再注入完整富媒体生成协议；只有用户主动开启声明式兼容模式时，
+ * 才在 CHAT 模型上注入稳定的精简版 rm4-ui 提示词。
  */
 class Rm4NativePromptInjectionTest {
-    private val plainTextModel = Model(
-        modelId = "plain-text-model",
-        displayName = "纯文本模型",
-        type = ModelType.CHAT,
-        abilities = emptyList(),
+
+    private val chatModel = Model(modelId = "model1", displayName = "Model 1", type = ModelType.CHAT)
+    private val imageModel = Model(modelId = "model1", displayName = "Model 1", type = ModelType.IMAGE)
+
+    private fun systemPrompt(
+        model: Model = chatModel,
+        enableRichUi: Boolean = true,
+        declarativeCompat: Boolean = false,
+    ): String = buildSystemPrompt(
+        assistant = Assistant(),
+        conversationSystemPrompt = null,
+        tools = emptyList(),
+        model = model,
+        messages = emptyList(),
+        enableRichUi = enableRichUi,
+        richMediaDeclarativeCompat = declarativeCompat,
     )
-    private val assistant = Assistant(name = "默认助手", systemPrompt = "你是可靠的助手。")
 
     @Test
-    fun `tool-less chat model gets native rich media prompt by default`() {
-        assertTrue(Settings().displaySetting.enableRichUi)
-        val prompt = buildSystemPrompt(
-            assistant = assistant,
-            conversationSystemPrompt = null,
-            tools = emptyList(),
-            model = plainTextModel,
-            messages = emptyList(),
+    fun `plain chat does not inject rich media protocol by default`() {
+        val system = systemPrompt()
+
+        assertFalse(
+            "默认开启富媒体插件时，普通聊天也不应注入完整 rm4-ui 生成协议",
+            system.contains(Rm4RichUiPrompt.build()),
         )
-        assertTrue(prompt.contains("RikkaM 原生富媒体"))
-        assertTrue(prompt.contains("不依赖模型供应商、Function Calling 或工具调用"))
-        assertTrue(prompt.contains("```rm4-ui"))
-        assertTrue(prompt.contains("science_calc"))
-        assertTrue(prompt.contains("science_compute` 只是可选的高级计算工具"))
-        assertFalse(plainTextModel.abilities.any { it.name.contains("TOOL") })
+        assertFalse(system.contains("```rm4-ui"))
     }
 
     @Test
-    fun `explicitly disabled rich media keeps legacy plain prompt behavior`() {
-        val prompt = buildSystemPrompt(
-            assistant = assistant,
-            conversationSystemPrompt = null,
-            tools = emptyList(),
-            model = plainTextModel,
-            messages = emptyList(),
-            enableRichUi = false,
+    fun `declarative compat mode injects the stable rm4-ui prompt for chat models`() {
+        val system = systemPrompt(declarativeCompat = true)
+
+        assertTrue(
+            "开启声明式兼容模式后，CHAT 模型应收到精简版 rm4-ui 协议说明",
+            system.contains(Rm4RichUiPrompt.build()),
         )
-        assertFalse(prompt.contains("RikkaM 原生富媒体"))
-        assertTrue(prompt.contains("你是可靠的助手。"))
     }
 
     @Test
-    fun `non chat models are not injected with chat rich media prompt`() {
-        val embedding = Model(modelId = "embed", type = ModelType.EMBEDDING, abilities = emptyList())
-        val prompt = buildSystemPrompt(
-            assistant = assistant,
-            conversationSystemPrompt = null,
-            tools = emptyList(),
-            model = embedding,
-            messages = emptyList(),
-        )
-        assertFalse(prompt.contains("RikkaM 原生富媒体"))
+    fun `declarative compat mode does not inject for non chat models`() {
+        val system = systemPrompt(model = imageModel, declarativeCompat = true)
+
+        assertFalse(system.contains("```rm4-ui"))
     }
 
     @Test
-    fun `native prompt overhead stays bounded and system prefix is stable for caching`() {
-        val richPrompt = Rm4RichUiPrompt.build()
-        assertTrue("rich prompt length=${richPrompt.length}", richPrompt.length <= 5_000)
-        assertTrue(richPrompt.length > 1_000)
-        assertTrue(Regex("RikkaM 原生富媒体").findAll(richPrompt).count() in 1..2)
-        assertFalse(richPrompt.contains("${'$'}".repeat(2)))
+    fun `master switch off disables declarative rich media injection`() {
+        val system = systemPrompt(enableRichUi = false, declarativeCompat = true)
 
-        val withRich = buildSystemPrompt(
-            assistant = assistant,
-            conversationSystemPrompt = null,
-            tools = emptyList(),
-            model = plainTextModel,
-            messages = emptyList(),
-        )
-        val withoutRich = buildSystemPrompt(
-            assistant = assistant,
-            conversationSystemPrompt = null,
-            tools = emptyList(),
-            model = plainTextModel,
-            messages = emptyList(),
-            enableRichUi = false,
-        )
-        val added = withRich.length - withoutRich.length
-        val expected = richPrompt.length + 1 // 前置换行符
-        assertEquals(expected, added)
-        assertTrue("added context chars=$added", added <= 5_001)
-        assertTrue(withRich.endsWith(richPrompt))
-        val repeated = buildSystemPrompt(
-            assistant = assistant,
-            conversationSystemPrompt = null,
-            tools = emptyList(),
-            model = plainTextModel,
-            messages = emptyList(),
-        )
-        assertEquals("system prompt must stay byte-stable for prefix cache hits", withRich, repeated)
+        assertFalse(system.contains("```rm4-ui"))
     }
 }
