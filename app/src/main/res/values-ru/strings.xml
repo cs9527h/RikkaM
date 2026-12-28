@@ -2469,8 +2469,14 @@
   <string name="setting_chat_layout_comfortable">Комфортный</string>
   <string name="setting_chat_layout_compact_desc">Компактный режим: сообщения ассистента без пузыря, более плотный текст и интервалы блоков.</string>
   <string name="setting_chat_layout_comfortable_desc">Комфортный режим: сообщения ассистента без пузыря, чуть крупнее текст, свободнее интерлиньяж и отступы.</string>
-  <string name="setting_rich_ui_title">Умные мультимедийные компоненты</string>
-  <string name="setting_rich_ui_desc">Разрешить модели создавать графики, схемы формул, электрические схемы/формы сигналов и интерактивные учебные компоненты, когда это действительно полезно; простые вопросы по-прежнему в виде текста.</string>
+  <string name="setting_rich_ui_title">Плагин мультимедиа</string>
+  <string name="setting_rich_ui_desc">Главный переключатель плагина мультимедиа. При выключении инструмент мультимедиа и декларативный промпт не отправляются; история сообщений отображается как обычно.</string>
+  <string name="setting_rich_media_declarative_compat_title">Декларативный режим совместимости мультимедиа</string>
+  <string name="setting_rich_media_declarative_compat_desc">Для моделей без вызова функций или офлайн-моделей: вывод блоков rm4-ui в декларативном виде. По умолчанию выключен; при выключенном режиме такие модели отвечают обычным Markdown.</string>
+  <string name="assistant_page_local_tools_rich_media_title">Мультимедийные компоненты</string>
+  <string name="assistant_page_local_tools_rich_media_desc">Позволяет модели отображать графики, калькуляторы, кривые функций, схемы, блок-схемы и другие нативные интерактивные компоненты по запросу</string>
+  <string name="chat_message_tool_rich_media">Мультимедиа</string>
+  <string name="chat_message_tool_rich_media_with_title">Мультимедиа: %1$s</string>
   <string name="feedback_announcement_expand">Показать полное объявление</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">Генерация изображений</string>

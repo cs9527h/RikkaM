@@ -59,6 +59,7 @@ import me.rerere.hugeicons.stroke.Book02
 import me.rerere.hugeicons.stroke.ChartColumn
 import me.rerere.hugeicons.stroke.ChartLineData01
 import me.rerere.hugeicons.stroke.ChartScatter
+import me.rerere.hugeicons.stroke.AiMagic
 import me.rerere.hugeicons.stroke.Clipboard
 import me.rerere.hugeicons.stroke.Eraser
 import me.rerere.hugeicons.stroke.GlobalSearch
@@ -644,6 +645,23 @@ object ChartDisplayToolUI : ToolUIRenderer {
             stringResource(R.string.chat_message_tool_chart_display)
         } else {
             stringResource(R.string.chat_message_tool_chart_display_with_title, chartTitle)
+        }
+    }
+}
+
+/** rich_media 工具在进行中/失败时的回退渲染；成功文档已由 RichMediaBlock 内联渲染。 */
+object RichMediaToolUI : ToolUIRenderer {
+    override val toolName: String = me.rerere.rikkahub.ui.components.message.RICH_MEDIA_TOOL_NAME
+
+    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.AiMagic
+
+    @Composable
+    override fun title(context: ToolUIContext): String {
+        val title = context.arguments.getStringContent("title")
+        return if (title.isNullOrBlank()) {
+            stringResource(R.string.chat_message_tool_rich_media)
+        } else {
+            stringResource(R.string.chat_message_tool_rich_media_with_title, title)
         }
     }
 }

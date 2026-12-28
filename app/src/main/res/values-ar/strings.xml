@@ -2469,8 +2469,14 @@
   <string name="setting_chat_layout_comfortable">مريح</string>
   <string name="setting_chat_layout_compact_desc">الوضع المدمج: رسائل المساعد بلا فقاعة، مع تباعد أضيق للنص والكتل.</string>
   <string name="setting_chat_layout_comfortable_desc">الوضع المريح: رسائل المساعد بلا فقاعة، بنص أكبر قليلًا وارتفاع سطر وتباعد أوسع.</string>
-  <string name="setting_rich_ui_title">مكونات الوسائط الغنية الذكية</string>
-  <string name="setting_rich_ui_desc">اسمح للنموذج بإنشاء المخططات ومخططات الصيغ والدوائر/الموجات ومكونات التعلم التفاعلية عند الحاجة الفعلية؛ تبقى الأسئلة البسيطة نصًا عاديًا.</string>
+  <string name="setting_rich_ui_title">إضافة الوسائط الغنية</string>
+  <string name="setting_rich_ui_desc">المفتاح الرئيسي لإضافة الوسائط الغنية. عند الإيقاف، لا تُرسل أداة وسائط غنية ولا تعليمات إعلانية للوسائط الغنية؛ تظل الرسائل السابقة معروضة بشكل طبيعي.</string>
+  <string name="setting_rich_media_declarative_compat_title">وضع توافق الوسائط الغنية الإعلاني</string>
+  <string name="setting_rich_media_declarative_compat_desc">للنماذج بدون استدعاء الدوال أو النماذج دون اتصال: تُخرج كتل rm4-ui داخل أقواس. متوقف افتراضيًا؛ وعند الإيقاف ترد هذه النماذج بماركداون عادي.</string>
+  <string name="assistant_page_local_tools_rich_media_title">مكونات الوسائط الغنية</string>
+  <string name="assistant_page_local_tools_rich_media_desc">يتيح للنموذج عرض الرسوم البيانية والآلات الحاسبة ومنحنيات الدوال والدوائر والمخططات الانسيابية وغيرها من المكونات التفاعلية الأصلية عند الطلب</string>
+  <string name="chat_message_tool_rich_media">وسائط غنية</string>
+  <string name="chat_message_tool_rich_media_with_title">وسائط غنية: %1$s</string>
   <string name="feedback_announcement_expand">عرض الإعلان كاملًا</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">توليد الصور</string>

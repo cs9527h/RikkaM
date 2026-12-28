@@ -2468,8 +2468,14 @@
   <string name="setting_chat_layout_comfortable">สบาย</string>
   <string name="setting_chat_layout_compact_desc">โหมดกะทัดรัด: ข้อความผู้ช่วยไม่มีกรอบคำพูด ตัวอักษรและระยะห่างบล็อกกระชับขึ้น</string>
   <string name="setting_chat_layout_comfortable_desc">โหมดสบาย: ข้อความผู้ช่วยไม่มีกรอบคำพูด ตัวอักษรใหญ่ขึ้นเล็กน้อย ระยะบรรทัดและระยะห่างกว้างขึ้น</string>
-  <string name="setting_rich_ui_title">คอมโพเนนต์สื่อสมบูรณ์อัจฉริยะ</string>
-  <string name="setting_rich_ui_desc">อนุญาตให้โมเดลสร้างแผนภูมิ แผนภาพสูตร วงจร/รูปคลื่น และคอมโพเนนต์การเรียนรู้แบบโต้ตอบเมื่อเป็นประโยชน์จริง คำถามง่ายๆ ยังใช้ข้อความธรรมดา</string>
+  <string name="setting_rich_ui_title">ปลั๊กอินสื่อสมบูรณ์</string>
+  <string name="setting_rich_ui_desc">สวิตช์หลักของปลั๊กอินสื่อสมบูรณ์ เมื่อปิดจะไม่ส่งเครื่องมือสื่อสมบูรณ์หรือคำแนะนำเชิงประกาศ ข้อความเดิมยังคงแสดงตามปกติ</string>
+  <string name="setting_rich_media_declarative_compat_title">โหมดความเข้ากันได้สื่อสมบูรณ์เชิงประกาศ</string>
+  <string name="setting_rich_media_declarative_compat_desc">สำหรับโมเดลที่ไม่รองรับ function calling หรือโมเดลออฟไลน์: แสดงบล็อก rm4-ui แบบเชิงประกาศ ปิดโดยค่าเริ่มต้น; เมื่อปิด โมเดลเหล่านี้จะตอบด้วย Markdown ธรรมดา</string>
+  <string name="assistant_page_local_tools_rich_media_title">ส่วนประกอบสื่อสมบูรณ์</string>
+  <string name="assistant_page_local_tools_rich_media_desc">ให้โมเดลแสดงกราฟ เครื่องคิดเลขโต้ตอบ เส้นโค้งฟังก์ชัน วงจร แผนผัง flowchart และส่วนประกอบโต้ตอบเนทีดอื่น ๆ ตามต้องการ</string>
+  <string name="chat_message_tool_rich_media">สื่อสมบูรณ์</string>
+  <string name="chat_message_tool_rich_media_with_title">สื่อสมบูรณ์: %1$s</string>
   <string name="feedback_announcement_expand">แสดงประกาศทั้งหมด</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">การสร้างภาพ</string>

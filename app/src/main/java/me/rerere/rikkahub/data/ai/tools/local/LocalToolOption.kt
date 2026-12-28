@@ -63,4 +63,9 @@ sealed class LocalToolOption {
     @Serializable
     @SerialName("image_edit")
     data object ImageEdit : LocalToolOption()
+
+    /** RM4.4.0：统一富媒体插件入口；模型按需调用，结构化结果由原生 Compose 组件本地渲染。 */
+    @Serializable
+    @SerialName("rich_media")
+    data object RichMedia : LocalToolOption()
 }

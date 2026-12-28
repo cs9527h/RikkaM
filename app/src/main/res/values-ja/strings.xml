@@ -2469,8 +2469,14 @@
   <string name="setting_chat_layout_comfortable">ゆったり</string>
   <string name="setting_chat_layout_compact_desc">コンパクト：アシスタントメッセージは吹き出しなしで、文字とブロック間隔がより詰まります。</string>
   <string name="setting_chat_layout_comfortable_desc">ゆったり：アシスタントメッセージは吹き出しなしで、文字がやや大きく行間と余白が広めです。</string>
-  <string name="setting_rich_ui_title">スマートリッチメディアコンポーネント</string>
-  <string name="setting_rich_ui_desc">本当に役立つ場合に限り、グラフ・数式図・回路/波形・インタラクティブ学習コンポーネントの生成を許可します。簡単な質問は引き続きプレーンテキストです。</string>
+  <string name="setting_rich_ui_title">リッチメディアプラグイン</string>
+  <string name="setting_rich_ui_desc">リッチメディアプラグインのマスタースイッチ。オフ時はリッチメディアツールも宣言的プロンプトも送信しません。既存メッセージは従来どおり表示されます。</string>
+  <string name="setting_rich_media_declarative_compat_title">宣言的リッチメディア互換モード</string>
+  <string name="setting_rich_media_declarative_compat_desc">Function Calling 非対応モデルやオフラインモデル向け: rm4-ui フェンスで宣言的に出力します。既定でオフ。オフ時はそのようなモデルは通常の Markdown のみ返します。</string>
+  <string name="assistant_page_local_tools_rich_media_title">リッチメディア部品</string>
+  <string name="assistant_page_local_tools_rich_media_desc">グラフ、対話計算器、関数曲線、回路、フローチャートなどのネイティブ対話部品を必要に応じて描画させます</string>
+  <string name="chat_message_tool_rich_media">リッチメディア</string>
+  <string name="chat_message_tool_rich_media_with_title">リッチメディア: %1$s</string>
   <string name="feedback_announcement_expand">お知らせ全文を表示</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">画像生成</string>

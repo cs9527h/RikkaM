@@ -2468,8 +2468,14 @@
   <string name="setting_chat_layout_comfortable">舒适</string>
   <string name="setting_chat_layout_compact_desc">紧凑模式：助手消息无气泡，字号与区块间距更紧凑。</string>
   <string name="setting_chat_layout_comfortable_desc">舒适模式：助手消息无气泡，字号略大，行高与间距更宽松。</string>
-  <string name="setting_rich_ui_title">智能富媒体组件</string>
-  <string name="setting_rich_ui_desc">允许模型在确实有用时生成图表、公式图示、电路/波形与交互学习组件；简单问题仍使用纯文本。</string>
+  <string name="setting_rich_ui_title">富媒体插件</string>
+  <string name="setting_rich_ui_desc">富媒体插件总开关。关闭后不注入富媒体工具与声明式富媒体提示词；历史消息仍正常显示。</string>
+  <string name="setting_rich_media_declarative_compat_title">轻量声明式富媒体兼容模式</string>
+  <string name="setting_rich_media_declarative_compat_desc">面向无 Function Calling 能力或离线模型：通过 rm4-ui 围栏声明式输出。默认关闭；关闭时这类模型只输出普通 Markdown。</string>
+  <string name="assistant_page_local_tools_rich_media_title">富媒体组件</string>
+  <string name="assistant_page_local_tools_rich_media_desc">让模型按需渲染图表、交互计算器、函数曲线、电路、流程图等原生交互组件</string>
+  <string name="chat_message_tool_rich_media">富媒体</string>
+  <string name="chat_message_tool_rich_media_with_title">富媒体：%1$s</string>
   <string name="feedback_announcement_expand">显示完整公告</string>
   <string name="feedback_announcement_collapse">收起</string>
   <string name="stats_page_source_image_generation">图像生成</string>

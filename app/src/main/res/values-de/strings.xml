@@ -2469,8 +2469,14 @@
   <string name="setting_chat_layout_comfortable">Komfortabel</string>
   <string name="setting_chat_layout_compact_desc">Kompakt: Assistentennachrichten ohne Blase, mit engerer Schrift und Blockabständen.</string>
   <string name="setting_chat_layout_comfortable_desc">Komfortabel: Assistentennachrichten ohne Blase, etwas größere Schrift und großzügigere Zeilenhöhe und Abstände.</string>
-  <string name="setting_rich_ui_title">Intelligente Rich-Media-Komponenten</string>
-  <string name="setting_rich_ui_desc">Erlaubt dem Modell, Diagramme, Formelbilder, Schaltungen/Wellenformen und interaktive Lernkomponenten zu erzeugen, wenn sie wirklich nützlich sind; einfache Fragen bleiben reiner Text.</string>
+  <string name="setting_rich_ui_title">Rich-Media-Plugin</string>
+  <string name="setting_rich_ui_desc">Hauptschalter für das Rich-Media-Plugin. Wenn aus, werden kein Rich-Media-Werkzeug und keine deklarative Rich-Media-Anweisung gesendet; bestehende Nachrichten bleiben sichtbar.</string>
+  <string name="setting_rich_media_declarative_compat_title">Deklarativer Rich-Media-Kompatibilitätsmodus</string>
+  <string name="setting_rich_media_declarative_compat_desc">Für Modelle ohne Function Calling oder Offline-Modelle: rm4-ui-Blöcke werden deklarativ ausgegeben. Standardmäßig aus; bei aus liefern solche Modelle nur gewöhnliches Markdown.</string>
+  <string name="assistant_page_local_tools_rich_media_title">Rich-Media-Komponenten</string>
+  <string name="assistant_page_local_tools_rich_media_desc">Lässt das Modell Diagramme, Rechner, Funktionskurven, Schaltungen, Flussdiagramme und andere native interaktive Komponenten bei Bedarf rendern</string>
+  <string name="chat_message_tool_rich_media">Rich-Media</string>
+  <string name="chat_message_tool_rich_media_with_title">Rich-Media: %1$s</string>
   <string name="feedback_announcement_expand">Vollständige Ankündigung anzeigen</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">Bildgenerierung</string>

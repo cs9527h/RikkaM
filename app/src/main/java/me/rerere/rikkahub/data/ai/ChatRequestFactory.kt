@@ -538,6 +538,7 @@ class ChatRequestFactory internal constructor(
             model = turn.model,
             messages = messages,
             enableRichUi = turn.settings.displaySetting.enableRichUi,
+            richMediaDeclarativeCompat = turn.settings.displaySetting.richMediaDeclarativeCompat,
         )
         val baseMessages = buildBaseMessages(
             systemPrompt = system,
@@ -644,6 +645,8 @@ internal fun buildSystemPrompt(
     model: Model,
     messages: List<UIMessage>,
     enableRichUi: Boolean = true,
+    /** 轻量声明式富媒体兼容模式：仅在用户主动开启时注入精简版 rm4-ui 协议说明。 */
+    richMediaDeclarativeCompat: Boolean = false,
 ): String = buildString {
     val effectiveSystemPrompt =
         if (assistant.allowConversationSystemPrompt && !conversationSystemPrompt.isNullOrBlank()) {
@@ -661,8 +664,9 @@ internal fun buildSystemPrompt(
         append(tool.systemPrompt(model, messages))
     }
 
-    // RM4 富媒体协议属于请求前缀的一部分，开关只影响是否附加这段稳定说明。
-    if (enableRichUi && ModelType.CHAT == model.type) {
+    // 声明式富媒体兼容模式：面向无 Function Calling 能力的模型；默认关闭，普通聊天不注入完整协议。
+    // 这段文本属于请求前缀，保持逐字稳定以兼容提示词缓存。
+    if (enableRichUi && richMediaDeclarativeCompat && ModelType.CHAT == model.type) {
         appendLine()
         append(Rm4RichUiPrompt.build())
     }

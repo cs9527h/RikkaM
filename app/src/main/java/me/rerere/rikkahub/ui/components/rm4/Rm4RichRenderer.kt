@@ -499,6 +499,35 @@ fun Rm4ParsedContent(
     }
 }
 
+/**
+ * 渲染 rich_media 工具返回的一个或多个富媒体文档。
+ *
+ * 复用既有 [Rm4ParsedContent]：语义布局、共享参数、本地实时计算、全屏/缩放、深色模式与字号缩放全部生效；
+ * 同一批文档共享一份 [Rm4SharedParameterState]，不跨消息泄漏。
+ */
+@Composable
+fun Rm4RichDocumentsContent(
+    documents: List<Rm4RichDocument>,
+    modifier: Modifier = Modifier,
+    displayMode: Rm4DisplayMode? = null,
+    onClickCitation: (String) -> Unit = {},
+) {
+    if (documents.isEmpty()) return
+    val activeMode = displayMode ?: currentRm4Mode()
+    val sharedParams = remember { Rm4SharedParameterState() }
+    val parsed = remember(documents) {
+        Rm4RichParseResult(
+            segments = documents.map { Rm4RichSegment.Component(Rm4NativeRichMedia.normalize(it)) },
+        )
+    }
+    CompositionLocalProvider(
+        LocalRm4DisplayMode provides activeMode,
+        LocalRm4SharedParams provides sharedParams,
+    ) {
+        Rm4ParsedContent(parsed = parsed, modifier = modifier, onClickCitation = onClickCitation)
+    }
+}
+
 /** 独立渲染文档时保留 4.0.2 的语义布局、共享参数与技术详情折叠。 */
 @Composable
 fun Rm4DocumentView(document: Rm4RichDocument, displayMode: Rm4DisplayMode? = null) {

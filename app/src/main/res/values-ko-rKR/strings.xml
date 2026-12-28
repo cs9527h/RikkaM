@@ -2469,8 +2469,14 @@
   <string name="setting_chat_layout_comfortable">편안</string>
   <string name="setting_chat_layout_compact_desc">간결 모드: 어시스턴트 메시지에 말풍선이 없고 글자와 블록 간격이 더 촘촘합니다.</string>
   <string name="setting_chat_layout_comfortable_desc">편안 모드: 어시스턴트 메시지에 말풍선이 없고 글자가 약간 크며 줄 높이와 간격이 넉넉합니다.</string>
-  <string name="setting_rich_ui_title">스마트 리치 미디어 구성요소</string>
-  <string name="setting_rich_ui_desc">정말 유용할 때만 차트, 수식 도식, 회로/파형, 인터랙티브 학습 구성요소를 생성하도록 허용합니다. 간단한 질문은 여전히 일반 텍스트를 사용합니다.</string>
+  <string name="setting_rich_ui_title">리치 미디어 플러그인</string>
+  <string name="setting_rich_ui_desc">리치 미디어 플러그인 전환 스위치. 끄면 리치 미디어 도구와 선언적 리치 미디어 프롬프트를 보내지 않으며, 기존 메시지는 정상 표시됩니다.</string>
+  <string name="setting_rich_media_declarative_compat_title">선언형 리치 미디어 호환 모드</string>
+  <string name="setting_rich_media_declarative_compat_desc">Function Calling을 지원하지 않는 모델 또는 오프라인 모델용: rm4-ui 블록을 선언적으로 출력합니다. 기본 꺼짐; 끄면 이러한 모델은 일반 Markdown만 답합니다.</string>
+  <string name="assistant_page_local_tools_rich_media_title">리치 미디어 구성요소</string>
+  <string name="assistant_page_local_tools_rich_media_desc">차트, 대화형 계산기, 함수 곡선, 회로, 순서도 등 네이티브 인터랙티브 구성요소를 필요에 따라 렌더링합니다</string>
+  <string name="chat_message_tool_rich_media">리치 미디어</string>
+  <string name="chat_message_tool_rich_media_with_title">리치 미디어: %1$s</string>
   <string name="feedback_announcement_expand">전체 공지 보기</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">이미지 생성</string>

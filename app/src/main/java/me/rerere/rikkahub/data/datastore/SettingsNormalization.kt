@@ -1,6 +1,7 @@
 package me.rerere.rikkahub.data.datastore
 
 import me.rerere.ai.provider.ProviderSetting
+import me.rerere.rikkahub.data.ai.tools.local.LocalToolOption
 import me.rerere.rikkahub.data.dailyquote.DailyQuoteDedup
 import me.rerere.rikkahub.data.model.Assistant
 import kotlin.uuid.Uuid
@@ -90,6 +91,18 @@ internal fun Settings.withBuiltInDefaults(): Settings {
             }
         }
         .ifEmpty { DEFAULT_ASSISTANTS }
+    // RM4.4.0 一次性迁移：保留了本地工具的既有助手追加 RichMedia；主动清空工具列表（localTools 为空）的不追加。
+    val migratedAssistants = if (this.richMediaToolMigrated) {
+        assistants
+    } else {
+        assistants.map { assistant ->
+            if (assistant.localTools.isNotEmpty() && LocalToolOption.RichMedia !in assistant.localTools) {
+                assistant.copy(localTools = assistant.localTools + LocalToolOption.RichMedia)
+            } else {
+                assistant
+            }
+        }
+    }
     val assistantMigrated = this.assistants.any { assistant ->
         assistant.id == DEFAULT_ASSISTANT_ID &&
             (assistant.name == "李鱼" || assistant.avatar == me.rerere.rikkahub.data.model.Avatar.Emoji("🐟"))
@@ -113,10 +126,12 @@ internal fun Settings.withBuiltInDefaults(): Settings {
             chatModelId
         },
         providers = providers,
-        assistants = assistants,
+        assistants = migratedAssistants,
         ttsProviders = ttsProviders,
         // 做过一次旧版助手迁移后置位，之后用户改什么名字/头像都不再被覆盖
         defaultAssistantMigrated = defaultAssistantMigrated || assistantMigrated,
+        // 富媒体工具迁移只跑一次：本轮规整后即视为已迁移。
+        richMediaToolMigrated = true,
     )
 }
 

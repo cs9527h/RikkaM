@@ -201,6 +201,7 @@ internal val SETTINGS_FIELDS: List<SettingsField<*, *>> = with(SettingsStore) {
         plain(WEB_SERVER_ACCESS_PASSWORD, Settings::webServerAccessPassword) { copy(webServerAccessPassword = it) },
         plain(WEB_SERVER_LOCALHOST_ONLY, Settings::webServerLocalhostOnly) { copy(webServerLocalhostOnly = it) },
         plain(DEFAULT_ASSISTANT_MIGRATED, Settings::defaultAssistantMigrated) { copy(defaultAssistantMigrated = it) },
+        plain(RICH_MEDIA_TOOL_MIGRATED, Settings::richMediaToolMigrated) { copy(richMediaToolMigrated = it) },
 
         // 提示词注入
         json(MODE_INJECTIONS, Settings::modeInjections) { copy(modeInjections = it) },

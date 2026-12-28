@@ -93,6 +93,8 @@ import kotlinx.serialization.json.jsonObject
 import me.rerere.ai.core.MessageRole
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
+import me.rerere.rikkahub.data.ai.tools.local.parseRichMediaOutputDocuments
+import me.rerere.rikkahub.ui.components.rm4.Rm4RichDocumentsContent
 import me.rerere.ai.ui.isEmptyUIMessage
 import me.rerere.ai.util.encodeBase64
 import me.rerere.common.android.appTempFolder
@@ -712,6 +714,21 @@ private fun ExportedChatMessage(
                     is MessagePartBlock.ChartBlock -> {
                         val spec = remember(block.tool.input) { ChartSpec.fromJson(block.tool.inputAsJson()) }
                         spec?.let { ChartCard(spec = it) }
+                    }
+
+                    is MessagePartBlock.RichMediaBlock -> {
+                        val documents = remember(block.tool.output) {
+                            block.tool.output
+                                .filterIsInstance<UIMessagePart.Text>()
+                                .joinToString("\n") { it.text }
+                                .let(::parseRichMediaOutputDocuments)
+                        }
+                        if (documents.isNotEmpty()) {
+                            Rm4RichDocumentsContent(
+                                documents = documents,
+                                displayMode = settings.displaySetting.richMediaDisplayMode,
+                            )
+                        }
                     }
 
                     is MessagePartBlock.ContentBlock -> {
