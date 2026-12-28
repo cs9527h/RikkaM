@@ -177,6 +177,7 @@
 |---|---|---|
 | `34f9bc5ae` | fix(i18n) | 预览对话框/PDF 文案迁入九语言资源（2 Kotlin + 9 语言 `file_manager_strings.xml`） |
 | `adabfd1ab` | test(ui) | 新增 RM440 预览组件 UI/i18n 源码契约守卫 |
+| `473a7db99` | fix(i18n) | 预览错误兜底资源改为分支内无条件取值，符合 Composition 调用顺序约定 |
 
 改动文件：
 - `app/src/main/java/me/rerere/rikkahub/ui/components/file/ManagedFilePreviewDialog.kt`
