@@ -2301,6 +2301,8 @@
   <string name="developer_request_diagnostics_empty">No requests recorded yet.</string>
   <string name="developer_diagnostics_title">Upload diagnostics</string>
   <string name="developer_diagnostics_desc">Technical diagnostics only</string>
+  <string name="developer_latency_trace_title">Request latency trace</string>
+  <string name="developer_latency_trace_desc">Local-only timing breakdown for request, parse and render stages. Stores only elapsed milliseconds and a truncated ID hash in memory; no messages, prompts, URLs or keys are kept, and nothing is uploaded.</string>
   <string name="developer_diagnostics_upload_now">Upload diagnostics now</string>
   <string name="developer_diagnostics_uploading">Uploading…</string>
   <string name="developer_diagnostics_upload_ok">Last upload succeeded · %1$s</string>

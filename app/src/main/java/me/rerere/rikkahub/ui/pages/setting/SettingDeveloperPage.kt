@@ -21,6 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.collectAsState
+import me.rerere.rikkahub.data.datastore.SettingsStore
+import org.koin.compose.koinInject
 import me.rerere.rikkahub.BuildConfig
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.R
@@ -65,6 +68,8 @@ fun SettingDeveloperPage() {
     var showDiagDetails by remember { mutableStateOf(false) }
     val lastSuccess = remember(diagnosticsStatus) { Diagnostics.lastSuccessStamp(context) }
     val scope = rememberCoroutineScope()
+    val settingsStore = koinInject<SettingsStore>()
+    val settings by settingsStore.settingsFlow.collectAsState()
 
     Scaffold(
         topBar = {
@@ -124,6 +129,20 @@ fun SettingDeveloperPage() {
                         },
                         headlineContent = { Text(stringResource(R.string.developer_diagnostics_title)) },
                         supportingContent = { Text(stringResource(R.string.developer_diagnostics_desc)) },
+                    )
+                    switchItem(
+                        checked = settings.displaySetting.enableLatencyTrace,
+                        onCheckedChange = { enabled ->
+                            scope.launch {
+                                settingsStore.update { current ->
+                                    current.copy(
+                                        displaySetting = current.displaySetting.copy(enableLatencyTrace = enabled),
+                                    )
+                                }
+                            }
+                        },
+                        headlineContent = { Text(stringResource(R.string.developer_latency_trace_title)) },
+                        supportingContent = { Text(stringResource(R.string.developer_latency_trace_desc)) },
                     )
                     item(
                         onClick = {

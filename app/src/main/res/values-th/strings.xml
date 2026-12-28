@@ -2302,6 +2302,8 @@
   <string name="developer_request_diagnostics_empty">ยังไม่มีคำขอที่บันทึกไว้</string>
   <string name="developer_diagnostics_title">อัปโหลดบันทึกการวินิจฉัย</string>
   <string name="developer_diagnostics_desc">เฉพาะข้อมูลวินิจฉัยทางเทคนิค</string>
+  <string name="developer_latency_trace_title">ติดตามเวลาคำขอ</string>
+  <string name="developer_latency_trace_desc">บันทึกเวลาขั้นตอนคำขอ การแยกผล และการแสดงผลเฉพาะในหน่วยความจำเครื่อง ไม่เก็บข้อความ พรอมติ URL หรือคีย์ และไม่อัปโหลด</string>
   <string name="developer_diagnostics_upload_now">อัปโหลดบันทึกการวินิจฉัย ตอนนี้</string>
   <string name="developer_diagnostics_uploading">กำลังอัปโหลด…</string>
   <string name="developer_diagnostics_upload_ok">อัปโหลดล่าสุดสำเร็จ · %1$s</string>

@@ -2302,6 +2302,8 @@
   <string name="developer_request_diagnostics_empty">还没有请求记录。</string>
   <string name="developer_diagnostics_title">上传诊断日志</string>
   <string name="developer_diagnostics_desc">仅上传技术诊断数据</string>
+  <string name="developer_latency_trace_title">请求耗时诊断轨迹</string>
+  <string name="developer_latency_trace_desc">仅在本机内存记录请求、解析与渲染各阶段耗时与截断标识哈希；不保存正文、提示词、链接或密钥，不上传。</string>
   <string name="developer_diagnostics_upload_now">立即上传诊断日志</string>
   <string name="developer_diagnostics_uploading">上传中…</string>
   <string name="developer_diagnostics_upload_ok">上次上传成功 · %1$s</string>

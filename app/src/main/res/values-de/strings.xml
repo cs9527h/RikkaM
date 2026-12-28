@@ -2303,6 +2303,8 @@
   <string name="developer_request_diagnostics_empty">Noch keine Anfragen aufgezeichnet.</string>
   <string name="developer_diagnostics_title">Diagnoseprotokoll senden</string>
   <string name="developer_diagnostics_desc">Nur technische Diagnosedaten</string>
+  <string name="developer_latency_trace_title">Latenz-Trace</string>
+  <string name="developer_latency_trace_desc">Laufzeit von Anfrage, Parsing und Rendering wird nur im lokalen Speicher erfasst; keine Nachrichten, Prompts, URLs oder Schlüssel werden gespeichert oder hochgeladen.</string>
   <string name="developer_diagnostics_upload_now">Diagnoseprotokoll jetzt senden</string>
   <string name="developer_diagnostics_uploading">Wird gesendet…</string>
   <string name="developer_diagnostics_upload_ok">Letzter Upload erfolgreich · %1$s</string>

@@ -2303,6 +2303,8 @@
   <string name="developer_request_diagnostics_empty">Запросов пока нет.</string>
   <string name="developer_diagnostics_title">Отправить диагностику</string>
   <string name="developer_diagnostics_desc">Только технические данные</string>
+  <string name="developer_latency_trace_title">Трассировка задержки запроса</string>
+  <string name="developer_latency_trace_desc">Время этапов запроса, разбора и отрисовки сохраняется только в памяти устройства; сообщения, промпты, URL и ключи не сохраняются и не отправляются.</string>
   <string name="developer_diagnostics_upload_now">Отправить диагностику сейчас</string>
   <string name="developer_diagnostics_uploading">Отправка…</string>
   <string name="developer_diagnostics_upload_ok">Последняя отправка успешна · %1$s</string>

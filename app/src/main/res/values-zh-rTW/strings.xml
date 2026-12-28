@@ -2302,6 +2302,8 @@
   <string name="developer_request_diagnostics_empty">還沒有請求記錄。</string>
   <string name="developer_diagnostics_title">上傳診斷記錄</string>
   <string name="developer_diagnostics_desc">僅上傳技術診斷資料</string>
+  <string name="developer_latency_trace_title">請求耗時診斷軌跡</string>
+  <string name="developer_latency_trace_desc">僅在本機記憶體記錄請求、解析與渲染各階段耗時與截斷雜湊；不保存正文、提示詞、連結或金鑰，不上傳。</string>
   <string name="developer_diagnostics_upload_now">立即上傳診斷記錄</string>
   <string name="developer_diagnostics_uploading">上傳中…</string>
   <string name="developer_diagnostics_upload_ok">上次上傳成功 · %1$s</string>

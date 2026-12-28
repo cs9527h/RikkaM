@@ -40,6 +40,7 @@ import me.rerere.rikkahub.data.ai.diagnostics.PromptPrefixAudit
 import me.rerere.rikkahub.data.ai.diagnostics.summarizeContextBudget
 import me.rerere.rikkahub.data.ai.routing.ModelRoutePlanner
 import me.rerere.rikkahub.data.ai.rm4.Rm4Budget
+import me.rerere.rikkahub.data.ai.rm4.Rm422LatencyTrace
 import me.rerere.rikkahub.data.ai.rm4.Rm4IntelligenceRouter
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichUiPrompt
 import me.rerere.rikkahub.data.ai.rm4.Rm4ModelEntry
@@ -112,6 +113,9 @@ class ChatTurnContext(
     val tools: List<Tool>,
 ) {
     internal var recall: TurnRecall? = null
+
+    /** 本轮诊断轨迹标识；仅用于打点回传，不写进请求、不进日志。 */
+    internal var traceTurnId: String? = null
 
     /** 本轮按消息内容动态挂载的只读工具（例如有本地图片时的高分辨率局部检查）。 */
     internal var dynamicTools: List<Tool> = emptyList()
@@ -249,6 +253,7 @@ class ChatRequestFactory internal constructor(
         settings: Settings,
         conversation: Conversation,
         modelIdOverride: Uuid? = null,
+        traceTurnId: String? = null,
     ): ChatTurnContext {
         // 模型、思考级别、搜索、工具等以会话上固定的配置为准
         val assistant = settings.getAssistantOf(conversation)
@@ -320,7 +325,7 @@ class ChatRequestFactory internal constructor(
             ?: routedProvider
             ?: model.findProvider(settings.providers)
             ?: error("Provider not found")
-        return ChatTurnContext(
+        val context = ChatTurnContext(
             settings = settings,
             assistant = assistant,
             model = model,
@@ -336,6 +341,8 @@ class ChatRequestFactory internal constructor(
                 conversation.workspaceCwd,
             ),
         )
+        context.traceTurnId = traceTurnId
+        return context
     }
 
     /**
@@ -540,6 +547,9 @@ class ChatRequestFactory internal constructor(
             enableRichUi = turn.settings.displaySetting.enableRichUi,
             richMediaDeclarativeCompat = turn.settings.displaySetting.richMediaDeclarativeCompat,
         )
+        turn.traceTurnId?.let {
+            Rm422LatencyTrace.mark(it, Rm422LatencyTrace.Stage.SYSTEM_PROMPT)
+        }
         val baseMessages = buildBaseMessages(
             systemPrompt = system,
             messages = messages,

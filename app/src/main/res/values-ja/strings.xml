@@ -2303,6 +2303,8 @@
   <string name="developer_request_diagnostics_empty">まだリクエスト記録はありません。</string>
   <string name="developer_diagnostics_title">診断ログをアップロード</string>
   <string name="developer_diagnostics_desc">技術診断データのみ</string>
+  <string name="developer_latency_trace_title">リクエスト遅延トレース</string>
+  <string name="developer_latency_trace_desc">リクエスト・解析・描画の各段階の所要時間を端末メモリのみに記録します。メッセージ・プロンプト・URL・キーは保存・送信しません。</string>
   <string name="developer_diagnostics_upload_now">今すぐ診断ログを送信</string>
   <string name="developer_diagnostics_uploading">送信中…</string>
   <string name="developer_diagnostics_upload_ok">前回の送信に成功 · %1$s</string>

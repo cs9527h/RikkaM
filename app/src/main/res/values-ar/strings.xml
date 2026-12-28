@@ -2303,6 +2303,8 @@
   <string name="developer_request_diagnostics_empty">لا توجد طلبات مسجلة بعد.</string>
   <string name="developer_diagnostics_title">رفع سجل التشخيص</string>
   <string name="developer_diagnostics_desc">بيانات تشخيص تقنية فقط</string>
+  <string name="developer_latency_trace_title">تتبع زمن الاستجابة</string>
+  <string name="developer_latency_trace_desc">يتم تسجيل زمن مراحل الطلب والتحليل والعرض في ذاكرة الجهاز فقط؛ لا تُحفظ الرسائل أو المطالبات أو الروابط أو المفاتيح ولا تُرفع.</string>
   <string name="developer_diagnostics_upload_now">رفع سجل التشخيص الآن</string>
   <string name="developer_diagnostics_uploading">جارٍ الرفع…</string>
   <string name="developer_diagnostics_upload_ok">نجح آخر رفع · %1$s</string>

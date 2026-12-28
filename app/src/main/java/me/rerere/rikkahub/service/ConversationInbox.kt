@@ -75,18 +75,22 @@ class ConversationInbox {
     val state = mutableState.asStateFlow()
 
     @Synchronized
-    fun enqueue(parts: List<UIMessagePart>, answer: Boolean = true, reply: CompletableDeferred<String?>? = null) {
+    fun enqueue(
+        parts: List<UIMessagePart>,
+        answer: Boolean = true,
+        reply: CompletableDeferred<String?>? = null,
+    ): QueuedMessage {
         if (parts.isEmptyInputMessage()) {
             reply?.complete(null)
-            return
+            return QueuedMessage(parts = emptyList(), answer = answer, reply = reply)
         }
-        mutableState.value = state.value.copy(
-            items = state.value.items + QueuedMessage(
-                parts = parts.toList(),
-                answer = answer,
-                reply = reply,
-            ),
+        val item = QueuedMessage(
+            parts = parts.toList(),
+            answer = answer,
+            reply = reply,
         )
+        mutableState.value = state.value.copy(items = state.value.items + item)
+        return item
     }
 
     /** 放入一条通知；同一来源已有没发出的通知时原地替换 */

@@ -69,6 +69,7 @@ import me.rerere.rikkahub.data.ai.memory.MemoryScopes
 import me.rerere.rikkahub.data.ai.prompts.buildCompressPrompt
 import me.rerere.rikkahub.data.ai.tools.InvalidMcpServerNamesException
 import me.rerere.rikkahub.data.ai.tools.shouldUseExternalWebSearch
+import me.rerere.rikkahub.data.ai.rm4.Rm422LatencyTrace
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.datastore.findModelById
@@ -628,14 +629,15 @@ class ChatService(
         dispatchInbox(conversationId)
     }
 
-    fun sendMessage(conversationId: Uuid, content: List<UIMessagePart>, answer: Boolean = true) {
-        if (content.isEmptyInputMessage()) return
+    fun sendMessage(conversationId: Uuid, content: List<UIMessagePart>, answer: Boolean = true): Uuid? {
+        if (content.isEmptyInputMessage()) return null
         val session = sessionManager.getOrCreate(conversationId)
         synchronized(session) {
             // 没有排队的用户输入时，新消息就是用户要继续的意思；等待中的通知跟着这一轮发出
             if (session.inbox.state.value.messages.isEmpty()) session.inbox.resume()
-            session.inbox.enqueue(content, answer)
+            val queued = session.inbox.enqueue(content, answer)
             dispatchInbox(conversationId)
+            return queued.id
         }
     }
 
@@ -685,6 +687,8 @@ class ChatService(
 
     private fun sendQueuedMessage(session: ConversationSession, queued: QueuedMessage): Job {
         val conversationId = session.id
+        // 诊断轨迹标识：会话 id + 队首消息 id；工具多步循环共用同一轮标识。
+        val traceTurnId = Rm422LatencyTrace.turnId(conversationId.toString(), queued.id.toString())
         // 新消息开始初始化前就清掉旧回复，初始化失败或任务启动前取消也不能留下旧预览。
         session.replyMessageId.value = null
         val job = launchGenerationJob(
@@ -717,7 +721,11 @@ class ChatService(
                 session.flush()
                 session.submittingMessage = null
 
-                val result = if (queued.answer) runTurn(session) else null
+                val result = if (queued.answer) {
+                    runTurn(session, traceTurnId = traceTurnId)
+                } else {
+                    null
+                }
 
                 queued.reply?.completeWith(runCatching {
                     check(result != TurnResult.Failed) { context.getString(R.string.chat_page_voice_generation_failed) }
@@ -913,6 +921,7 @@ class ChatService(
         session: ConversationSession,
         regenerateNodeId: Uuid? = null,
         resumeFailedMessageId: Uuid? = null,
+        traceTurnId: String? = null,
     ): TurnResult {
         val conversationId = session.id
         // 先清理上一轮状态；确定历史后，仅为真正的续写恢复消息 ID。
@@ -921,6 +930,8 @@ class ChatService(
         var senderName = ""
         var senderAvatar: me.rerere.rikkahub.data.model.Avatar? = null
         var turnGuard: ChatTurnGuard? = null
+        // 诊断轨迹标识：try 外声明，finally 收口可见；重生成/续跑在目标节点解析后补全。
+        var traceTurn: String = traceTurnId.orEmpty()
         try {
             val settings = settingsStore.awaitLoaded()
             // 清掉上一轮的建议；没法继续执行的工具调用发给模型会被拒绝，先去掉。
@@ -954,10 +965,16 @@ class ChatService(
             // 接着上一条助手消息写时就是它，否则等第一次输出。要在 createContext 之前换掉，
             // 它会挂起也可能失败，期间或失败后不能还指着上一轮的回复
             session.replyMessageId.value = target.continuedMessageId
+            // 诊断轨迹：优先复用发送入口传入的标识；重生成/续跑/通知轮按回复节点 id 补一个。
+            if (traceTurn.isEmpty()) {
+                traceTurn = Rm422LatencyTrace.turnId(conversationId.toString(), target.nodeId.toString())
+            }
+            Rm422LatencyTrace.ensureBegin(traceTurn)
+            Rm422LatencyTrace.mark(traceTurn, Rm422LatencyTrace.Stage.CONTEXT_ASSEMBLY)
             // 中途压缩把检查点插在回复之后；重新生成较早的消息时后面还有别的节点，不压缩
             val canCompress = regenerateNodeId == null || conversation.messageNodes.lastOrNull()?.id == regenerateNodeId
 
-            val turn = requestFactory.createContext(settings, conversation)
+            val turn = requestFactory.createContext(settings, conversation, traceTurnId = traceTurn)
             if (resumeFailedMessageId != null) {
                 // 挂起后在同一个更新锁内重新校验任务、当前分支和历史，再应用计划。
                 session.tryUpdate { latest -> prepare(latest)?.takeIf { it == conversation } }
@@ -1022,6 +1039,7 @@ class ChatService(
                         onToolExecutionStarted = { saveTurnCheckpoint(session) },
                     )
                     finishReason = null
+                    Rm422LatencyTrace.mark(traceTurn, Rm422LatencyTrace.Stage.REQUEST_SENT)
                     runAgent(request, hooks).flowOn(Dispatchers.IO).collect { event ->
                         when (event) {
                             is AgentEvent.MessageUpdated -> {
@@ -1029,6 +1047,22 @@ class ChatService(
                                 session.processingStatus.value = null
                                 session.update { it.upsertMessage(replyNodeId, event.message) }
                                 session.replyMessageId.value = event.message.id
+                                // 诊断轨迹：首个推理片段 / 首个正文片段（trace 内部只保留首次）。
+                                if (event.message.parts.any { it is UIMessagePart.Reasoning }) {
+                                    Rm422LatencyTrace.mark(
+                                        traceTurn,
+                                        Rm422LatencyTrace.Stage.FIRST_REASONING_TOKEN,
+                                    )
+                                }
+                                if (event.message.parts.any {
+                                        it is UIMessagePart.Text && it.text.isNotBlank()
+                                    }
+                                ) {
+                                    Rm422LatencyTrace.mark(
+                                        traceTurn,
+                                        Rm422LatencyTrace.Stage.FIRST_CONTENT_TOKEN,
+                                    )
+                                }
                                 // 通知等边缘副作用由 ChatNotificationManager 消费；
                                 // tryEmit 不挂起，事件丢失只影响单次通知更新，不能反压生成链
                                 appEventBus.tryEmit(
@@ -1089,6 +1123,14 @@ class ChatService(
                                     session.update { it.upsertMessage(replyNodeId, stopped) }
                                 }
                                 finishReason = event.reason
+                                // 诊断轨迹：推理结束 / 正文生成结束（只记首次）。
+                                if (event.message.parts.any { it is UIMessagePart.Reasoning }) {
+                                    Rm422LatencyTrace.mark(
+                                        traceTurn,
+                                        Rm422LatencyTrace.Stage.REASONING_DONE,
+                                    )
+                                }
+                                Rm422LatencyTrace.mark(traceTurn, Rm422LatencyTrace.Stage.CONTENT_DONE)
                                 // #638：输出 Token / 整轮耗时，只在本轮结束时记一次；用量缺失时不上报。
                                 DiagnosticsChatMetrics.recordGenerationSpeed(
                                     outputTokens = event.message.usage?.completionTokens?.toLong() ?: 0L,
@@ -1114,6 +1156,8 @@ class ChatService(
                     null -> Unit // 取消或异常由外层 catch 结束租约
                     else -> turnGuard?.complete()
                 }
+                // 正常结束、取消、失败都收口到同一轨迹；未 begin 时安全忽略。
+                if (traceTurn.isNotEmpty()) Rm422LatencyTrace.finish(traceTurn)
                 withContext(NonCancellable) {
                     session.processingStatus.value = null
                     // 可能被取消了，或者意外结束，兜底保存

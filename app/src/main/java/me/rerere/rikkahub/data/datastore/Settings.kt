@@ -230,6 +230,11 @@ data class DisplaySetting(
      * 开启且当前为 CHAT 模型时，向系统提示词注入既有精简版 rm4-ui 协议说明；关闭时这类模型只输出普通 Markdown。
      */
     val richMediaDeclarativeCompat: Boolean = false,
+    /**
+     * 4.4.0 本地请求/解析/渲染耗时诊断轨迹（默认关闭）。开启后只在内存环形缓冲记录
+     * 各阶段毫秒数与 turnId 截断哈希，不存正文/提示词/URL/Key，不上网；关闭时打点早退、零开销。
+     */
+    val enableLatencyTrace: Boolean = false,
     /** 4.0.2 富媒体展示模式：简洁/舒适/专业，默认舒适。 */
     val richMediaDisplayMode: Rm4DisplayMode = Rm4DisplayMode.COMFORTABLE,
     val enableMessageGenerationHapticEffect: Boolean = false,
