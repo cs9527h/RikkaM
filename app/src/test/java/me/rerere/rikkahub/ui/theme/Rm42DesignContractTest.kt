@@ -53,4 +53,13 @@ class Rm42DesignContractTest {
         assertEquals(RmSpace.Xs, RmChatTokens().contentBlockGap)
         assertEquals(RmSpace.None, RmChatTokens().messageMetaGap)
     }
+
+    @Test
+    fun richMediaDesignTokensKeepTouchTargetsAndRestrainedSurfaces() {
+        assertTrue("触控区域不得小于 48dp", Rm42Design.controlMinTouchTarget >= 48.dp)
+        assertTrue("滑轨应比滑块细", Rm42Design.sliderTrackHeight < Rm42Design.sliderThumbSize)
+        assertTrue("滑块应小于 48dp 触控区但保持可见", Rm42Design.sliderThumbSize in 16.dp..24.dp)
+        assertTrue("主结果最小高度应容纳大数字", Rm42Design.resultHeroMinHeight >= 64.dp)
+        assertTrue("结果卡片使用统一柔和圆角", Rm42Design.resultCellRadius in 12.dp..18.dp)
+    }
 }

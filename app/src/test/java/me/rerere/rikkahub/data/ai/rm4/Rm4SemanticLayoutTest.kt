@@ -26,6 +26,13 @@ class Rm4SemanticLayoutTest {
         assertFalse(comfortable.showInlineStatus)
         assertTrue(professional.showInlineStatus)
         assertTrue(professional.showBlockMeta)
+        // 三种模式在图表网格、结果层级/列数和描述上必须有真实差异，而不是仅换高度。
+        assertTrue(concise.chartGridAlpha < comfortable.chartGridAlpha)
+        assertTrue(comfortable.chartGridAlpha < professional.chartGridAlpha)
+        assertTrue(concise.resultPrimarySizeSp < comfortable.resultPrimarySizeSp)
+        assertTrue(professional.maxResultColumns > comfortable.maxResultColumns)
+        assertTrue(professional.showResultDescriptions)
+        assertFalse(comfortable.showResultDescriptions)
         assertEquals(Rm4DisplayMode.COMFORTABLE, Rm4DisplayMode.entries.first { it.name == "COMFORTABLE" })
     }
 

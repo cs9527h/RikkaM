@@ -29,6 +29,7 @@ object Rm4ScienceExport {
                     put("expression", output.expression)
                     put("unit", output.unit)
                     put("description", output.description)
+                    put("primary", output.primary)
                     put("value", result.value?.takeIf { it.isFinite() }?.let { JsonPrimitive(it) } ?: JsonNull)
                     put("status", result.status.name)
                     put("ok", result.ok)

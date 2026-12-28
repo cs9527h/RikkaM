@@ -140,6 +140,8 @@ data class Rm4ScienceOutput(
     val unit: String = "",
     val digits: Int = 6,
     val description: String = "",
+    /** 协议语义主结果标记；缺省时单结果为主结果，多结果按同等重要结果网格呈现。 */
+    val primary: Boolean = false,
 )
 
 @Serializable

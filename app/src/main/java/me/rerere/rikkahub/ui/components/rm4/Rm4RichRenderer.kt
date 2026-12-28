@@ -8,13 +8,21 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -31,11 +39,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -77,11 +88,15 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.window.Dialog
@@ -90,10 +105,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -101,6 +118,12 @@ import coil3.request.ImageRequest
 import androidx.compose.ui.layout.ContentScale
 import me.rerere.rikkahub.data.ai.rm4.Rm4ChartAxisSide
 import me.rerere.rikkahub.data.ai.rm4.Rm4ChartSemantics
+import me.rerere.rikkahub.data.ai.rm4.Rm4ChartSeriesMeta
+import me.rerere.rikkahub.data.ai.rm4.Rm4Series
+import me.rerere.rikkahub.data.ai.rm4.Rm4ChartViewState
+import me.rerere.rikkahub.data.ai.rm4.Rm4ChartViewport
+import me.rerere.rikkahub.data.ai.rm4.Rm4ResultLayout
+import me.rerere.rikkahub.data.ai.rm4.Rm4ResultRow
 import me.rerere.rikkahub.data.ai.rm4.Rm4CircuitEngine
 import me.rerere.rikkahub.data.ai.rm4.Rm4CircuitParams
 import me.rerere.rikkahub.data.ai.rm4.Rm4CircuitTopology
@@ -156,13 +179,15 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4ChartPalette
 import me.rerere.rikkahub.ui.theme.LocalDarkMode
 import me.rerere.rikkahub.ui.theme.RmInset
 import me.rerere.rikkahub.ui.theme.RmSpace
+import me.rerere.rikkahub.ui.theme.Rm42Design
 import me.rerere.rikkahub.ui.theme.RmTheme
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 private val LocalRm4EquationRefs = compositionLocalOf { emptyMap<String, Int>() }
-private val LocalRm4DisplayMode = compositionLocalOf { Rm4DisplayMode.COMFORTABLE }
+internal val LocalRm4DisplayMode = compositionLocalOf { Rm4DisplayMode.COMFORTABLE }
 private val LocalRm4SharedParams = compositionLocalOf<Rm4SharedParameterState?> { null }
 private val LocalRm4GroupKey = compositionLocalOf<String?> { null }
 private val LocalRm4HideParameterControls = compositionLocalOf { false }
@@ -761,9 +786,9 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
     val outputResults = remember(env, block.outputs) {
         block.outputs.map { output -> output to Rm4ScienceOperations.executeEvaluateReal(output.expression, env) }
     }
-    val primary = MaterialTheme.colorScheme.primary
     val variant = MaterialTheme.colorScheme.onSurfaceVariant
     val errorColor = MaterialTheme.colorScheme.error
+    val density = LocalDensity.current
     var pendingExportPayload by remember { mutableStateOf<String?>(null) }
     var exportStatus by remember { mutableStateOf<String?>(null) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -824,40 +849,27 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
         if (!dependencyResult.ok && dependencyResult.message.isNotBlank()) {
             Text("依赖关系错误：${dependencyResult.message}", style = MaterialTheme.typography.labelSmall, color = errorColor)
         }
-        outputResults.forEach { (output, result) ->
-            val statusText = when (result.status) {
-                Rm4ScienceStatus.VERIFIED -> "已验证"
-                Rm4ScienceStatus.EXACT -> "精确"
-                Rm4ScienceStatus.COMPUTED -> "已计算"
-                Rm4ScienceStatus.APPROXIMATE -> "近似"
-                Rm4ScienceStatus.UNSUPPORTED -> "不支持"
-                Rm4ScienceStatus.ERROR -> "错误"
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val resultPlan = remember(env, block.outputs, maxWidth, density.fontScale, metrics.maxResultColumns) {
+                Rm4ResultLayout.plan(
+                    outputs = block.outputs,
+                    results = outputResults.map { it.second },
+                    availableWidthDp = maxWidth.value,
+                    fontScale = density.fontScale,
+                    maxColumns = metrics.maxResultColumns,
+                )
             }
-            val number = result.value?.let { raw ->
-                val digits = output.digits.coerceIn(2, 12)
-                Rm4DisplayFormat.number(raw, digits)
-            } ?: "—"
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 3)) {
-                    Text(
-                        "${output.name} = $number ${output.unit}".trim(),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = if (result.ok) primary else errorColor,
-                    )
-                    if (!result.ok && result.message.isNotBlank()) {
-                        Text(result.message, style = MaterialTheme.typography.labelSmall, color = errorColor)
+            if (resultPlan.rows.isNotEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().testTag("rm42-result-region"),
+                    verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+                ) {
+                    resultPlan.primary?.let { row ->
+                        RichResultPrimary(row = row, metrics = metrics)
                     }
-                }
-                if (metrics.showInlineStatus || !result.ok) {
-                    Text(
-                        statusText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (result.ok) variant else errorColor,
-                    )
+                    if (resultPlan.secondary.isNotEmpty()) {
+                        RichResultGrid(rows = resultPlan.secondary, columns = resultPlan.columns, metrics = metrics)
+                    }
                 }
             }
         }
@@ -965,6 +977,141 @@ private fun RichScienceCalc(block: Rm4RichBlock) {
 }
 
 @Composable
+private fun rm4ResultStatusText(status: Rm4ScienceStatus): String = when (status) {
+    Rm4ScienceStatus.VERIFIED -> rm4UiText("已验证", "Verified")
+    Rm4ScienceStatus.EXACT -> rm4UiText("精确", "Exact")
+    Rm4ScienceStatus.COMPUTED -> rm4UiText("已计算", "Computed")
+    Rm4ScienceStatus.APPROXIMATE -> rm4UiText("近似", "Approximate")
+    Rm4ScienceStatus.UNSUPPORTED -> rm4UiText("不支持", "Unsupported")
+    Rm4ScienceStatus.ERROR -> rm4UiText("错误", "Error")
+}
+
+/** 主结果：大数字 + 清晰单位 + 简短名称；数字与名称在同文本节点中，保持可读与可访问语义。 */
+@Composable
+private fun RichResultPrimary(row: Rm4ResultRow, metrics: Rm4DisplayMetrics) {
+    val scheme = MaterialTheme.colorScheme
+    val valueColor = if (row.isError) scheme.error else scheme.onSurface
+    Surface(
+        color = if (row.isError) scheme.errorContainer.copy(alpha = 0.45f) else Rm42Design.resultPrimarySurface,
+        shape = RoundedCornerShape(Rm42Design.resultCellRadius),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = Rm42Design.resultHeroMinHeight)
+            .testTag("rm42-result-primary"),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
+        ) {
+            if (row.output.description.isNotBlank()) {
+                Text(row.output.description, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            }
+            Text(
+                text = buildAnnotatedString {
+                    append(row.output.name)
+                    append(" = ")
+                    withStyle(
+                        SpanStyle(
+                            fontSize = metrics.resultPrimarySizeSp.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = valueColor,
+                        ),
+                    ) { append(row.formattedNumber) }
+                    if (row.unit.isNotBlank()) {
+                        append(" ")
+                        withStyle(SpanStyle(color = scheme.onSurfaceVariant)) { append(row.unit) }
+                    }
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.semantics { contentDescription = row.displayText },
+            )
+            if (!row.result.ok && row.result.message.isNotBlank()) {
+                Text(row.result.message, style = MaterialTheme.typography.labelSmall, color = scheme.error)
+            }
+            if (metrics.showInlineStatus || !row.result.ok) {
+                Text(
+                    rm4ResultStatusText(row.result.status),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (row.result.ok) scheme.onSurfaceVariant else scheme.error,
+                )
+            }
+        }
+    }
+}
+
+/** 次要/同等结果：紧凑键值单元，自适应双列或多列；窄屏与大字号自动回落单列。 */
+@Composable
+private fun RichResultGrid(rows: List<Rm4ResultRow>, columns: Int, metrics: Rm4DisplayMetrics) {
+    val scheme = MaterialTheme.colorScheme
+    val safeColumns = columns.coerceAtLeast(1)
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("rm42-result-grid"),
+        verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+    ) {
+        rows.chunked(safeColumns).forEach { line ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+                verticalAlignment = Alignment.Top,
+            ) {
+                line.forEach { row ->
+                    val valueColor = if (row.isError) scheme.error else scheme.onSurface
+                    Surface(
+                        color = if (row.isError) scheme.errorContainer.copy(alpha = 0.35f) else Rm42Design.resultSecondarySurface,
+                        shape = RoundedCornerShape(Rm42Design.resultCellRadius),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = Rm42Design.resultCellMinHeight)
+                            .testTag("rm42-result-cell"),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
+                        ) {
+                            if (metrics.showResultDescriptions && row.output.description.isNotBlank()) {
+                                Text(row.output.description, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                            }
+                            Text(
+                                text = buildAnnotatedString {
+                                    append(row.output.name)
+                                    append(" = ")
+                                    withStyle(
+                                        SpanStyle(
+                                            fontSize = metrics.resultSecondarySizeSp.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = valueColor,
+                                        ),
+                                    ) { append(row.formattedNumber) }
+                                    if (row.unit.isNotBlank()) {
+                                        append(" ")
+                                        withStyle(SpanStyle(color = scheme.onSurfaceVariant)) { append(row.unit) }
+                                    }
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = scheme.onSurfaceVariant,
+                                modifier = Modifier.semantics { contentDescription = row.displayText },
+                            )
+                            if (!row.result.ok && row.result.message.isNotBlank()) {
+                                Text(row.result.message, style = MaterialTheme.typography.labelSmall, color = scheme.error)
+                            }
+                            if (metrics.showInlineStatus || !row.result.ok) {
+                                Text(
+                                    rm4ResultStatusText(row.result.status),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (row.result.ok) scheme.onSurfaceVariant else scheme.error,
+                                )
+                            }
+                        }
+                    }
+                }
+                repeat(safeColumns - line.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
 private fun RichScienceControl(
     variable: Rm4ScienceVariable,
     value: Double,
@@ -982,11 +1129,11 @@ private fun RichScienceControl(
                     horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
                 ) {
                     variable.options.forEachIndexed { index, option ->
-                        if (value.toInt() == index) {
-                            OutlinedButton(onClick = { onChange(index.toDouble()) }) { Text(option) }
-                        } else {
-                            TextButton(onClick = { onChange(index.toDouble()) }) { Text(option) }
-                        }
+                        Rm42ChoiceChip(
+                            label = option,
+                            selected = value.toInt() == index,
+                            onClick = { onChange(index.toDouble()) },
+                        )
                     }
                 }
             }
@@ -1001,15 +1148,30 @@ private fun RichScienceControl(
         }
         "input" -> {
             var text by remember(variable.name) { mutableStateOf(formatRm4Number(value)) }
+            val parsed = Rm4DisplayFormat.parseParameterInput(text, variable.min, variable.max)
+            val invalid = text.isNotBlank() && parsed == null
             OutlinedTextField(
                 value = text,
                 onValueChange = { raw ->
                     text = raw
-                    raw.toDoubleOrNull()?.takeIf { it.isFinite() && it >= variable.min && it <= variable.max }?.let(onChange)
+                    Rm4DisplayFormat.parseParameterInput(raw, variable.min, variable.max)?.let(onChange)
                 },
                 label = { Text(label + unit) },
+                supportingText = {
+                    Text(
+                        if (invalid) rm4UiText(
+                            "请输入 ${formatRm4Number(variable.min)}–${formatRm4Number(variable.max)}$unit 内的数值",
+                            "Enter a value between ${formatRm4Number(variable.min)} and ${formatRm4Number(variable.max)}$unit",
+                        ) else rm4UiText(
+                            "范围 ${formatRm4Number(variable.min)}–${formatRm4Number(variable.max)}$unit",
+                            "Range ${formatRm4Number(variable.min)}–${formatRm4Number(variable.max)}$unit",
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                },
+                isError = invalid,
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = Rm42Design.controlMinTouchTarget),
             )
         }
         else -> {
@@ -1294,12 +1456,12 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
     val scheme = MaterialTheme.colorScheme
     val primary = scheme.primary
     val secondary = scheme.tertiary
-    val grid = scheme.outlineVariant
-    val surfaceColor = scheme.surfaceContainerLow
-    val variant = scheme.onSurfaceVariant
-    val onSurface = scheme.onSurface
-    val fixedPalette = Rm4ChartPalette.resolve(emptyList(), 5, LocalDarkMode.current, surfaceColor).colors
-    val palette = fixedPalette
+    val chartStyle = rememberRm4ChartStyle()
+    val grid = chartStyle.grid.copy(alpha = chartStyle.gridAlpha)
+    val surfaceColor = chartStyle.surface
+    val variant = chartStyle.label
+    val onSurface = chartStyle.onSurface
+    val palette = chartStyle.palette
     val metrics = currentRm4Metrics()
     val hideParameters = LocalRm4HideParameterControls.current
     val plotSpecs = block.parameters.take(6)
@@ -1319,7 +1481,8 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
     var yaw by rememberSaveable(block) { mutableStateOf(35f) }
     var pitch by rememberSaveable(block) { mutableStateOf(26f) }
     var zoom by rememberSaveable(block) { mutableStateOf(1.0f) }
-    var localZoom by rememberSaveable(block) { mutableStateOf(1.0f) }
+    var chartViewState by remember(block) { mutableStateOf(Rm4ChartViewState()) }
+    val localZoom = chartViewState.zoom
     var touchPoint by remember(plotData, mode) { mutableStateOf<Rm4PlotSamplePoint?>(null) }
     val density = LocalDensity.current
     val samplingTimeoutMessage = rm4UiText("采样超时，请缩小范围或减少表达式", "Sampling timed out; narrow the range or reduce expressions")
@@ -1378,11 +1541,14 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
     }
 
     val data = plotData
-    val displayXRange = remember(data, localZoom) {
-        data?.let { zoomCenter(it.xRange, localZoom) } ?: (-10.0 to 10.0)
+    LaunchedEffect(data?.xRange, data?.yRange, data?.kind, mode) {
+        chartViewState = Rm4ChartViewport.reset()
     }
-    val displayYRange = remember(data, localZoom) {
-        data?.let { zoomCenter(it.yRange, localZoom) } ?: (-10.0 to 10.0)
+    val displayXRange = remember(data, chartViewState) {
+        data?.let { Rm4ChartViewport.xRange(it.xRange, chartViewState) } ?: (-10.0 to 10.0)
+    }
+    val displayYRange = remember(data, chartViewState) {
+        data?.let { Rm4ChartViewport.yRange(it.yRange, chartViewState) } ?: (-10.0 to 10.0)
     }
     val xLabel = block.xLabel.trim().ifBlank { if (mode == "time_series") "t" else "x" }
     val yLabel = block.yLabel.trim().ifBlank { "y" }
@@ -1485,18 +1651,31 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                             modifier = Modifier
                                 .fillMaxSize()
                                 .onSizeChanged { canvasSize = it }
-                                .pointerInput(data, viewport, touchSamples, touchRadiusPx) {
-                                    if (viewport == null) return@pointerInput
-                                    detectTapGestures { offset ->
-                                        touchPoint = Rm4PlotMath.nearestPoint(
-                                            samples = touchSamples,
-                                            touchX = offset.x,
-                                            touchY = offset.y,
-                                            viewport = viewport,
-                                            maxPixelDistance = touchRadiusPx,
+                                .rm42ChartPointerInput(
+                                    key = Triple(data, viewport, touchSamples),
+                                    onTap = { offset, _ ->
+                                        val currentViewport = viewport
+                                        if (currentViewport != null) {
+                                            touchPoint = Rm4PlotMath.nearestPoint(
+                                                samples = touchSamples,
+                                                touchX = offset.x,
+                                                touchY = offset.y,
+                                                viewport = currentViewport,
+                                                maxPixelDistance = touchRadiusPx,
+                                            )
+                                        }
+                                    },
+                                    onTransform = { zoomFactor, pan, size ->
+                                        chartViewState = Rm4ChartViewport.transformByGesture(
+                                            state = chartViewState,
+                                            zoomFactor = zoomFactor,
+                                            panXPx = pan.x,
+                                            panYPx = pan.y,
+                                            width = size.width.toFloat(),
+                                            height = size.height.toFloat(),
                                         )
-                                    }
-                                }
+                                    },
+                                )
                                 .semantics {
                                     val names = legendEntries.map { it.first }.ifEmpty { listOf(mode) }
                                     contentDescription = "科学绘图 $mode：${names.joinToString("；")}；点按曲线可查看最近采样点数值"
@@ -1569,16 +1748,16 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
         ) {
             if (data != null && data.kind != "surface3d" && data.kind != "geometry") {
                 if (localZoom > 1.01f) {
-                    TextButton(onClick = { localZoom = (localZoom / 1.25f).coerceAtLeast(1f) }) {
+                    TextButton(onClick = { chartViewState = Rm4ChartViewport.zoomBy(chartViewState, 1f / 1.25f) }) {
                         Text(rm4UiText("缩小视图", "Zoom out"), style = MaterialTheme.typography.labelSmall)
                     }
                     Text("${"%.1f".format(localZoom)}×", style = MaterialTheme.typography.labelSmall, color = variant)
                 }
-                TextButton(onClick = { localZoom = (localZoom * 1.25f).coerceAtMost(4f) }) {
+                TextButton(onClick = { chartViewState = Rm4ChartViewport.zoomBy(chartViewState, 1.25f) }) {
                     Text(rm4UiText("局部放大", "Zoom in"), style = MaterialTheme.typography.labelSmall)
                 }
-                if (localZoom > 1.01f) {
-                    TextButton(onClick = { localZoom = 1f }) {
+                if (localZoom > 1.01f || chartViewState.panX != 0f || chartViewState.panY != 0f) {
+                    TextButton(onClick = { chartViewState = Rm4ChartViewport.reset() }) {
                         Text(rm4UiText("重置视图", "Reset view"), style = MaterialTheme.typography.labelSmall)
                     }
                 }
@@ -1642,9 +1821,9 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                 properties = DialogProperties(usePlatformDefaultWidth = false),
             ) {
                 Surface(
-                    modifier = Modifier.fillMaxSize().padding(RmSpace.Md.value),
+                    modifier = Modifier.fillMaxSize().padding(RmSpace.Sm.value),
                     color = MaterialTheme.colorScheme.surface,
-                    shape = MaterialTheme.shapes.large,
+                    shape = Rm42Design.panelShape,
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
                         Row(
@@ -1660,7 +1839,24 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
                         Box(
                             modifier = Modifier.fillMaxWidth().weight(1f),
                         ) {
-                            Canvas(Modifier.fillMaxSize()) {
+                            Canvas(
+                                Modifier
+                                    .fillMaxSize()
+                                    .rm42ChartPointerInput(
+                                        key = data,
+                                        onTap = { _, _ -> },
+                                        onTransform = { zoomFactor, pan, size ->
+                                            chartViewState = Rm4ChartViewport.transformByGesture(
+                                                state = chartViewState,
+                                                zoomFactor = zoomFactor,
+                                                panXPx = pan.x,
+                                                panYPx = pan.y,
+                                                width = size.width.toFloat(),
+                                                height = size.height.toFloat(),
+                                            )
+                                        },
+                                    ),
+                            ) {
                                 val fsVp = with(density) {
                                     Rm4PlotMath.computeViewport(
                                         width = size.width,
@@ -1709,15 +1905,6 @@ private fun RichSciencePlot(block: Rm4RichBlock, env: Map<String, Double> = empt
             }
         }
     }
-}
-
-private fun zoomCenter(range: Pair<Double, Double>, zoom: Float): Pair<Double, Double> {
-    val factor = zoom.toDouble().coerceAtLeast(1.0)
-    val center = (range.first + range.second) / 2.0
-    val half = (range.second - range.first) / 2.0 / factor
-    val a = center - half
-    val b = center + half
-    return if (a.isFinite() && b.isFinite() && b > a) a to b else range
 }
 
 private data class Rm4ProjectedVertex(val x: Float, val y: Float, val depth: Double)
@@ -2341,31 +2528,119 @@ private fun RichTable(block: Rm4RichBlock) {
     var selectedColumn by remember(block.rows, block.columns) {
         mutableStateOf(numericColumns.firstOrNull()?.first)
     }
+    var showFullscreen by rememberSaveable(block) { mutableStateOf(false) }
+    val scheme = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
-        Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            if (block.columns.isNotEmpty()) {
-                Row {
-                    block.columns.forEach { header ->
-                        RichTableCell(
-                            text = header,
-                            modifier = Modifier.widthIn(min = 88.dp, max = 220.dp).padding(RmSpace.Tight.value),
-                            header = true,
-                        )
-                    }
+        if (block.title.isNotBlank()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(block.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                TextButton(
+                    onClick = { showFullscreen = true },
+                    modifier = Modifier.testTag("rm4-table-fullscreen-button"),
+                ) {
+                    Text(rm4UiText("全屏查看", "Full screen view"), style = MaterialTheme.typography.labelSmall)
                 }
-                HorizontalDivider()
             }
-            block.rows.forEach { row ->
-                Row {
-                    row.forEach { cell ->
-                        RichTableCell(
-                            text = cell,
-                            modifier = Modifier.widthIn(min = 88.dp, max = 220.dp).padding(RmSpace.Tight.value),
-                            header = false,
-                        )
+        } else {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(
+                    onClick = { showFullscreen = true },
+                    modifier = Modifier.testTag("rm4-table-fullscreen-button"),
+                ) {
+                    Text(rm4UiText("全屏查看", "Full screen view"), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = Rm42Design.panelShape,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                if (block.columns.isNotEmpty()) {
+                    Surface(color = scheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+                        Row {
+                            block.columns.forEach { header ->
+                                RichTableCell(
+                                    text = header,
+                                    modifier = Modifier.widthIn(min = 88.dp, max = 220.dp).padding(RmSpace.Tight.value),
+                                    header = true,
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.7f))
+                }
+                block.rows.forEachIndexed { rowIndex, row ->
+                    if (rowIndex % 2 == 1) {
+                        Surface(color = scheme.surfaceContainerLow.copy(alpha = 0.55f)) {
+                            Row {
+                                row.forEach { cell ->
+                                    RichTableCell(
+                                        text = cell,
+                                        modifier = Modifier.widthIn(min = 88.dp, max = 220.dp).padding(RmSpace.Tight.value),
+                                        header = false,
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Row {
+                            row.forEach { cell ->
+                                RichTableCell(
+                                    text = cell,
+                                    modifier = Modifier.widthIn(min = 88.dp, max = 220.dp).padding(RmSpace.Tight.value),
+                                    header = false,
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.5f))
+                }
+            }
+        }
+        if (showFullscreen) {
+            Rm4FullscreenChartDialog(
+                title = block.title.ifBlank { rm4UiText("表格", "Table") },
+                onClose = { showFullscreen = false },
+            ) { _ ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .horizontalScroll(rememberScrollState()),
+                ) {
+                    if (block.columns.isNotEmpty()) {
+                        Surface(color = scheme.surfaceContainerHigh) {
+                            Row {
+                                block.columns.forEach { header ->
+                                    RichTableCell(
+                                        text = header,
+                                        modifier = Modifier.widthIn(min = 108.dp, max = 260.dp).padding(RmSpace.Sm.value),
+                                        header = true,
+                                    )
+                                }
+                            }
+                        }
+                        HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.7f))
+                    }
+                    block.rows.forEach { row ->
+                        Row {
+                            row.forEach { cell ->
+                                RichTableCell(
+                                    text = cell,
+                                    modifier = Modifier.widthIn(min = 108.dp, max = 260.dp).padding(RmSpace.Sm.value),
+                                    header = false,
+                                )
+                            }
+                        }
+                        HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.5f))
                     }
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             }
         }
         if (numericColumns.isEmpty()) return@Column
@@ -2390,20 +2665,15 @@ private fun RichTable(block: Rm4RichBlock) {
                 }
             }
         }
-        val tablePalette = Rm4ChartPalette.resolve(
-            emptyList(),
-            2,
-            LocalDarkMode.current,
-            MaterialTheme.colorScheme.surfaceContainerLow,
-        ).colors
-        val primary = tablePalette[0]
-        val tertiary = tablePalette[1]
-        val grid = MaterialTheme.colorScheme.outlineVariant
-        val chartLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
+        val chartStyle = rememberRm4ChartStyle()
+        val primary = chartStyle.palette.getOrElse(0) { scheme.primary }
+        val tertiary = chartStyle.palette.getOrElse(1) { scheme.tertiary }
+        val grid = chartStyle.grid.copy(alpha = chartStyle.gridAlpha)
+        val chartLabelColor = chartStyle.label
         val summary = "表格联动柱状图 $columnName，${values.size} 行，最大值 ${formatRm4Number(values.maxOf { it })}，最小值 ${formatRm4Number(values.minOf { it })}"
         Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shape = RoundedCornerShape(RmTheme.shapes.tiny.dp),
+            color = chartStyle.surface,
+            shape = Rm42Design.panelShape,
         ) {
             Canvas(
                 modifier = Modifier
@@ -2563,8 +2833,11 @@ private fun RichChart(block: Rm4RichBlock) {
         return
     }
     val metrics = currentRm4Metrics()
-    val surfaceColor = colors.surfaceContainerLow
-    val series = block.series.ifEmpty { listOf(me.rerere.rikkahub.data.ai.rm4.Rm4Series(values = block.values)) }
+    val chartStyle = rememberRm4ChartStyle()
+    val surfaceColor = chartStyle.surface
+    val chartGridColor = chartStyle.grid.copy(alpha = chartStyle.gridAlpha)
+    val chartLabelColor = chartStyle.label
+    val series = block.series.ifEmpty { listOf(Rm4Series(values = block.values)) }
     val axisMetas = remember(block) { Rm4ChartSemantics.seriesMeta(block) }
     val hasSecondaryAxis = remember(block) { axisMetas.any { it.axis == Rm4ChartAxisSide.RIGHT } }
     val slices = if (kind == "pie" || kind == "donut") Rm4ChartData.pieSlices(block) else emptyList()
@@ -2597,8 +2870,11 @@ private fun RichChart(block: Rm4RichBlock) {
             meta.legendLabel to palette[meta.index % palette.size]
         }
     }
-    var localZoom by rememberSaveable(block) { mutableStateOf(1f) }
+    var chartViewState by remember(block) { mutableStateOf(Rm4ChartViewState()) }
+    val localZoom = chartViewState.zoom
+    val chartDensity = LocalDensity.current
     var showLegend by rememberSaveable(block) { mutableStateOf(true) }
+    var showFullscreen by rememberSaveable(block) { mutableStateOf(false) }
     val categorical = kind == "bar" || (
         kind == "line" && block.labels.isNotEmpty() &&
             block.labels.any { it.trim().toDoubleOrNull() == null }
@@ -2613,7 +2889,7 @@ private fun RichChart(block: Rm4RichBlock) {
         if (block.title.isNotBlank()) Text(block.title, style = MaterialTheme.typography.titleSmall)
         if (kind == "pie" || kind == "donut") {
             if (slices.isEmpty()) {
-                Text(rm4UiText("暂无可绘制的分类数据", "No categorical data to plot"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                Text(rm4UiText("暂无可绘制的分类数据", "No categorical data to plot"), style = MaterialTheme.typography.labelSmall, color = chartLabelColor)
                 return@Column
             }
             val total = slices.sumOf { it.value }
@@ -2668,7 +2944,7 @@ private fun RichChart(block: Rm4RichBlock) {
                 if (kind == "donut") {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(Rm4DisplayFormat.number(total, 4), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
-                        Text(rm4UiText("合计", "Total"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                        Text(rm4UiText("合计", "Total"), style = MaterialTheme.typography.labelSmall, color = chartLabelColor)
                     }
                 }
             }
@@ -2681,275 +2957,251 @@ private fun RichChart(block: Rm4RichBlock) {
                     legend.forEach { (label, color) ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
                             Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-                            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                            Text(label, style = MaterialTheme.typography.labelSmall, color = chartLabelColor)
                         }
                     }
                 }
             }
-            if (legend.isNotEmpty()) {
-                TextButton(onClick = { showLegend = !showLegend }) {
-                    Text(if (showLegend) rm4UiText("隐藏图例", "Hide legend") else rm4UiText("显示图例", "Show legend"), style = MaterialTheme.typography.labelSmall)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+                verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
+            ) {
+                TextButton(onClick = { showFullscreen = true }) {
+                    Text(rm4UiText("全屏查看", "Full screen view"), style = MaterialTheme.typography.labelSmall)
+                }
+                if (legend.isNotEmpty()) {
+                    TextButton(onClick = { showLegend = !showLegend }) {
+                        Text(if (showLegend) rm4UiText("隐藏图例", "Hide legend") else rm4UiText("显示图例", "Show legend"), style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            if (showFullscreen) {
+                Rm4FullscreenChartDialog(
+                    title = block.title.ifBlank { rm4UiText("图表", "Chart") },
+                    onClose = { showFullscreen = false },
+                ) { fsHeight ->
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(fsHeight),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            val side = min(size.width * 0.62f, size.height * 0.92f)
+                            val centerX = size.width / 2f
+                            val centerY = size.height / 2f
+                            var start = -90f
+                            val maxGap = if (slices.size > 1) 0.8f else 0f
+                            slices.forEachIndexed { index, slice ->
+                                val sweep = (slice.value / total * 360.0).toFloat()
+                                val gap = min(maxGap, sweep * 0.1f)
+                                val drawSweep = sweep - gap
+                                val color = palette.getOrElse(index) { palette.first() }
+                                if (kind == "donut") {
+                                    val stroke = side * 0.20f
+                                    val arcSide = (side - stroke).coerceAtLeast(1f)
+                                    drawArc(
+                                        color = color,
+                                        startAngle = start + gap / 2f,
+                                        sweepAngle = drawSweep,
+                                        useCenter = false,
+                                        topLeft = Offset(centerX - arcSide / 2f, centerY - arcSide / 2f),
+                                        size = Size(arcSide, arcSide),
+                                        style = Stroke(width = stroke),
+                                    )
+                                } else {
+                                    drawArc(
+                                        color = color,
+                                        startAngle = start + gap / 2f,
+                                        sweepAngle = drawSweep,
+                                        useCenter = true,
+                                        topLeft = Offset(centerX - side / 2f, centerY - side / 2f),
+                                        size = Size(side, side),
+                                    )
+                                }
+                                start += sweep
+                            }
+                        }
+                        if (kind == "donut") {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(Rm4DisplayFormat.number(total, 4), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+                                Text(rm4UiText("合计", "Total"), style = MaterialTheme.typography.labelMedium, color = chartLabelColor)
+                            }
+                        }
+                    }
                 }
             }
             return@Column
         }
 
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(metrics.chartHeightDp.dp)
-                .testTag("rm4-chart-${block.id.ifBlank { kind }}")
-                .pointerInput(block, localZoom) {
-                    detectTapGestures { offset ->
-                        val finiteValues = series.flatMap { it.values }.filter { it.isFinite() }
-                        if (finiteValues.isEmpty()) return@detectTapGestures
-                        val scatter = kind == "scatter"
-                        val xs = series.flatMap { item -> item.x.ifEmpty { item.values.indices.map { i -> i.toDouble() } } }
-                        val xMin: Double = xs.minOrNull() ?: 0.0
-                        val xMax: Double = xs.maxOrNull() ?: 1.0
-                        val xSpan = if (xMax - xMin == 0.0) 1.0 else xMax - xMin
-                        val maxCount = if (categorical) maxOf(series.maxOf { it.values.size }, block.labels.size, 1) else series.maxOf { it.values.size }.coerceAtLeast(1)
-                        val baseXRange = if (scatter) {
-                            Rm4PlotMath.paddedRange(xs, xMin, xMin + xSpan)
-                        } else {
-                            -0.5 to (maxCount - 0.5).coerceAtLeast(0.5)
-                        }
-                        val leftBaseRange = Rm4ChartSemantics.axisRange(block, Rm4ChartAxisSide.LEFT, kind)
-                        val rightBaseRange = Rm4ChartSemantics.axisRange(block, Rm4ChartAxisSide.RIGHT, kind)
-                        val displayLeft = zoomCenter(leftBaseRange, localZoom)
-                        val displayRight = zoomCenter(rightBaseRange, localZoom)
-                        val vp = Rm4PlotMath.computeViewport(
-                            width = size.width.toFloat(),
-                            height = size.height.toFloat(),
-                            xRange = zoomCenter(baseXRange, localZoom),
-                            yRange = displayLeft,
-                            equalAspect = false,
-                            leftMargin = 46.dp.toPx(),
-                            rightMargin = if (hasSecondaryAxis) 46.dp.toPx() else 14.dp.toPx(),
-                            topMargin = 12.dp.toPx(),
-                            bottomMargin = 36.dp.toPx(),
-                        ) ?: return@detectTapGestures
-                        fun yPx(value: Double, side: Rm4ChartAxisSide): Float {
-                            if (side == Rm4ChartAxisSide.LEFT) return vp.sy(value)
-                            val span = (displayRight.second - displayRight.first).takeIf { it > 1e-12 } ?: 1.0
-                            return vp.top + ((displayRight.second - value) / span * vp.height).toFloat()
-                        }
-                        val maxDistance = 48.dp.toPx()
-                        var best: Rm4ChartTouch? = null
-                        var bestDistance = maxDistance * maxDistance
-                        series.forEachIndexed { si, item ->
-                            val axis = axisMetas.getOrNull(si)?.axis ?: Rm4ChartAxisSide.LEFT
-                            val points = if (item.x.isNotEmpty()) {
-                                Rm4PlotSeries.alignIndexed(item.x, item.values)
-                            } else {
-                                item.values.mapIndexed { i, v -> Rm4AlignedPoint(i.toDouble(), v, i) }
-                            }
-                            points.forEach { point ->
-                                val x = if (scatter) point.x else point.sourceIndex.toDouble()
-                                val value = point.y
-                                val dx = vp.sx(x) - offset.x
-                                val dy = yPx(value, axis) - offset.y
-                                val distance = dx * dx + dy * dy
-                                if (distance <= bestDistance) {
-                                    bestDistance = distance
-                                    val hitColor = if (barPerCategoryColors) palette.getOrElse(point.sourceIndex) { palette.first() } else palette[si % palette.size]
-                                    best = Rm4ChartTouch(
-                                        seriesName = axisMetas.getOrNull(si)?.legendLabel ?: item.name.ifBlank { "系列 ${si + 1}" },
-                                        label = block.labels.getOrNull(point.sourceIndex) ?: Rm4PlotMath.formatAxisLabel(x),
-                                        value = value,
-                                        color = hitColor,
+        Surface(color = surfaceColor, shape = Rm42Design.panelShape) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(metrics.chartHeightDp.dp)
+                    .testTag("rm4-chart-${block.id.ifBlank { kind }}")
+                    .rm42ChartPointerInput(
+                        key = Triple(block, chartViewState, series),
+                        onTap = { offset, viewportSize ->
+                            val finiteValues = series.flatMap { it.values }.filter { it.isFinite() }
+                            if (finiteValues.isNotEmpty()) {
+                                val scatter = kind == "scatter"
+                                val xs = series.flatMap { item -> item.x.ifEmpty { item.values.indices.map { i -> i.toDouble() } } }
+                                val xMin: Double = xs.minOrNull() ?: 0.0
+                                val xMax: Double = xs.maxOrNull() ?: 1.0
+                                val xSpan = if (xMax - xMin == 0.0) 1.0 else xMax - xMin
+                                val maxCount = if (categorical) maxOf(series.maxOf { it.values.size }, block.labels.size, 1) else series.maxOf { it.values.size }.coerceAtLeast(1)
+                                val baseXRange = if (scatter) {
+                                    Rm4PlotMath.paddedRange(xs, xMin, xMin + xSpan)
+                                } else {
+                                    -0.5 to (maxCount - 0.5).coerceAtLeast(0.5)
+                                }
+                                val leftBaseRange = Rm4ChartSemantics.axisRange(block, Rm4ChartAxisSide.LEFT, kind)
+                                val rightBaseRange = Rm4ChartSemantics.axisRange(block, Rm4ChartAxisSide.RIGHT, kind)
+                                val displayLeft = Rm4ChartViewport.xRange(leftBaseRange, chartViewState)
+                                val displayRight = Rm4ChartViewport.xRange(rightBaseRange, chartViewState)
+                                val vp = with(chartDensity) {
+                                    Rm4PlotMath.computeViewport(
+                                        width = viewportSize.width.toFloat(),
+                                        height = viewportSize.height.toFloat(),
+                                        xRange = Rm4ChartViewport.xRange(baseXRange, chartViewState),
+                                        yRange = displayLeft,
+                                        equalAspect = false,
+                                        leftMargin = 46.dp.toPx(),
+                                        rightMargin = if (hasSecondaryAxis) 46.dp.toPx() else 14.dp.toPx(),
+                                        topMargin = 12.dp.toPx(),
+                                        bottomMargin = 36.dp.toPx(),
                                     )
                                 }
+                                if (vp != null) {
+                                    fun yPx(value: Double, side: Rm4ChartAxisSide): Float {
+                                        if (side == Rm4ChartAxisSide.LEFT) return vp.sy(value)
+                                        val span = (displayRight.second - displayRight.first).takeIf { it > 1e-12 } ?: 1.0
+                                        return vp.top + ((displayRight.second - value) / span * vp.height).toFloat()
+                                    }
+                                    val maxDistance = with(chartDensity) { 48.dp.toPx() }
+                                    var best: Rm4ChartTouch? = null
+                                    var bestDistance = maxDistance * maxDistance
+                                    series.forEachIndexed { si, item ->
+                                        val axis = axisMetas.getOrNull(si)?.axis ?: Rm4ChartAxisSide.LEFT
+                                        val points = if (item.x.isNotEmpty()) {
+                                            Rm4PlotSeries.alignIndexed(item.x, item.values)
+                                        } else {
+                                            item.values.mapIndexed { i, v -> Rm4AlignedPoint(i.toDouble(), v, i) }
+                                        }
+                                        points.forEach { point ->
+                                            val x = if (scatter) point.x else point.sourceIndex.toDouble()
+                                            val value = point.y
+                                            val dx = vp.sx(x) - offset.x
+                                            val dy = yPx(value, axis) - offset.y
+                                            val distance = dx * dx + dy * dy
+                                            if (distance <= bestDistance) {
+                                                bestDistance = distance
+                                                val hitColor = if (barPerCategoryColors) palette.getOrElse(point.sourceIndex) { palette.first() } else palette[si % palette.size]
+                                                best = Rm4ChartTouch(
+                                                    seriesName = axisMetas.getOrNull(si)?.legendLabel ?: item.name.ifBlank { "系列 ${si + 1}" },
+                                                    label = block.labels.getOrNull(point.sourceIndex) ?: Rm4PlotMath.formatAxisLabel(x),
+                                                    value = value,
+                                                    color = hitColor,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    touchHint = best
+                                }
                             }
-                        }
-                        touchHint = best
-                    }
-                }
-                .semantics {
-                    val axisSummary = if (categorical) {
-                        val axisName = xLabel.ifBlank { "类别" }
-                        val categories = block.labels.filter { it.isNotBlank() }.take(8).joinToString("、")
-                        "分类轴 $axisName${if (xUnit.isNotBlank()) "（$xUnit）" else ""}${if (categories.isNotBlank()) "：$categories" else ""}，纵轴 $yLabel${if (yUnit.isNotBlank()) "（$yUnit）" else ""}"
-                    } else if (hasSecondaryAxis) {
-                        "横轴 $xLabel${if (xUnit.isNotBlank()) "（$xUnit）" else ""}，左纵轴 ${Rm4ChartSemantics.axisLabelWithUnit(block, Rm4ChartAxisSide.LEFT)}，右纵轴 ${Rm4ChartSemantics.axisLabelWithUnit(block, Rm4ChartAxisSide.RIGHT)}"
-                    } else {
-                        "横轴 $xLabel${if (xUnit.isNotBlank()) "（$xUnit）" else ""}，纵轴 $yLabel${if (yUnit.isNotBlank()) "（$yUnit）" else ""}"
-                    }
-                    contentDescription = "通用图表 $kind：${block.title.ifBlank { legend.joinToString("、") { it.first }.ifBlank { yLabel } }}；$axisSummary；点按数据点查看数值"
-                },
-        ) {
-            val allValues = series.flatMap { it.values }.filter { it.isFinite() }
-            if (allValues.isEmpty()) return@Canvas
-            val scatter = kind == "scatter"
-            val catLabels = when {
-                block.labels.isNotEmpty() -> block.labels
-                kind == "bar" && series.size > 1 && series.all { it.values.size == 1 } -> axisMetas.map { it.name.ifBlank { it.legendLabel } }
-                else -> emptyList()
-            }
-            val xs = series.flatMap { s -> s.x.ifEmpty { s.values.indices.map { i -> i.toDouble() } } }
-            val xMin: Double = xs.minOrNull() ?: 0.0
-            val xMax: Double = xs.maxOrNull() ?: 1.0
-            val xSpan = if (xMax - xMin == 0.0) 1.0 else xMax - xMin
-            val maxCount = if (categorical) maxOf(series.maxOf { it.values.size }, catLabels.size, 1) else series.maxOf { it.values.size }.coerceAtLeast(1)
-            val baseXRange = if (scatter) {
-                Rm4PlotMath.paddedRange(xs, xMin, xMin + xSpan)
-            } else {
-                -0.5 to (maxCount - 0.5).coerceAtLeast(0.5)
-            }
-            val leftBaseRange = Rm4ChartSemantics.axisRange(block, Rm4ChartAxisSide.LEFT, kind)
-            val rightBaseRange = Rm4ChartSemantics.axisRange(block, Rm4ChartAxisSide.RIGHT, kind)
-            val displayX = zoomCenter(baseXRange, localZoom)
-            val displayLeft = zoomCenter(leftBaseRange, localZoom)
-            val displayRight = zoomCenter(rightBaseRange, localZoom)
-            val vp = Rm4PlotMath.computeViewport(
-                width = size.width,
-                height = size.height,
-                xRange = displayX,
-                yRange = displayLeft,
-                equalAspect = false,
-                leftMargin = 46.dp.toPx(),
-                rightMargin = if (hasSecondaryAxis) 46.dp.toPx() else 14.dp.toPx(),
-                topMargin = 12.dp.toPx(),
-                bottomMargin = 36.dp.toPx(),
-            ) ?: return@Canvas
-            fun yPx(value: Double, side: Rm4ChartAxisSide): Float {
-                if (side == Rm4ChartAxisSide.LEFT) return vp.sy(value)
-                val span = (displayRight.second - displayRight.first).takeIf { it > 1e-12 } ?: 1.0
-                return vp.top + ((displayRight.second - value) / span * vp.height).toFloat()
-            }
-            val xTicks = Rm4PlotSeries.cleanAxisTicks(Rm4PlotMath.niceTicks(vp.xMin, vp.xMax, 5), vp.xMin, vp.xMax)
-            val yTicks = Rm4PlotSeries.cleanAxisTicks(Rm4PlotMath.niceTicks(displayLeft.first, displayLeft.second, 5), displayLeft.first, displayLeft.second)
-            val rightYTicks = if (hasSecondaryAxis) Rm4PlotSeries.cleanAxisTicks(Rm4PlotMath.niceTicks(displayRight.first, displayRight.second, 5), displayRight.first, displayRight.second) else emptyList()
-            if (!categorical) {
-                xTicks.forEach { value ->
-                    val px = vp.sx(value)
-                    drawLine(colors.outlineVariant.copy(alpha = 0.3f), Offset(px, vp.top), Offset(px, vp.bottom), strokeWidth = 1f)
-                }
-            }
-            yTicks.forEach { value ->
-                val py = vp.sy(value)
-                drawLine(colors.outlineVariant.copy(alpha = 0.3f), Offset(vp.left, py), Offset(vp.right, py), strokeWidth = 1f)
-            }
-            clipRect(left = vp.left, top = vp.top, right = vp.right, bottom = vp.bottom) {
-                if (scatter) {
-                    series.forEachIndexed { si, item ->
-                        val axis = axisMetas.getOrNull(si)?.axis ?: Rm4ChartAxisSide.LEFT
-                        val points = Rm4PlotSeries.alignIndexed(item.x, item.values)
-                        points.forEach { point ->
-                            drawCircle(palette[si % palette.size], radius = 3.6.dp.toPx(), center = Offset(vp.sx(point.x), yPx(point.y, axis)))
-                        }
-                    }
-                } else if (kind == "bar") {
-                    series.forEachIndexed { si, item ->
-                        val axis = axisMetas.getOrNull(si)?.axis ?: Rm4ChartAxisSide.LEFT
-                        item.values.forEachIndexed { i, value ->
-                            if (!value.isFinite()) return@forEachIndexed
-                            val leftX = vp.sx(i - 0.36 + (si + 0.5) * 0.72 / series.size - 0.72 / series.size / 2)
-                            val rightX = vp.sx(i - 0.36 + (si + 1.5) * 0.72 / series.size - 0.72 / series.size / 2)
-                            val topY = yPx(max(0.0, value), axis)
-                            val zeroY = yPx(0.0, axis)
-                            val rectTop = minOf(topY, zeroY)
-                            val rectHeight = kotlin.math.abs(zeroY - topY).coerceAtLeast(1f)
-                            val barColor = if (barPerCategoryColors) palette.getOrElse(i) { palette.first() } else palette[si % palette.size]
-                            drawRoundRect(
-                                color = barColor,
-                                topLeft = Offset(leftX, rectTop),
-                                size = Size((rightX - leftX).coerceAtLeast(1f), rectHeight),
-                                cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+                        },
+                        onTransform = { zoomFactor, pan, viewportSize ->
+                            chartViewState = Rm4ChartViewport.transformByGesture(
+                                state = chartViewState,
+                                zoomFactor = zoomFactor,
+                                panXPx = pan.x,
+                                panYPx = pan.y,
+                                width = viewportSize.width.toFloat(),
+                                height = viewportSize.height.toFloat(),
                             )
-                        }
-                    }
-                } else {
-                    series.forEachIndexed { si, item ->
-                        val axis = axisMetas.getOrNull(si)?.axis ?: Rm4ChartAxisSide.LEFT
-                        val points = if (item.x.isNotEmpty() && !categorical) {
-                            Rm4PlotSeries.alignIndexed(item.x, item.values)
+                        },
+                    )
+                    .semantics {
+                        val axisSummary = if (categorical) {
+                            val axisName = xLabel.ifBlank { "类别" }
+                            val categories = block.labels.filter { it.isNotBlank() }.take(8).joinToString("、")
+                            "分类轴 $axisName${if (xUnit.isNotBlank()) "（$xUnit）" else ""}${if (categories.isNotBlank()) "：$categories" else ""}，纵轴 $yLabel${if (yUnit.isNotBlank()) "（$yUnit）" else ""}"
+                        } else if (hasSecondaryAxis) {
+                            "横轴 $xLabel${if (xUnit.isNotBlank()) "（$xUnit）" else ""}，左纵轴 ${Rm4ChartSemantics.axisLabelWithUnit(block, Rm4ChartAxisSide.LEFT)}，右纵轴 ${Rm4ChartSemantics.axisLabelWithUnit(block, Rm4ChartAxisSide.RIGHT)}"
                         } else {
-                            item.values.mapIndexed { i, v -> Rm4AlignedPoint(i.toDouble(), v, i) }
+                            "横轴 $xLabel${if (xUnit.isNotBlank()) "（$xUnit）" else ""}，纵轴 $yLabel${if (yUnit.isNotBlank()) "（$yUnit）" else ""}"
                         }
-                        // 非有限点切分；含数值 x 的序列按时间/数值排序后连线。
-                        Rm4PlotSeries.splitFiniteSegments(points.map { it.x to it.y }).forEach { segment ->
-                            val path = Path()
-                            segment.forEachIndexed { i, (x, y) ->
-                                val px = vp.sx(x)
-                                val py = yPx(y, axis)
-                                if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
-                            }
-                            drawPath(path, palette[si % palette.size], style = Stroke(width = 2.4.dp.toPx()))
-                        }
-                    }
-                }
+                        contentDescription = "通用图表 $kind：${block.title.ifBlank { legend.joinToString("、") { it.first }.ifBlank { yLabel } }}；$axisSummary；点按数据点查看数值"
+                    },
+            ) {
+                drawRm4ChartCanvas(
+                    block = block,
+                    kind = kind,
+                    series = series,
+                    axisMetas = axisMetas,
+                    hasSecondaryAxis = hasSecondaryAxis,
+                    categorical = categorical,
+                    barPerCategoryColors = barPerCategoryColors,
+                    palette = palette,
+                    gridColor = chartGridColor,
+                    labelColor = chartLabelColor,
+                    onSurface = colors.onSurface,
+                    viewState = chartViewState,
+                    xLabel = xLabel,
+                    xUnit = xUnit,
+                )
             }
-            val leftAxisColor = palette[(axisMetas.firstOrNull { it.axis == Rm4ChartAxisSide.LEFT }?.index ?: 0) % palette.size]
-            val rightAxisColor = palette[(axisMetas.firstOrNull { it.axis == Rm4ChartAxisSide.RIGHT }?.index ?: 0) % palette.size]
-            val tickPaint = android.graphics.Paint().apply {
-                color = if (hasSecondaryAxis) leftAxisColor.toArgb() else colors.onSurfaceVariant.toArgb()
-                textSize = 9.sp.toPx()
-                isAntiAlias = true
-            }
-            tickPaint.textAlign = android.graphics.Paint.Align.CENTER
-            if (categorical) {
-                val maxLabels = ((vp.right - vp.left) / 42.dp.toPx()).toInt().coerceAtLeast(2)
-                val step = kotlin.math.ceil(catLabels.size.toDouble() / maxLabels).toInt().coerceAtLeast(1)
-                catLabels.forEachIndexed { index, label ->
-                    if (index % step == 0 && label.isNotBlank()) {
-                        val px = vp.sx(index.toDouble()).coerceIn(vp.left, vp.right)
-                        drawContext.canvas.nativeCanvas.drawText(label.take(6), px, size.height - 18.dp.toPx(), tickPaint)
-                    }
-                }
-            } else {
-                xTicks.forEach { value ->
-                    val px = vp.sx(value).coerceIn(vp.left, vp.right)
-                    val nearest = value.toInt()
-                    val text = if (!scatter && block.labels.isNotEmpty() &&
-                        kotlin.math.abs(value - nearest) < 1e-6 && nearest in block.labels.indices
+        }
+        if (showFullscreen) {
+            Rm4FullscreenChartDialog(
+                title = block.title.ifBlank { rm4UiText("图表", "Chart") },
+                onClose = { showFullscreen = false },
+            ) { fsHeight ->
+                Surface(
+                    color = surfaceColor,
+                    shape = Rm42Design.panelShape,
+                    modifier = Modifier.fillMaxWidth().height(fsHeight),
+                ) {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("rm4-chart-fullscreen")
+                            .rm42ChartPointerInput(
+                                key = Triple("fullscreen", block, chartViewState),
+                                onTap = { _, _ -> },
+                                onTransform = { zoomFactor, pan, viewportSize ->
+                                    chartViewState = Rm4ChartViewport.transformByGesture(
+                                        state = chartViewState,
+                                        zoomFactor = zoomFactor,
+                                        panXPx = pan.x,
+                                        panYPx = pan.y,
+                                        width = viewportSize.width.toFloat(),
+                                        height = viewportSize.height.toFloat(),
+                                    )
+                                },
+                            ),
                     ) {
-                        block.labels[nearest]
-                    } else Rm4PlotMath.formatAxisLabel(value)
-                    drawContext.canvas.nativeCanvas.drawText(text.take(8), px, size.height - 18.dp.toPx(), tickPaint)
-                }
-            }
-            tickPaint.textAlign = android.graphics.Paint.Align.RIGHT
-            yTicks.forEach { value ->
-                val py = vp.sy(value).coerceIn(vp.top, vp.bottom)
-                drawContext.canvas.nativeCanvas.drawText(Rm4PlotMath.formatAxisLabel(value), vp.left - 5.dp.toPx(), py + tickPaint.textSize * 0.32f, tickPaint)
-            }
-            if (hasSecondaryAxis) {
-                val rightTickPaint = android.graphics.Paint().apply {
-                    color = rightAxisColor.toArgb()
-                    textSize = 9.sp.toPx()
-                    isAntiAlias = true
-                    textAlign = android.graphics.Paint.Align.LEFT
-                }
-                rightYTicks.forEach { value ->
-                    val py = yPx(value, Rm4ChartAxisSide.RIGHT).coerceIn(vp.top, vp.bottom)
-                    drawContext.canvas.nativeCanvas.drawText(Rm4PlotMath.formatAxisLabel(value), vp.right + 5.dp.toPx(), py + rightTickPaint.textSize * 0.32f, rightTickPaint)
-                }
-            }
-            val axisText = "${if (categorical) xLabel.ifBlank { "类别" } else xLabel}${if (xUnit.isNotBlank()) " ($xUnit)" else ""}"
-            tickPaint.textAlign = android.graphics.Paint.Align.CENTER
-            drawContext.canvas.nativeCanvas.drawText(axisText, (vp.left + vp.right) / 2f, size.height - 2.dp.toPx(), tickPaint)
-            val yText = Rm4ChartSemantics.axisLabelWithUnit(block, Rm4ChartAxisSide.LEFT)
-            val yX = 8.dp.toPx()
-            val yY = (vp.top + vp.bottom) / 2f
-            drawContext.canvas.nativeCanvas.apply {
-                save()
-                rotate(-90f, yX, yY)
-                drawText(yText, yX, yY + tickPaint.textSize * 0.35f, tickPaint)
-                restore()
-            }
-            if (hasSecondaryAxis) {
-                val rightText = Rm4ChartSemantics.axisLabelWithUnit(block, Rm4ChartAxisSide.RIGHT)
-                val rightX = size.width - 8.dp.toPx()
-                val rightY = (vp.top + vp.bottom) / 2f
-                drawContext.canvas.nativeCanvas.apply {
-                    save()
-                    rotate(90f, rightX, rightY)
-                    drawText(rightText, rightX, rightY + tickPaint.textSize * 0.35f, tickPaint)
-                    restore()
+                        drawRm4ChartCanvas(
+                            block = block,
+                            kind = kind,
+                            series = series,
+                            axisMetas = axisMetas,
+                            hasSecondaryAxis = hasSecondaryAxis,
+                            categorical = categorical,
+                            barPerCategoryColors = barPerCategoryColors,
+                            palette = palette,
+                            gridColor = chartGridColor,
+                            labelColor = chartLabelColor,
+                            onSurface = colors.onSurface,
+                            viewState = chartViewState,
+                            xLabel = xLabel,
+                            xUnit = xUnit,
+                        )
+                    }
                 }
             }
         }
+
         if (showLegend && legend.isNotEmpty()) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -2959,7 +3211,7 @@ private fun RichChart(block: Rm4RichBlock) {
                 legend.forEach { (label, color) ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-                        Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                        Text(label, style = MaterialTheme.typography.labelSmall, color = chartLabelColor)
                     }
                 }
             }
@@ -2986,18 +3238,24 @@ private fun RichChart(block: Rm4RichBlock) {
             verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2),
         ) {
             if (localZoom > 1.01f) {
-                TextButton(onClick = { localZoom = (localZoom / 1.25f).coerceAtLeast(1f) }) {
+                TextButton(onClick = { chartViewState = Rm4ChartViewport.zoomBy(chartViewState, 1f / 1.25f) }) {
                     Text(rm4UiText("缩小视图", "Zoom out"), style = MaterialTheme.typography.labelSmall)
                 }
-                Text("${"%.1f".format(localZoom)}×", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                Text("${"%.1f".format(localZoom)}×", style = MaterialTheme.typography.labelSmall, color = chartLabelColor)
             }
-            TextButton(onClick = { localZoom = (localZoom * 1.25f).coerceAtMost(4f) }) {
+            TextButton(onClick = { chartViewState = Rm4ChartViewport.zoomBy(chartViewState, 1.25f) }) {
                 Text(rm4UiText("局部放大", "Zoom in"), style = MaterialTheme.typography.labelSmall)
             }
-            if (localZoom > 1.01f) {
-                TextButton(onClick = { localZoom = 1f }) {
+            if (localZoom > 1.01f || chartViewState.panX != 0f || chartViewState.panY != 0f) {
+                TextButton(onClick = { chartViewState = Rm4ChartViewport.reset() }) {
                     Text(rm4UiText("重置视图", "Reset view"), style = MaterialTheme.typography.labelSmall)
                 }
+            }
+            TextButton(
+                onClick = { showFullscreen = true },
+                modifier = Modifier.testTag("rm4-chart-fullscreen-button"),
+            ) {
+                Text(rm4UiText("全屏查看", "Full screen view"), style = MaterialTheme.typography.labelSmall)
             }
             if (legend.isNotEmpty()) {
                 TextButton(onClick = { showLegend = !showLegend }) {
@@ -3006,6 +3264,196 @@ private fun RichChart(block: Rm4RichBlock) {
             }
         }
     }
+}
+
+
+private fun DrawScope.drawRm4ChartCanvas(
+    block: Rm4RichBlock,
+    kind: String,
+    series: List<Rm4Series>,
+    axisMetas: List<Rm4ChartSeriesMeta>,
+    hasSecondaryAxis: Boolean,
+    categorical: Boolean,
+    barPerCategoryColors: Boolean,
+    palette: List<Color>,
+    gridColor: Color,
+    labelColor: Color,
+    onSurface: Color,
+    viewState: Rm4ChartViewState,
+    xLabel: String,
+    xUnit: String,
+) {
+        val allValues = series.flatMap { it.values }.filter { it.isFinite() }
+        if (allValues.isEmpty()) return
+        val scatter = kind == "scatter"
+        val catLabels = when {
+            block.labels.isNotEmpty() -> block.labels
+            kind == "bar" && series.size > 1 && series.all { it.values.size == 1 } -> axisMetas.map { it.name.ifBlank { it.legendLabel } }
+            else -> emptyList()
+        }
+        val xs = series.flatMap { s -> s.x.ifEmpty { s.values.indices.map { i -> i.toDouble() } } }
+        val xMin: Double = xs.minOrNull() ?: 0.0
+        val xMax: Double = xs.maxOrNull() ?: 1.0
+        val xSpan = if (xMax - xMin == 0.0) 1.0 else xMax - xMin
+        val maxCount = if (categorical) maxOf(series.maxOf { it.values.size }, catLabels.size, 1) else series.maxOf { it.values.size }.coerceAtLeast(1)
+        val baseXRange = if (scatter) {
+            Rm4PlotMath.paddedRange(xs, xMin, xMin + xSpan)
+        } else {
+            -0.5 to (maxCount - 0.5).coerceAtLeast(0.5)
+        }
+        val leftBaseRange = Rm4ChartSemantics.axisRange(block, Rm4ChartAxisSide.LEFT, kind)
+        val rightBaseRange = Rm4ChartSemantics.axisRange(block, Rm4ChartAxisSide.RIGHT, kind)
+        val displayX = Rm4ChartViewport.xRange(baseXRange, viewState)
+        val displayLeft = Rm4ChartViewport.xRange(leftBaseRange, viewState)
+        val displayRight = Rm4ChartViewport.xRange(rightBaseRange, viewState)
+        val vp = Rm4PlotMath.computeViewport(
+            width = size.width,
+            height = size.height,
+            xRange = displayX,
+            yRange = displayLeft,
+            equalAspect = false,
+            leftMargin = 46.dp.toPx(),
+            rightMargin = if (hasSecondaryAxis) 46.dp.toPx() else 14.dp.toPx(),
+            topMargin = 12.dp.toPx(),
+            bottomMargin = 36.dp.toPx(),
+        ) ?: return
+        fun yPx(value: Double, side: Rm4ChartAxisSide): Float {
+            if (side == Rm4ChartAxisSide.LEFT) return vp.sy(value)
+            val span = (displayRight.second - displayRight.first).takeIf { it > 1e-12 } ?: 1.0
+            return vp.top + ((displayRight.second - value) / span * vp.height).toFloat()
+        }
+        val xTicks = Rm4PlotSeries.cleanAxisTicks(Rm4PlotMath.niceTicks(vp.xMin, vp.xMax, 5), vp.xMin, vp.xMax)
+        val yTicks = Rm4PlotSeries.cleanAxisTicks(Rm4PlotMath.niceTicks(displayLeft.first, displayLeft.second, 5), displayLeft.first, displayLeft.second)
+        val rightYTicks = if (hasSecondaryAxis) Rm4PlotSeries.cleanAxisTicks(Rm4PlotMath.niceTicks(displayRight.first, displayRight.second, 5), displayRight.first, displayRight.second) else emptyList()
+        if (!categorical) {
+            xTicks.forEach { value ->
+                val px = vp.sx(value)
+                drawLine(gridColor, Offset(px, vp.top), Offset(px, vp.bottom), strokeWidth = 1f)
+            }
+        }
+        yTicks.forEach { value ->
+            val py = vp.sy(value)
+            drawLine(gridColor, Offset(vp.left, py), Offset(vp.right, py), strokeWidth = 1f)
+        }
+        clipRect(left = vp.left, top = vp.top, right = vp.right, bottom = vp.bottom) {
+            if (scatter) {
+                series.forEachIndexed { si, item ->
+                    val axis = axisMetas.getOrNull(si)?.axis ?: Rm4ChartAxisSide.LEFT
+                    val points = Rm4PlotSeries.alignIndexed(item.x, item.values)
+                    points.forEach { point ->
+                        drawCircle(palette[si % palette.size], radius = 3.6.dp.toPx(), center = Offset(vp.sx(point.x), yPx(point.y, axis)))
+                    }
+                }
+            } else if (kind == "bar") {
+                series.forEachIndexed { si, item ->
+                    val axis = axisMetas.getOrNull(si)?.axis ?: Rm4ChartAxisSide.LEFT
+                    item.values.forEachIndexed { i, value ->
+                        if (!value.isFinite()) return@forEachIndexed
+                        val leftX = vp.sx(i - 0.36 + (si + 0.5) * 0.72 / series.size - 0.72 / series.size / 2)
+                        val rightX = vp.sx(i - 0.36 + (si + 1.5) * 0.72 / series.size - 0.72 / series.size / 2)
+                        val topY = yPx(max(0.0, value), axis)
+                        val zeroY = yPx(0.0, axis)
+                        val rectTop = minOf(topY, zeroY)
+                        val rectHeight = kotlin.math.abs(zeroY - topY).coerceAtLeast(1f)
+                        val barColor = if (barPerCategoryColors) palette.getOrElse(i) { palette.first() } else palette[si % palette.size]
+                        drawRoundRect(
+                            color = barColor,
+                            topLeft = Offset(leftX, rectTop),
+                            size = Size((rightX - leftX).coerceAtLeast(1f), rectHeight),
+                            cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+                        )
+                    }
+                }
+            } else {
+                series.forEachIndexed { si, item ->
+                    val axis = axisMetas.getOrNull(si)?.axis ?: Rm4ChartAxisSide.LEFT
+                    val points = if (item.x.isNotEmpty() && !categorical) {
+                        Rm4PlotSeries.alignIndexed(item.x, item.values)
+                    } else {
+                        item.values.mapIndexed { i, v -> Rm4AlignedPoint(i.toDouble(), v, i) }
+                    }
+                    // 非有限点切分；含数值 x 的序列按时间/数值排序后连线。
+                    Rm4PlotSeries.splitFiniteSegments(points.map { it.x to it.y }).forEach { segment ->
+                        val path = Path()
+                        segment.forEachIndexed { i, (x, y) ->
+                            val px = vp.sx(x)
+                            val py = yPx(y, axis)
+                            if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                        }
+                        drawPath(path, palette[si % palette.size], style = Stroke(width = 2.4.dp.toPx()))
+                    }
+                }
+            }
+        }
+        val leftAxisColor = palette[(axisMetas.firstOrNull { it.axis == Rm4ChartAxisSide.LEFT }?.index ?: 0) % palette.size]
+        val rightAxisColor = palette[(axisMetas.firstOrNull { it.axis == Rm4ChartAxisSide.RIGHT }?.index ?: 0) % palette.size]
+        val tickPaint = android.graphics.Paint().apply {
+            color = if (hasSecondaryAxis) leftAxisColor.toArgb() else labelColor.toArgb()
+            textSize = 9.sp.toPx()
+            isAntiAlias = true
+        }
+        tickPaint.textAlign = android.graphics.Paint.Align.CENTER
+        if (categorical) {
+            val maxLabels = ((vp.right - vp.left) / 42.dp.toPx()).toInt().coerceAtLeast(2)
+            val step = kotlin.math.ceil(catLabels.size.toDouble() / maxLabels).toInt().coerceAtLeast(1)
+            catLabels.forEachIndexed { index, label ->
+                if (index % step == 0 && label.isNotBlank()) {
+                    val px = vp.sx(index.toDouble()).coerceIn(vp.left, vp.right)
+                    drawContext.canvas.nativeCanvas.drawText(label.take(6), px, size.height - 18.dp.toPx(), tickPaint)
+                }
+            }
+        } else {
+            xTicks.forEach { value ->
+                val px = vp.sx(value).coerceIn(vp.left, vp.right)
+                val nearest = value.toInt()
+                val text = if (!scatter && block.labels.isNotEmpty() &&
+                    kotlin.math.abs(value - nearest) < 1e-6 && nearest in block.labels.indices
+                ) {
+                    block.labels[nearest]
+                } else Rm4PlotMath.formatAxisLabel(value)
+                drawContext.canvas.nativeCanvas.drawText(text.take(8), px, size.height - 18.dp.toPx(), tickPaint)
+            }
+        }
+        tickPaint.textAlign = android.graphics.Paint.Align.RIGHT
+        yTicks.forEach { value ->
+            val py = vp.sy(value).coerceIn(vp.top, vp.bottom)
+            drawContext.canvas.nativeCanvas.drawText(Rm4PlotMath.formatAxisLabel(value), vp.left - 5.dp.toPx(), py + tickPaint.textSize * 0.32f, tickPaint)
+        }
+        if (hasSecondaryAxis) {
+            val rightTickPaint = android.graphics.Paint().apply {
+                color = rightAxisColor.toArgb()
+                textSize = 9.sp.toPx()
+                isAntiAlias = true
+                textAlign = android.graphics.Paint.Align.LEFT
+            }
+            rightYTicks.forEach { value ->
+                val py = yPx(value, Rm4ChartAxisSide.RIGHT).coerceIn(vp.top, vp.bottom)
+                drawContext.canvas.nativeCanvas.drawText(Rm4PlotMath.formatAxisLabel(value), vp.right + 5.dp.toPx(), py + rightTickPaint.textSize * 0.32f, rightTickPaint)
+            }
+        }
+        val axisText = "${if (categorical) xLabel.ifBlank { "类别" } else xLabel}${if (xUnit.isNotBlank()) " ($xUnit)" else ""}"
+        tickPaint.textAlign = android.graphics.Paint.Align.CENTER
+        drawContext.canvas.nativeCanvas.drawText(axisText, (vp.left + vp.right) / 2f, size.height - 2.dp.toPx(), tickPaint)
+        val yText = Rm4ChartSemantics.axisLabelWithUnit(block, Rm4ChartAxisSide.LEFT)
+        val yX = 8.dp.toPx()
+        val yY = (vp.top + vp.bottom) / 2f
+        drawContext.canvas.nativeCanvas.apply {
+            save()
+            rotate(-90f, yX, yY)
+            drawText(yText, yX, yY + tickPaint.textSize * 0.35f, tickPaint)
+            restore()
+        }
+        if (hasSecondaryAxis) {
+            val rightText = Rm4ChartSemantics.axisLabelWithUnit(block, Rm4ChartAxisSide.RIGHT)
+            val rightX = size.width - 8.dp.toPx()
+            val rightY = (vp.top + vp.bottom) / 2f
+            drawContext.canvas.nativeCanvas.apply {
+                save()
+                rotate(90f, rightX, rightY)
+                drawText(rightText, rightX, rightY + tickPaint.textSize * 0.35f, tickPaint)
+                restore()
+            }
+        }
 }
 
 private data class Rm4ChartTouch(
@@ -3113,7 +3561,9 @@ private fun RichStages(block: Rm4RichBlock) {
         ) {
             stages.forEachIndexed { i, item ->
                 val label = "${i + 1}. ${item.title.ifBlank { rm4UiText("阶段 ${i + 1}", "Step ${i + 1}") }}"
-                val tabModifier = Modifier.semantics { selected = i == index }
+                val tabModifier = Modifier
+                    .heightIn(min = Rm42Design.controlMinTouchTarget)
+                    .semantics { selected = i == index }
                 val chipPadding = PaddingValues(horizontal = RmSpace.Sm.value, vertical = RmSpace.Hairline.value)
                 if (i == index) {
                     OutlinedButton(
@@ -3134,6 +3584,21 @@ private fun RichStages(block: Rm4RichBlock) {
                 }
             }
         }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(3.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth((index + 1).toFloat() / stages.size)
+                    .height(3.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.82f)),
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -3150,6 +3615,26 @@ private fun RichStages(block: Rm4RichBlock) {
             if (stage.text.isNotBlank()) RichMarkdown(stage.text)
             if (stage.expression.isNotBlank()) MathBlock(latex = stage.expression, modifier = Modifier.fillMaxWidth())
             stage.items.forEach { child -> Rm4BlockView(child) }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(
+                onClick = { active = (index - 1).coerceAtLeast(0) },
+                enabled = index > 0,
+                modifier = Modifier.heightIn(min = Rm42Design.controlMinTouchTarget),
+            ) {
+                Text(rm4UiText("上一阶段", "Previous"), style = MaterialTheme.typography.labelMedium)
+            }
+            TextButton(
+                onClick = { active = (index + 1).coerceAtMost(stages.lastIndex) },
+                enabled = index < stages.lastIndex,
+                modifier = Modifier.heightIn(min = Rm42Design.controlMinTouchTarget),
+            ) {
+                Text(rm4UiText("下一阶段", "Next"), style = MaterialTheme.typography.labelMedium)
+            }
         }
     }
 }
@@ -3247,6 +3732,7 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
     val parameterController = rememberRm4ParameterController(block, defaultParams, paramBounds)
     val params = parameterController.values(defaultParams)
     val scheme = MaterialTheme.colorScheme
+    val chartStyle = rememberRm4ChartStyle()
     val xMin = (block.xMin ?: -10.0).takeIf { it.isFinite() } ?: -10.0
     val xMax = (block.xMax ?: 10.0).takeIf { it.isFinite() && it > xMin } ?: (xMin + 20.0)
     val normalization = remember(block.expression, params) {
@@ -3299,16 +3785,21 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
             }.orEmpty(),
         )
     }
-    val palette = listOf(scheme.primary, scheme.tertiary, scheme.error, scheme.secondary, scheme.inversePrimary)
+    val palette = chartStyle.palette
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
-    var localZoom by rememberSaveable(block) { mutableStateOf(1.0f) }
+    var chartViewState by remember(block) { mutableStateOf(Rm4ChartViewState()) }
+    var showFullscreen by rememberSaveable(block) { mutableStateOf(false) }
+    val localZoom = chartViewState.zoom
     val density = LocalDensity.current
     val xLabel = block.xLabel.trim().ifBlank { "x" }
     val yLabel = block.yLabel.trim().ifBlank { "y" }
     val xUnit = block.xUnit.trim()
     val yUnit = block.yUnit.trim()
-    val displayRange = remember(plotData, localZoom) {
-        plotData?.let { zoomCenter(it.xRange, localZoom) to zoomCenter(it.yRange, localZoom) }
+    LaunchedEffect(plotData?.xRange, plotData?.yRange) {
+        chartViewState = Rm4ChartViewport.reset()
+    }
+    val displayRange = remember(plotData, chartViewState) {
+        plotData?.let { Rm4ChartViewport.xRange(it.xRange, chartViewState) to Rm4ChartViewport.yRange(it.yRange, chartViewState) }
     }
     val viewport = remember(plotData, canvasSize, density, displayRange, xLabel, yLabel, xUnit, yUnit) {
         if (plotData == null || displayRange == null || canvasSize.width <= 0 || canvasSize.height <= 0) null else with(density) {
@@ -3334,8 +3825,8 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
         val description = "函数图像 ${block.expression}，参数 " +
             params.entries.joinToString("，") { "${it.key}=${formatRm4Number(it.value)}" }
         Surface(
-            color = scheme.surfaceContainerLow,
-            shape = RoundedCornerShape(RmTheme.shapes.tiny.dp),
+            color = chartStyle.surface,
+            shape = Rm42Design.panelShape,
         ) {
             when {
                 samplingError != null -> Box(
@@ -3355,18 +3846,31 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
                         modifier = Modifier
                             .fillMaxSize()
                             .onSizeChanged { canvasSize = it }
-                            .pointerInput(plotData, viewport, samples, touchRadiusPx) {
-                                if (viewport == null) return@pointerInput
-                                detectTapGestures { offset ->
-                                    touch = Rm4PlotMath.nearestPoint(
-                                        samples = samples,
-                                        touchX = offset.x,
-                                        touchY = offset.y,
-                                        viewport = viewport,
-                                        maxPixelDistance = touchRadiusPx,
+                            .rm42ChartPointerInput(
+                                key = Triple(plotData, viewport, samples),
+                                onTap = { offset, _ ->
+                                    val currentViewport = viewport
+                                    if (currentViewport != null) {
+                                        touch = Rm4PlotMath.nearestPoint(
+                                            samples = samples,
+                                            touchX = offset.x,
+                                            touchY = offset.y,
+                                            viewport = currentViewport,
+                                            maxPixelDistance = touchRadiusPx,
+                                        )
+                                    }
+                                },
+                                onTransform = { zoomFactor, pan, size ->
+                                    chartViewState = Rm4ChartViewport.transformByGesture(
+                                        state = chartViewState,
+                                        zoomFactor = zoomFactor,
+                                        panXPx = pan.x,
+                                        panYPx = pan.y,
+                                        width = size.width.toFloat(),
+                                        height = size.height.toFloat(),
                                     )
-                                }
-                            }
+                                },
+                            )
                             .semantics { contentDescription = "$description；点按曲线查看数值" },
                     ) {
                         val range = displayRange ?: (currentPlotData.xRange to currentPlotData.yRange)
@@ -3385,10 +3889,10 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
                             viewport = currentViewport,
                             data = currentPlotData,
                             palette = palette,
-                            grid = scheme.outlineVariant,
-                            variant = scheme.onSurfaceVariant,
-                            surfaceColor = scheme.surfaceContainerLow,
-                            onSurface = scheme.onSurface,
+                            grid = chartStyle.grid.copy(alpha = chartStyle.gridAlpha),
+                            variant = chartStyle.label,
+                            surfaceColor = chartStyle.surface,
+                            onSurface = chartStyle.onSurface,
                             touch = touch,
                             xLabel = xLabel,
                             yLabel = yLabel,
@@ -3412,25 +3916,87 @@ private fun InteractiveFunctionPlot(block: Rm4RichBlock) {
             horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
         ) {
             if (localZoom > 1.01f) {
-                TextButton(onClick = { localZoom = (localZoom / 1.25f).coerceAtLeast(1f) }) {
+                TextButton(onClick = { chartViewState = Rm4ChartViewport.zoomBy(chartViewState, 1f / 1.25f) }) {
                     Text(rm4UiText("缩小视图", "Zoom out"), style = MaterialTheme.typography.labelSmall)
                 }
-                Text("${"%.1f".format(localZoom)}×", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                Text("${"%.1f".format(localZoom)}×", style = MaterialTheme.typography.labelSmall, color = chartStyle.label)
             }
-            TextButton(onClick = { localZoom = (localZoom * 1.25f).coerceAtMost(4f) }) {
+            TextButton(onClick = { chartViewState = Rm4ChartViewport.zoomBy(chartViewState, 1.25f) }) {
                 Text(rm4UiText("局部放大", "Zoom in"), style = MaterialTheme.typography.labelSmall)
             }
-            if (localZoom > 1.01f) {
-                TextButton(onClick = { localZoom = 1f }) {
+            if (localZoom > 1.01f || chartViewState.panX != 0f || chartViewState.panY != 0f) {
+                TextButton(onClick = { chartViewState = Rm4ChartViewport.reset() }) {
                     Text(rm4UiText("重置视图", "Reset view"), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            TextButton(onClick = { showFullscreen = true }) {
+                Text(rm4UiText("全屏查看", "Full screen view"), style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        if (showFullscreen && currentPlotData != null) {
+            Rm4FullscreenChartDialog(
+                title = block.title.ifBlank { block.expression.ifBlank { rm4UiText("图表", "Chart") } },
+                onClose = { showFullscreen = false },
+            ) { fsHeight ->
+                Surface(
+                    color = chartStyle.surface,
+                    shape = Rm42Design.panelShape,
+                    modifier = Modifier.fillMaxWidth().height(fsHeight),
+                ) {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("rm4-function-plot-fullscreen")
+                            .rm42ChartPointerInput(
+                                key = Triple("fullscreen", currentPlotData, chartViewState),
+                                onTap = { _, _ -> },
+                                onTransform = { zoomFactor, pan, size ->
+                                    chartViewState = Rm4ChartViewport.transformByGesture(
+                                        state = chartViewState,
+                                        zoomFactor = zoomFactor,
+                                        panXPx = pan.x,
+                                        panYPx = pan.y,
+                                        width = size.width.toFloat(),
+                                        height = size.height.toFloat(),
+                                    )
+                                },
+                            ),
+                    ) {
+                        val range = displayRange ?: (currentPlotData.xRange to currentPlotData.yRange)
+                        val fsViewport = Rm4PlotMath.computeViewport(
+                            width = size.width,
+                            height = size.height,
+                            xRange = range.first,
+                            yRange = range.second,
+                            equalAspect = false,
+                            leftMargin = 46.dp.toPx(),
+                            rightMargin = 14.dp.toPx(),
+                            topMargin = 12.dp.toPx(),
+                            bottomMargin = 36.dp.toPx(),
+                        ) ?: return@Canvas
+                        drawSciencePlotCanvas(
+                            viewport = fsViewport,
+                            data = currentPlotData,
+                            palette = palette,
+                            grid = chartStyle.grid.copy(alpha = chartStyle.gridAlpha),
+                            variant = chartStyle.label,
+                            surfaceColor = chartStyle.surface,
+                            onSurface = chartStyle.onSurface,
+                            touch = touch,
+                            xLabel = xLabel,
+                            yLabel = yLabel,
+                            xUnit = xUnit,
+                            yUnit = yUnit,
+                        )
+                    }
                 }
             }
         }
         if (block.caption.isNotBlank()) {
-            Text(block.caption, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            Text(block.caption, style = MaterialTheme.typography.bodySmall, color = chartStyle.label)
         }
         currentPlotData?.notes?.forEach { note ->
-            Text(note, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+            Text(note, style = MaterialTheme.typography.labelSmall, color = chartStyle.label)
         }
     }
 }
@@ -3630,6 +4196,7 @@ private fun RichWriting(block: Rm4RichBlock) {
 private fun RichSvg(block: Rm4RichBlock) {
     val raw = block.svg.ifBlank { block.text }
     val sanitized = remember(raw) { Rm4SvgSanitizer.sanitize(raw) }
+    var fullscreen by rememberSaveable(raw) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
         if (block.title.isNotBlank()) Text(block.title, fontWeight = FontWeight.SemiBold)
         if (sanitized == null) {
@@ -3666,6 +4233,36 @@ private fun RichSvg(block: Rm4RichBlock) {
             }
             if (block.caption.isNotBlank()) {
                 Text(block.caption, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(RmSpace.Xs.value),
+            ) {
+                TextButton(
+                    onClick = { fullscreen = true },
+                    modifier = Modifier.heightIn(min = Rm42Design.controlMinTouchTarget),
+                ) {
+                    Text(rm4UiText("全屏查看", "Full screen view"), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            if (fullscreen) {
+                Rm4FullscreenChartDialog(
+                    title = block.title.ifBlank { rm4UiText("示意图", "Diagram") },
+                    onClose = { fullscreen = false },
+                ) { chartHeight ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = Rm42Design.panelShape,
+                        modifier = Modifier.fillMaxWidth().height(chartHeight),
+                    ) {
+                        AsyncImage(
+                            model = model,
+                            contentDescription = block.caption.ifBlank { block.title.ifBlank { "SVG 示意图" } },
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize().padding(RmSpace.Sm.value),
+                        )
+                    }
+                }
             }
         }
     }
@@ -3729,6 +4326,25 @@ private fun CompactParameterRow(
 /** Reading-first layout: the complete label/value is above a full-width control,
  * rather than competing with the slider for a fixed-width column. */
 @Composable
+private fun Rm42ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        color = if (selected) scheme.primaryContainer.copy(alpha = 0.72f) else Rm42Design.resultSecondarySurface,
+        contentColor = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
+        shape = Rm42Design.compactShape,
+        modifier = Modifier
+            .heightIn(min = Rm42Design.controlMinTouchTarget)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+    ) {
+        Box(modifier = Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+            Text(label, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+/** Reading-first layout: complete label/value above a full-width light track and 48dp touch target.
+ * Tapping the value opens exact numeric input; slider drags snap to the declared step/range. */
+@Composable
 private fun Rm42ParameterSlider(
     label: String,
     unit: String,
@@ -3739,6 +4355,42 @@ private fun Rm42ParameterSlider(
     onChange: (Double) -> Unit,
 ) {
     val formattedValue = formatRm4Number(value)
+    val safeMin = if (min.isFinite() && max.isFinite() && max > min) min else 0.0
+    val safeMax = if (max.isFinite() && max > safeMin) max else safeMin + 1.0
+    val sliderState = remember {
+        SliderState(
+            value = value.toFloat().coerceIn(safeMin.toFloat(), safeMax.toFloat()),
+            trackRange = safeMin.toFloat()..safeMax.toFloat(),
+            steps = 0,
+        )
+    }
+    LaunchedEffect(value, safeMin, safeMax) {
+        val target = value.toFloat().coerceIn(safeMin.toFloat(), safeMax.toFloat())
+        if (kotlin.math.abs(sliderState.value - target) > 1e-4f) sliderState.value = target
+    }
+    val interactionSource = remember { MutableInteractionSource() }
+    val sliderColors = SliderDefaults.colors(
+        thumbColor = Rm42Design.sliderThumbColor,
+        activeTrackColor = Rm42Design.sliderActiveColor,
+        inactiveTrackColor = Rm42Design.sliderInactiveColor,
+        activeTickColor = Color.Transparent,
+        inactiveTickColor = Color.Transparent,
+        disabledThumbColor = Rm42Design.sliderThumbColor,
+        disabledActiveTrackColor = Rm42Design.sliderActiveColor,
+        disabledInactiveTrackColor = Rm42Design.sliderInactiveColor,
+        disabledActiveTickColor = Color.Transparent,
+        disabledInactiveTickColor = Color.Transparent,
+    )
+    val onChangeState = rememberUpdatedState(onChange)
+    var showExactInput by remember { mutableStateOf(false) }
+    var exactDraft by remember { mutableStateOf(formattedValue) }
+    var exactInvalid by remember { mutableStateOf(false) }
+    val snapToStep: (Double) -> Double = { raw ->
+        snapRm42SliderValue(raw, safeMin, safeMax, step)
+    }
+    val semanticsSteps = if (step > 0 && (safeMax - safeMin) / step <= 10_000.0) {
+        (((safeMax - safeMin) / step).roundToInt() - 1).coerceAtLeast(0)
+    } else 0
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(RmSpace.Hairline.value),
@@ -3750,24 +4402,160 @@ private fun Rm42ParameterSlider(
                     append("$formattedValue$unit")
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 28.dp)
+                .clickable(role = Role.Button) {
+                    exactDraft = formattedValue
+                    exactInvalid = false
+                    showExactInput = true
+                },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Slider(
-            value = value.toFloat().coerceIn(min.toFloat(), max.toFloat()),
-            onValueChange = { raw ->
-                val stepped = if (step > 0) {
-                    (Math.round(raw / step) * step).coerceIn(min, max)
-                } else raw.toDouble().coerceIn(min, max)
-                onChange(stepped)
+        // The full 48dp row is the real pointer + semantics target. Material3 Slider's
+        // pointer input only covers its 20dp visual layout, so it is used here as a
+        // disabled visual primitive while this container owns tap, horizontal drag and
+        // TalkBack SetProgress over the entire 48dp height.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Rm42Design.controlMinTouchTarget)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = "$label：$formattedValue$unit"
+                    progressBarRangeInfo = ProgressBarRangeInfo(
+                        current = sliderState.value,
+                        range = safeMin.toFloat()..safeMax.toFloat(),
+                        steps = semanticsSteps,
+                    )
+                    setProgress { raw ->
+                        val snapped = snapToStep(raw.toDouble())
+                        sliderState.value = snapped.toFloat()
+                        onChangeState.value(snapped)
+                        true
+                    }
+                }
+                .pointerInput(safeMin, safeMax, step) {
+                    val thumbPadding = (Rm42Design.sliderThumbSize / 2).toPx()
+                    val usableWidth = (size.width - thumbPadding * 2f).coerceAtLeast(1f)
+                    fun valueAt(x: Float): Double {
+                        val fraction = ((x - thumbPadding) / usableWidth).coerceIn(0f, 1f)
+                        return safeMin + fraction * (safeMax - safeMin)
+                    }
+                    fun commit(raw: Double) {
+                        val snapped = snapRm42SliderValue(raw, safeMin, safeMax, step)
+                        if (kotlin.math.abs(snapped - sliderState.value.toDouble()) > 1e-6) {
+                            sliderState.value = snapped.toFloat()
+                            onChangeState.value(snapped)
+                        }
+                    }
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val startX = down.position.x
+                        val startValue = sliderState.value.toDouble()
+                        var dragging = false
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            val dx = change.position.x - startX
+                            if (!dragging && kotlin.math.abs(dx) > viewConfiguration.touchSlop) dragging = true
+                            if (dragging) {
+                                commit(startValue + (dx / usableWidth) * (safeMax - safeMin))
+                                change.consume()
+                            }
+                        }
+                        if (!dragging) commit(valueAt(startX))
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Slider(
+                state = sliderState,
+                onValueChange = {},
+                enabled = false,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clearAndSetSemantics { },
+                colors = sliderColors,
+                interactionSource = interactionSource,
+                thumb = {
+                    SliderDefaults.Thumb(
+                        interactionSource = interactionSource,
+                        // Keep the 20dp thumb visible on both light and dark surfaces.
+                        // The disabled Material3 visual primitive otherwise collapses its
+                        // default surface-colored thumb into the background and leaves
+                        // only a track gap; primary matches the pre-4.2.1-refinement thumb.
+                        colors = SliderDefaults.colors(
+                            thumbColor = Rm42Design.sliderThumbBorderColor,
+                            disabledThumbColor = Rm42Design.sliderThumbBorderColor,
+                        ),
+                        thumbSize = DpSize(Rm42Design.sliderThumbSize, Rm42Design.sliderThumbSize),
+                        enabled = false,
+                    )
+                },
+                track = { state ->
+                    SliderDefaults.Track(
+                        sliderState = state,
+                        modifier = Modifier.height(Rm42Design.sliderTrackHeight),
+                        colors = sliderColors,
+                        enabled = false,
+                        trackCornerSize = 99.dp,
+                    )
+                },
+            )
+        }
+    }
+    if (showExactInput) {
+        AlertDialog(
+            onDismissRequest = { showExactInput = false },
+            title = { Text(label, style = MaterialTheme.typography.titleMedium) },
+            text = {
+                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
+                    OutlinedTextField(
+                        value = exactDraft,
+                        onValueChange = { raw ->
+                            exactDraft = raw
+                            exactInvalid = Rm4DisplayFormat.parseParameterInput(raw, safeMin, safeMax) == null
+                        },
+                        label = { Text(if (unit.isBlank()) rm4UiText("数值", "Value") else rm4UiText("数值（$unit）", "Value ($unit)")) },
+                        isError = exactInvalid,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        rm4UiText(
+                            "范围 ${formatRm4Number(safeMin)}–${formatRm4Number(safeMax)}$unit",
+                            "Range ${formatRm4Number(safeMin)}–${formatRm4Number(safeMax)}$unit",
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (exactInvalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             },
-            modifier = Modifier.fillMaxWidth().semantics {
-                contentDescription = "$label：$formattedValue$unit"
+            confirmButton = {
+                TextButton(onClick = {
+                    val parsed = Rm4DisplayFormat.parseParameterInput(exactDraft, safeMin, safeMax)
+                    if (parsed != null) {
+                        onChange(parsed)
+                        showExactInput = false
+                    } else {
+                        exactInvalid = true
+                    }
+                }) { Text(rm4UiText("确定", "OK")) }
             },
-            valueRange = min.toFloat()..max.toFloat(),
+            dismissButton = {
+                TextButton(onClick = { showExactInput = false }) { Text(rm4UiText("取消", "Cancel")) }
+            },
         )
     }
+}
+
+private fun snapRm42SliderValue(raw: Double, min: Double, max: Double, step: Double): Double {
+    val clamped = raw.coerceIn(min, max)
+    return if (step > 0 && (max - min) / step <= 10_000.0) {
+        (Math.round(clamped / step) * step).coerceIn(min, max)
+    } else clamped
 }
 
 private fun formatRm4Number(value: Double): String = when {

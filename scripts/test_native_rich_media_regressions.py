@@ -83,7 +83,9 @@ class NativeRichMediaContractTest(unittest.TestCase):
         self.assertIn('"data_card" -> RichDataCard(block)', renderer)
         self.assertIn("Rm4DisplayFormat.parameterLabel(spec.name)", renderer)
         self.assertIn("Rm4DisplayFormat.number(value)", renderer)
-        self.assertIn("Rm4DisplayFormat.number(raw, digits)", renderer)
+        result_layout = read(ROOT / "app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm4ResultLayout.kt")
+        self.assertIn("Rm4DisplayFormat.outputNumber(it, output.digits)", result_layout)
+        self.assertIn("Rm4ResultLayout.plan(", renderer)
         self.assertTrue(DISPLAY_FORMAT.is_file())
 
     def test_native_pipeline_is_offline_and_does_not_create_extra_model_requests(self):

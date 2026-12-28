@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -44,6 +45,7 @@ import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.ZoomIn
 import me.rerere.hugeicons.stroke.ZoomOut
 import me.rerere.rikkahub.ui.components.rm4.rm4UiText
+import me.rerere.rikkahub.ui.theme.Rm42Design
 import me.rerere.rikkahub.ui.theme.RmInset
 import me.rerere.rikkahub.ui.theme.RmSpace
 import kotlin.math.roundToInt
@@ -69,21 +71,27 @@ fun MathBlock(
     Column(modifier = modifier) {
         // 公式保持整段可用宽度；横向滚动由 LatexBlock 唯一持有，外层不再叠加横向滚动，
         // 避免内层收到无限最大宽度导致测量异常。
-        Box(
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.62f),
+            shape = Rm42Design.panelShape,
             modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.CenterStart,
         ) {
-            LatexBlock(
-                latex = latex,
-                modifier = Modifier.padding(RmSpace.Sm.value),
-                fontSize = textSize,
-                color = textColor,
-            )
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = RmSpace.Tight.value),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                LatexBlock(
+                    latex = latex,
+                    modifier = Modifier.padding(RmSpace.Sm.value),
+                    fontSize = textSize,
+                    color = textColor,
+                )
+            }
         }
         if (isLongFormula) {
             TextButton(
                 onClick = { showSource = false; expanded = true },
-                modifier = Modifier.align(Alignment.End),
+                modifier = Modifier.align(Alignment.End).heightIn(min = Rm42Design.controlMinTouchTarget),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = RmSpace.Sm.value, vertical = RmSpace.Hairline.value),
             ) {
                 Text(rm4UiText("全屏", "Full screen"), style = MaterialTheme.typography.labelSmall)
@@ -155,10 +163,16 @@ private fun FormulaReaderDialog(
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    TextButton(onClick = onCopy) {
+                    TextButton(
+                        onClick = onCopy,
+                        modifier = Modifier.heightIn(min = Rm42Design.controlMinTouchTarget),
+                    ) {
                         Text(rm4UiText("复制 LaTeX", "Copy LaTeX"))
                     }
-                    TextButton(onClick = onClose) {
+                    TextButton(
+                        onClick = onClose,
+                        modifier = Modifier.heightIn(min = Rm42Design.controlMinTouchTarget),
+                    ) {
                         Text(rm4UiText("关闭", "Close"))
                     }
                 }
@@ -191,7 +205,7 @@ private fun FormulaReaderDialog(
                         IconButton(
                             onClick = { zoom = FormulaZoomSteps[zoomIndex - 1] },
                             enabled = canZoomOut,
-                            modifier = Modifier.size(36.dp),
+                            modifier = Modifier.size(Rm42Design.controlMinTouchTarget),
                         ) {
                             Icon(
                                 imageVector = HugeIcons.ZoomOut,
@@ -206,7 +220,7 @@ private fun FormulaReaderDialog(
                         IconButton(
                             onClick = { zoom = FormulaZoomSteps[zoomIndex + 1] },
                             enabled = canZoomIn,
-                            modifier = Modifier.size(36.dp),
+                            modifier = Modifier.size(Rm42Design.controlMinTouchTarget),
                         ) {
                             Icon(
                                 imageVector = HugeIcons.ZoomIn,
