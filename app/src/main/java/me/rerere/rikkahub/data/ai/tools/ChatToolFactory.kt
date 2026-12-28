@@ -37,7 +37,9 @@ private const val MAX_TOOL_OUTPUT_CHARS = 32 * 1024
 private const val TOOL_OUTPUT_PREVIEW_CHARS = 4 * 1024
 
 // 搜索结果的体积由用户设置的结果数决定，且结果列表 UI 与引用跳转都依赖完整的 JSON 结构，不参与截断
-private val TOOLS_WITHOUT_OUTPUT_TRUNCATION = setOf("search_web", "search_images")
+// rich_media 的信封同样要原样保留：内联渲染从 output 反解 document，截断成文件指针后本地组件读不到、
+// 会退化成普通工具步骤。文档本身已被 Rm4RichProtocol 的块数/字段/字节上限约束，不存在无界输出风险。
+internal val TOOLS_WITHOUT_OUTPUT_TRUNCATION = setOf("search_web", "search_images", "rich_media")
 
 internal fun shouldUseExternalWebSearch(assistant: Assistant, model: Model): Boolean {
     return assistant.enableWebSearch && BuiltInTools.Search !in model.tools

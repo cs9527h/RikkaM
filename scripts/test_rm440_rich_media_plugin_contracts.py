@@ -127,6 +127,16 @@ class RichMediaToolContractTest(unittest.TestCase):
         # 空工具列表（用户主动关闭）不追加
         self.assertIn("assistant.localTools.isNotEmpty()", normalization)
 
+    def test_rich_media_envelope_is_excluded_from_output_truncation(self) -> None:
+        factory = read(TOOL_FACTORY)
+        # 内联渲染从 output 反解 document；截断成文件指针后本地组件读不到，必须原样保留信封。
+        self.assertIn("TOOLS_WITHOUT_OUTPUT_TRUNCATION", factory)
+        self.assertIn('"rich_media"', factory)
+        self.assertRegex(
+            factory,
+            r"TOOLS_WITHOUT_OUTPUT_TRUNCATION\s*=\s*setOf\([^)]*\"rich_media\"[^)]*\)",
+        )
+
 
 class RichMediaRenderingContractTest(unittest.TestCase):
     def test_group_parts_classifies_successful_rich_media(self) -> None:
