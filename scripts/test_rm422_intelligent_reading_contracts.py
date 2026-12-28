@@ -89,7 +89,7 @@ class Rm422IntelligentReadingContracts(unittest.TestCase):
 
     def test_streaming_render_reuse_and_semantic_gaps(self):
         renderer = read("app/src/main/java/me/rerere/rikkahub/ui/components/rm4/Rm4RichRenderer.kt")
-        self.assertIn("if (streaming) {\n            emptyList()", renderer)
+        self.assertIn("if (streaming) {\n            emptyList<Rm4ConsistencyIssue>()", renderer)
         self.assertIn("parsed.segments.map { segment ->", renderer)
         self.assertIn("remember(segment, hasRichDocument)", renderer)
         self.assertIn("remember(segment) { Rm4SemanticLayout.organize(segment.document) }", renderer)
