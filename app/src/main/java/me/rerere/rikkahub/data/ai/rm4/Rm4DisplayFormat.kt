@@ -185,7 +185,8 @@ object Rm4DisplayFormat {
 
     /**
      * 计算结果专用带单位格式：14.4 + "W" -> "14.4 W"，空单位不留尾随空格。
-     * 对常见 SI 可加前缀单位，在极小量（|x| < 1e-3）或极大量（|x| >= 1e3）时使用工程前缀；
+     * 对常见 SI 可加前缀单位，在极小量（|x| < 0.1，如 4.7 mA / 2 µA）或极大量（|x| >= 1e3）
+     * 时使用工程前缀；[0.1, 1e3) 区间保持原单位（如 0.5 A、14.4 W）。
      * 温度（°C/℃/°）、百分比（%）、角度与非 SI 单位不会被错误加前缀。
      */
     fun outputQuantity(value: Double, unit: String, digits: Int = DEFAULT_OUTPUT_SIGNIFICANT_DIGITS): String {
@@ -195,7 +196,7 @@ object Rm4DisplayFormat {
         if (value.isNaN() || value.isInfinite()) return outputNumber(value, digits)
         val magnitude = abs(value)
         val effectiveDigits = maxOf(digits.coerceIn(1, 12), DEFAULT_OUTPUT_SIGNIFICANT_DIGITS)
-        return if (magnitude < 1.0e-3 || magnitude >= 1.0e3) {
+        return if (magnitude < 0.1 || magnitude >= 1.0e3) {
             siPrefix(value, trimmedUnit, effectiveDigits)
         } else {
             "${outputNumber(value, digits)} $trimmedUnit"

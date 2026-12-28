@@ -33,6 +33,8 @@ class Rm422DisplayFormatTest {
         assertEquals("12 kV", Rm4DisplayFormat.outputQuantity(12000.0, "V"))
         assertEquals("14.4 W", Rm4DisplayFormat.outputQuantity(14.4, "W"))
         assertEquals("2 V", Rm4DisplayFormat.outputQuantity(2.0, "V"))
+        // [0.1, 1e3) 常规量级保持原单位，避免无意义的毫/千前缀。
+        assertEquals("0.5 A", Rm4DisplayFormat.outputQuantity(0.5, "A"))
 
         // 非 SI 单位不得错误加前缀：数值仍按展示精度格式化，单位原样保留。
         val custom = Rm4DisplayFormat.outputQuantity(0.000002, "件")
