@@ -2557,4 +2557,11 @@
   <string name="about_page_notification_problem">لم تُمنح إذن الإشعارات؛ يظهر تقدم التنزيل داخل التطبيق فقط.</string>
   <string name="update_install_apk_missing">الحزمة لم تعد موجودة. أعد التنزيل.</string>
   <string name="update_install_permission_denied">لا يزال إذن التثبيت غير ممنوح. فعّله في الإعدادات ثم أعد المحاولة.</string>
+
+  <string name="chat_page_select_model_first">اختر نموذجًا أولاً</string>
+  <string name="webview_preview_cache_stale">لم تعد ذاكرة المعاينة متاحة. ارجع وأعد الفتح.</string>
+  <string name="webview_preview_failed">فشلت معاينة الويب</string>
+  <string name="stats_page_cost_estimate">تقدير التكلفة</string>
+  <string name="stats_page_cost_note_unpriced">يُحسب من أسعار الوحدة والتخزين المؤقت لكل نموذج في إعدادات النماذج. %1$d نموذجًا بدون سعر ولم يُحتسب.</string>
+  <string name="stats_page_cost_note">يُحسب من أسعار الوحدة والتخزين المؤقت لكل نموذج، وليس فاتورة المزود.</string>
 </resources>

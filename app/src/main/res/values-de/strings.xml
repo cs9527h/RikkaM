@@ -2557,4 +2557,11 @@ Aktiviere auf der nächsten Bildschirmseite „Unbekannte Apps installieren“ f
   <string name="about_page_notification_problem">Benachrichtigungsberechtigung nicht erteilt; Fortschritt nur in der App sichtbar.</string>
   <string name="update_install_apk_missing">Das Paket existiert nicht mehr. Erneut herunterladen.</string>
   <string name="update_install_permission_denied">Installationsberechtigung weiterhin nicht erteilt. In den Einstellungen aktivieren und erneut versuchen.</string>
+
+  <string name="chat_page_select_model_first">Wähle zuerst ein Modell</string>
+  <string name="webview_preview_cache_stale">Der Vorschau-Cache ist nicht mehr verfügbar. Zurückgehen und erneut öffnen.</string>
+  <string name="webview_preview_failed">Web-Vorschau fehlgeschlagen</string>
+  <string name="stats_page_cost_estimate">Kostenschätzung</string>
+  <string name="stats_page_cost_note_unpriced">Berechnet aus Einheits- und Cache-Preisen pro Modell in den Modelleinstellungen. %1$d Modelle ohne Preis werden ausgeschlossen.</string>
+  <string name="stats_page_cost_note">Berechnet aus Einheits- und Cache-Preisen pro Modell; keine Anbieter-Rechnung.</string>
 </resources>

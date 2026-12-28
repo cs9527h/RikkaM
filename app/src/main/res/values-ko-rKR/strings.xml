@@ -2557,4 +2557,11 @@
   <string name="about_page_notification_problem">알림 권한이 없어 다운로드 진행 상태는 앱에서만 표시됩니다.</string>
   <string name="update_install_apk_missing">패키지가 더 이상 없습니다. 다시 다운로드하세요.</string>
   <string name="update_install_permission_denied">설치 권한이 여전히 없습니다. 설정에서 허용 후 재시도하세요.</string>
+
+  <string name="chat_page_select_model_first">먼저 모델을 선택하세요</string>
+  <string name="webview_preview_cache_stale">미리보기 캐시가 만료되었습니다. 뒤로 돌아가 다시 여세요.</string>
+  <string name="webview_preview_failed">웹 미리보기 실패</string>
+  <string name="stats_page_cost_estimate">비용 예상</string>
+  <string name="stats_page_cost_note_unpriced">모델 설정의 모델별 단가 및 캐시 가격 기준으로 계산합니다. 가격이 설정되지 않은 모델 %1$d개는 제외됩니다.</string>
+  <string name="stats_page_cost_note">모델 설정의 단가 및 캐시 가격 기준으로 계산하며 제공업체 청구서가 아닙니다.</string>
 </resources>

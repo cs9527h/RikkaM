@@ -2557,4 +2557,11 @@
   <string name="about_page_notification_problem">Разрешение на уведомления не выдано; прогресс загрузки виден только в приложении.</string>
   <string name="update_install_apk_missing">Пакет больше не существует. Загрузите заново.</string>
   <string name="update_install_permission_denied">Разрешение на установку всё ещё не выдано. Включите его в настройках и повторите.</string>
+
+  <string name="chat_page_select_model_first">Сначала выберите модель</string>
+  <string name="webview_preview_cache_stale">Кэш предпросмотра больше недоступен. Вернитесь и откройте снова.</string>
+  <string name="webview_preview_failed">Не удалось показать веб-превью</string>
+  <string name="stats_page_cost_estimate">Оценка стоимости</string>
+  <string name="stats_page_cost_note_unpriced">Рассчитано по ценам за единицу и кэш для каждой модели в настройках. %1$d моделей без цены исключены.</string>
+  <string name="stats_page_cost_note">Рассчитано по ценам за единицу и кэш моделей; это не счет провайдера.</string>
 </resources>

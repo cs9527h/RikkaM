@@ -2556,4 +2556,11 @@
   <string name="about_page_notification_problem">ไม่ได้รับอนุญาตแจ้งเตือน ความคืบหน้าการดาวน์โหลดแสดงเฉพาะในแอป</string>
   <string name="update_install_apk_missing">แพ็กเกจไม่มีอยู่แล้ว โปรดดาวน์โหลดอีกครั้ง</string>
   <string name="update_install_permission_denied">ยังไม่ได้อนุญาตการติดตั้ง โปรดเปิดในการตั้งค่าแล้วลองใหม่</string>
+
+  <string name="chat_page_select_model_first">เลือกโมเดลก่อน</string>
+  <string name="webview_preview_cache_stale">แคชตัวอย่างหมดอายุแล้ว โปรดกลับไปเปิดใหม่</string>
+  <string name="webview_preview_failed">ตัวอย่างเว็บล้มเหลว</string>
+  <string name="stats_page_cost_estimate">ประมาณค่าใช้จ่าย</string>
+  <string name="stats_page_cost_note_unpriced">คำนวณจากราคาต่อหน่วยและราคาแคชของแต่ละโมเดลในการตั้งค่าโมเดล มี %1$d โมเดลที่ไม่ได้กำหนดราคา จึงไม่รวมไว้</string>
+  <string name="stats_page_cost_note">คำนวณจากราคาต่อหน่วยและราคาแคชของแต่ละโมเดล ไม่ใช่ใบแจ้งของผู้ให้บริการ</string>
 </resources>

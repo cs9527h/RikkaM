@@ -2555,4 +2555,11 @@ Enable "Install unknown apps" for RikkaM on the next screen; installation contin
   <string name="about_page_notification_problem">Notification permission not granted; download progress shows in-app only.</string>
   <string name="update_install_apk_missing">The package no longer exists. Download again.</string>
   <string name="update_install_permission_denied">Installation permission still not granted. Enable it in Settings and retry.</string>
+
+  <string name="chat_page_select_model_first">Select a model first</string>
+  <string name="webview_preview_cache_stale">The preview cache is no longer available. Go back and reopen.</string>
+  <string name="webview_preview_failed">Web preview failed</string>
+  <string name="stats_page_cost_estimate">Cost estimate</string>
+  <string name="stats_page_cost_note_unpriced">Calculated from per-model unit and cache prices in model settings. %1$d models have no price configured and are excluded.</string>
+  <string name="stats_page_cost_note">Calculated from per-model unit and cache prices in model settings; this is not the provider bill.</string>
 </resources>

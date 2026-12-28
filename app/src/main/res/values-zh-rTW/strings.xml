@@ -2556,4 +2556,11 @@
   <string name="about_page_notification_problem">未授予通知權限，下載進度僅在應用內顯示</string>
   <string name="update_install_apk_missing">安裝包已不存在，請重新下載</string>
   <string name="update_install_permission_denied">尚未允許安裝應用，請至設定開啟後重試</string>
+
+  <string name="chat_page_select_model_first">請先選擇模型</string>
+  <string name="webview_preview_cache_stale">預覽快取已失效，請返回重新開啟</string>
+  <string name="webview_preview_failed">網頁預覽失敗</string>
+  <string name="stats_page_cost_estimate">費用估算</string>
+  <string name="stats_page_cost_note_unpriced">依模型設定中的單價與快取價格計算；%1$d 個模型未設定價格，未計入。</string>
+  <string name="stats_page_cost_note">依模型設定中的單價與快取價格計算，非供應商帳單。</string>
 </resources>

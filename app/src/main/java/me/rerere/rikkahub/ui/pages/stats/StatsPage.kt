@@ -567,7 +567,7 @@ private fun UsageCostCard(
             verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
         ) {
             Text(
-                text = "费用估算",
+                text = stringResource(R.string.stats_page_cost_estimate),
                 style = MaterialTheme.typography.titleMedium,
             )
             costs.forEach { total ->
@@ -587,12 +587,10 @@ private fun UsageCostCard(
                     )
                 }
             }
+            val unpricedNote = stringResource(R.string.stats_page_cost_note_unpriced, unpricedModels)
+            val defaultNote = stringResource(R.string.stats_page_cost_note)
             Text(
-                text = if (unpricedModels > 0) {
-                    "按模型设置里的单价与缓存价计算；$unpricedModels 个模型未配置价格，未计入。"
-                } else {
-                    "按模型设置里的单价与缓存价计算，不是供应商账单。"
-                },
+                text = if (unpricedModels > 0) unpricedNote else defaultNote,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

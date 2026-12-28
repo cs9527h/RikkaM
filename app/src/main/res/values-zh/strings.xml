@@ -2556,4 +2556,11 @@
   <string name="about_page_notification_problem">通知权限未授予，下载进度仅在应用内显示</string>
   <string name="update_install_apk_missing">安装包已不存在，请重新下载</string>
   <string name="update_install_permission_denied">还没有允许安装应用，请在设置里打开后重试</string>
+
+  <string name="chat_page_select_model_first">请先选择模型</string>
+  <string name="webview_preview_cache_stale">预览缓存已失效，请返回重新打开</string>
+  <string name="webview_preview_failed">网页预览失败</string>
+  <string name="stats_page_cost_estimate">费用估算</string>
+  <string name="stats_page_cost_note_unpriced">按模型设置里的单价与缓存价计算；%1$d 个模型未配置价格，未计入。</string>
+  <string name="stats_page_cost_note">按模型设置里的单价与缓存价计算，不是供应商账单。</string>
 </resources>

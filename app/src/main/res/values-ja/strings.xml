@@ -2557,4 +2557,11 @@
   <string name="about_page_notification_problem">通知権限がないため、ダウンロード進捗はアプリ内のみ表示されます。</string>
   <string name="update_install_apk_missing">パッケージが存在しません。再度ダウンロードしてください。</string>
   <string name="update_install_permission_denied">インストール権限がまだ許可されていません。設定で許可して再試行してください。</string>
+
+  <string name="chat_page_select_model_first">先にモデルを選択してください</string>
+  <string name="webview_preview_cache_stale">プレビューキャッシュが失効しました。戻って再度開いてください。</string>
+  <string name="webview_preview_failed">ウェブプレビューに失敗しました</string>
+  <string name="stats_page_cost_estimate">コスト見積もり</string>
+  <string name="stats_page_cost_note_unpriced">モデル設定の単価・キャッシュ価格から計算しています。%1$d 個のモデルは価格未設定のため除外しています。</string>
+  <string name="stats_page_cost_note">モデル設定の単価・キャッシュ価格から計算しており、プロバイダの請求書ではありません。</string>
 </resources>
