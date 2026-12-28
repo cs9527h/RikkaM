@@ -31,7 +31,7 @@ class Rm4NativeRichMediaEnvelopeTest {
     @Test
     fun `successful envelope still parses to a native document`() {
         val envelope = """
-            {"ok":true,"document":{"version":1,"blocks":[{"type":"text","text":"x"}]}}
+            {"ok":true,"document":{"version":1,"blocks":[{"type":"text","text":"x"},{"type":"science_calc","expression":"12/4","label":"I"}]}}
         """.trimIndent()
         assertNotNull(Rm4NativeRichMedia.parseToolEnvelopeDocument(envelope))
     }
