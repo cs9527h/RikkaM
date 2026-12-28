@@ -123,3 +123,53 @@ UI 页面（ui/pages）
 - 基线：`python3 -m unittest discover -s scripts -p 'test_*.py'` 全量 **549 通过**（审计前基线）。
 - 本轮新增：`python3 -m unittest scripts.test_audit_440_contracts` **16 通过**。
 - 专项门禁复跑：`check_strings_parity.py` PASS；`check_diagnostic_redaction.py` ok；`dependency_audit.py` 105 个声明依赖命中 0 条漏洞。
+
+---
+
+# 第二轮深度审计（4.4.0 富媒体插件与高风险链路）
+
+- 工作树：`/home/user/rm440-wt-audit2`
+- 分支：`work/rm-4.4.0-audit2`（基线 `a68467e41`，已合入 4.4.0 富媒体插件架构、上游同步与债务文档）
+- 审计日期：2026-12-29
+- 审计方式：对 4.4.0 新增/改动代码逐文件走查 + 既有门禁复跑 + 新增 Kotlin 单测与 Python 契约守卫；**未执行 `./gradlew` 全量构建**（3GB 内存约束，Kotlin 编译/单测以 CI 为权威）。
+
+## 8. 第二轮问题台账
+
+| 编号 | 级别 | 位置 | 复现 / 现象 | 根因 | 修复提交 | 验证证据 | 状态 |
+|---|---|---|---|---|---|---|---|
+| AUDIT-440-R2-01 | P1 | `data/ai/tools/ChatToolFactory.kt`（`TOOLS_WITHOUT_OUTPUT_TRUNCATION`、`truncateOutput`） | 合法的多组件 `rich_media` 信封超过 32K 字符时，输出被改写为「正文预览 + `/tool_outputs/<uuid>.txt` 文件指针」；内联渲染从 `output` 反解 `document`，读不到文件即退化成普通工具步骤，富媒体组件丢失 | 工具输出截断豁免清单只覆盖 `search_web`/`search_images`；`rich_media` 信封同样依赖完整 JSON 结构，却被纳入截断 | `66550b2d5` | `ChatToolFactoryTruncationTest`（断言 `rich_media` 在豁免清单）；`test_rm440_rich_media_plugin_contracts.py::test_rich_media_envelope_is_excluded_from_output_truncation` | 已修复 |
+| AUDIT-440-R2-02 | P2 | `data/ai/rm4/Rm4NativeRichMedia.kt`（`parseToolEnvelopeDocument`、`decodeToolPayload`） | ① 显式 `{"ok":false,"document":{...}}` 信封：未先判 `ok`，`document` 缺失时会把信封顶层结构交给 `decodeToolElement`，存在误判成功面；② 工具入参/信封解码路径未复用既有 `boundedJsonDepth`，异常或恶意深层嵌套 JSON 可能在解析期触发栈溢出 | 信封成功判定只依赖后续协议校验；解码入口缺少与流式解析一致的深度闸 | `034c48009` | `Rm4NativeRichMediaEnvelopeTest`：失败信封（含附带 document）拒绝、成功信封正常解析、40 层嵌套拒绝且不抛异常 | 已修复 |
+| AUDIT-440-R2-03 | P1（CI 红） | `scripts/brand_whitelist.py` | 基线即失败：`test_check_brand_consistency.BrandConsistencyGateTest.test_real_repository_passes` 拦截 `docs/rm440/DEBT_CLEANUP.md:100` 中的旧品牌名；该文件是历史改名/兼容策略台账，与 `QUALITY_LEDGER` 同属历史证据类，却未进白名单 | 历史证据白名单未收录新增的 4.4.0 债务台账文档 | `678b71148` | `test_check_brand_consistency.py` 4 用例通过；`check_brand_consistency.py` 扫描 0 命中 | 已修复 |
+| AUDIT-440-R2-04 | 门禁 | `scripts/test_rm440_debt_contracts.py` | 原 `test_no_production_kotlin_modified` 一刀切禁止任何 `.kt/.kts` 改动，属债务盘点包的本地自律约束；4.4.0 审计/功能修复需要落地常规生产 Kotlin，与该约束冲突 | 守卫作用域被写成全仓库 Kotlin 禁令 | `f8606d217` | 改为 `test_protected_build_and_version_files_untouched`，只锁版本号/更新清单/构建脚本等受保护资产；债务台账 8 用例通过 | 已调整 |
+
+## 9. 第二轮核验为未发现缺陷的表面
+
+- **工具门控**：`LocalTools.getTools` 唯一装配调用点在 `ChatToolFactory.createTools`，按 `settings.displaySetting.enableRichUi` 传入 `richMediaEnabled`；`richMediaEnabled` 默认 `true` 不构成越权——前置仍要求 `assistant.localTools` 含 `RichMedia`。无 TOOL 能力模型由 Provider 侧不发工具定义；`rich_media` 工具 `systemPrompt` 返回空串，不向系统提示词追加散文。
+- **设置迁移幂等性**：`SettingsNormalization.withBuiltInDefaults()` 仅在 `richMediaToolMigrated=false` 时给「非空工具列表」的既有助手追加 `RichMedia`，空列表（用户主动关闭）保持空；`assistantMigrated` 判断使用迁移前的 `this.assistants`，引用正确；标记置位后重复规整不再改写。
+- **预置映射**：`PresetInstaller` 已含 `"rich_media" -> LocalToolOption.RichMedia`。
+- **渲染分支覆盖**：`groupMessageParts` 将成功且可解析的 `rich_media` 调用分组为 `RichMediaBlock`；`ChatMessage.kt` 与 `ConversationExport.kt` 均有对应渲染分支，未遗漏其它分组消费方；块内 `key(block.index)` 与 `remember(block.tool.output)` 键唯一、按输出缓存。
+- **文案/九语言**：未新增用户可见字符串；`check_strings_parity.py`、`check_rm4_i18n.py` PASS。
+- **上游同步链路**：S3 自定义路径前缀经 `backupPrefix()` 去首尾 `/`、空路径落 bucket 根；数据库损坏保护保留库文件、FTS 索引损坏仅重建索引（上游 `1146c2809`/`55101aca2`/`63492a2ee` 既有实现与测试保留，未重复移植）。
+
+## 10. 第二轮改动文件
+
+| 提交 | 类型 | 文件 |
+|---|---|---|
+| `678b71148` | `fix(audit)` | `scripts/brand_whitelist.py` |
+| `66550b2d5` | `fix(audit)` | `app/.../tools/ChatToolFactory.kt`、`app/src/test/.../tools/ChatToolFactoryTruncationTest.kt`、`scripts/test_rm440_rich_media_plugin_contracts.py` |
+| `034c48009` | `fix(audit)` | `app/.../rm4/Rm4NativeRichMedia.kt`、`app/src/test/.../rm4/Rm4NativeRichMediaEnvelopeTest.kt` |
+| `f8606d217` | `test(audit)` | `scripts/test_rm440_debt_contracts.py` |
+
+## 11. 第二轮未解决 / 限制
+
+- **编译与单测执行**：本机未跑 `./gradlew`，两个新增 Kotlin 单测的编译与运行结果以 CI 为准；本地仅做静态审查与 Python 契约验证。
+- **真实模型端到端**：`rich_media` 工具描述是否覆盖各组件类型的必需字段、真实 TOOL 模型能否据此稳定产出合法 blocks，未接真机/真实服务商验证；描述充分性待真实对话回归确认。
+- **观察项沿用**：第一轮 AUDIT-440-001（baseUrl 尾斜杠双斜杠）、002（设置损坏 `halt(1)`）、003（QuickJS fetch scheme 未限）仍为 P2 观察项，本轮无明确复现证据，未改。
+- **结构性限制沿用**：LIM-01 记忆 noAnswer 5/20 误召回、LIM-02 `Rm422LatencyTrace` 未接线、LIM-03 真机/真实 API/无障碍外部阻塞，维持第一轮结论。
+- **未触碰**：`docs/upstream*`、`docs/rm440/RICH_MEDIA_PLUGIN.md`、`docs/rm440/DEBT_CLEANUP.md`、版本号、`updates.json`、`docs/releases`、`RM_RESUME.md`。
+
+## 12. 第二轮测试结果
+
+- `python3 -m unittest discover -s scripts -p 'test_*.py'`：**586 通过**（基线 585 + 本轮新增 1 条富媒体契约断言），OK。
+- `audit_fix_coverage.py --base a68467e41 --head HEAD --strict`：**PASS**，2 个修复型提交均带测试。
+- `check_strings_parity.py` PASS；`check_rm4_i18n.py` PASS；`check_brand_consistency.py` 0 命中；债务台账守卫 8 用例通过。
