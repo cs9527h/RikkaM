@@ -1,14 +1,19 @@
 {
-  "version": "4.2.1",
+  "version": "4.2.2",
   "measured": false,
-  "physicalDeviceStatus": "unmeasured_for_4.2.1",
-  "source": "4.2.1 原生富媒体视觉精修与交互体验升级正式版：仅 API35 x86_64 模拟器验收，未做真机性能、耗电与长期运行复测",
+  "physicalDeviceStatus": "unmeasured_for_4.2.2",
+  "source": "4.2.2 轻量化原生富媒体与智能阅读体验升级候选：仅 API35 x86_64 模拟器验收，未做真机性能、耗电与长期运行复测",
   "device": "未做真机采样（仅 API35 x86_64 模拟器）",
   "buildType": "release",
   "thresholdPercent": 10,
   "metrics": {},
-  "note": "4.2.1 正式发布未做真机性能、耗电与长期运行复测，不将模拟器结果当作真机性能结论；4.2.0 vs 4.2.1 模拟器对照与限制见 docs/acceptance/rm421/README.md 与 docs/releases/4.2.1.md。",
+  "note": "4.2.2 为开发候选，未正式发布；真机性能、耗电与长期运行未复测；模拟器对照与限制见 docs/rm422/README.md。",
   "versionHistory": [
+    {
+      "version": "4.2.2",
+      "measured": "unmeasured",
+      "source": "轻量化原生富媒体与智能阅读候选：提示词/解析/渲染优化，真机未复测"
+    },
     {
       "version": "4.2.1",
       "measured": "unmeasured",

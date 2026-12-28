@@ -141,6 +141,7 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4ChemScript
 import me.rerere.rikkahub.data.ai.rm4.Rm4ChemistryFormatter
 import me.rerere.rikkahub.data.ai.rm4.Rm4EquationReferences
 import me.rerere.rikkahub.data.ai.rm4.Rm4ConsistencyIssue
+import me.rerere.rikkahub.data.ai.rm4.Rm4IncrementalParseCache
 import me.rerere.rikkahub.data.ai.rm4.Rm4DisplayMetrics
 import me.rerere.rikkahub.data.ai.rm4.Rm4DisplayMode
 import me.rerere.rikkahub.data.ai.rm4.Rm4ExplanationConsistency
@@ -297,7 +298,8 @@ fun Rm4MessageContent(
     displayMode: Rm4DisplayMode? = null,
     onClickCitation: (String) -> Unit = {},
 ) {
-    val prepared = remember(content, streaming) { Rm4NativeRichMedia.prepare(content, streaming = streaming) }
+    // 4.2.2：流式期间复用已稳定前缀的解析结果，只重解析未闭合围栏尾部；等价性与回退由缓存实现保证。
+    val prepared = remember(content, streaming) { Rm4IncrementalParseCache.prepare(content, streaming = streaming) }
     val visibleParsed = prepared.result
     val pendingRichBlock = prepared.pending
     if (!visibleParsed.hasProtocol) {
@@ -319,10 +321,16 @@ fun Rm4MessageContent(
         }
         return
     }
-    val consistencyIssues = remember(visibleParsed) {
-        val markdown = visibleParsed.segments.filterIsInstance<Rm4RichSegment.Markdown>().joinToString("\n") { it.text }
-        val blocks = visibleParsed.segments.filterIsInstance<Rm4RichSegment.Component>().flatMap { it.document.blocks }
-        Rm4ExplanationConsistency.check(markdown, blocks)
+    // 流式生成期间不逐帧做解释一致性抽检：结论尚未完整时既会误报又浪费主线程，
+    // 完成后再做一次确定性校验。
+    val consistencyIssues = remember(visibleParsed, streaming) {
+        if (streaming) {
+            emptyList<Rm4ConsistencyIssue>()
+        } else {
+            val markdown = visibleParsed.segments.filterIsInstance<Rm4RichSegment.Markdown>().joinToString("\n") { it.text }
+            val blocks = visibleParsed.segments.filterIsInstance<Rm4RichSegment.Component>().flatMap { it.document.blocks }
+            Rm4ExplanationConsistency.check(markdown, blocks)
+        }
     }
     val activeMode = displayMode ?: currentRm4Mode()
     val sharedParams = remember { Rm4SharedParameterState() }
@@ -413,35 +421,49 @@ fun Rm4ParsedContent(
 ) {
     val sharedParams = LocalRm4SharedParams.current ?: remember { Rm4SharedParameterState() }
     val hasRichDocument = parsed.segments.any { it is Rm4RichSegment.Component }
-    val prepared = remember(parsed, hasRichDocument) {
-        parsed.segments.map { segment ->
-            when (segment) {
-                is Rm4RichSegment.Markdown -> {
-                    val split = if (hasRichDocument) {
+    // 4.2.2：按 segment 粒度 remember，流式期间已完成的正文/组件段不会因尾部增长而重复做
+    // 技术文本拆分与语义布局整理；只重算新增或变化的段。
+    val prepared = parsed.segments.map { segment ->
+        when (segment) {
+            is Rm4RichSegment.Markdown -> {
+                val split = remember(segment, hasRichDocument) {
+                    if (hasRichDocument) {
                         Rm4SemanticLayout.splitTechnicalMarkdown(segment.text)
                     } else {
                         Rm4MarkdownTechnicalSplit(cleanMarkdown = segment.text)
                     }
-                    Rm4PreparedSegment(
-                        segment = segment,
-                        cleanMarkdown = split.cleanMarkdown,
-                        hiddenText = split.hiddenSections,
-                    )
                 }
-                is Rm4RichSegment.Component -> Rm4PreparedSegment(
+                Rm4PreparedSegment(
                     segment = segment,
-                    layout = Rm4SemanticLayout.organize(segment.document),
+                    cleanMarkdown = split.cleanMarkdown,
+                    hiddenText = split.hiddenSections,
                 )
-                is Rm4RichSegment.Invalid -> Rm4PreparedSegment(segment = segment)
             }
+            is Rm4RichSegment.Component -> Rm4PreparedSegment(
+                segment = segment,
+                layout = remember(segment) { Rm4SemanticLayout.organize(segment.document) },
+            )
+            is Rm4RichSegment.Invalid -> Rm4PreparedSegment(segment = segment)
         }
     }
     val technicalBlocks = prepared.flatMap { it.layout?.technicalBlocks.orEmpty() }
     val technicalText = prepared.flatMap { it.hiddenText }
     val metrics = currentRm4Metrics()
     CompositionLocalProvider(LocalRm4SharedParams provides sharedParams) {
-        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(RmSpace.Md.value * metrics.contentGapScale)) {
-            prepared.forEach { item ->
+        Column(modifier = modifier) {
+            prepared.forEachIndexed { index, item ->
+                if (index > 0) {
+                    // 4.2.2 语义间距：正文与相邻组件紧密衔接（8dp 档），不同组件块之间保留模式间距。
+                    val previous = prepared[index - 1].segment
+                    val gap = if (
+                        previous is Rm4RichSegment.Markdown || item.segment is Rm4RichSegment.Markdown
+                    ) {
+                        RmSpace.Sm.value * metrics.contentGapScale
+                    } else {
+                        RmSpace.Md.value * metrics.contentGapScale
+                    }
+                    Spacer(Modifier.height(gap))
+                }
                 when (val segment = item.segment) {
                     is Rm4RichSegment.Markdown -> {
                         val clean = item.cleanMarkdown.orEmpty().trim()
@@ -470,6 +492,7 @@ fun Rm4ParsedContent(
                 }
             }
             if (technicalBlocks.isNotEmpty() || technicalText.isNotEmpty()) {
+                Spacer(Modifier.height(RmSpace.Sm.value * metrics.contentGapScale))
                 Rm4TechnicalDetails(technicalBlocks, technicalText)
             }
         }

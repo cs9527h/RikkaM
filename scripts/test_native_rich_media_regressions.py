@@ -29,7 +29,12 @@ def read(path: Path) -> str:
 class NativeRichMediaContractTest(unittest.TestCase):
     def test_renderer_uses_independent_local_pipeline_not_protocol_only(self):
         renderer = read(RENDERER)
-        self.assertIn("Rm4NativeRichMedia.prepare(content, streaming = streaming)", renderer)
+        # 4.2.2 起渲染入口经流式增量缓存复用已稳定前缀，缓存内部仍委托本地 Rm4NativeRichMedia.prepare。
+        if "Rm4IncrementalParseCache.prepare(content, streaming = streaming)" in renderer:
+            cache = read(APP / "data/ai/rm4/Rm4IncrementalParseCache.kt")
+            self.assertIn("Rm4NativeRichMedia.prepare(", cache)
+        else:
+            self.assertIn("Rm4NativeRichMedia.prepare(content, streaming = streaming)", renderer)
         self.assertNotIn("Rm4RichProtocol.parse(content)", renderer)
         self.assertIn("Rm4NativeRichMedia.safeFallbackMarkdown(segment.raw)", renderer)
 
@@ -93,7 +98,13 @@ class NativeRichMediaContractTest(unittest.TestCase):
         for banned in ("okhttp", "HttpURL", "ChatRequest", "AiService", "generateText", "Provider"):
             self.assertNotIn(banned, native)
         renderer = read(RENDERER)
-        self.assertIn("Rm4NativeRichMedia.prepare(content, streaming = streaming)", renderer)
+        if "Rm4IncrementalParseCache.prepare(content, streaming = streaming)" in renderer:
+            cache = read(APP / "data/ai/rm4/Rm4IncrementalParseCache.kt")
+            self.assertIn("Rm4NativeRichMedia.prepare(", cache)
+            for banned in ("okhttp", "HttpURL", "ChatRequest", "AiService", "generateText", "Provider"):
+                self.assertNotIn(banned, cache)
+        else:
+            self.assertIn("Rm4NativeRichMedia.prepare(content, streaming = streaming)", renderer)
         self.assertIn("Rm4ScienceOperations.executeEvaluateReal", renderer)
         message = read(CHAT_MESSAGE)
         self.assertIn("streaming = streamingText", message)

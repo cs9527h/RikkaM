@@ -1,0 +1,291 @@
+{
+  "schemaVersion": 1,
+  "workPackage": "rm422-natural-questions",
+  "version": "4.2.2",
+  "branch": "feat/rm-4.2.2-intelligent-reading",
+  "scope": "固定输出（预置模型回复）在生产解析/渲染管线下的验收语料；不代表真实模型 API 多轮生成验收。本环境无真实外部模型 API Key，真实模型生成验收处于阻塞状态。",
+  "acceptanceContext": {
+    "toolsDisabled": true,
+    "modelKind": "普通 CHAT 模型（abilities 为空，无 Function Calling）",
+    "newConversation": true,
+    "userMessageContainsProtocolHints": false,
+    "renderPipeline": [
+      "Rm4NativeRichMedia.prepare",
+      "Rm4RichProtocol.parse",
+      "Rm4MessageContent"
+    ]
+  },
+  "questions": [
+    {
+      "id": "rm422-q01",
+      "question": "教我节点电压法",
+      "category": "electrical_engineering",
+      "expectedPresentation": [
+        "plain_text",
+        "equations",
+        "stages",
+        "calc"
+      ],
+      "interactive": true,
+      "protocolUsed": true,
+      "fixedModelOutput": "节点电压法是求解电路的常用方法：选一个节点作为参考点（电位为 0），对其余节点列写 KCL 方程，再联立求解各节点电压。\n\n```rm4-ui\n{\"version\":1,\"title\":\"节点电压法示例\",\"blocks\":[\n  {\"type\":\"heading\",\"kind\":\"h2\",\"text\":\"基本步骤\"},\n  {\"type\":\"stages\",\"id\":\"node-voltage-stages\",\"title\":\"求解步骤\",\"items\":[\n    {\"type\":\"stage\",\"title\":\"选定参考节点\",\"text\":\"把公共接地节点作为参考点，电位记为 0。\"},\n    {\"type\":\"stage\",\"title\":\"列写 KCL 方程\",\"text\":\"对每个独立节点，流出节点的电流之和为 0。\",\"expression\":\"\\\\sum I = 0\"},\n    {\"type\":\"stage\",\"title\":\"代入电导并求解\",\"text\":\"用节点电压表示各支路电流，解出节点电压。\"}\n  ]},\n  {\"type\":\"math\",\"id\":\"node-eq\",\"title\":\"节点电压方程（两节点示例）\",\"text\":\"\\\\frac{U_s - V_n}{R_1} = \\\\frac{V_n}{R_2}\"},\n  {\"type\":\"science_calc\",\"id\":\"node-voltage-calc\",\"group\":\"node-voltage\",\"title\":\"分压电路节点电压\",\"expression\":\"V_n = \\\\frac{U_s R_2}{R_1+R_2}\",\"variables\":[\n    {\"name\":\"Us\",\"label\":\"电源电压\",\"unit\":\"V\",\"min\":1,\"max\":24,\"default\":12,\"step\":1},\n    {\"name\":\"R1\",\"label\":\"电阻 R1\",\"unit\":\"Ω\",\"min\":1,\"max\":20,\"default\":4,\"step\":1},\n    {\"name\":\"R2\",\"label\":\"电阻 R2\",\"unit\":\"Ω\",\"min\":1,\"max\":20,\"default\":8,\"step\":1}\n  ],\"outputs\":[{\"name\":\"Vn\",\"expression\":\"Us*R2/(R1+R2)\",\"unit\":\"V\",\"digits\":3,\"primary\":true}]}\n]}\n```\n",
+      "expectedBlocks": [
+        "heading",
+        "stages",
+        "math",
+        "science_calc"
+      ],
+      "expectedText": [
+        "选定参考节点",
+        "Vn = 8 V"
+      ],
+      "expectedContentDescription": [],
+      "notes": "教学类问题自然带出阶段步骤、方程与一个本地分压计算；计算结果 Vn=8 V 由本地求值器按默认参数算出。"
+    },
+    {
+      "id": "rm422-q02",
+      "question": "从零开始教我一阶微分方程",
+      "category": "mathematics",
+      "expectedPresentation": [
+        "plain_text",
+        "equations",
+        "stages"
+      ],
+      "interactive": true,
+      "protocolUsed": true,
+      "fixedModelOutput": "一阶微分方程是只含一阶导数、不含高阶导数的方程。先从可分离变量型入手：把未知函数与自变量分到等式两侧，再分别积分。\n\n```rm4-ui\n{\"version\":1,\"title\":\"一阶微分方程入门\",\"blocks\":[\n  {\"type\":\"math\",\"id\":\"ode-form\",\"title\":\"可分离变量方程\",\"text\":\"\\\\frac{dy}{dx} = f(x)\\\\,g(y)\"},\n  {\"type\":\"stages\",\"id\":\"ode-stages\",\"title\":\"求解步骤\",\"items\":[\n    {\"type\":\"stage\",\"title\":\"分离变量\",\"text\":\"把含 y 的项与含 x 的项分别移到两侧。\",\"expression\":\"\\\\frac{dy}{g(y)} = f(x)\\\\,dx\"},\n    {\"type\":\"stage\",\"title\":\"两侧积分\",\"text\":\"对两侧分别求不定积分，保留积分常数 C。\",\"expression\":\"\\\\int \\\\frac{dy}{g(y)} = \\\\int f(x)\\\\,dx + C\"},\n    {\"type\":\"stage\",\"title\":\"代入初值\",\"text\":\"若已知初始条件，代入求出常数 C。\"}\n  ]},\n  {\"type\":\"math\",\"id\":\"ode-solution\",\"title\":\"指数增长型示例\",\"text\":\"\\\\frac{dy}{dx} = k y \\\\quad\\\\Rightarrow\\\\quad y = y_0 e^{kx}\"}\n]}\n```\n",
+      "expectedBlocks": [
+        "math",
+        "stages"
+      ],
+      "expectedText": [
+        "分离变量",
+        "两侧积分",
+        "代入初值"
+      ],
+      "expectedContentDescription": [],
+      "notes": "概念教学以公式 + 阶段步骤呈现，不强制加入交互计算或图表。"
+    },
+    {
+      "id": "rm422-q03",
+      "question": "解释正态分布",
+      "category": "statistics",
+      "expectedPresentation": [
+        "plain_text",
+        "equations",
+        "science_plot"
+      ],
+      "interactive": true,
+      "protocolUsed": true,
+      "fixedModelOutput": "正态分布是连续型概率分布，形状为对称钟形曲线；均值决定中心位置，标准差决定曲线宽窄。\n\n```rm4-ui\n{\"version\":1,\"title\":\"正态分布\",\"blocks\":[\n  {\"type\":\"math\",\"id\":\"normal-pdf\",\"title\":\"概率密度函数\",\"text\":\"f(x) = \\\\frac{1}{\\\\sigma\\\\sqrt{2\\\\pi}} e^{-\\\\frac{(x-\\\\mu)^2}{2\\\\sigma^2}}\"},\n  {\"type\":\"science_plot\",\"id\":\"normal-dist-plot\",\"kind\":\"distribution\",\"expression\":\"normal\",\"title\":\"正态分布 PDF 与 CDF\",\"parameters\":[\n    {\"name\":\"mu\",\"min\":-5,\"max\":5,\"default\":0,\"step\":0.1},\n    {\"name\":\"sigma\",\"min\":0.2,\"max\":3,\"default\":1,\"step\":0.1}\n  ]}\n]}\n```\n",
+      "expectedBlocks": [
+        "math",
+        "science_plot"
+      ],
+      "expectedText": [],
+      "expectedContentDescription": [
+        "科学绘图 distribution：PDF；CDF"
+      ],
+      "notes": "统计概念配分布曲线；均值/标准差参数由本地绘图采样，不调用外部模型。"
+    },
+    {
+      "id": "rm422-q04",
+      "question": "帮我理解供给与需求",
+      "category": "economics",
+      "expectedPresentation": [
+        "plain_text",
+        "table",
+        "chart"
+      ],
+      "interactive": false,
+      "protocolUsed": true,
+      "fixedModelOutput": "需求定律：价格上升，需求量下降；供给定律：价格上升，供给量上升。两条曲线相交处为市场均衡。\n\n```rm4-ui\n{\"version\":1,\"title\":\"供给与需求\",\"blocks\":[\n  {\"type\":\"table\",\"id\":\"supply-demand-table\",\"title\":\"价格与供需量对照\",\"columns\":[\"价格（元）\",\"需求量\",\"供给量\"],\"rows\":[[\"10\",\"80\",\"20\"],[\"20\",\"60\",\"40\"],[\"30\",\"40\",\"60\"],[\"40\",\"20\",\"80\"]]},\n  {\"type\":\"chart\",\"id\":\"supply-demand-chart\",\"kind\":\"line\",\"title\":\"需求与供给曲线\",\"labels\":[\"10\",\"20\",\"30\",\"40\"],\"series\":[\n    {\"name\":\"需求量\",\"values\":[80,60,40,20],\"unit\":\"件\"},\n    {\"name\":\"供给量\",\"values\":[20,40,60,80],\"unit\":\"件\"}\n  ],\"xLabel\":\"价格（元）\",\"yLabel\":\"数量（件）\"}\n]}\n```\n",
+      "expectedBlocks": [
+        "table",
+        "chart"
+      ],
+      "expectedText": [
+        "价格（元）",
+        "需求量"
+      ],
+      "expectedContentDescription": [
+        "通用图表 line"
+      ],
+      "notes": "对比类内容用表格 + 折线图，不加入交互滑块。"
+    },
+    {
+      "id": "rm422-q05",
+      "question": "比较几种常见排序算法",
+      "category": "computer_science",
+      "expectedPresentation": [
+        "table",
+        "comparison"
+      ],
+      "interactive": false,
+      "protocolUsed": true,
+      "fixedModelOutput": "常见排序算法在平均时间复杂度、最坏情况、空间复杂度与稳定性上各有取舍。\n\n```rm4-ui\n{\"version\":1,\"title\":\"常见排序算法比较\",\"blocks\":[\n  {\"type\":\"table\",\"id\":\"sort-table\",\"columns\":[\"算法\",\"平均时间\",\"最坏时间\",\"空间\",\"稳定性\"],\"rows\":[\n    [\"冒泡排序\",\"O(n²)\",\"O(n²)\",\"O(1)\",\"稳定\"],\n    [\"快速排序\",\"O(n log n)\",\"O(n²)\",\"O(log n)\",\"不稳定\"],\n    [\"归并排序\",\"O(n log n)\",\"O(n log n)\",\"O(n)\",\"稳定\"],\n    [\"堆排序\",\"O(n log n)\",\"O(n log n)\",\"O(1)\",\"不稳定\"]\n  ]},\n  {\"type\":\"comparison\",\"id\":\"sort-comparison\",\"title\":\"选型要点\",\"columns\":[\"小规模\",\"大规模\",\"需要稳定\"],\"rows\":[[\"插入/冒泡\",\"快排/堆排\",\"归并排序\"]]}\n]}\n```\n",
+      "expectedBlocks": [
+        "table",
+        "comparison"
+      ],
+      "expectedText": [
+        "快速排序",
+        "归并排序"
+      ],
+      "expectedContentDescription": [],
+      "notes": "横向对比用表格与对比块，无需图表或计算。"
+    },
+    {
+      "id": "rm422-q06",
+      "question": "解释光合作用",
+      "category": "biology",
+      "expectedPresentation": [
+        "plain_text",
+        "stages",
+        "callout"
+      ],
+      "interactive": true,
+      "protocolUsed": true,
+      "fixedModelOutput": "光合作用是植物利用光能把二氧化碳和水转化为有机物并释放氧气的过程，分为光反应与暗反应两个阶段。\n\n```rm4-ui\n{\"version\":1,\"title\":\"光合作用\",\"blocks\":[\n  {\"type\":\"stages\",\"id\":\"photosynthesis-stages\",\"title\":\"两个阶段\",\"items\":[\n    {\"type\":\"stage\",\"title\":\"光反应\",\"text\":\"在类囊体薄膜上吸收光能，分解水并生成 ATP 与 NADPH。\"},\n    {\"type\":\"stage\",\"title\":\"暗反应\",\"text\":\"在叶绿体基质中利用 ATP 与 NADPH 固定二氧化碳，合成糖类。\"}\n  ]},\n  {\"type\":\"callout\",\"id\":\"photosynthesis-summary\",\"title\":\"总反应\",\"text\":\"二氧化碳 + 水 → 有机物 + 氧气，条件为光照与叶绿体。\"}\n]}\n```\n",
+      "expectedBlocks": [
+        "stages",
+        "callout"
+      ],
+      "expectedText": [
+        "光反应",
+        "暗反应",
+        "总反应"
+      ],
+      "expectedContentDescription": [],
+      "notes": "生命过程按阶段拆解，结论用提示块收束。"
+    },
+    {
+      "id": "rm422-q07",
+      "question": "帮我制定一个月的学习计划",
+      "category": "planning",
+      "expectedPresentation": [
+        "timeline",
+        "table"
+      ],
+      "interactive": false,
+      "protocolUsed": true,
+      "fixedModelOutput": "一个月计划按四周递进：先打基础，再做练习，然后综合应用，最后复盘巩固。\n\n```rm4-ui\n{\"version\":1,\"title\":\"四周学习计划\",\"blocks\":[\n  {\"type\":\"timeline\",\"id\":\"plan-timeline\",\"title\":\"周进度\",\"items\":[\n    {\"type\":\"item\",\"title\":\"第 1 周：基础\",\"text\":\"通读核心概念，整理笔记与术语表。\"},\n    {\"type\":\"item\",\"title\":\"第 2 周：练习\",\"text\":\"完成配套例题与基础习题。\"},\n    {\"type\":\"item\",\"title\":\"第 3 周：应用\",\"text\":\"做综合项目，连接知识点。\"},\n    {\"type\":\"item\",\"title\":\"第 4 周：复盘\",\"text\":\"错题回顾、模拟测验并查漏补缺。\"}\n  ]},\n  {\"type\":\"table\",\"id\":\"plan-table\",\"title\":\"每周安排\",\"columns\":[\"周次\",\"重点任务\",\"产出\"],\"rows\":[\n    [\"第 1 周\",\"概念学习\",\"笔记与术语表\"],\n    [\"第 2 周\",\"习题训练\",\"错题记录\"],\n    [\"第 3 周\",\"综合项目\",\"可运行示例\"],\n    [\"第 4 周\",\"复盘测验\",\"总结清单\"]\n  ]}\n]}\n```\n",
+      "expectedBlocks": [
+        "timeline",
+        "table"
+      ],
+      "expectedText": [
+        "第 1 周：基础",
+        "复盘测验"
+      ],
+      "expectedContentDescription": [],
+      "notes": "计划类内容用时间线 + 周计划表，不使用计算组件。"
+    },
+    {
+      "id": "rm422-q08",
+      "question": "什么是复利？",
+      "category": "finance",
+      "expectedPresentation": [
+        "plain_text",
+        "equations",
+        "calc"
+      ],
+      "interactive": true,
+      "protocolUsed": true,
+      "fixedModelOutput": "复利是把每期产生的利息并入本金，下期利息按新本金再计算，即“利滚利”。\n\n```rm4-ui\n{\"version\":1,\"title\":\"复利计算\",\"blocks\":[\n  {\"type\":\"math\",\"id\":\"compound-formula\",\"title\":\"复利终值公式\",\"text\":\"F = P_0(1+r)^n\"},\n  {\"type\":\"science_calc\",\"id\":\"compound-calc\",\"group\":\"compound\",\"title\":\"复利终值与利息\",\"variables\":[\n    {\"name\":\"P0\",\"label\":\"本金\",\"unit\":\"元\",\"min\":100,\"max\":100000,\"default\":1000,\"step\":100},\n    {\"name\":\"r\",\"label\":\"年利率\",\"unit\":\"\",\"min\":0.01,\"max\":0.2,\"default\":0.1,\"step\":0.01},\n    {\"name\":\"n\",\"label\":\"年数\",\"unit\":\"年\",\"min\":1,\"max\":30,\"default\":3,\"step\":1}\n  ],\"outputs\":[\n    {\"name\":\"F\",\"expression\":\"P0*(1+r)^n\",\"unit\":\"元\",\"digits\":4,\"primary\":true},\n    {\"name\":\"I\",\"expression\":\"P0*((1+r)^n - 1)\",\"unit\":\"元\",\"digits\":4}\n  ]}\n]}\n```\n",
+      "expectedBlocks": [
+        "math",
+        "science_calc"
+      ],
+      "expectedText": [
+        "F = 1331 元",
+        "I = 331 元"
+      ],
+      "expectedContentDescription": [],
+      "notes": "默认本金 1000 元、年利率 10%、3 年：终值 1331 元、利息 331 元，均为本地确定性计算结果。"
+    },
+    {
+      "id": "rm422-q09",
+      "question": "帮我分析这组数据",
+      "category": "data_analysis",
+      "expectedPresentation": [
+        "plain_text",
+        "table",
+        "chart"
+      ],
+      "interactive": false,
+      "protocolUsed": true,
+      "fixedModelOutput": "以下为一组样例月度数据：先用表格列出原始数值，再用柱状图观察趋势；真实场景中数据来自你提供的文件或粘贴内容。\n\n```rm4-ui\n{\"version\":1,\"title\":\"样例数据分析\",\"blocks\":[\n  {\"type\":\"table\",\"id\":\"data-table\",\"columns\":[\"月份\",\"数值\"],\"rows\":[[\"1 月\",\"18\"],[\"2 月\",\"22\"],[\"3 月\",\"25\"],[\"4 月\",\"31\"],[\"5 月\",\"28\"],[\"6 月\",\"35\"]]},\n  {\"type\":\"chart\",\"id\":\"data-chart\",\"kind\":\"bar\",\"title\":\"月度数值\",\"labels\":[\"1 月\",\"2 月\",\"3 月\",\"4 月\",\"5 月\",\"6 月\"],\"series\":[{\"name\":\"数值\",\"values\":[18,22,25,31,28,35]}],\"yLabel\":\"数值\"}\n]}\n```\n",
+      "expectedBlocks": [
+        "table",
+        "chart"
+      ],
+      "expectedText": [
+        "月份",
+        "1 月"
+      ],
+      "expectedContentDescription": [
+        "通用图表 bar"
+      ],
+      "notes": "数据题用表格 + 柱状图；样例数值仅为固定输出验收数据，真实分析需用户提供实际数据。"
+    },
+    {
+      "id": "rm422-q10",
+      "question": "帮我写一封请假邮件",
+      "category": "writing",
+      "expectedPresentation": [
+        "plain_text"
+      ],
+      "interactive": false,
+      "protocolUsed": false,
+      "fixedModelOutput": "尊敬的老师：\n\n您好！我因身体不适，需要请假一天（本周三），期间落下的课程与作业我会及时补上。\n\n恳请批准。\n\n学生：李明\n",
+      "expectedBlocks": [],
+      "expectedText": [
+        "尊敬的老师",
+        "请假"
+      ],
+      "expectedContentDescription": [],
+      "notes": "写作任务以普通 Markdown 正文交付，不使用 rm4-ui 富媒体协议，不生成交互组件。"
+    },
+    {
+      "id": "rm422-q11",
+      "question": "解释电容的作用",
+      "category": "physics",
+      "expectedPresentation": [
+        "plain_text",
+        "equations",
+        "calc"
+      ],
+      "interactive": true,
+      "protocolUsed": true,
+      "fixedModelOutput": "电容用于储存电荷与电能，常见作用包括滤波、耦合、旁路和稳定电压。电容两端电压不能突变，充放电需要时间。\n\n```rm4-ui\n{\"version\":1,\"title\":\"电容作用\",\"blocks\":[\n  {\"type\":\"math\",\"id\":\"cap-charge\",\"title\":\"电荷与储能\",\"text\":\"Q = C U, \\\\quad W = \\\\frac{1}{2} C U^2\"},\n  {\"type\":\"science_calc\",\"id\":\"cap-calc\",\"group\":\"capacitor\",\"title\":\"电容电荷与储能\",\"variables\":[\n    {\"name\":\"C\",\"label\":\"电容 C\",\"unit\":\"µF\",\"min\":1,\"max\":100,\"default\":10,\"step\":1},\n    {\"name\":\"U\",\"label\":\"电压 U\",\"unit\":\"V\",\"min\":1,\"max\":24,\"default\":12,\"step\":1}\n  ],\"outputs\":[\n    {\"name\":\"Q\",\"expression\":\"C*U\",\"unit\":\"µC\",\"digits\":3,\"primary\":true},\n    {\"name\":\"W\",\"expression\":\"0.5*C*U*U\",\"unit\":\"µJ\",\"digits\":3}\n  ]}\n]}\n```\n",
+      "expectedBlocks": [
+        "math",
+        "science_calc"
+      ],
+      "expectedText": [
+        "Q = 120 µC",
+        "W = 720 µJ"
+      ],
+      "expectedContentDescription": [],
+      "notes": "默认电容 10 µF、电压 12 V：电荷 120 µC、储能 720 µJ，本地求值；不针对特定电路型号硬编码。"
+    },
+    {
+      "id": "rm422-q12",
+      "question": "你好",
+      "category": "greeting",
+      "expectedPresentation": [
+        "plain_text"
+      ],
+      "interactive": false,
+      "protocolUsed": false,
+      "fixedModelOutput": "你好！有什么我可以帮你的吗？",
+      "expectedBlocks": [],
+      "expectedText": [
+        "你好"
+      ],
+      "expectedContentDescription": [],
+      "notes": "纯问候保持简短，不出现任何富媒体协议、JSON 或组件。"
+    }
+  ]
+}

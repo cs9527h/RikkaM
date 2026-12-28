@@ -65,12 +65,12 @@ class Rm4DisplayFormatTest {
 
     @Test
     fun `output formatting never truncates meaningful decimals to fit layout`() {
-        // 14.4 W 不能因 digits=2 被压成 14 W；输出展示下限为 6 位有效数字。
+        // 14.4 W 不能因 digits=2 被压成 14 W；4.2.2 起输出展示下限为 4 位有效数字。
         assertEquals("14.4", Rm4DisplayFormat.outputNumber(14.4, 2))
         assertEquals("14.4 W", Rm4DisplayFormat.outputQuantity(14.4, "W", 2))
-        assertEquals("48.8553", Rm4DisplayFormat.outputNumber(48.855274, 2))
-        assertEquals("0.333333", Rm4DisplayFormat.outputNumber(1.0 / 3.0, 2))
-        assertEquals("1.23457e-4", Rm4DisplayFormat.outputNumber(0.000123456789, 2))
+        assertEquals("48.86", Rm4DisplayFormat.outputNumber(48.855274, 2))
+        assertEquals("0.3333", Rm4DisplayFormat.outputNumber(1.0 / 3.0, 2))
+        assertEquals("1.235e-4", Rm4DisplayFormat.outputNumber(0.000123456789, 2))
         assertEquals("10 W", Rm4DisplayFormat.outputQuantity(10.0, "W"))
         assertEquals("12.345678", Rm4DisplayFormat.outputNumber(12.345678, 8))
         assertEquals("14.4", Rm4DisplayFormat.outputQuantity(14.4, "   "))

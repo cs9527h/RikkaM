@@ -3,10 +3,13 @@ package me.rerere.rikkahub.ui.components.richtext
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,8 +38,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -53,12 +59,20 @@ import kotlin.math.roundToInt
 /** 全屏查看器的字号缩放档（相对正文字号的倍率），保证长公式/矩阵在窄屏也能看清。 */
 private val FormulaZoomSteps = listOf(1f, 1.25f, 1.5f, 1.75f, 2f)
 
-/** 块级公式：占满可用宽度，宽公式由 [LatexBlock] 自带的横向滚动负责；长公式可进入全屏查看器缩放浏览。 */
+/**
+ * 块级公式。
+ *
+ * - 普通公式透明融入正文：不再使用厚重卡片背景，也不常驻复制/全屏按钮；
+ *   上下保留适度内边距，宽公式的横向滚动仍由 [LatexBlock] 唯一持有。
+ * - 普通公式长按即可打开 [FormulaReaderDialog]（复制 LaTeX / 源码 / 缩放 / 关闭）；
+ *   复杂/长公式额外保留轻量“全屏”入口，完整缩放、滚动与全屏能力不变。
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MathBlock(
     latex: String,
     modifier: Modifier = Modifier,
-    fontSize: TextUnit = TextUnit.Unspecified
+    fontSize: TextUnit = TextUnit.Unspecified,
 ) {
     val style = LocalTextStyle.current
     val context = LocalContext.current
@@ -67,32 +81,37 @@ fun MathBlock(
     val textSize = fontSize.takeOrElse { style.fontSize }
     val textColor = style.color.takeOrElse { LocalContentColor.current }
     val isLongFormula = latex.length > 32 || latex.contains("\\\\") || latex.contains("\\begin") || latex.contains('\n')
+    val openReader = { showSource = false; expanded = true }
+    val readerLabel = rm4UiText("长按查看公式", "Long-press to view formula")
 
     Column(modifier = modifier) {
         // 公式保持整段可用宽度；横向滚动由 LatexBlock 唯一持有，外层不再叠加横向滚动，
-        // 避免内层收到无限最大宽度导致测量异常。
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.62f),
-            shape = Rm42Design.panelShape,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Box(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = RmSpace.Tight.value),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                LatexBlock(
-                    latex = latex,
-                    modifier = Modifier.padding(RmSpace.Sm.value),
-                    fontSize = textSize,
-                    color = textColor,
+        // 避免内层收到无限最大宽度导致测量异常。点击区域只承担长按查看入口，不拦截原有滚动行为。
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    role = Role.Button,
+                    onClickLabel = null,
+                    onLongClickLabel = readerLabel,
+                    onLongClick = openReader,
+                    onClick = {},
                 )
-            }
+                .semantics { contentDescription = readerLabel },
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            LatexBlock(
+                latex = latex,
+                modifier = Modifier.padding(vertical = RmSpace.Sm.value, horizontal = RmSpace.Tight.value),
+                fontSize = textSize,
+                color = textColor,
+            )
         }
         if (isLongFormula) {
             TextButton(
-                onClick = { showSource = false; expanded = true },
+                onClick = openReader,
                 modifier = Modifier.align(Alignment.End).heightIn(min = Rm42Design.controlMinTouchTarget),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = RmSpace.Sm.value, vertical = RmSpace.Hairline.value),
+                contentPadding = PaddingValues(horizontal = RmSpace.Sm.value, vertical = RmSpace.Hairline.value),
             ) {
                 Text(rm4UiText("全屏", "Full screen"), style = MaterialTheme.typography.labelSmall)
             }
@@ -144,7 +163,7 @@ private fun FormulaReaderDialog(
                 .padding(RmSpace.Md.value),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = RmInset.Tight.dp,
-            shape = MaterialTheme.shapes.large,
+            shape = Rm42Design.panelShape,
         ) {
             Column(
                 modifier = Modifier

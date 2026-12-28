@@ -1,1 +1,1 @@
-2026-12-25T13:39:00Z candidate 4.1.0 - remove ViewModel context field
+2026-12-28T05:26:00Z candidate 4.2.2 - intelligent reading build
