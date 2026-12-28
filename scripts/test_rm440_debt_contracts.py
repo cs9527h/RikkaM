@@ -3,7 +3,8 @@
 
 只做静态一致性校验：保证 `docs/rm440/DEBT_CLEANUP.md` 结构完整、未完成/阻塞条目
 未被清空、历史台账原文件未被债务盘点工作包改动，以及报告中记录的源码事实
-（Rm422LatencyTrace 默认关闭且未接生产链路）与仓库现状一致。
+（Rm422LatencyTrace 默认关闭）与仓库现状一致。D-038 接线部分已由诊断/性能工作包收口，
+本守卫相应校验既定生产路径上的接线事实与打点隐私口径。
 
 不替代真实 Compose 渲染、仪器化与真机/真实 API 验收。
 """
@@ -103,12 +104,17 @@ class DebtCleanupReportContracts(unittest.TestCase):
         kotlin = [item for item in changed if item.endswith(".kt") or item.endswith(".kts")]
         self.assertEqual(kotlin, [], f"不得改动生产/构建 Kotlin 文件：{kotlin}")
 
-    def test_latency_trace_defaults_off_and_unwired(self):
+    def test_latency_trace_defaults_off_and_wired(self):
+        """D-038 接线部分收口：轨迹仍默认关闭，已接入文档记录的生产请求/渲染链路。
+
+        真实 TTFT/Token 账单测量仍受外部凭据阻塞（见 D-021），本守卫只校验接线事实：
+        默认关闭、生产调用方位于既定路径、打点不传正文/提示词/URL/Key。
+        """
         trace = ROOT / "app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm422LatencyTrace.kt"
         self.assertTrue(trace.is_file())
         text = trace.read_text(encoding="utf-8")
         self.assertRegex(text, r"enabled\s*=\s*AtomicBoolean\(false\)", "默认必须关闭")
-        # 生产源码中除自身文件外不得有调用方（未接生产链路）。
+
         main_src = ROOT / "app/src/main"
         callers = []
         for kt in main_src.rglob("*.kt"):
@@ -116,7 +122,28 @@ class DebtCleanupReportContracts(unittest.TestCase):
                 continue
             if "Rm422LatencyTrace" in kt.read_text(encoding="utf-8", errors="ignore"):
                 callers.append(str(kt.relative_to(ROOT)))
-        self.assertEqual(callers, [], f"LatencyTrace 应未接入生产链路：{callers}")
+
+        expected = {
+            "app/src/main/java/me/rerere/rikkahub/RikkaHubApp.kt",
+            "app/src/main/java/me/rerere/rikkahub/service/ChatService.kt",
+            "app/src/main/java/me/rerere/rikkahub/data/ai/ChatRequestFactory.kt",
+            "app/src/main/java/me/rerere/rikkahub/ui/components/rm4/Rm4RichRenderer.kt",
+            "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatVM.kt",
+        }
+        self.assertTrue(expected.issubset(set(callers)), f"轨迹未接入既定生产路径: {sorted(expected - set(callers))}")
+
+        # 打点调用只允许传 turnId 与阶段枚举；不得把正文/提示词/参数/路径/Key 带进轨迹。
+        import re
+        mark_call = re.compile(r"Rm422LatencyTrace\.mark\(([^)]*)\)")
+        for caller in callers:
+            body = (ROOT / caller).read_text(encoding="utf-8", errors="ignore")
+            for call in mark_call.finditer(body):
+                args = [arg.strip() for arg in call.group(1).split(",") if arg.strip()]
+                self.assertEqual(2, len(args), f"{caller} 打点参数个数异常: {call.group(0)}")
+                self.assertTrue(
+                    args[1].startswith("Rm422LatencyTrace.Stage."),
+                    f"{caller} 第二参不是阶段枚举: {call.group(0)}",
+                )
 
     def test_report_matches_latency_trace_fact(self):
         report = REPORT.read_text(encoding="utf-8")
