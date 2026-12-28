@@ -61,7 +61,7 @@ class Rm422DisplayFormatTest {
     }
 
     @Test
-    fun `edge cases: negative zero NaN infinity and blank unit`() {
+    fun `edge cases negative zero NaN infinity and blank unit`() {
         assertEquals("-1.5", Rm4DisplayFormat.outputNumber(-1.5))
         assertEquals("0", Rm4DisplayFormat.outputNumber(-0.0))
         assertEquals("NaN", Rm4DisplayFormat.outputNumber(Double.NaN))
