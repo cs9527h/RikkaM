@@ -2536,7 +2536,7 @@ Enable "Install unknown apps" for RikkaM on the next screen; installation contin
   <string name="about_page_open_release_page">Open release page</string>
   <string name="about_page_new_prerelease">Pre-release %1$s available</string>
   <string name="about_page_new_version">Version %1$s available</string>
-  <string name="about_page_summary_default">The package's SHA-256, package name, version and signature are verified before handing off to the system installer.</string>
+  <string name="about_page_summary_default">The SHA-256, package name, version and signature of the package are verified before handing off to the system installer.</string>
   <string name="about_page_downloaded_bytes">Downloaded %1$s</string>
   <string name="about_page_download_progress">%1$s / %2$s · %3$d%%</string>
   <string name="about_page_source"> · Source: %1$s</string>
