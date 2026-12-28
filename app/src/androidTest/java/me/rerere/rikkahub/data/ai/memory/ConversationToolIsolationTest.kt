@@ -117,6 +117,7 @@ class ConversationToolIsolationTest {
                     database = database,
                     filesManager = FilesManager(context, FilesRepository(database.managedFileDao()), scope),
                     messageFtsManager = MessageFtsManager(database),
+                    appScope = scope,
                 )
                 block(repository)
             } finally {

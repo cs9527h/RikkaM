@@ -1,15 +1,24 @@
 package me.rerere.rikkahub.data.repository
 
+import android.database.sqlite.SQLiteDatabaseCorruptException
+import android.util.Log
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.PagingSource
 import androidx.paging.map
 import androidx.room.withTransaction
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import me.rerere.ai.ui.UIMessage
+import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.data.datastore.ConversationSortOrder
 import me.rerere.rikkahub.data.db.AppDatabase
 import me.rerere.rikkahub.data.db.dao.ConversationDAO
@@ -34,11 +43,15 @@ class ConversationRepository(
     private val database: AppDatabase,
     private val filesManager: FilesManager,
     private val messageFtsManager: MessageFtsManager,
+    private val appScope: AppScope,
 ) {
     companion object {
         private const val PAGE_SIZE = 20
         private const val INITIAL_LOAD_SIZE = 40
+        private const val TAG = "ConversationRepository"
     }
+
+    private val rebuildIndexMutex = Mutex()
 
     suspend fun hasFileReference(fileUrl: String): Boolean =
         messageNodeDAO.hasFileReference(JsonInstant.encodeToString(fileUrl))
@@ -378,7 +391,7 @@ class ConversationRepository(
             )
             saveMessageNodes(conversation.id.toString(), conversation.messageNodes)
         }
-        messageFtsManager.indexConversation(conversation)
+        withIndexRecovery(Unit) { messageFtsManager.indexConversation(conversation) }
     }
 
     /**
@@ -418,11 +431,15 @@ class ConversationRepository(
             }
         }
         when (plan) {
-            MessageNodeWritePlan.ReplaceAll -> messageFtsManager.indexConversation(conversation)
-            is MessageNodeWritePlan.Tail -> messageFtsManager.indexConversationTail(
-                conversation = conversation,
-                fromNodeIndex = plan.rewriteFrom,
-            )
+            MessageNodeWritePlan.ReplaceAll -> withIndexRecovery(Unit) {
+                messageFtsManager.indexConversation(conversation)
+            }
+            is MessageNodeWritePlan.Tail -> withIndexRecovery(Unit) {
+                messageFtsManager.indexConversationTail(
+                    conversation = conversation,
+                    fromNodeIndex = plan.rewriteFrom,
+                )
+            }
         }
     }
 
@@ -434,7 +451,7 @@ class ConversationRepository(
             conversation
         }
         val conversationId = conversation.id.toString()
-        messageFtsManager.deleteConversation(conversationId)
+        withIndexRecovery(Unit) { messageFtsManager.deleteConversation(conversationId) }
         database.withTransaction {
             // 收藏表和会话没有外键，要单独删
             favoriteDAO.deleteNodeFavoritesOfConversation(conversationId)
@@ -458,23 +475,58 @@ class ConversationRepository(
         keyword: String,
         sort: MessageSearchSort = MessageSearchSort.RELEVANCE,
         assistantId: Uuid? = null,
-    ) = messageFtsManager.search(keyword, sort, assistantId?.let { listOf(it.toString()) })
+    ) = withIndexRecovery(emptyList()) {
+        messageFtsManager.search(keyword, sort, assistantId?.let { listOf(it.toString()) })
+    }
 
     /** 只在 [assistantIds] 这些助手的对话里搜索 */
     suspend fun searchMessagesOfAssistants(keyword: String, assistantIds: Set<Uuid>) =
-        messageFtsManager.search(keyword, MessageSearchSort.RELEVANCE, assistantIds.map { it.toString() })
-
-    suspend fun rebuildAllIndexes(onProgress: (current: Int, total: Int) -> Unit = { _, _ -> }) {
-        messageFtsManager.deleteAll()
-        val allIds = conversationDAO.getAllIds()
-        val total = allIds.size
-        allIds.forEachIndexed { index, id ->
-            val entity = conversationDAO.getConversationById(id) ?: return@forEachIndexed
-            val nodes = loadMessageNodes(entity.id)
-            val conversation = conversationEntityToConversation(entity, nodes)
-            messageFtsManager.indexConversation(conversation)
-            onProgress(index + 1, total)
+        withIndexRecovery(emptyList()) {
+            messageFtsManager.search(keyword, MessageSearchSort.RELEVANCE, assistantIds.map { it.toString() })
         }
+
+    suspend fun rebuildAllIndexes(onProgress: (current: Int, total: Int) -> Unit = { _, _ -> }) =
+        rebuildIndexMutex.withLock {
+            messageFtsManager.deleteAll()
+            val allIds = conversationDAO.getAllIds()
+            val total = allIds.size
+            allIds.forEachIndexed { index, id ->
+                // 读会话和写索引放进同一个事务：事务持有写锁，并发的保存只能整个排在它之前或之后，
+                // 不会在读出旧消息之后、写索引之前插进来，被这里用旧内容覆盖掉新索引
+                database.withTransaction {
+                    val entity = conversationDAO.getConversationById(id) ?: return@withTransaction
+                    val nodes = loadMessageNodes(entity.id)
+                    messageFtsManager.indexConversation(conversationEntityToConversation(entity, nodes))
+                }
+                onProgress(index + 1, total)
+            }
+        }
+
+    /**
+     * 消息索引只是搜索用的派生数据，出错不能连累会话的保存和删除。
+     * 索引报 SQLITE_CORRUPT 且主库完好时，重置索引表、在后台重建全部索引，本次操作返回 [fallback]；
+     * 主库本身损坏则原样抛出。
+     */
+    private suspend fun <T> withIndexRecovery(fallback: T, block: suspend () -> T): T = try {
+        block()
+    } catch (e: SQLiteDatabaseCorruptException) {
+        Log.e(TAG, "withIndexRecovery: message index operation hit corruption", e)
+        // 删表和安排重建要一起做完：调用方（比如被 collectLatest 取消的搜索）若在两者之间被取消，
+        // 索引表已经清空又不会再报错，搜索就一直是空的
+        val recovered = withContext(NonCancellable) {
+            messageFtsManager.resetIfOnlyIndexCorrupt().also { reset ->
+                if (reset) {
+                    appScope.launch {
+                        runCatching { rebuildAllIndexes() }.onFailure {
+                            if (it is CancellationException) throw it
+                            Log.e(TAG, "withIndexRecovery: rebuilding message index failed", it)
+                        }
+                    }
+                }
+            }
+        }
+        if (!recovered) throw e
+        fallback
     }
 
     fun conversationToConversationEntity(conversation: Conversation): ConversationEntity {

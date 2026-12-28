@@ -486,6 +486,7 @@ class MemoryConsolidationEndToEndTest {
         database = db,
         filesManager = FilesManager(context, FilesRepository(db.managedFileDao()), filesScope),
         messageFtsManager = MessageFtsManager(db),
+        appScope = filesScope,
     )
 
     private suspend fun insertConversation(
