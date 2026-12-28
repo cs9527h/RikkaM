@@ -293,10 +293,10 @@ private fun AssistantLocalToolContent(
                 description = R.string.assistant_page_local_tools_science_engine_desc,
             )
             toolItem(
-                title = stringResource(R.string.assistant_page_local_tools_rich_media_title),
-                description = stringResource(R.string.assistant_page_local_tools_rich_media_desc),
                 option = LocalToolOption.RichMedia,
                 icon = HugeIcons.AiMagic,
+                title = R.string.assistant_page_local_tools_rich_media_title,
+                description = R.string.assistant_page_local_tools_rich_media_desc,
             )
             toolItem(
                 option = LocalToolOption.SequentialThinking,
