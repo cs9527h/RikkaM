@@ -233,6 +233,7 @@
   <string name="backup_page_s3">S3</string>
   <string name="backup_page_s3_access_key_id">ID คีย์การเข้าถึง</string>
   <string name="backup_page_s3_bucket">Bucket</string>
+  <string name="backup_page_path">เส้นทาง</string>
   <string name="backup_page_s3_endpoint">Endpoint</string>
   <string name="backup_page_s3_path_style">รูปแบบเส้นทาง</string>
   <string name="backup_page_s3_path_style_desc">ใช้ endpoint/bucket/object ปิดตัวเลือกนี้เพื่อใช้ bucket.endpoint/object</string>

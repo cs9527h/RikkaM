@@ -220,6 +220,7 @@
   <string name="assistant_page_temperature_warning">Üblicherweise 1. Für Reasoning-Modelle wird keine Änderung empfohlen.</string>
   <string name="assistant_page_template_preview">Vorschau:</string>
   <string name="backup_page_s3_bucket">Bucket</string>
+  <string name="backup_page_path">Pfad</string>
   <string name="backup_page_s3_endpoint">Endpoint</string>
   <string name="backup_page_s3_path_style">Pfadstil</string>
   <string name="backup_page_s3_path_style_desc">Verwendet endpoint/bucket/object. Deaktivieren, um bucket.endpoint/object zu verwenden.</string>

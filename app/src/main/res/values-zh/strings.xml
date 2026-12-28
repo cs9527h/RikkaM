@@ -236,6 +236,7 @@
   <string name="backup_page_s3">S3</string>
   <string name="backup_page_s3_access_key_id">访问密钥 ID</string>
   <string name="backup_page_s3_bucket">Bucket</string>
+  <string name="backup_page_path">路径</string>
   <string name="backup_page_s3_endpoint">端点</string>
   <string name="backup_page_s3_path_style">路径样式</string>
   <string name="backup_page_s3_path_style_desc">使用 endpoint/bucket/object。关闭后使用 bucket.endpoint/object。</string>

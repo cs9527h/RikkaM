@@ -236,6 +236,7 @@
   <string name="backup_page_s3">S3</string>
   <string name="backup_page_s3_access_key_id">Access Key ID</string>
   <string name="backup_page_s3_bucket">Bucket</string>
+  <string name="backup_page_path">Path</string>
   <string name="backup_page_s3_endpoint">Endpoint</string>
   <string name="backup_page_s3_path_style">Path Style</string>
   <string name="backup_page_s3_path_style_desc">Use endpoint/bucket/object. Turn off to use bucket.endpoint/object.</string>

@@ -256,6 +256,7 @@
   <string name="backup_page_s3">S3</string>
   <string name="backup_page_s3_access_key_id">معرّف مفتاح الوصول</string>
   <string name="backup_page_s3_bucket">الحاوية</string>
+  <string name="backup_page_path">المسار</string>
   <string name="backup_page_s3_endpoint">نقطة النهاية</string>
   <string name="backup_page_s3_path_style">نمط المسار</string>
   <string name="backup_page_s3_path_style_desc">استخدم endpoint/bucket/object. أوقف هذا الخيار لاستخدام bucket.endpoint/object.</string>

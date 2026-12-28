@@ -236,6 +236,7 @@
   <string name="backup_page_s3">S3</string>
   <string name="backup_page_s3_access_key_id">액세스 키 ID</string>
   <string name="backup_page_s3_bucket">버킷</string>
+  <string name="backup_page_path">경로</string>
   <string name="backup_page_s3_endpoint">엔드포인트</string>
   <string name="backup_page_s3_region">리전</string>
   <string name="backup_page_s3_secret_access_key">보안 액세스 키</string>

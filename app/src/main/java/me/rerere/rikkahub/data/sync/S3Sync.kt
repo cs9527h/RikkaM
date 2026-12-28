@@ -42,7 +42,7 @@ class S3Sync(
         try {
             val client = getS3Client(config)
             client.putObject(
-                key = "rikkahub_backups/${file.name}",
+                key = "${config.backupPrefix()}${file.name}",
                 file = file,
                 contentType = "application/octet-stream"
             ).getOrThrow()
@@ -78,7 +78,7 @@ class S3Sync(
             )
             if (AutoBackupPolicy.unchanged(lastSuccess, prepared.fingerprint, destinationId)) return@withContext null
             getS3Client(config).putObject(
-                key = "rikkahub_backups/${prepared.file.name}",
+                key = "${config.backupPrefix()}${prepared.file.name}",
                 file = prepared.file,
                 contentType = "application/octet-stream",
             ).getOrThrow()
@@ -90,9 +90,10 @@ class S3Sync(
 
     suspend fun listBackupFiles(config: S3Config): List<S3BackupItem> = withContext(Dispatchers.IO) {
         val client = getS3Client(config)
+        val prefix = config.backupPrefix()
         val objects = completeBackupListing { token ->
             val page = client.listObjects(
-                prefix = "rikkahub_backups/",
+                prefix = prefix,
                 maxKeys = 1000,
                 continuationToken = token,
             ).getOrThrow()
@@ -101,8 +102,8 @@ class S3Sync(
 
         objects.distinctBy { it.key }
             .filter {
-                it.key.startsWith("rikkahub_backups/") &&
-                    BackupArchiveFormat.isBackupName(it.key.removePrefix("rikkahub_backups/"))
+                it.key.startsWith(prefix) &&
+                    BackupArchiveFormat.isBackupName(it.key.removePrefix(prefix))
             }
             .map { obj ->
                 S3BackupItem(
