@@ -2512,4 +2512,49 @@
   <string name="setting_rich_media_mode_concise">Кратко</string>
   <string name="setting_rich_media_mode_comfortable">Комфортный</string>
   <string name="setting_rich_media_mode_professional">Профессиональный</string>
+
+  <string name="about_page_download_preparing">Подготовка загрузки %1$s</string>
+  <string name="about_page_downloading_bytes">Загрузка %1$s · %2$s</string>
+  <string name="about_page_downloading_percent">Загрузка %1$s · %2$d%%</string>
+  <string name="about_page_verifying_package">Проверка пакета %1$s</string>
+  <string name="about_page_package_ready">Пакет готов. Нажмите, чтобы продолжить установку.</string>
+  <string name="about_page_download_failed_hint">Загрузка не удалась. Нажмите для повтора или скачайте в браузере.</string>
+  <string name="about_page_idle_versioncode">versionCode %1$d · Проверить обновления</string>
+  <string name="about_page_changelog_desc">Встроенные заметки и выпущенные версии</string>
+  <string name="about_page_changelog_title">Журнал изменений</string>
+  <string name="about_page_contact_qq_desc">Связь через QQ</string>
+  <string name="about_page_contact_author">Связаться с автором</string>
+  <string name="about_page_license_desc">AGPL-3.0 · Исходные авторские права сохранены</string>
+  <string name="about_page_install_permission_granted">Разрешение на установку получено. Открывается системный установщик.</string>
+  <string name="about_page_installer_failed">Не удалось запустить установщик</string>
+  <string name="about_page_install_permission_title">Разрешить установку приложений</string>
+  <string name="about_page_install_permission_message">RikkaM сейчас не разрешено устанавливать приложения, поэтому после нажатия на обновление установщик не открылся.
+
+На следующем экране включите «Установка неизвестных приложений» для RikkaM; после возврата установка продолжится автоматически.</string>
+  <string name="about_page_go_settings">Открыть настройки</string>
+  <string name="about_page_later">Позже</string>
+  <string name="about_page_install_failed_title">Обновление не завершено</string>
+  <string name="about_page_got_it">Понятно</string>
+  <string name="about_page_open_release_page">Открыть страницу релизов</string>
+  <string name="about_page_new_prerelease">Доступна предрелизная версия %1$s</string>
+  <string name="about_page_new_version">Доступна версия %1$s</string>
+  <string name="about_page_summary_default">SHA-256, имя пакета, версия и подпись проверяются перед передачей системному установщику.</string>
+  <string name="about_page_downloaded_bytes">Загружено %1$s</string>
+  <string name="about_page_download_progress">%1$s / %2$s · %3$d%%</string>
+  <string name="about_page_source"> · Источник: %1$s</string>
+  <string name="about_page_connecting_source">Подключение к источнику загрузки…</string>
+  <string name="about_page_verifying_integrity">Проверка SHA-256, имени пакета, версии и подписи…</string>
+  <string name="about_page_download_failed">Ошибка загрузки: %1$s</string>
+  <string name="about_page_integrity_passed">Проверка пройдена. Открывается системный установщик.</string>
+  <string name="about_page_view_full_changelog">Полный журнал изменений</string>
+  <string name="about_page_skip_version">Пропустить эту версию</string>
+  <string name="about_page_pause_download">Приостановить загрузку</string>
+  <string name="about_page_browser_download">Скачать в браузере</string>
+  <string name="about_page_retry">Повторить</string>
+  <string name="about_page_install">Установить</string>
+  <string name="about_page_update_now">Обновить сейчас</string>
+  <string name="about_page_background_download">Загрузка в фоне</string>
+  <string name="about_page_notification_problem">Разрешение на уведомления не выдано; прогресс загрузки виден только в приложении.</string>
+  <string name="update_install_apk_missing">Пакет больше не существует. Загрузите заново.</string>
+  <string name="update_install_permission_denied">Разрешение на установку всё ещё не выдано. Включите его в настройках и повторите.</string>
 </resources>

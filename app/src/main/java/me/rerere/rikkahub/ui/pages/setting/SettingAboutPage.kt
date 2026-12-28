@@ -120,7 +120,7 @@ fun SettingAboutPage() {
             updateChecker.reportNotificationProblem(null)
             UpdateDownloadService.start(context)
         } else {
-            updateChecker.reportNotificationProblem("通知权限未授予，下载进度仅在应用内显示")
+            updateChecker.reportNotificationProblem(resources.getString(R.string.about_page_notification_problem))
         }
     }
     val needsNotificationPermission =
@@ -288,16 +288,24 @@ fun SettingAboutPage() {
                             supportingContent = {
                                 Text(
                                     when (val state = downloadState) {
-                                        is UpdateDownloadState.Preparing -> "正在准备下载 ${state.version}"
+                                        is UpdateDownloadState.Preparing ->
+                                            stringResource(R.string.about_page_download_preparing, state.version)
                                         is UpdateDownloadState.Running -> {
                                             val percent = state.fraction?.let { (it * 100).toInt() }
-                                            if (percent == null) "正在下载 ${state.version} · ${formatByteSize(state.read)}"
-                                            else "正在下载 ${state.version} · $percent%"
+                                            if (percent == null) stringResource(
+                                                R.string.about_page_downloading_bytes, state.version, formatByteSize(state.read)
+                                            ) else stringResource(
+                                                R.string.about_page_downloading_percent, state.version, percent
+                                            )
                                         }
-                                        is UpdateDownloadState.Verifying -> "正在校验更新包 ${state.version}"
-                                        is UpdateDownloadState.Ready -> "更新包已就绪，点击继续安装"
-                                        is UpdateDownloadState.Failed -> "下载失败，点击重试或改用浏览器下载"
-                                        UpdateDownloadState.Idle -> "versionCode ${BuildConfig.VERSION_CODE} · 点击检查更新"
+                                        is UpdateDownloadState.Verifying ->
+                                            stringResource(R.string.about_page_verifying_package, state.version)
+                                        is UpdateDownloadState.Ready ->
+                                            stringResource(R.string.about_page_package_ready)
+                                        is UpdateDownloadState.Failed ->
+                                            stringResource(R.string.about_page_download_failed_hint)
+                                        UpdateDownloadState.Idle ->
+                                            stringResource(R.string.about_page_idle_versioncode, BuildConfig.VERSION_CODE)
                                     }
                                 )
                             },
@@ -313,14 +321,14 @@ fun SettingAboutPage() {
                         item(
                             onClick = { navController.navigate(Screen.MateChangelog) },
                             leadingContent = { CardGroupIcon(HugeIcons.Code, containerColor = containerColor, contentColor = contentColor) },
-                            supportingContent = { Text("内置说明与已发布版本") },
-                            headlineContent = { Text("更新日志") },
+                            supportingContent = { Text(stringResource(R.string.about_page_changelog_desc)) },
+                            headlineContent = { Text(stringResource(R.string.about_page_changelog_title)) },
                         )
                         item(
                             onClick = { context.openUrl("https://qm.qq.com/q/Yvc3ugiCoE") },
                             leadingContent = { CardGroupIcon(HugeIcons.SmartPhone01, containerColor = containerColor, contentColor = contentColor) },
-                            supportingContent = { Text("通过QQ联系") },
-                            headlineContent = { Text("联系作者") },
+                            supportingContent = { Text(stringResource(R.string.about_page_contact_qq_desc)) },
+                            headlineContent = { Text(stringResource(R.string.about_page_contact_author)) },
                         )
                         item(
                             onClick = { context.openUrl("https://github.com/cs9527h/RikkaM") },
@@ -331,7 +339,7 @@ fun SettingAboutPage() {
                         item(
                             onClick = { context.openUrl("https://github.com/cs9527h/RikkaM/blob/master/LICENSE") },
                             leadingContent = { CardGroupIcon(HugeIcons.File02, containerColor = containerColor, contentColor = contentColor) },
-                            supportingContent = { Text("AGPL-3.0 · 上游版权保留") },
+                            supportingContent = { Text(stringResource(R.string.about_page_license_desc)) },
                             headlineContent = { Text(stringResource(R.string.about_page_license)) },
                         )
                     }
@@ -361,13 +369,13 @@ fun SettingAboutPage() {
                             runCatchingCancellable { UpdateInstaller.startSystemInstall(context, apk) }
                                 .onSuccess {
                                     needsInstallPermission = null
-                                    toaster.show("已获取安装权限，正在打开系统安装器", type = ToastType.Success)
+                                    toaster.show(resources.getString(R.string.about_page_install_permission_granted), type = ToastType.Success)
                                 }
                                 .onFailure { error ->
                                     if (error !is InstallPermissionRequiredException) {
                                         reportSettingsFailure("settings.update.install.resume", error)
                                         needsInstallPermission = null
-                                        installFailure = error.message ?: "安装器启动失败"
+                                        installFailure = error.message ?: resources.getString(R.string.about_page_installer_failed)
                                     }
                                 }
                         }
@@ -377,20 +385,17 @@ fun SettingAboutPage() {
                 }
                 AlertDialog(
                     onDismissRequest = { needsInstallPermission = null },
-                    title = { Text("需要允许安装应用") },
+                    title = { Text(stringResource(R.string.about_page_install_permission_title)) },
                     text = {
-                        Text(
-                            "系统当前不允许 RikkaM 安装应用，所以点击更新后没有弹出安装界面。\n\n" +
-                                "请在下一页里为 RikkaM 打开「允许安装未知应用」，返回后会自动继续安装。"
-                        )
+                        Text(stringResource(R.string.about_page_install_permission_message))
                     },
                     confirmButton = {
                         TextButton(onClick = { UpdateInstaller.openInstallPermissionSettings(context) }) {
-                            Text("去设置")
+                            Text(stringResource(R.string.about_page_go_settings))
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = { needsInstallPermission = null }) { Text("稍后") }
+                        TextButton(onClick = { needsInstallPermission = null }) { Text(stringResource(R.string.about_page_later)) }
                     },
                 )
             }
@@ -398,17 +403,17 @@ fun SettingAboutPage() {
             installFailure?.let { message ->
                 AlertDialog(
                     onDismissRequest = { installFailure = null },
-                    title = { Text("更新未完成") },
+                    title = { Text(stringResource(R.string.about_page_install_failed_title)) },
                     text = { Text(message) },
                     confirmButton = {
-                        TextButton(onClick = { installFailure = null }) { Text("知道了") }
+                        TextButton(onClick = { installFailure = null }) { Text(stringResource(R.string.about_page_got_it)) }
                     },
                     dismissButton = {
                         TextButton(onClick = {
                             installFailure = null
                             runCatchingCancellable { context.openUrl("https://github.com/cs9527h/RikkaM/releases") }
                                 .onFailure { reportSettingsFailure("settings.update.release-page", it) }
-                        }) { Text("打开发布页") }
+                        }) { Text(stringResource(R.string.about_page_open_release_page)) }
                     },
                 )
             }
@@ -416,13 +421,12 @@ fun SettingAboutPage() {
             pendingUpdate?.let { info ->
                 AlertDialog(
                     onDismissRequest = { pendingUpdate = null },
-                    title = { Text(if (info.prerelease) "发现预览版本 ${info.version}" else "发现新版本 ${info.version}") },
+                    title = { Text(if (info.prerelease) stringResource(R.string.about_page_new_prerelease, info.version) else stringResource(R.string.about_page_new_version, info.version)) },
                     text = {
+                        val summaryFallback = stringResource(R.string.about_page_summary_default)
                         Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Snug.value)) {
                             Text(
-                                text = info.summary.ifBlank {
-                                    "更新包会先校验 SHA-256、包名、版本号和签名，再交给系统安装。"
-                                },
+                                text = info.summary.ifBlank { summaryFallback },
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             val notificationProblem by updateChecker.notificationProblem.collectAsStateWithLifecycle()
@@ -439,7 +443,7 @@ fun SettingAboutPage() {
                                     if (fraction == null) {
                                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                                         Text(
-                                            "已下载 ${formatByteSize(state.read)}",
+                                            stringResource(R.string.about_page_downloaded_bytes, formatByteSize(state.read)),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -448,9 +452,13 @@ fun SettingAboutPage() {
                                             progress = { fraction },
                                             modifier = Modifier.fillMaxWidth(),
                                         )
+                                        val sourceLabel = stringResource(R.string.about_page_source, state.source)
                                         Text(
-                                            "${formatByteSize(state.read)} / ${formatByteSize(state.total)} · ${(fraction * 100).toInt()}%" +
-                                                if (state.source.isNotBlank()) " · 来源 ${state.source}" else "",
+                                            stringResource(
+                                                R.string.about_page_download_progress,
+                                                formatByteSize(state.read), formatByteSize(state.total),
+                                                (fraction * 100).toInt()
+                                            ) + if (state.source.isNotBlank()) sourceLabel else "",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -459,7 +467,7 @@ fun SettingAboutPage() {
                                 is UpdateDownloadState.Preparing -> {
                                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                                     Text(
-                                        "正在连接下载源…",
+                                        stringResource(R.string.about_page_connecting_source),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -467,18 +475,18 @@ fun SettingAboutPage() {
                                 is UpdateDownloadState.Verifying -> {
                                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                                     Text(
-                                        "正在校验 SHA-256、包名、版本号和签名…",
+                                        stringResource(R.string.about_page_verifying_integrity),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                                 is UpdateDownloadState.Failed -> Text(
-                                    "下载失败：${state.message}",
+                                    stringResource(R.string.about_page_download_failed, state.message),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error,
                                 )
                                 is UpdateDownloadState.Ready -> Text(
-                                    "校验通过，正在打开系统安装器",
+                                    stringResource(R.string.about_page_integrity_passed),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -486,13 +494,13 @@ fun SettingAboutPage() {
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
                                 TextButton(onClick = { navController.navigate(Screen.MateChangelog) }) {
-                                    Text("查看完整更新日志")
+                                    Text(stringResource(R.string.about_page_view_full_changelog))
                                 }
                                 TextButton(onClick = {
                                     updateChecker.ignoreVersion(info.version)
                                     pendingUpdate = null
                                 }) {
-                                    Text("跳过此版本")
+                                    Text(stringResource(R.string.about_page_skip_version))
                                 }
                             }
                         }
@@ -502,7 +510,7 @@ fun SettingAboutPage() {
                             is UpdateDownloadState.Preparing,
                             is UpdateDownloadState.Running,
                             is UpdateDownloadState.Verifying
-                            -> TextButton(onClick = { updateChecker.cancelDownload() }) { Text("暂停下载") }
+                            -> TextButton(onClick = { updateChecker.cancelDownload() }) { Text(stringResource(R.string.about_page_pause_download)) }
 
                             is UpdateDownloadState.Failed -> Row {
                                 TextButton(onClick = {
@@ -510,8 +518,8 @@ fun SettingAboutPage() {
                                         ?: "https://github.com/cs9527h/RikkaM/releases"
                                     runCatchingCancellable { context.openUrl(page) }
                                         .onFailure { reportSettingsFailure("settings.update.browser", it) }
-                                }) { Text("浏览器下载") }
-                                TextButton(onClick = { updateChecker.retryDownload() }) { Text("重试") }
+                                }) { Text(stringResource(R.string.about_page_browser_download)) }
+                                TextButton(onClick = { updateChecker.retryDownload() }) { Text(stringResource(R.string.about_page_retry)) }
                             }
 
                             is UpdateDownloadState.Ready ->
@@ -526,9 +534,9 @@ fun SettingAboutPage() {
                                     if (error is InstallPermissionRequiredException) {
                                         needsInstallPermission = error.apk
                                     } else if (error != null) {
-                                        installFailure = error.message ?: "无法打开系统安装器"
+                                        installFailure = error.message ?: resources.getString(R.string.about_page_installer_failed)
                                     }
-                                }) { Text("安装") }
+                                }) { Text(stringResource(R.string.about_page_install)) }
 
                             UpdateDownloadState.Idle ->
                                 TextButton(onClick = {
@@ -536,15 +544,16 @@ fun SettingAboutPage() {
                                     if (needsNotificationPermission) {
                                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                     }
-                                }) { Text("立即更新") }
+                                }) { Text(stringResource(R.string.about_page_update_now)) }
                         }
                     },
                     dismissButton = {
                         TextButton(onClick = { pendingUpdate = null }) {
                             Text(
                                 when (downloadState) {
-                                    is UpdateDownloadState.Idle, is UpdateDownloadState.Failed -> "稍后"
-                                    else -> "后台下载"
+                                    is UpdateDownloadState.Idle, is UpdateDownloadState.Failed ->
+                                        stringResource(R.string.about_page_later)
+                                    else -> stringResource(R.string.about_page_background_download)
                                 }
                             )
                         }

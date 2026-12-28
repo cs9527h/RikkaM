@@ -2511,4 +2511,49 @@
   <string name="setting_rich_media_mode_concise">กระชับ</string>
   <string name="setting_rich_media_mode_comfortable">สบาย</string>
   <string name="setting_rich_media_mode_professional">มืออาชีพ</string>
+
+  <string name="about_page_download_preparing">กำลังเตรียมดาวน์โหลด %1$s</string>
+  <string name="about_page_downloading_bytes">กำลังดาวน์โหลด %1$s · %2$s</string>
+  <string name="about_page_downloading_percent">กำลังดาวน์โหลด %1$s · %2$d%</string>
+  <string name="about_page_verifying_package">กำลังตรวจสอบแพ็กเกจ %1$s</string>
+  <string name="about_page_package_ready">แพ็กเกจพร้อมแล้ว แตะเพื่อติดตั้งต่อ</string>
+  <string name="about_page_download_failed_hint">ดาวน์โหลดไม่สำเร็จ แตะเพื่อลองใหม่หรือดาวน์โหลดในเบราว์เซอร์</string>
+  <string name="about_page_idle_versioncode">versionCode %1$d · ตรวจสอบอัปเดต</string>
+  <string name="about_page_changelog_desc">คำอธิบายในแอปและเวอร์ชันที่เผยแพร่</string>
+  <string name="about_page_changelog_title">บันทึกการเปลี่ยนแปลง</string>
+  <string name="about_page_contact_qq_desc">ติดต่อผ่าน QQ</string>
+  <string name="about_page_contact_author">ติดต่อผู้พัฒนา</string>
+  <string name="about_page_license_desc">AGPL-3.0 · สงวนลิขสิทธิ์ต้นทาง</string>
+  <string name="about_page_install_permission_granted">อนุญาตการติดตั้งแล้ว กำลังเปิดตัวติดตั้งระบบ</string>
+  <string name="about_page_installer_failed">เริ่มตัวติดตั้งไม่สำเร็จ</string>
+  <string name="about_page_install_permission_title">อนุญาตให้ติดตั้งแอป</string>
+  <string name="about_page_install_permission_message">ขณะนี้ระบบไม่อนุญาตให้ RikkaM ติดตั้งแอป จึงไม่มีตัวติดตั้งปรากฏหลังแตะอัปเดต
+
+เปิดสิทธิ์ "ติดตั้งแอปที่ไม่รู้จัก" ให้ RikkaM ในหน้าถัดไป เมื่อกลับมาการติดตั้งจะดำเนินการต่อโดยอัตโนมัติ</string>
+  <string name="about_page_go_settings">ไปที่การตั้งค่า</string>
+  <string name="about_page_later">ภายหลัง</string>
+  <string name="about_page_install_failed_title">อัปเดตยังไม่เสร็จสิ้น</string>
+  <string name="about_page_got_it">ตกลง</string>
+  <string name="about_page_open_release_page">เปิดหน้าการเผยแพร่</string>
+  <string name="about_page_new_prerelease">พบเวอร์ชันทดสอบ %1$s</string>
+  <string name="about_page_new_version">พบเวอร์ชันใหม่ %1$s</string>
+  <string name="about_page_summary_default">จะตรวจสอบ SHA-256 ชื่อแพ็กเกจ เวอร์ชันและลายเซ็นก่อนส่งให้ตัวติดตั้งระบบ</string>
+  <string name="about_page_downloaded_bytes">ดาวน์โหลดแล้ว %1$s</string>
+  <string name="about_page_download_progress">%1$s / %2$s · %3$d%</string>
+  <string name="about_page_source"> · แหล่งที่มา: %1$s</string>
+  <string name="about_page_connecting_source">กำลังเชื่อมต่อแหล่งดาวน์โหลด…</string>
+  <string name="about_page_verifying_integrity">กำลังตรวจสอบ SHA-256 ชื่อแพ็กเกจ เวอร์ชันและลายเซ็น…</string>
+  <string name="about_page_download_failed">ดาวน์โหลดไม่สำเร็จ: %1$s</string>
+  <string name="about_page_integrity_passed">ตรวจสอบผ่านแล้ว กำลังเปิดตัวติดตั้งระบบ</string>
+  <string name="about_page_view_full_changelog">ดูบันทึกการเปลี่ยนแปลงทั้งหมด</string>
+  <string name="about_page_skip_version">ข้ามเวอร์ชันนี้</string>
+  <string name="about_page_pause_download">หยุดดาวน์โหลดชั่วคราว</string>
+  <string name="about_page_browser_download">ดาวน์โหลดในเบราว์เซอร์</string>
+  <string name="about_page_retry">ลองใหม่</string>
+  <string name="about_page_install">ติดตั้ง</string>
+  <string name="about_page_update_now">อัปเดตทันที</string>
+  <string name="about_page_background_download">ดาวน์โหลดในพื้นหลัง</string>
+  <string name="about_page_notification_problem">ไม่ได้รับอนุญาตแจ้งเตือน ความคืบหน้าการดาวน์โหลดแสดงเฉพาะในแอป</string>
+  <string name="update_install_apk_missing">แพ็กเกจไม่มีอยู่แล้ว โปรดดาวน์โหลดอีกครั้ง</string>
+  <string name="update_install_permission_denied">ยังไม่ได้อนุญาตการติดตั้ง โปรดเปิดในการตั้งค่าแล้วลองใหม่</string>
 </resources>

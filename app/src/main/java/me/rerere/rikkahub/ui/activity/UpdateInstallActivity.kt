@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.core.app.NotificationManagerCompat
 import me.rerere.common.util.runCatchingCancellable
+import me.rerere.rikkahub.R
 import me.rerere.rikkahub.utils.InstallPermissionRequiredException
 import me.rerere.rikkahub.utils.UpdateChecker
 import me.rerere.rikkahub.utils.UpdateDownloadService
@@ -43,7 +44,7 @@ class UpdateInstallActivity : ComponentActivity() {
     private fun tryInstall() {
         val apk = UpdateInstaller.pendingUpdateApk(this)
         if (!apk.isFile) {
-            toast("安装包已不存在，请重新下载")
+            toast(getString(R.string.update_install_apk_missing))
             // 残留的就绪通知点进来只会反复提示，两条都撤掉
             NotificationManagerCompat.from(this).apply {
                 cancel(UpdateChecker.UPDATE_NOTIFICATION_ID)
@@ -64,7 +65,7 @@ class UpdateInstallActivity : ComponentActivity() {
                 if (askedPermissionOnce) {
                     // 已经从授权页回来一次仍然没有权限：提示后结束，避免反复弹设置页
                     awaitingPermission = false
-                    toast("还没有允许安装应用，请在设置里打开后重试")
+                    toast(getString(R.string.update_install_permission_denied))
                     finish()
                 } else {
                     askedPermissionOnce = true
@@ -73,7 +74,7 @@ class UpdateInstallActivity : ComponentActivity() {
                 }
             }
             else -> {
-                toast(error.message ?: "无法打开系统安装器")
+                toast(error.message ?: getString(R.string.about_page_installer_failed))
                 finish()
             }
         }
