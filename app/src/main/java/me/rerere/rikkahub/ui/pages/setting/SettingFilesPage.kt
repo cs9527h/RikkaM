@@ -430,7 +430,7 @@ internal fun FileItem(
                     Text(entity.displayName, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     var menu by remember { mutableStateOf(false) }
                     Box {
-                        IconButton(onClick = { menu = true }, modifier = Modifier.size(40.dp)) { Icon(HugeIcons.MoreVertical, stringResource(R.string.file_manager_actions_named, entity.displayName), Modifier.size(20.dp)) }
+                        IconButton(onClick = { menu = true }) { Icon(HugeIcons.MoreVertical, stringResource(R.string.file_manager_actions_named, entity.displayName), Modifier.size(20.dp)) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(text = { Text(stringResource(R.string.file_manager_preview)) }, leadingIcon = { Icon(HugeIcons.View, null) }, onClick = { menu = false; onPreview() })
                             DropdownMenuItem(text = { Text(stringResource(R.string.file_manager_export)) }, leadingIcon = { Icon(HugeIcons.Download01, null) }, onClick = { menu = false; onExport() }, enabled = actionsEnabled)

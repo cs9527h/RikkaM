@@ -228,7 +228,7 @@ internal fun SettingFilesContent(
                 Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
                     Text(stringResource(R.string.file_manager_clean_warning))
                     LazyColumn(Modifier.heightIn(max = 200.dp)) {
-                        items(targets.size) { index ->
+                        items(targets.size, key = { index -> targets[index].entity.id }) { index ->
                             Text(
                                 targets[index].entity.displayName,
                                 modifier = Modifier.padding(vertical = 4.dp),
