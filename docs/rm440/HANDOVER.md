@@ -50,7 +50,7 @@ RikkaM 是 Android（Kotlin / Jetpack Compose）AI 聊天客户端，包名 `com
 ## 5. 签名及升级机制
 
 - 正式签名证书 SHA-256：`e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`（与历史正式版一致，release 工作流 `EXPECTED_CERT_SHA256` 校验，不得更换）。
-- 包名 `com.rikkahub.mate` 永不变更；旧版可直接覆盖安装，历史数据库/设置/备份保持兼容。兼容旧更新器使用第二资产名 `Rikkahub-M-<version>.apk`（与 `RikkaM-<version>.apk` 同字节同哈希）。
+- 包名 `com.rikkahub.mate` 永不变更；旧版可直接覆盖安装，历史数据库/设置/备份保持兼容。兼容旧更新器使用第二资产名（历史品牌前缀加 `-<version>.apk`，由发布脚本生成，与 `RikkaM-<version>.apk` 同字节同哈希）。
 - 升级验证：release 工作流自动在 API35 x86_64 模拟器上执行 0.2.4(v10) → 当前版本原位覆盖升级，校验旧数据库 `databases/mate_liyu_v1.db` 与 sidecar/legacy 备份保留，输出 `signed-upgrade-data.json`；仅模拟器数据，不等同真机验收。
 - 应用内更新：`updates.json`（内置）与 GitHub Release / 国内镜像 manifest（`https://8.133.167.195/updates/manifest.json`）双通道；更新器兼容新旧文件名与 SHA-256 校验。
 - 签名密钥只存在于 GitHub Actions Secrets，不在仓库/日志出现；发布 job 使用 `persist-credentials: false`（RM-074）并校验 `SHA256SUMS.txt`/`APK_SIGNING.txt`。
