@@ -15,7 +15,7 @@ def read(rel: str) -> str:
 
 
 class Rm421RichMediaContracts(unittest.TestCase):
-    def test_candidate_version_is_not_claimed_as_released(self):
+    def test_released_version_and_contracts(self):
         gradle = read("app/build.gradle.kts")
         self.assertRegex(gradle, r"versionCode\s*=\s*123\b")
         self.assertRegex(gradle, r'versionName\s*=\s*"4\.2\.1"')
@@ -25,8 +25,11 @@ class Rm421RichMediaContracts(unittest.TestCase):
         self.assertEqual("4.2.1", latest["version"])
         self.assertEqual("v4.2.1", latest["tag"])
         note = read("docs/releases/4.2.1.md")
-        self.assertIn("开发候选，未发布", note)
-        self.assertNotIn("已正式发布", note)
+        self.assertIn("已正式发布", note)
+        self.assertNotIn("开发候选，未发布", note)
+        baseline = json.loads(read("docs/perf/baseline.json"))
+        self.assertEqual("4.2.1", baseline["version"])
+        self.assertFalse(baseline["measured"])
 
     def test_result_layout_and_precision_protection_are_wired(self):
         layout = read("app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm4ResultLayout.kt")

@@ -1,11 +1,21 @@
-# RikkaM 4.2.1 最终验收记录（Draft 候选，未发布）
+# RikkaM 4.2.1 最终验收记录（候选阶段归档，已于 2026-12-28 正式发布）
 
-- 验收源码/测试提交：`4ef809ab3c49280d71706055626824e095c39a78`（分支 `feat/rm-4.2.1-rich-media-refinement`，Draft PR #877，未合并、未发布）。
+- 验收源码/测试提交：`4ef809ab3c49280d71706055626824e095c39a78`（分支 `feat/rm-4.2.1-rich-media-refinement`；PR #877 已于 2026-12-28 合并 master，合并提交 `ede1deed1`，v4.2.1 已正式发布）。
 - 主 CI：run [`52098971572`](https://github.com/cs9527h/RikkaM/actions/runs/52098971572)，7/7 任务全部 success：`Scope changed paths`、`Commit is still the tip`、`Build, test and lint`、`Instrumented tests`、`Instrumented tests (guards)`、`Instrumented tests (misc)`、`Instrumented tests (pr-only gates)`。
 - 签名候选 APK 源码提交：`568c56a7107c57f7ba36689af8b7b32f4c479c11`；`568c56a71..4ef809ab3` 仅修改 `app/src/androidTest/.../Rm4SurfaceAcceptanceTest.kt`（5 行，补测试宿主的 `LocalNavController`/`LocalToaster`/`LocalDarkMode`），生产源码、资源、Gradle 配置与签名完全一致。候选 APK 内嵌 `META-INF/version-control-info.textproto` revision 为 `568c56a71...`，与最终源码生产树等价。
-- 正式版仍为 4.2.0（v4.2.0）；本文件与候选 APK 均不代表 4.2.1 已发布，未改官网/国内镜像/正式 Release。
+- 正式发布（2026-12-28）：release run `52214192185` 全部 success；正式 `RikkaM-4.2.1.apk` / `Rikkahub-M-4.2.1.apk` **19,672,757 B**、SHA-256 `4ce8b8e4a35a1af683ef0446af55c6b28e91432b988f3d97c8c985130bc23fec`，mapping `15,941,714 B` / `5d68ff79aed13d97286f25152a185a6965f4d69995eff71f2a847951f900c618`；官网中英文、README、国内镜像（86 条）已同步。下面第 1 节保留的是候选阶段签名包证据，不冒充正式包；正式包信息见 `docs/releases/4.2.1.md`。
 
-## 1. 最终签名候选 APK
+## 0. 正式发布 APK（2026-12-28）
+
+| 字段 | 值 |
+|---|---|
+| 发布流水线 | run [`52214192185`](https://github.com/cs9527h/RikkaM/actions/runs/52214192185)（合并提交 `ede1deed1`）四 job 全 success |
+| 正式资产 | `RikkaM-4.2.1.apk`、`Rikkahub-M-4.2.1.apk`（同字节）、`mapping-4.2.1.zip`、`SHA256SUMS.txt`、`APK_SIGNING.txt` |
+| 大小 / SHA-256 | `19,672,757 B` / `4ce8b8e4a35a1af683ef0446af55c6b28e91432b988f3d97c8c985130bc23fec` |
+| 签名 / 升级 | V2 证书 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`；0.2.4(v10)→4.2.1(v123) artifact `18018293983` passed（API35 x86_64 模拟器） |
+| 正式包性能 | 同机 0.2.4 基线 vs 4.2.1 正式包：冷启动中位 1720→2006 ms、PSS 75,954→78,311 KB、p50 89→85 / p90 117→117 / p95 125→125 / p99 150→150 ms（模拟器，非真机） |
+
+## 1. 候选阶段签名 APK（历史证据，不冒充正式包）
 
 | 字段 | 值 |
 |---|---|
@@ -93,7 +103,7 @@
 
 ## 6. RM-072 历史修复证据审计
 
-本地对 `origin/master..HEAD` 执行 `python3 scripts/ci/audit_fix_coverage.py --strict` 发现 3 个修复型提交缺少同提交测试/豁免：`14f680dff`（滑块语义外置）、`568c56a71`（20dp 圆点可见性）、`9d1e2e40e`（提示词技术详情折叠语义）。已仅在 `scripts/ci/rm072_exceptions.tsv` 补充真实存在的回归证据映射（`Rm4SurfaceAcceptanceTest.kt`、`scripts/test_rm421_rich_media_contracts.py`、`Rm4RichUiPromptTest.kt`），并在 `scripts/test_rm421_rich_media_contracts.py` 新增源码契约锁定 `disabledThumbColor = Rm42Design.sliderThumbBorderColor` 与 20dp `thumbSize`；未改审计规则、未降门槛。补证后本地 `--strict` 输出：`PASS — 6 个修复型提交均带测试或显式豁免`。
+本地对 `origin/master..HEAD` 执行 `python3 scripts/ci/audit_fix_coverage.py --strict` 发现 3 个修复型提交缺少同提交测试/豁免：`14f680dff`（滑块语义外置）、`568c56a71`（20dp 圆点可见性）、`9d1e2e40e`（提示词技术详情折叠语义）。已在 `scripts/ci/rm072_exceptions.tsv` 补充真实存在的回归证据映射（`Rm4SurfaceAcceptanceTest.kt`、`scripts/test_rm421_rich_media_contracts.py`、`Rm4RichUiPromptTest.kt`），并在 `scripts/test_rm421_rich_media_contracts.py` 新增源码契约锁定 `disabledThumbColor = Rm42Design.sliderThumbBorderColor` 与 20dp `thumbSize`；未改审计规则、未降门槛。补证后本地 `--strict` 输出：`PASS — 6 个修复型提交均带测试或显式豁免`。
 
 ## 7. 剩余问题与未验收项（如实记录）
 
@@ -102,4 +112,4 @@
 3. **录屏缺失**：未生成 MP4 操作录屏，CI 仅归档 PNG。
 4. **性能局限**：4.2.0/4.2.1 为同配置不同模拟器实例；无真机冷启动/耗电/温升、连续拖动滑块帧率、多图表交互与流式生成专项性能数据；长会话内存仅模拟器证据。
 5. **环境未验收**：真机安装/覆盖升级/交互、TalkBack 人工朗读、九语言人工走查、真实弱模型 API 多轮生成、独立第三方审查均未验收；所有截图与审查由本 Agent 自审。
-6. **发布状态**：PR #877 保持 Draft；未合并、未发布 4.2.1、未修改官网/国内镜像/正式 Release、未启动 4.2.2。
+6. **发布状态**：PR #877 已合并，v4.2.1 已于 2026-12-28 正式发布，官网/README/国内镜像已同步；未启动 4.2.2。GitHub Release 正文候选期说明已仅修正文案（资产哈希不变）；APK 内嵌 `updates.json` 与镜像 manifest 保留发布时文案，不重建已发布 APK。
