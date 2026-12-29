@@ -42,6 +42,13 @@ class Rm441Contracts(unittest.TestCase):
         self.assertNotIn("Color.Transparent),\n        modifier = Modifier.background", page)
         self.assertIn("TopAppBar(", page)
 
+    def test_emoji_burst_stops_idle_frame_loop(self):
+        text = read("ui/src/main/java/me/rerere/ui/easteregg/EmojiBurst.kt")
+        self.assertIn("val burstActive = pendingBursts.isNotEmpty() || particles.isNotEmpty()", text)
+        self.assertIn("LaunchedEffect(burstActive)", text)
+        self.assertIn("if (!burstActive) return@LaunchedEffect", text)
+        self.assertNotIn("while (true)", text)
+
     def test_webview_preview_failed_uses_resource(self):
         page = read("app/src/main/java/me/rerere/rikkahub/ui/pages/webview/WebViewPage.kt")
         self.assertNotIn('"Preview cache unavailable"', page)
