@@ -68,7 +68,7 @@ class Rm4RichMediaToolTest {
             """
             {
               "blocks": [
-                {"type": "does_not_exist", "text": "x"}
+                {"type": "chart", "kind": "unsupported_kind", "labels": ["a"], "values": [1]}
               ]
             }
             """.trimIndent(),
