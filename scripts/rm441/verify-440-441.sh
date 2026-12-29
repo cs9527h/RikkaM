@@ -114,7 +114,6 @@ python3 scripts/rm441/verify_upgrade_db.py "$out/before-databases" "$out/before-
   || { echo "ERROR: probe message was not persisted by 4.4.0 UI"; exit 1; }
 
 # 4.4.0 冷启动 5 次（同机、同设置，后面在 4.4.1 上原样重复）。
-adb shell dumpsys meminfo "$package" > "$out/baseline-meminfo.txt" 2>&1 || true
 adb shell dumpsys gfxinfo "$package" reset >/dev/null 2>&1 || true
 for sample in {1..5}; do
   adb shell am force-stop "$package"
@@ -123,6 +122,9 @@ for sample in {1..5}; do
   sleep 1
 done
 adb shell dumpsys gfxinfo "$package" > "$out/baseline-gfxinfo.txt" 2>&1 || true
+sleep 3
+# 在进程仍运行（第 5 次冷启动后）时采样内存，避免 force-stop 后只得到占位文本。
+adb shell dumpsys meminfo "$package" > "$out/baseline-meminfo.txt" 2>&1 || true
 
 # 覆盖安装 4.4.1 候选包（同包名、同签名，不卸载）。
 adb install -r "$candidate"
@@ -140,7 +142,6 @@ adb shell dumpsys activity activities > "$out/candidate-activity.txt" 2>&1 || tr
 
 python3 scripts/rm441/verify_upgrade_db.py "$out/before-databases" "$out/after-databases" "$probe" "$out/upgrade-data.json"
 
-adb shell dumpsys meminfo "$package" > "$out/candidate-meminfo.txt" 2>&1 || true
 adb shell dumpsys gfxinfo "$package" reset >/dev/null 2>&1 || true
 for sample in {1..5}; do
   adb shell am force-stop "$package"
@@ -149,6 +150,8 @@ for sample in {1..5}; do
   sleep 1
 done
 adb shell dumpsys gfxinfo "$package" > "$out/candidate-gfxinfo.txt" 2>&1 || true
+sleep 3
+adb shell dumpsys meminfo "$package" > "$out/candidate-meminfo.txt" 2>&1 || true
 
 # 深链直接打开关于页（4.4.0 闪退报告的真实入口），确认不崩溃且显示 4.4.1。
 adb shell am force-stop "$package"
