@@ -30,7 +30,7 @@ for path in (ROOT / "app/src/androidTest").rglob("*.kt"):
 
 surface = {
     "Setting": "PageSurfaceCoverageTest（4 主题/字号组合真实像素渲染）",
-    "SettingAbout": "PageSurfaceCoverageTest + 4.4.0→4.4.1 深链真机模拟器冒烟与截图",
+    "SettingAbout": "PageSurfaceCoverageTest + 4.4.0→4.4.1 深链模拟器冒烟与截图",
     "Assistant": "PageSurfaceCoverageTest",
     "Extensions": "PageSurfaceCoverageTest",
     "Stats": "PageSurfaceCoverageTest",
@@ -40,8 +40,10 @@ surface = {
     "ParallelAnswer": "PageSurfaceCoverageTest",
 }
 screenshot = {
-    "Chat": "ui-screenshots：空态/输入态/发送后/消息菜单/抽屉，浅深色+2.0 字号",
-    "SettingAbout": "verify-440-441.sh：about-4.4.1.png",
+    "Chat": "ui-screenshots run 52510273123：空态/输入/发送/浅色/2.0 字号，以及 gradient-chat.png（真实启用渐变背景后顶栏透明）",
+    "Assistant": "ui-screenshots run 52510273123：Assistant Settings 列表真实导航截图",
+    "AssistantBasic": "gradient-toggle-on.png（滚动到底真实开启 Gradient Background 开关）",
+    "SettingAbout": "verify-440-441.sh：about-4.4.1.png（显示 4.4.1 / versionCode 126）",
 }
 rows = []
 for s in screens:
@@ -65,9 +67,9 @@ payload = {
     "screens": rows,
 }
 (ROOT / "docs/rm441/page-matrix.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-md = ["# RikkaM 4.4.1 页面验收矩阵", "", f"路由总数：**{len(rows)}**；真实像素渲染覆盖 {len(surface)} 页，深链真机冒烟 1 页，截图脚本覆盖聊天主流程与关于页。", "", "| 页面 | 真实渲染/专门测试 | androidTest 引用 | 截图证据 | 状态 |", "|---|---|---|---|---|"]
+md = ["# RikkaM 4.4.1 页面验收矩阵", "", f"路由总数：**{len(rows)}**；真实像素渲染覆盖 {len(surface)} 页，深链模拟器冒烟 1 页，截图覆盖聊天主流程、关于页、渐变背景开关与聊天页。", "", "| 页面 | 真实渲染/专门测试 | androidTest 引用 | 截图证据 | 状态 |", "|---|---|---|---|---|"]
 for r in rows:
     md.append(f"| `{r['screen']}` | {r['surface_or_render_test'] or '—'} | {', '.join(r['ui_test_references'][:4]) or '—'} | {r['screenshot_evidence'] or '—'} | {r['status']} |")
-md += ["", "## 边界与阻塞", "", "- 本矩阵由真实 `Screen` 路由、androidTest 源码引用和截图脚本自动生成；没有证据的页面明确标注需要人工截图走查，不虚报“全页面截图完成”。", "- 已知 4.4.0 关于页闪退已有真实页面渲染 + 深链真机模拟器冒烟覆盖。", "- 真机/平板/折叠屏手动点击全量交互、TalkBack 与九语言母语审校仍需外部环境验收。"]
+md += ["", "## 边界与阻塞", "", "- 本矩阵由真实 `Screen` 路由、androidTest 源码引用和截图脚本自动生成；没有证据的页面明确标注需要人工截图走查，不虚报“全页面截图完成”。", "- 已知 4.4.0 关于页闪退已有真实页面渲染 + 深链模拟器冒烟与 about-4.4.1.png 覆盖。", "- 真机/平板/折叠屏手动点击全量交互、TalkBack 与九语言母语审校仍需外部环境验收。"]
 (ROOT / "docs/rm441/PAGE_MATRIX.md").write_text("\n".join(md) + "\n", encoding="utf-8")
 print(f"pages={len(rows)} surface={len(surface)}")

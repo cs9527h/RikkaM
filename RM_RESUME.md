@@ -1,3 +1,12 @@
+> **4.4.1 维护候选（Draft，未发布；线上正式版仍为 v4.4.0）**
+>
+> - 分支 `feat/rm-4.4.1-stability`，PR #880（Draft），版本 **4.4.1 / versionCode 126**；**未合并 master、未发布、官网/README/国内镜像/应用内更新顶部保持 4.4.0**。
+> - 修复：关于/更新页 `%` 裸百分号与 `about_page_idle_versioncode` `%1$d`→`%1$s` 两条真实闪退；渐变背景顶栏白色遮挡；`EmojiBurstHost` 空场无限帧循环；WebView 配置感知资源 Lint；同步上游 Google schema 白名单 `559c1dafc`、skill-creator `4768fe365`、流式解码 `26c320077`；上游 `179cf36be`/`7b028a40c` 暂缓并登记。
+> - 签名候选 APK：`RikkaM-4.4.1.apk` **19,758,877 B**，SHA-256 `abeb169b0942e6de8f17cfc25274b2fc0f95242e74d2a4200eaf166a8eaefb12`，包名 `com.rikkahub.mate` 4.4.1/126、minSdk 26、ABI `arm64-v8a x86_64`、V2 证书 `e4b90a5f...` 同 4.4.0；构建 run `52505584617` artifact `18137962519`（应用源码与最终提交一致）。
+> - 覆盖升级：0.2.4→4.4.1 与 4.4.0→4.4.1 均 passed（API35 x86_64 模拟器）；4.4.0→4.4.1 Room DB `user_version=47`、全部普通表行数不减少、探针消息升级前后存在（`status=passed`）；关于页深链 `about-4.4.1.png` 实际显示 4.4.1/126 未闪退；性能见 `docs/rm441/PERFORMANCE.md`（模拟器参考，非真机）。
+> - 证据与截图：`docs/rm441/TEST_EVIDENCE.md`、`PERFORMANCE.md`、`FINDINGS.md`、`PAGE_MATRIX.md`、`screenshots/`（含 `gradient-chat.png`、`about-4.4.1.png`、聊天/浅色/2.0 字号）；UI run `52510273123` success；本地 Python 契约 **620 tests OK**；RM-072 `--strict` PASS（158 个修复型提交）。
+> - 限制保留（不计为完成）：真实模型 API/TTFT/Token 账单、真机性能与耗电、TalkBack、九语言母语审校、独立第三方审查、全 73 路由人工逐页走查；历史 noAnswer 5/20 与 UI i18n 债务保留。详见 `docs/rm440/DEBT_CLEANUP.md`、`docs/rm441/REMAINING_BLOCKERS.md`。
+>
 > **4.4.0 插件式富媒体架构、上游同步与全仓质量收口（正式发布，稳定版 v4.4.0）**
 >
 > - 正式发布：PR **#879** 已合并 master，合并提交 **`3833eb1a63933b110c8c8b73c88ddaa613f8cd01`**；发布流水线 run [`52439108855`](https://github.com/cs9527h/RikkaM/actions/runs/52439108855) 四个 job 全部 success，v4.4.0 于 **2026-12-29T04:16:48Z（北京时间 12:16:48）** 正式发布（stable、非 Draft、非 Pre-release）。首次发布运行因既有 `ChatSessionMemoryPssTest` 模拟器内存采样波动失败未发布；原合并提交重跑通过，未改代码、未降低门槛。

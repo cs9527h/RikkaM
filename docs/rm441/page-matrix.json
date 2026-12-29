@@ -13,6 +13,8 @@
     "Stats"
   ],
   "screenshot_evidence": [
+    "Assistant",
+    "AssistantBasic",
     "Chat",
     "SettingAbout"
   ],
@@ -33,7 +35,7 @@
         "LongChatSendAnchorTest",
         "RepeatedPageEntryLeakTest"
       ],
-      "screenshot_evidence": "ui-screenshots：空态/输入态/发送后/消息菜单/抽屉，浅深色+2.0 字号",
+      "screenshot_evidence": "ui-screenshots run 52510273123：空态/输入/发送/浅色/2.0 字号，以及 gradient-chat.png（真实启用渐变背景后顶栏透明）",
       "status": "自动渲染/截图有证据"
     },
     {
@@ -74,7 +76,7 @@
       "ui_test_references": [
         "PageSurfaceCoverageTest"
       ],
-      "screenshot_evidence": "",
+      "screenshot_evidence": "ui-screenshots run 52510273123：Assistant Settings 列表真实导航截图",
       "status": "自动渲染/截图有证据"
     },
     {
@@ -88,8 +90,8 @@
       "screen": "AssistantBasic",
       "surface_or_render_test": "",
       "ui_test_references": [],
-      "screenshot_evidence": "",
-      "status": "仅编译/路由存在，需人工截图走查"
+      "screenshot_evidence": "gradient-toggle-on.png（滚动到底真实开启 Gradient Background 开关）",
+      "status": "自动渲染/截图有证据"
     },
     {
       "screen": "AssistantPrompt",
@@ -282,11 +284,11 @@
     },
     {
       "screen": "SettingAbout",
-      "surface_or_render_test": "PageSurfaceCoverageTest + 4.4.0→4.4.1 深链真机模拟器冒烟与截图",
+      "surface_or_render_test": "PageSurfaceCoverageTest + 4.4.0→4.4.1 深链模拟器冒烟与截图",
       "ui_test_references": [
         "PageSurfaceCoverageTest"
       ],
-      "screenshot_evidence": "verify-440-441.sh：about-4.4.1.png",
+      "screenshot_evidence": "verify-440-441.sh：about-4.4.1.png（显示 4.4.1 / versionCode 126）",
       "status": "自动渲染/截图有证据"
     },
     {
