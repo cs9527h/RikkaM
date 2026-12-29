@@ -171,8 +171,112 @@ capture_large_font() {
   return 0
 }
 
+
+# 通过 uiautomator 文本/描述定位并点击（用于生成“启用渐变背景后的聊天页”真实截图）。
+tap_text() {
+  local target=$1 attempt coords
+  for attempt in {1..12}; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || { sleep 2; continue; }
+    adb pull /sdcard/ui.xml "$out/dump.xml" >/dev/null 2>&1 || { sleep 2; continue; }
+    coords=$(python3 - "$out/dump.xml" "$target" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot(); target = sys.argv[2]
+for node in root.iter():
+    text = node.get("text", "") or ""; desc = node.get("content-desc", "") or ""; rid = node.get("resource-id", "") or ""
+    if target == text or target == desc or rid.endswith(target):
+        m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+        if m:
+            x1, y1, x2, y2 = map(int, m.groups()); print((x1 + x2) // 2, (y1 + y2) // 2); break
+PY
+)
+    rm -f "$out/dump.xml"
+    if [ -n "$coords" ]; then
+      # shellcheck disable=SC2086
+      adb shell input tap $coords >/dev/null 2>&1
+      return 0
+    fi
+    sleep 2
+  done
+  echo "ERROR: UI text not found: $target"
+  return 1
+}
+
+toggle_gradient_background() {
+  local attempt coords
+  for attempt in {1..14}; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || { sleep 2; continue; }
+    adb pull /sdcard/ui.xml "$out/dump.xml" >/dev/null 2>&1 || { sleep 2; continue; }
+    coords=$(python3 - "$out/dump.xml" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+def cy(node):
+    m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+    if not m: return None
+    x1, y1, x2, y2 = map(int, m.groups()); return (x1, y1, x2, y2, (y1 + y2) // 2)
+title = None
+for node in root.iter():
+    if "Gradient Background" in (node.get("text", "") or ""):
+        title = cy(node)
+        if title: break
+if title:
+    best = None
+    for node in root.iter():
+        box = cy(node)
+        if not box: continue
+        if node.get("checkable") == "true" and abs(box[4] - title[4]) < 160:
+            best = box; break
+    if best:
+        print((best[0] + best[2]) // 2, best[4])
+    else:
+        print(title[2] - 72, title[4])
+PY
+)
+    rm -f "$out/dump.xml"
+    if [ -n "$coords" ]; then
+      # shellcheck disable=SC2086
+      adb shell input tap $coords >/dev/null 2>&1
+      return 0
+    fi
+    adb shell input swipe 540 1750 540 650 300 >/dev/null 2>&1 || true
+    sleep 2
+  done
+  echo "ERROR: Gradient Background switch not found"
+  return 1
+}
+
+capture_gradient_background() {
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  sleep 1
+  local menu
+  if menu=$(center_of "Chat History"); then
+    adb shell input tap $menu >/dev/null 2>&1 || true
+  elif menu=$(center_of "聊天记录"); then
+    adb shell input tap $menu >/dev/null 2>&1 || true
+  else
+    adb shell input swipe 5 1200 850 1200 300 >/dev/null 2>&1 || true
+  fi
+  sleep 2
+  tap_text "Assistants" || tap_text "助手" || return 1
+  sleep 3
+  tap_text "Default Assistant" || tap_text "默认助手" || return 1
+  sleep 3
+  tap_text "Basic Settings" || tap_text "基础设置" || return 1
+  sleep 3
+  toggle_gradient_background || return 1
+  sleep 2
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  sleep 1
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  sleep 2
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  sleep 2
+  shot "gradient-chat" || return 1
+  return 0
+}
+
 status=0
 capture_theme no || status=1
+capture_gradient_background || status=1
 capture_theme yes || status=1
 capture_large_font 2.0 || status=1
 # 恢复系统默认（浅色 + 标准字号），避免影响后续任务
