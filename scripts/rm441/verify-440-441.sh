@@ -10,7 +10,7 @@ activity="$package/me.rerere.rikkahub.RouteActivity"
 out=evidence/rm441
 mkdir -p "$out"
 export TZ=UTC
-trap 'rc=$?; if [ "$rc" -ne 0 ]; then adb exec-out screencap -p > "$out/failure.png" 2>/dev/null || true; adb logcat -d -t 500 > "$out/failure-logcat.txt" 2>&1 || true; adb shell uiautomator dump /sdcard/rm441-fail.xml >/dev/null 2>&1 && adb pull /sdcard/rm441-fail.xml "$out/failure-ui.xml" >/dev/null 2>&1 || true; fi' EXIT
+trap 'rc=$?; if [ "$rc" -ne 0 ]; then adb exec-out screencap -p > "$out/failure.png" 2>/dev/null || true; adb logcat -d > "$out/failure-logcat.txt" 2>&1 || true; adb shell dumpsys activity activities > "$out/failure-activities.txt" 2>&1 || true; adb shell dumpsys window > "$out/failure-window.txt" 2>&1 || true; adb shell uiautomator dump /sdcard/rm441-fail.xml >/dev/null 2>&1 && adb pull /sdcard/rm441-fail.xml "$out/failure-ui.xml" >/dev/null 2>&1 || true; fi' EXIT
 
 dump_ui() {
   local dest="$1"
@@ -76,6 +76,7 @@ grep -q 'versionCode=125 ' "$out/baseline-package.txt" || grep -q 'versionCode=1
 # 真实发送一条消息：用 uiautomator 定位 Compose 输入框与发送按钮（不使用盲坐标），
 # 确认文本进入输入框、消息发送后 UI 出现，再由 Room 数据库持久化验证。
 probe="rm441upgradeprobe$(date +%s)"
+adb logcat -c
 adb shell am start -W -n "$activity" > "$out/baseline-launch.txt"
 grep -q '^Status: ok' "$out/baseline-launch.txt"
 ready=0
