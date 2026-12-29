@@ -38,7 +38,7 @@ class Rm422IntelligentReadingContracts(unittest.TestCase):
         baseline = json.loads(read("docs/perf/baseline.json"))
         self.assertEqual("4.4.0", baseline["version"])
         self.assertFalse(baseline["measured"])
-        self.assertIn("unmeasured_for_4.2.2", baseline["physicalDeviceStatus"])
+        self.assertIn("unmeasured_for_4.4.0", baseline["physicalDeviceStatus"])
 
     def test_prompt_slimming_and_lightweight_aliases(self):
         prompt_src = read("app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm4RichUiPrompt.kt")

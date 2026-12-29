@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import me.rerere.rikkahub.R
 import java.io.File
 import java.io.IOException
 import org.junit.After
@@ -27,6 +28,7 @@ import org.junit.runner.RunWith
 class ManagedPdfNavigationTest {
     @get:Rule val compose = createComposeRule()
     private val fixtures = mutableListOf<File>()
+    private val context: Context = ApplicationProvider.getApplicationContext()
 
     @After fun removeFixtures() {
         fixtures.forEach { it.delete() }
@@ -35,7 +37,7 @@ class ManagedPdfNavigationTest {
     private fun fixture() = File.createTempFile(
         "managed-preview-test-",
         ".pdf",
-        ApplicationProvider.getApplicationContext<Context>().cacheDir,
+        context.cacheDir,
     ).also { fixtures.add(it) }
 
     private fun generatePdf(pageCount: Int) = fixture().also { file ->
@@ -54,7 +56,7 @@ class ManagedPdfNavigationTest {
 
     private fun waitForPage(number: Int) {
         compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodes(hasContentDescription("PDF 第 $number 页")).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasContentDescription(context.getString(R.string.file_preview_pdf_page, number))).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
@@ -64,11 +66,11 @@ class ManagedPdfNavigationTest {
             MaterialTheme { ManagedFilePreviewPdf(source, Modifier.fillMaxSize()) }
         }
         waitForPage(1)
-        compose.onNodeWithContentDescription("上一页").assertIsNotEnabled()
-        compose.onNodeWithContentDescription("下一页").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.file_preview_pdf_prev)).assertIsNotEnabled()
+        compose.onNodeWithContentDescription(context.getString(R.string.file_preview_pdf_next)).performClick()
         waitForPage(2)
-        compose.onNodeWithContentDescription("下一页").assertIsNotEnabled()
-        compose.onNodeWithContentDescription("上一页").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.file_preview_pdf_next)).assertIsNotEnabled()
+        compose.onNodeWithContentDescription(context.getString(R.string.file_preview_pdf_prev)).performClick()
         waitForPage(1)
     }
 
@@ -83,19 +85,19 @@ class ManagedPdfNavigationTest {
             }
         }
         waitForPage(1)
-        compose.onNodeWithContentDescription("下一页").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.file_preview_pdf_next)).performClick()
         compose.waitUntil(timeoutMillis = 10_000) {
             compose.onAllNodes(hasText("synthetic page failure", substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("正在读取页面").assertDoesNotExist()
-        compose.onNodeWithContentDescription("上一页").assertIsEnabled()
-        compose.onNodeWithContentDescription("下一页").performClick()
+        compose.onNodeWithText(context.getString(R.string.file_preview_pdf_loading)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.file_preview_pdf_prev)).assertIsEnabled()
+        compose.onNodeWithContentDescription(context.getString(R.string.file_preview_pdf_next)).performClick()
         waitForPage(3)
-        compose.onNodeWithContentDescription("上一页").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.file_preview_pdf_prev)).performClick()
         compose.waitUntil(timeoutMillis = 10_000) {
             compose.onAllNodes(hasText("synthetic page failure", substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithContentDescription("上一页").performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.file_preview_pdf_prev)).performClick()
         waitForPage(1)
     }
 
@@ -105,11 +107,11 @@ class ManagedPdfNavigationTest {
             MaterialTheme { ManagedFilePreviewPdf(source, Modifier.fillMaxSize()) }
         }
         compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodes(hasText("PDF 预览失败", substring = true)).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasText(context.getString(R.string.file_preview_pdf_failed, ""), substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("页数不可用").assertExists()
-        compose.onNodeWithText("正在读取页面").assertDoesNotExist()
-        compose.onNodeWithContentDescription("上一页").assertIsNotEnabled()
-        compose.onNodeWithContentDescription("下一页").assertIsNotEnabled()
+        compose.onNodeWithText(context.getString(R.string.file_preview_pdf_unknown_count)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.file_preview_pdf_loading)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.file_preview_pdf_prev)).assertIsNotEnabled()
+        compose.onNodeWithContentDescription(context.getString(R.string.file_preview_pdf_next)).assertIsNotEnabled()
     }
 }

@@ -3,7 +3,9 @@ package me.rerere.rikkahub.data.ai.tools.local
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import me.rerere.ai.core.InputSchema
 import me.rerere.rikkahub.data.ai.rm4.Rm4NativeRichMedia
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichProtocol
 import me.rerere.rikkahub.utils.JsonInstant
@@ -30,8 +32,10 @@ class Rm4RichMediaToolTest {
     fun `tool metadata exposes name and loose blocks schema`() {
         assertEquals("rich_media", tool.name)
         assertTrue(tool.description.length in 120..4000)
-        val props = tool.parameters()?.properties
-        assertNotNull(props?.get("blocks"))
+        val schema = tool.parameters()
+        assertTrue(schema is InputSchema.Obj)
+        val props = (schema as InputSchema.Obj).properties
+        assertNotNull(props["blocks"])
     }
 
     @Test
