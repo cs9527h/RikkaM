@@ -132,6 +132,11 @@ data class Settings(
      * 并自动补齐其工具调用依赖；修改只影响之后的请求。
      */
     val pinnedMessageIds: Set<Uuid> = emptySet(),
+    /**
+     * RM4.4.0：富媒体本地工具（rich_media）一次性迁移标记。
+     * 未迁移时，给保留了本地工具的既有助手追加 RichMedia 选项；主动清空工具列表的助手不追加。
+     */
+    val richMediaToolMigrated: Boolean = false,
 ) {
     companion object {
         // 构造一个用于初始化的settings, 但它不能用于保存，防止使用初始值存储
@@ -218,8 +223,18 @@ data class DisplaySetting(
     val fontSizeRatio: Float = 1.0f,
     /** RM4 三套聊天排版：经典/简洁/舒适。旧设置反序列化时默认经典，行为不变。 */
     val chatLayoutMode: ChatLayoutMode = ChatLayoutMode.CLASSIC,
-    /** 是否允许模型按需输出 RM4 富媒体与交互组件；简单问题仍应直接自然语言回答。 */
+    /** 富媒体插件总开关：关闭时不注入 rich_media 工具，也不注入声明式富媒体提示词；历史消息渲染不受影响。 */
     val enableRichUi: Boolean = true,
+    /**
+     * 轻量声明式富媒体兼容模式（默认关闭）：面向无 Function Calling 能力或离线模型，
+     * 开启且当前为 CHAT 模型时，向系统提示词注入既有精简版 rm4-ui 协议说明；关闭时这类模型只输出普通 Markdown。
+     */
+    val richMediaDeclarativeCompat: Boolean = false,
+    /**
+     * 4.4.0 本地请求/解析/渲染耗时诊断轨迹（默认关闭）。开启后只在内存环形缓冲记录
+     * 各阶段毫秒数与 turnId 截断哈希，不存正文/提示词/URL/Key，不上网；关闭时打点早退、零开销。
+     */
+    val enableLatencyTrace: Boolean = false,
     /** 4.0.2 富媒体展示模式：简洁/舒适/专业，默认舒适。 */
     val richMediaDisplayMode: Rm4DisplayMode = Rm4DisplayMode.COMFORTABLE,
     val enableMessageGenerationHapticEffect: Boolean = false,

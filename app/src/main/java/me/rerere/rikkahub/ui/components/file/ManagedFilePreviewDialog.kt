@@ -36,6 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -66,6 +68,7 @@ import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.Download01
 import me.rerere.hugeicons.stroke.LinkSquare02
+import me.rerere.rikkahub.R
 import me.rerere.rikkahub.ui.theme.RmSpace
 import me.rerere.rikkahub.ui.theme.RmTheme
 import me.rerere.rikkahub.data.db.entity.ManagedFileEntity
@@ -178,7 +181,8 @@ private suspend fun loadManagedPreviewContent(
         throw cancelled
     } catch (error: Exception) {
         // A preview decoder failure must not prevent exporting the intact source.
-        ManagedPreviewContent(kind, previewError = error.localizedMessage ?: "内容预览失败，可导出原文件。")
+        // 兜底文案在渲染侧按资源补齐，非 Composable 层不持界面文案。
+        ManagedPreviewContent(kind, previewError = error.localizedMessage)
     }
 }
 
@@ -203,6 +207,7 @@ private fun ManagedFilePreviewDialogContent(
     onExport: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var openError by remember { mutableStateOf<String?>(null) }
     var opening by remember { mutableStateOf(false) }
@@ -222,14 +227,16 @@ private fun ManagedFilePreviewDialogContent(
                 }
                 val content = loaded.valueOrNull
                 if (loaded.timedOut || content == null) {
-                    ManagedPreviewState.Failure("预览解析超时，可导出原文件。")
+                    ManagedPreviewState.Failure(resources.getString(R.string.file_preview_timeout))
                 } else {
                     ManagedPreviewState.Ready(content)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                ManagedPreviewState.Failure(error.localizedMessage ?: "文件预览失败，请重试")
+                ManagedPreviewState.Failure(
+                    error.localizedMessage ?: resources.getString(R.string.file_preview_failed_retry)
+                )
             }
             withContext(Dispatchers.Main.immediate) { state = next }
         }
@@ -251,7 +258,12 @@ private fun ManagedFilePreviewDialogContent(
                     horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onDismiss) { Icon(HugeIcons.Cancel01, contentDescription = "关闭预览") }
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            HugeIcons.Cancel01,
+                            contentDescription = stringResource(R.string.file_preview_close)
+                        )
+                    }
                     Column(Modifier.weight(1f)) {
                         Text(
                             file.displayName,
@@ -260,13 +272,16 @@ private fun ManagedFilePreviewDialogContent(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "文件预览",
+                            text = stringResource(R.string.file_preview_title),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     FilledTonalIconButton(onClick = onExport, enabled = state is ManagedPreviewState.Ready) {
-                        Icon(HugeIcons.Download01, contentDescription = "导出文件")
+                        Icon(
+                            HugeIcons.Download01,
+                            contentDescription = stringResource(R.string.file_preview_export)
+                        )
                     }
                 }
                 Surface(
@@ -302,9 +317,9 @@ private fun ManagedFilePreviewDialogContent(
                         }
                         Text(
                             if (ready.kind == ManagedFilePreviewKind.DOCUMENT) {
-                                "提取文字仅预览前 ${limit / 1024} KiB，已截断；导出可保留完整原文件。"
+                                stringResource(R.string.file_preview_truncated_document, limit / 1024)
                             } else {
-                                "仅预览前 ${limit / 1024} KiB，内容已截断；导出可保留完整文件。"
+                                stringResource(R.string.file_preview_truncated_text, limit / 1024)
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -326,9 +341,13 @@ private fun ManagedFilePreviewDialogContent(
                                     } catch (cancelled: CancellationException) {
                                         throw cancelled
                                     } catch (_: ActivityNotFoundException) {
-                                        openError = "没有找到可打开此文件的应用，可先导出文件。"
+                                        openError = resources.getString(R.string.file_preview_no_app)
                                     } catch (error: Exception) {
-                                        openError = "打开失败：${error.localizedMessage ?: "文件不可用"}"
+                                        openError = resources.getString(
+                                            R.string.file_preview_open_failed,
+                                            error.localizedMessage
+                                                ?: resources.getString(R.string.file_preview_unavailable)
+                                        )
                                     } finally {
                                         opening = false
                                     }
@@ -336,7 +355,13 @@ private fun ManagedFilePreviewDialogContent(
                             },
                         ) {
                             Icon(HugeIcons.LinkSquare02, contentDescription = null)
-                            Text(if (opening) "正在打开…" else "使用其他应用打开", Modifier.padding(start = 8.dp))
+                            Text(
+                                stringResource(
+                                    if (opening) R.string.file_preview_opening
+                                    else R.string.file_preview_open_other
+                                ),
+                                Modifier.padding(start = 8.dp)
+                            )
                         }
                     }
                 }
@@ -362,7 +387,9 @@ private val textPreviewKinds = setOf(
 @Composable
 private fun ManagedFilePreviewBody(content: ManagedPreviewContent, source: File, displayName: String) {
     if (content.previewError != null) {
-        Text(content.previewError, Modifier.padding(RmSpace.Xxl.value), color = MaterialTheme.colorScheme.error)
+        val fallback = stringResource(R.string.file_preview_preview_failed)
+        val message = content.previewError!!.ifBlank { fallback }
+        Text(message, Modifier.padding(RmSpace.Xxl.value), color = MaterialTheme.colorScheme.error)
         return
     }
     when (content.kind) {
@@ -372,7 +399,11 @@ private fun ManagedFilePreviewBody(content: ManagedPreviewContent, source: File,
         ManagedFilePreviewKind.DOCUMENT -> {
             if (content.text?.text.isNullOrEmpty()) {
                 Text(
-                    if (content.kind == ManagedFilePreviewKind.DOCUMENT) "文档未提取到文字，可打开原文件查看。" else "这是一个空文件",
+                    if (content.kind == ManagedFilePreviewKind.DOCUMENT) {
+                        stringResource(R.string.file_preview_doc_no_text)
+                    } else {
+                        stringResource(R.string.file_preview_empty_file)
+                    },
                     modifier = Modifier.padding(RmSpace.Xxl.value),
                 )
             } else if (content.markdown != null) {
@@ -405,9 +436,15 @@ private fun ManagedFilePreviewBody(content: ManagedPreviewContent, source: File,
                 }
             }
         }
-        ManagedFilePreviewKind.AUDIO -> Text("音频文件\n可使用其他应用播放或导出。", Modifier.padding(RmSpace.Xxl.value))
-        ManagedFilePreviewKind.VIDEO -> Text("视频文件\n可使用其他应用播放或导出。", Modifier.padding(RmSpace.Xxl.value))
-        ManagedFilePreviewKind.OTHER -> Text("此格式暂无内置预览\n可使用其他应用打开或导出。", Modifier.padding(RmSpace.Xxl.value))
+        ManagedFilePreviewKind.AUDIO -> Text(
+            stringResource(R.string.file_preview_audio), Modifier.padding(RmSpace.Xxl.value)
+        )
+        ManagedFilePreviewKind.VIDEO -> Text(
+            stringResource(R.string.file_preview_video), Modifier.padding(RmSpace.Xxl.value)
+        )
+        ManagedFilePreviewKind.OTHER -> Text(
+            stringResource(R.string.file_preview_other_format), Modifier.padding(RmSpace.Xxl.value)
+        )
     }
 }
 
@@ -435,6 +472,9 @@ private fun ManagedFilePreviewImage(source: File, displayName: String) {
             },
         )
         if (loading) CircularProgressIndicator()
-        if (failed) Text("图片解码失败，可使用其他应用打开或导出。", Modifier.padding(RmSpace.Xxl.value))
+        if (failed) Text(
+            stringResource(R.string.file_preview_image_decode_failed),
+            Modifier.padding(RmSpace.Xxl.value)
+        )
     }
 }

@@ -1,6 +1,7 @@
 package me.rerere.rikkahub
 
 import me.rerere.rikkahub.data.ai.memory.MemoryEmbeddingWiring
+import me.rerere.rikkahub.data.ai.rm4.Rm422LatencyTrace
 import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -226,6 +227,7 @@ class RikkaHubApp : Application() {
         }
         observeMateAutoBackup()
         observeDailyQuote()
+        observeLatencyTrace()
 
         // Composer.setDiagnosticStackTraceMode(ComposeStackTraceMode.Auto)
         TraceCompat.endAsyncSection("RM.AppOnCreate", 0)
@@ -252,6 +254,18 @@ class RikkaHubApp : Application() {
                 }
             }
         )
+    }
+
+    /**
+     * 耗时诊断轨迹开关随设置生效：启动恢复与后续切换都走同一收集点；
+     * 关闭时 trace 内部打点早退，不读时钟、不写缓冲。
+     */
+    private fun observeLatencyTrace() {
+        get<AppScope>().launch {
+            get<SettingsStore>().settingsFlow.collect { settings ->
+                Rm422LatencyTrace.setEnabled(settings.displaySetting.enableLatencyTrace)
+            }
+        }
     }
 
     private fun resumeMediaCreations() {

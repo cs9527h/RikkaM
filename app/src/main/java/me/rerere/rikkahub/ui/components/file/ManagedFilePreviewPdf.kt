@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.CancellationException
@@ -42,6 +44,7 @@ import java.io.IOException
 import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.sqrt
+import me.rerere.rikkahub.R
 import me.rerere.rikkahub.ui.theme.RmSpace
 
 internal data class ManagedPdfPage(val bitmap: Bitmap, val index: Int, val pageCount: Int)
@@ -93,6 +96,7 @@ internal fun ManagedFilePreviewPdf(
     modifier: Modifier = Modifier,
     renderPage: suspend (File, Int) -> ManagedPdfPage = ::renderManagedPdfPage,
 ) {
+    val resources = LocalResources.current
     var requestedPage by remember(source) { mutableIntStateOf(0) }
     var knownPageCount by remember(source) { mutableIntStateOf(0) }
     // A prior page's Ready state must not remain interactive after changing the target page.
@@ -105,7 +109,9 @@ internal fun ManagedFilePreviewPdf(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                ManagedPdfState.Failure("PDF 预览失败：${error.localizedMessage ?: "文件损坏或已加密"}")
+                val detail = error.localizedMessage
+                    ?: resources.getString(R.string.file_preview_pdf_corrupted)
+                ManagedPdfState.Failure(resources.getString(R.string.file_preview_pdf_failed, detail))
             }
         }
     }
@@ -123,7 +129,7 @@ internal fun ManagedFilePreviewPdf(
                 )
                 is ManagedPdfState.Ready -> Image(
                     bitmap = current.page.bitmap.asImageBitmap(),
-                    contentDescription = "PDF 第 ${current.page.index + 1} 页",
+                    contentDescription = stringResource(R.string.file_preview_pdf_page, current.page.index + 1),
                     modifier = Modifier.fillMaxSize().padding(RmSpace.Sm.value),
                     contentScale = ContentScale.Fit,
                 )
@@ -137,16 +143,16 @@ internal fun ManagedFilePreviewPdf(
             FilledTonalIconButton(
                 onClick = { requestedPage = currentIndex - 1 },
                 enabled = canNavigate && currentIndex > 0,
-            ) { Icon(HugeIcons.ArrowLeft01, contentDescription = "上一页") }
+            ) { Icon(HugeIcons.ArrowLeft01, contentDescription = stringResource(R.string.file_preview_pdf_prev)) }
             Text(when {
-                state == ManagedPdfState.Loading -> "正在读取页面"
+                state == ManagedPdfState.Loading -> stringResource(R.string.file_preview_pdf_loading)
                 canNavigate -> "${currentIndex + 1} / $knownPageCount"
-                else -> "页数不可用"
+                else -> stringResource(R.string.file_preview_pdf_unknown_count)
             })
             FilledTonalIconButton(
                 onClick = { requestedPage = currentIndex + 1 },
                 enabled = canNavigate && currentIndex < knownPageCount - 1,
-            ) { Icon(HugeIcons.ArrowRight01, contentDescription = "下一页") }
+            ) { Icon(HugeIcons.ArrowRight01, contentDescription = stringResource(R.string.file_preview_pdf_next)) }
         }
     }
 }

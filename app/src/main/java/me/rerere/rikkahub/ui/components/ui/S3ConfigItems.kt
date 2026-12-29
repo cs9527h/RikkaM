@@ -80,6 +80,17 @@ fun CardGroupScope.s3ConnectionItems(
             singleLine = true
         )
     }
+    formItem(
+        headlineContent = { Text(stringResource(R.string.backup_page_path)) },
+    ) {
+        OutlinedTextField(
+            modifier = Modifier.fillMaxWidth(),
+            value = config.path,
+            onValueChange = { onUpdate(config.copy(path = it.trim())) },
+            placeholder = { Text("rikkahub_backups") },
+            singleLine = true
+        )
+    }
     switchItem(
         checked = config.pathStyle,
         onCheckedChange = { onUpdate(config.copy(pathStyle = it)) },

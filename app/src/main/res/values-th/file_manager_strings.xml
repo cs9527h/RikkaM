@@ -53,4 +53,34 @@
     <string name="file_manager_clean_previous">หน้าก่อน</string>
     <string name="file_manager_clean_next">หน้าถัดไป</string>
     <string name="file_manager_clean_backup_active">กำลังสำรองหรือกู้คืนข้อมูล จะไม่มีการล้างไฟล์จนกว่าจะเสร็จ</string>
+
+    <string name="file_preview_close">ปิดตัวอย่าง</string>
+    <string name="file_preview_title">ตัวอย่างไฟล์</string>
+    <string name="file_preview_export">ส่งออกไฟล์</string>
+    <string name="file_preview_truncated_document">แยกข้อความได้จากเพียง %1$d KiB แรกเท่านั้น ส่งออกไฟล์ต้นฉบับเพื่อดูข้อความทั้งหมด</string>
+    <string name="file_preview_truncated_text">แสดงตัวอย่างเพียง %1$d KiB แรกเท่านั้น ส่งออกไฟล์ฉบับสมบูรณ์</string>
+    <string name="file_preview_no_app">ไม่พบแอปที่เปิดไฟล์นี้ได้ คุณสามารถส่งออกก่อนได้</string>
+    <string name="file_preview_open_failed">เปิดไม่สำเร็จ: %1$s</string>
+    <string name="file_preview_unavailable">ไฟล์ไม่พร้อมใช้งาน</string>
+    <string name="file_preview_opening">กำลังเปิด…</string>
+    <string name="file_preview_open_other">เปิดด้วยแอปอื่น</string>
+    <string name="file_preview_doc_no_text">ไม่สามารถแยกข้อความจากเอกสารนี้ได้ เปิดไฟล์ต้นฉบับเพื่อดู</string>
+    <string name="file_preview_empty_file">ไฟล์ว่าง</string>
+    <string name="file_preview_audio">ไฟล์เสียง
+เล่นหรือส่งออกด้วยแอปอื่นได้</string>
+    <string name="file_preview_video">ไฟล์วิดีโอ
+เล่นหรือส่งออกด้วยแอปอื่นได้</string>
+    <string name="file_preview_other_format">รูปแบบนี้ไม่มีตัวอย่างในแอป
+เปิดหรือส่งออกด้วยแอปอื่นได้</string>
+    <string name="file_preview_image_decode_failed">ถอดรหัสภาพไม่สำเร็จ เปิดหรือส่งออกด้วยแอปอื่นได้</string>
+    <string name="file_preview_preview_failed">แสดงตัวอย่างไม่สำเร็จ สามารถส่งออกไฟล์ต้นฉบับได้</string>
+    <string name="file_preview_timeout">แสดงตัวอย่างหมดเวลา สามารถส่งออกไฟล์ต้นฉบับได้</string>
+    <string name="file_preview_failed_retry">แสดงตัวอย่างไม่สำเร็จ โปรดลองอีกครั้ง</string>
+    <string name="file_preview_pdf_page">หน้า PDF %1$d</string>
+    <string name="file_preview_pdf_prev">หน้าก่อนหน้า</string>
+    <string name="file_preview_pdf_loading">กำลังอ่านหน้า…</string>
+    <string name="file_preview_pdf_unknown_count">ไม่ทราบจำนวนหน้า</string>
+    <string name="file_preview_pdf_next">หน้าถัดไป</string>
+    <string name="file_preview_pdf_failed">แสดงตัวอย่าง PDF ไม่สำเร็จ: %1$s</string>
+    <string name="file_preview_pdf_corrupted">ไฟล์เสียหายหรือเข้ารหัส</string>
 </resources>

@@ -1,14 +1,19 @@
 {
-  "version": "4.2.2",
+  "version": "4.4.0",
   "measured": false,
-  "physicalDeviceStatus": "unmeasured_for_4.2.2",
-  "source": "4.2.2 轻量化原生富媒体与智能阅读体验升级正式版：仅 API35 x86_64 模拟器验收，未做真机性能、耗电与长期运行复测",
+  "physicalDeviceStatus": "unmeasured_for_4.4.0",
+  "source": "4.4.0 插件式富媒体架构与质量收口正式版：Token 对照为本地 tiktoken 实测；真机性能、耗电与长期运行未复测",
   "device": "未做真机采样（仅 API35 x86_64 模拟器）",
   "buildType": "release",
   "thresholdPercent": 10,
   "metrics": {},
-  "note": "4.2.2 正式发布未做真机性能、耗电与长期运行复测，不将模拟器结果当作真机性能结论；提示词 Token、截图与限制见 docs/rm422/README.md 与 docs/releases/4.2.2.md。",
+  "note": "4.4.0 正式发布未做真机性能、耗电与长期运行复测，不将模拟器结果当作真机性能结论；Token 对照、耗时诊断接线与限制见 docs/rm440/PERF.md、docs/rm440/TOKEN_COMPARISON.md 与 docs/releases/4.4.0.md。",
   "versionHistory": [
+    {
+      "version": "4.4.0",
+      "measured": "unmeasured",
+      "source": "插件式富媒体架构、上游同步与全仓审计正式版：Token 对照为本地 tiktoken 实测；真机性能未复测"
+    },
     {
       "version": "4.2.2",
       "measured": "unmeasured",

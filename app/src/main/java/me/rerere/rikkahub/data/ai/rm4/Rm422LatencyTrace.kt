@@ -90,6 +90,14 @@ object Rm422LatencyTrace {
     /** 内存缓冲上限：超出后最旧的一轮被淘汰。 */
     const val MAX_TURNS: Int = 32
 
+    /**
+     * 无会话上下文的本地解析/渲染层使用的聚合轨迹标识：只记录阶段耗时，不按轮次关联。
+     * 解析入口（[LOCAL_PARSE_TURN]）与首帧布局（[LOCAL_FRAME_TURN]）各一条。
+     */
+    const val LOCAL_PARSE_TURN: String = "local:rich-parse"
+    const val LOCAL_FRAME_TURN: String = "local:render-frame"
+    const val LOCAL_VISIBLE_TURN: String = "local:visible-render"
+
     private const val HASH_PREFIX_LENGTH = 12
 
     private val enabled = AtomicBoolean(false)
@@ -127,6 +135,13 @@ object Rm422LatencyTrace {
         }
     }
 
+    /**
+     * 构造一轮诊断的稳定标识：会话 id + 本轮区分符（队首消息 id / 回复节点 id）。
+     * 原始组合只作为哈希输入，不落快照、不进日志。
+     */
+    fun turnId(conversationId: String, discriminator: String?): String =
+        "rm422:$conversationId:${discriminator ?: "-"}"
+
     /** 开始一轮诊断。重复调用同一 turnId 会覆盖旧记录（幂等，不会叠加）。 */
     fun begin(turnId: String) {
         if (!enabled.get()) return
@@ -141,6 +156,28 @@ object Rm422LatencyTrace {
                 order.add(hash)
                 activeTurns.incrementAndGet()
             }
+            evictIfNeededLocked()
+        }
+    }
+
+    /**
+     * 仅在该轮尚无记录时开始一轮；已存在则保留首轮起点与早期打点。
+     * 供「UI 发送入口先 [begin]、服务链路随后补打点」的接线使用：服务侧重复进入
+     * （重试、续跑、通知轮）不会把点击入口已记录的阶段覆盖掉。
+     */
+    fun ensureBegin(turnId: String) {
+        if (!enabled.get()) return
+        val hash = hashId(turnId)
+        synchronized(evictionLock) {
+            if (records.containsKey(hash)) return
+            val record = TurnRecord(
+                idHash = hash,
+                startNanos = System.nanoTime(),
+                startEpochMillis = System.currentTimeMillis(),
+            )
+            records[hash] = record
+            order.add(hash)
+            activeTurns.incrementAndGet()
             evictIfNeededLocked()
         }
     }

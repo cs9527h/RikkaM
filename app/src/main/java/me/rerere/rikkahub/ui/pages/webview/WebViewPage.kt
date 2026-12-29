@@ -57,7 +57,7 @@ fun WebViewPage(url: String, contentId: String) {
         if (url.isEmpty()) {
             value = try {
                 Result.success(checkNotNull(WebViewContentCache.loadAsync(context.cacheDir, contentId)) {
-                    "预览缓存已失效，请返回重新打开"
+                    "Preview cache unavailable"
                 })
             } catch (e: CancellationException) {
                 throw e
@@ -170,7 +170,7 @@ fun WebViewPage(url: String, contentId: String) {
         when {
             url.isEmpty() && previewContent == null -> CircularProgressIndicator(Modifier.padding(it).padding(RmSpace.Xxl.value))
             url.isEmpty() && previewContent?.isFailure == true -> Text(
-                text = previewContent?.exceptionOrNull()?.message ?: "网页预览失败",
+                text = previewContent?.exceptionOrNull()?.message ?: stringResource(R.string.webview_preview_failed),
                 modifier = Modifier.padding(it).padding(RmSpace.Xxl.value),
             )
             else -> WebView(

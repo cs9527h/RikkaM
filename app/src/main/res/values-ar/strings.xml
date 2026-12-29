@@ -256,6 +256,7 @@
   <string name="backup_page_s3">S3</string>
   <string name="backup_page_s3_access_key_id">معرّف مفتاح الوصول</string>
   <string name="backup_page_s3_bucket">الحاوية</string>
+  <string name="backup_page_path">المسار</string>
   <string name="backup_page_s3_endpoint">نقطة النهاية</string>
   <string name="backup_page_s3_path_style">نمط المسار</string>
   <string name="backup_page_s3_path_style_desc">استخدم endpoint/bucket/object. أوقف هذا الخيار لاستخدام bucket.endpoint/object.</string>
@@ -2302,6 +2303,8 @@
   <string name="developer_request_diagnostics_empty">لا توجد طلبات مسجلة بعد.</string>
   <string name="developer_diagnostics_title">رفع سجل التشخيص</string>
   <string name="developer_diagnostics_desc">بيانات تشخيص تقنية فقط</string>
+  <string name="developer_latency_trace_title">تتبع زمن الاستجابة</string>
+  <string name="developer_latency_trace_desc">يتم تسجيل زمن مراحل الطلب والتحليل والعرض في ذاكرة الجهاز فقط؛ لا تُحفظ الرسائل أو المطالبات أو الروابط أو المفاتيح ولا تُرفع.</string>
   <string name="developer_diagnostics_upload_now">رفع سجل التشخيص الآن</string>
   <string name="developer_diagnostics_uploading">جارٍ الرفع…</string>
   <string name="developer_diagnostics_upload_ok">نجح آخر رفع · %1$s</string>
@@ -2468,8 +2471,14 @@
   <string name="setting_chat_layout_comfortable">مريح</string>
   <string name="setting_chat_layout_compact_desc">الوضع المدمج: رسائل المساعد بلا فقاعة، مع تباعد أضيق للنص والكتل.</string>
   <string name="setting_chat_layout_comfortable_desc">الوضع المريح: رسائل المساعد بلا فقاعة، بنص أكبر قليلًا وارتفاع سطر وتباعد أوسع.</string>
-  <string name="setting_rich_ui_title">مكونات الوسائط الغنية الذكية</string>
-  <string name="setting_rich_ui_desc">اسمح للنموذج بإنشاء المخططات ومخططات الصيغ والدوائر/الموجات ومكونات التعلم التفاعلية عند الحاجة الفعلية؛ تبقى الأسئلة البسيطة نصًا عاديًا.</string>
+  <string name="setting_rich_ui_title">إضافة الوسائط الغنية</string>
+  <string name="setting_rich_ui_desc">المفتاح الرئيسي لإضافة الوسائط الغنية. عند الإيقاف، لا تُرسل أداة وسائط غنية ولا تعليمات إعلانية للوسائط الغنية؛ تظل الرسائل السابقة معروضة بشكل طبيعي.</string>
+  <string name="setting_rich_media_declarative_compat_title">وضع توافق الوسائط الغنية الإعلاني</string>
+  <string name="setting_rich_media_declarative_compat_desc">للنماذج بدون استدعاء الدوال أو النماذج دون اتصال: تُخرج كتل rm4-ui داخل أقواس. متوقف افتراضيًا؛ وعند الإيقاف ترد هذه النماذج بماركداون عادي.</string>
+  <string name="assistant_page_local_tools_rich_media_title">مكونات الوسائط الغنية</string>
+  <string name="assistant_page_local_tools_rich_media_desc">يتيح للنموذج عرض الرسوم البيانية والآلات الحاسبة ومنحنيات الدوال والدوائر والمخططات الانسيابية وغيرها من المكونات التفاعلية الأصلية عند الطلب</string>
+  <string name="chat_message_tool_rich_media">وسائط غنية</string>
+  <string name="chat_message_tool_rich_media_with_title">وسائط غنية: %1$s</string>
   <string name="feedback_announcement_expand">عرض الإعلان كاملًا</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">توليد الصور</string>
@@ -2503,4 +2512,56 @@
   <string name="setting_rich_media_mode_concise">موجز</string>
   <string name="setting_rich_media_mode_comfortable">مريح</string>
   <string name="setting_rich_media_mode_professional">احترافي</string>
+
+  <string name="about_page_download_preparing">جارٍ تجهيز تنزيل %1$s</string>
+  <string name="about_page_downloading_bytes">جارٍ التنزيل %1$s · %2$s</string>
+  <string name="about_page_downloading_percent">جارٍ التنزيل %1$s · %2$d%%</string>
+  <string name="about_page_verifying_package">التحقق من الحزمة %1$s</string>
+  <string name="about_page_package_ready">الحزمة جاهزة. انقر للمتابعة في التثبيت.</string>
+  <string name="about_page_download_failed_hint">فشل التنزيل. انقر لإعادة المحاولة أو التنزيل من المتصفح.</string>
+  <string name="about_page_idle_versioncode">versionCode %1$d · التحقق من التحديثات</string>
+  <string name="about_page_changelog_desc">ملاحظات مدمجة والإصدارات المنشورة</string>
+  <string name="about_page_changelog_title">سجل التغييرات</string>
+  <string name="about_page_contact_qq_desc">التواصل عبر QQ</string>
+  <string name="about_page_contact_author">تواصل مع المؤلف</string>
+  <string name="about_page_license_desc">AGPL-3.0 · حقوق الطبع الأصلية محفوظة</string>
+  <string name="about_page_install_permission_granted">تم منح إذن التثبيت. جارٍ فتح مثبّت النظام.</string>
+  <string name="about_page_installer_failed">تعذّر بدء المثبّت</string>
+  <string name="about_page_install_permission_title">السماح بتثبيت التطبيقات</string>
+  <string name="about_page_install_permission_message">لا يُسمح لـ RikkaM حاليًا بتثبيت التطبيقات، لذلك لم يظهر مثبّت بعد النقر على التحديث.
+
+فعّل «تثبيت تطبيقات غير معروفة» لـ RikkaM في الشاشة التالية؛ وسيستمر التثبيت تلقائيًا عند العودة.</string>
+  <string name="about_page_go_settings">فتح الإعدادات</string>
+  <string name="about_page_later">لاحقًا</string>
+  <string name="about_page_install_failed_title">لم يكتمل التحديث</string>
+  <string name="about_page_got_it">حسنًا</string>
+  <string name="about_page_open_release_page">فتح صفحة الإصدارات</string>
+  <string name="about_page_new_prerelease">يتوفر إصدار تجريبي %1$s</string>
+  <string name="about_page_new_version">يتوفر الإصدار %1$s</string>
+  <string name="about_page_summary_default">يتم التحقق من SHA-256 واسم الحزمة والإصدار والتوقيع قبل التسليم إلى مثبّت النظام.</string>
+  <string name="about_page_downloaded_bytes">تم تنزيل %1$s</string>
+  <string name="about_page_download_progress">%1$s / %2$s · %3$d%%</string>
+  <string name="about_page_source"> · المصدر: %1$s</string>
+  <string name="about_page_connecting_source">جارٍ الاتصال بمصدر التنزيل…</string>
+  <string name="about_page_verifying_integrity">التحقق من SHA-256 واسم الحزمة والإصدار والتوقيع…</string>
+  <string name="about_page_download_failed">فشل التنزيل: %1$s</string>
+  <string name="about_page_integrity_passed">اجتاز التحقق. جارٍ فتح مثبّت النظام.</string>
+  <string name="about_page_view_full_changelog">عرض سجل التغييرات الكامل</string>
+  <string name="about_page_skip_version">تخطي هذا الإصدار</string>
+  <string name="about_page_pause_download">إيقاف التنزيل مؤقتًا</string>
+  <string name="about_page_browser_download">التنزيل من المتصفح</string>
+  <string name="about_page_retry">إعادة المحاولة</string>
+  <string name="about_page_install">تثبيت</string>
+  <string name="about_page_update_now">التحديث الآن</string>
+  <string name="about_page_background_download">تنزيل في الخلفية</string>
+  <string name="about_page_notification_problem">لم تُمنح إذن الإشعارات؛ يظهر تقدم التنزيل داخل التطبيق فقط.</string>
+  <string name="update_install_apk_missing">الحزمة لم تعد موجودة. أعد التنزيل.</string>
+  <string name="update_install_permission_denied">لا يزال إذن التثبيت غير ممنوح. فعّله في الإعدادات ثم أعد المحاولة.</string>
+
+  <string name="chat_page_select_model_first">اختر نموذجًا أولاً</string>
+  <string name="webview_preview_cache_stale">لم تعد ذاكرة المعاينة متاحة. ارجع وأعد الفتح.</string>
+  <string name="webview_preview_failed">فشلت معاينة الويب</string>
+  <string name="stats_page_cost_estimate">تقدير التكلفة</string>
+  <string name="stats_page_cost_note_unpriced">يُحسب من أسعار الوحدة والتخزين المؤقت لكل نموذج في إعدادات النماذج. %1$d نموذجًا بدون سعر ولم يُحتسب.</string>
+  <string name="stats_page_cost_note">يُحسب من أسعار الوحدة والتخزين المؤقت لكل نموذج، وليس فاتورة المزود.</string>
 </resources>

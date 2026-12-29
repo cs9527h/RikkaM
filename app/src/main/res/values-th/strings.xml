@@ -233,6 +233,7 @@
   <string name="backup_page_s3">S3</string>
   <string name="backup_page_s3_access_key_id">ID คีย์การเข้าถึง</string>
   <string name="backup_page_s3_bucket">Bucket</string>
+  <string name="backup_page_path">เส้นทาง</string>
   <string name="backup_page_s3_endpoint">Endpoint</string>
   <string name="backup_page_s3_path_style">รูปแบบเส้นทาง</string>
   <string name="backup_page_s3_path_style_desc">ใช้ endpoint/bucket/object ปิดตัวเลือกนี้เพื่อใช้ bucket.endpoint/object</string>
@@ -2301,6 +2302,8 @@
   <string name="developer_request_diagnostics_empty">ยังไม่มีคำขอที่บันทึกไว้</string>
   <string name="developer_diagnostics_title">อัปโหลดบันทึกการวินิจฉัย</string>
   <string name="developer_diagnostics_desc">เฉพาะข้อมูลวินิจฉัยทางเทคนิค</string>
+  <string name="developer_latency_trace_title">ติดตามเวลาคำขอ</string>
+  <string name="developer_latency_trace_desc">บันทึกเวลาขั้นตอนคำขอ การแยกผล และการแสดงผลเฉพาะในหน่วยความจำเครื่อง ไม่เก็บข้อความ พรอมติ URL หรือคีย์ และไม่อัปโหลด</string>
   <string name="developer_diagnostics_upload_now">อัปโหลดบันทึกการวินิจฉัย ตอนนี้</string>
   <string name="developer_diagnostics_uploading">กำลังอัปโหลด…</string>
   <string name="developer_diagnostics_upload_ok">อัปโหลดล่าสุดสำเร็จ · %1$s</string>
@@ -2467,8 +2470,14 @@
   <string name="setting_chat_layout_comfortable">สบาย</string>
   <string name="setting_chat_layout_compact_desc">โหมดกะทัดรัด: ข้อความผู้ช่วยไม่มีกรอบคำพูด ตัวอักษรและระยะห่างบล็อกกระชับขึ้น</string>
   <string name="setting_chat_layout_comfortable_desc">โหมดสบาย: ข้อความผู้ช่วยไม่มีกรอบคำพูด ตัวอักษรใหญ่ขึ้นเล็กน้อย ระยะบรรทัดและระยะห่างกว้างขึ้น</string>
-  <string name="setting_rich_ui_title">คอมโพเนนต์สื่อสมบูรณ์อัจฉริยะ</string>
-  <string name="setting_rich_ui_desc">อนุญาตให้โมเดลสร้างแผนภูมิ แผนภาพสูตร วงจร/รูปคลื่น และคอมโพเนนต์การเรียนรู้แบบโต้ตอบเมื่อเป็นประโยชน์จริง คำถามง่ายๆ ยังใช้ข้อความธรรมดา</string>
+  <string name="setting_rich_ui_title">ปลั๊กอินสื่อสมบูรณ์</string>
+  <string name="setting_rich_ui_desc">สวิตช์หลักของปลั๊กอินสื่อสมบูรณ์ เมื่อปิดจะไม่ส่งเครื่องมือสื่อสมบูรณ์หรือคำแนะนำเชิงประกาศ ข้อความเดิมยังคงแสดงตามปกติ</string>
+  <string name="setting_rich_media_declarative_compat_title">โหมดความเข้ากันได้สื่อสมบูรณ์เชิงประกาศ</string>
+  <string name="setting_rich_media_declarative_compat_desc">สำหรับโมเดลที่ไม่รองรับ function calling หรือโมเดลออฟไลน์: แสดงบล็อก rm4-ui แบบเชิงประกาศ ปิดโดยค่าเริ่มต้น; เมื่อปิด โมเดลเหล่านี้จะตอบด้วย Markdown ธรรมดา</string>
+  <string name="assistant_page_local_tools_rich_media_title">ส่วนประกอบสื่อสมบูรณ์</string>
+  <string name="assistant_page_local_tools_rich_media_desc">ให้โมเดลแสดงกราฟ เครื่องคิดเลขโต้ตอบ เส้นโค้งฟังก์ชัน วงจร แผนผัง flowchart และส่วนประกอบโต้ตอบเนทีดอื่น ๆ ตามต้องการ</string>
+  <string name="chat_message_tool_rich_media">สื่อสมบูรณ์</string>
+  <string name="chat_message_tool_rich_media_with_title">สื่อสมบูรณ์: %1$s</string>
   <string name="feedback_announcement_expand">แสดงประกาศทั้งหมด</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">การสร้างภาพ</string>
@@ -2502,4 +2511,56 @@
   <string name="setting_rich_media_mode_concise">กระชับ</string>
   <string name="setting_rich_media_mode_comfortable">สบาย</string>
   <string name="setting_rich_media_mode_professional">มืออาชีพ</string>
+
+  <string name="about_page_download_preparing">กำลังเตรียมดาวน์โหลด %1$s</string>
+  <string name="about_page_downloading_bytes">กำลังดาวน์โหลด %1$s · %2$s</string>
+  <string name="about_page_downloading_percent">กำลังดาวน์โหลด %1$s · %2$d%</string>
+  <string name="about_page_verifying_package">กำลังตรวจสอบแพ็กเกจ %1$s</string>
+  <string name="about_page_package_ready">แพ็กเกจพร้อมแล้ว แตะเพื่อติดตั้งต่อ</string>
+  <string name="about_page_download_failed_hint">ดาวน์โหลดไม่สำเร็จ แตะเพื่อลองใหม่หรือดาวน์โหลดในเบราว์เซอร์</string>
+  <string name="about_page_idle_versioncode">versionCode %1$d · ตรวจสอบอัปเดต</string>
+  <string name="about_page_changelog_desc">คำอธิบายในแอปและเวอร์ชันที่เผยแพร่</string>
+  <string name="about_page_changelog_title">บันทึกการเปลี่ยนแปลง</string>
+  <string name="about_page_contact_qq_desc">ติดต่อผ่าน QQ</string>
+  <string name="about_page_contact_author">ติดต่อผู้พัฒนา</string>
+  <string name="about_page_license_desc">AGPL-3.0 · สงวนลิขสิทธิ์ต้นทาง</string>
+  <string name="about_page_install_permission_granted">อนุญาตการติดตั้งแล้ว กำลังเปิดตัวติดตั้งระบบ</string>
+  <string name="about_page_installer_failed">เริ่มตัวติดตั้งไม่สำเร็จ</string>
+  <string name="about_page_install_permission_title">อนุญาตให้ติดตั้งแอป</string>
+  <string name="about_page_install_permission_message">ขณะนี้ระบบไม่อนุญาตให้ RikkaM ติดตั้งแอป จึงไม่มีตัวติดตั้งปรากฏหลังแตะอัปเดต
+
+เปิดสิทธิ์ "ติดตั้งแอปที่ไม่รู้จัก" ให้ RikkaM ในหน้าถัดไป เมื่อกลับมาการติดตั้งจะดำเนินการต่อโดยอัตโนมัติ</string>
+  <string name="about_page_go_settings">ไปที่การตั้งค่า</string>
+  <string name="about_page_later">ภายหลัง</string>
+  <string name="about_page_install_failed_title">อัปเดตยังไม่เสร็จสิ้น</string>
+  <string name="about_page_got_it">ตกลง</string>
+  <string name="about_page_open_release_page">เปิดหน้าการเผยแพร่</string>
+  <string name="about_page_new_prerelease">พบเวอร์ชันทดสอบ %1$s</string>
+  <string name="about_page_new_version">พบเวอร์ชันใหม่ %1$s</string>
+  <string name="about_page_summary_default">จะตรวจสอบ SHA-256 ชื่อแพ็กเกจ เวอร์ชันและลายเซ็นก่อนส่งให้ตัวติดตั้งระบบ</string>
+  <string name="about_page_downloaded_bytes">ดาวน์โหลดแล้ว %1$s</string>
+  <string name="about_page_download_progress">%1$s / %2$s · %3$d%</string>
+  <string name="about_page_source"> · แหล่งที่มา: %1$s</string>
+  <string name="about_page_connecting_source">กำลังเชื่อมต่อแหล่งดาวน์โหลด…</string>
+  <string name="about_page_verifying_integrity">กำลังตรวจสอบ SHA-256 ชื่อแพ็กเกจ เวอร์ชันและลายเซ็น…</string>
+  <string name="about_page_download_failed">ดาวน์โหลดไม่สำเร็จ: %1$s</string>
+  <string name="about_page_integrity_passed">ตรวจสอบผ่านแล้ว กำลังเปิดตัวติดตั้งระบบ</string>
+  <string name="about_page_view_full_changelog">ดูบันทึกการเปลี่ยนแปลงทั้งหมด</string>
+  <string name="about_page_skip_version">ข้ามเวอร์ชันนี้</string>
+  <string name="about_page_pause_download">หยุดดาวน์โหลดชั่วคราว</string>
+  <string name="about_page_browser_download">ดาวน์โหลดในเบราว์เซอร์</string>
+  <string name="about_page_retry">ลองใหม่</string>
+  <string name="about_page_install">ติดตั้ง</string>
+  <string name="about_page_update_now">อัปเดตทันที</string>
+  <string name="about_page_background_download">ดาวน์โหลดในพื้นหลัง</string>
+  <string name="about_page_notification_problem">ไม่ได้รับอนุญาตแจ้งเตือน ความคืบหน้าการดาวน์โหลดแสดงเฉพาะในแอป</string>
+  <string name="update_install_apk_missing">แพ็กเกจไม่มีอยู่แล้ว โปรดดาวน์โหลดอีกครั้ง</string>
+  <string name="update_install_permission_denied">ยังไม่ได้อนุญาตการติดตั้ง โปรดเปิดในการตั้งค่าแล้วลองใหม่</string>
+
+  <string name="chat_page_select_model_first">เลือกโมเดลก่อน</string>
+  <string name="webview_preview_cache_stale">แคชตัวอย่างหมดอายุแล้ว โปรดกลับไปเปิดใหม่</string>
+  <string name="webview_preview_failed">ตัวอย่างเว็บล้มเหลว</string>
+  <string name="stats_page_cost_estimate">ประมาณค่าใช้จ่าย</string>
+  <string name="stats_page_cost_note_unpriced">คำนวณจากราคาต่อหน่วยและราคาแคชของแต่ละโมเดลในการตั้งค่าโมเดล มี %1$d โมเดลที่ไม่ได้กำหนดราคา จึงไม่รวมไว้</string>
+  <string name="stats_page_cost_note">คำนวณจากราคาต่อหน่วยและราคาแคชของแต่ละโมเดล ไม่ใช่ใบแจ้งของผู้ให้บริการ</string>
 </resources>

@@ -236,6 +236,7 @@
   <string name="backup_page_s3">S3</string>
   <string name="backup_page_s3_access_key_id">Access Key ID</string>
   <string name="backup_page_s3_bucket">Bucket</string>
+  <string name="backup_page_path">Path</string>
   <string name="backup_page_s3_endpoint">Endpoint</string>
   <string name="backup_page_s3_path_style">Path Style</string>
   <string name="backup_page_s3_path_style_desc">Use endpoint/bucket/object. Turn off to use bucket.endpoint/object.</string>
@@ -2300,6 +2301,8 @@
   <string name="developer_request_diagnostics_empty">No requests recorded yet.</string>
   <string name="developer_diagnostics_title">Upload diagnostics</string>
   <string name="developer_diagnostics_desc">Technical diagnostics only</string>
+  <string name="developer_latency_trace_title">Request latency trace</string>
+  <string name="developer_latency_trace_desc">Local-only timing breakdown for request, parse and render stages. Stores only elapsed milliseconds and a truncated ID hash in memory; no messages, prompts, URLs or keys are kept, and nothing is uploaded.</string>
   <string name="developer_diagnostics_upload_now">Upload diagnostics now</string>
   <string name="developer_diagnostics_uploading">Uploading…</string>
   <string name="developer_diagnostics_upload_ok">Last upload succeeded · %1$s</string>
@@ -2466,8 +2469,14 @@
   <string name="setting_chat_layout_comfortable">Comfortable</string>
   <string name="setting_chat_layout_compact_desc">Compact mode: assistant messages have no bubble, with tighter type and block spacing.</string>
   <string name="setting_chat_layout_comfortable_desc">Comfortable mode: assistant messages have no bubble, with slightly larger type and more generous line height and spacing.</string>
-  <string name="setting_rich_ui_title">Smart rich media components</string>
-  <string name="setting_rich_ui_desc">Allow the model to generate charts, formula diagrams, circuits/waveforms and interactive learning components when genuinely useful; simple questions still use plain text.</string>
+  <string name="setting_rich_ui_title">Rich media plugin</string>
+  <string name="setting_rich_ui_desc">Master switch for the rich media plugin. When off, no rich media tool or declarative rich-media prompt is sent; existing messages are still rendered normally.</string>
+  <string name="setting_rich_media_declarative_compat_title">Declarative rich-media compat mode</string>
+  <string name="setting_rich_media_declarative_compat_desc">For models without function calling or offline models: outputs rm4-ui fenced blocks. Off by default; with it off, such models reply with plain Markdown.</string>
+  <string name="assistant_page_local_tools_rich_media_title">Rich media components</string>
+  <string name="assistant_page_local_tools_rich_media_desc">Let the model render charts, calculators, function curves, circuits, flowcharts and other native interactive components on demand</string>
+  <string name="chat_message_tool_rich_media">Rich media</string>
+  <string name="chat_message_tool_rich_media_with_title">Rich media: %1$s</string>
   <string name="feedback_announcement_expand">Show full announcement</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">Image generation</string>
@@ -2501,4 +2510,56 @@
   <string name="setting_rich_media_mode_concise">Concise</string>
   <string name="setting_rich_media_mode_comfortable">Comfortable</string>
   <string name="setting_rich_media_mode_professional">Professional</string>
+
+  <string name="about_page_download_preparing">Preparing to download %1$s</string>
+  <string name="about_page_downloading_bytes">Downloading %1$s · %2$s</string>
+  <string name="about_page_downloading_percent">Downloading %1$s · %2$d%%</string>
+  <string name="about_page_verifying_package">Verifying package %1$s</string>
+  <string name="about_page_package_ready">Package ready. Tap to continue installation.</string>
+  <string name="about_page_download_failed_hint">Download failed. Tap to retry or download in a browser.</string>
+  <string name="about_page_idle_versioncode">versionCode %1$d · Check for updates</string>
+  <string name="about_page_changelog_desc">Built-in notes and released versions</string>
+  <string name="about_page_changelog_title">Changelog</string>
+  <string name="about_page_contact_qq_desc">Contact via QQ</string>
+  <string name="about_page_contact_author">Contact author</string>
+  <string name="about_page_license_desc">AGPL-3.0 · Upstream copyright retained</string>
+  <string name="about_page_install_permission_granted">Install permission granted. Opening the system installer.</string>
+  <string name="about_page_installer_failed">Installer could not be started</string>
+  <string name="about_page_install_permission_title">Allow installing apps</string>
+  <string name="about_page_install_permission_message">RikkaM is not currently allowed to install apps, so no installer appeared after tapping update.
+
+Enable "Install unknown apps" for RikkaM on the next screen; installation continues automatically when you return.</string>
+  <string name="about_page_go_settings">Open Settings</string>
+  <string name="about_page_later">Later</string>
+  <string name="about_page_install_failed_title">Update not completed</string>
+  <string name="about_page_got_it">OK</string>
+  <string name="about_page_open_release_page">Open release page</string>
+  <string name="about_page_new_prerelease">Pre-release %1$s available</string>
+  <string name="about_page_new_version">Version %1$s available</string>
+  <string name="about_page_summary_default">The SHA-256, package name, version and signature of the package are verified before handing off to the system installer.</string>
+  <string name="about_page_downloaded_bytes">Downloaded %1$s</string>
+  <string name="about_page_download_progress">%1$s / %2$s · %3$d%%</string>
+  <string name="about_page_source"> · Source: %1$s</string>
+  <string name="about_page_connecting_source">Connecting to download source…</string>
+  <string name="about_page_verifying_integrity">Verifying SHA-256, package name, version and signature…</string>
+  <string name="about_page_download_failed">Download failed: %1$s</string>
+  <string name="about_page_integrity_passed">Verification passed. Opening the system installer.</string>
+  <string name="about_page_view_full_changelog">View full changelog</string>
+  <string name="about_page_skip_version">Skip this version</string>
+  <string name="about_page_pause_download">Pause download</string>
+  <string name="about_page_browser_download">Download in browser</string>
+  <string name="about_page_retry">Retry</string>
+  <string name="about_page_install">Install</string>
+  <string name="about_page_update_now">Update now</string>
+  <string name="about_page_background_download">Download in background</string>
+  <string name="about_page_notification_problem">Notification permission not granted; download progress shows in-app only.</string>
+  <string name="update_install_apk_missing">The package no longer exists. Download again.</string>
+  <string name="update_install_permission_denied">Installation permission still not granted. Enable it in Settings and retry.</string>
+
+  <string name="chat_page_select_model_first">Select a model first</string>
+  <string name="webview_preview_cache_stale">The preview cache is no longer available. Go back and reopen.</string>
+  <string name="webview_preview_failed">Web preview failed</string>
+  <string name="stats_page_cost_estimate">Cost estimate</string>
+  <string name="stats_page_cost_note_unpriced">Calculated from per-model unit and cache prices in model settings. %1$d models have no price configured and are excluded.</string>
+  <string name="stats_page_cost_note">Calculated from per-model unit and cache prices in model settings; this is not the provider bill.</string>
 </resources>

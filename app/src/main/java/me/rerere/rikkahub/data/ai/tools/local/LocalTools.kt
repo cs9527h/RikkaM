@@ -46,6 +46,8 @@ class LocalTools(
 
     val scienceTool by lazy { buildScienceComputeTool() }
 
+    val richMediaTool by lazy { buildRichMediaTool() }
+
     val sequentialThinkingTool by lazy { buildSequentialThinkingTool() }
 
     val documentExportTool by lazy { buildDocumentExportTool(filesManager) }
@@ -71,6 +73,7 @@ class LocalTools(
         mediaBudget: Rm4Budget? = null,
         requireImageApproval: Boolean = true,
         imageUsageTag: UsageTag? = null,
+        richMediaEnabled: Boolean = true,
     ): List<Tool> {
         val tools = mutableListOf<Tool>()
         if (options.contains(LocalToolOption.JavascriptEngine)) {
@@ -100,6 +103,10 @@ class LocalTools(
         }
         if (options.contains(LocalToolOption.ScienceEngine)) {
             tools.add(scienceTool)
+        }
+        // 富媒体插件受全局总开关二次门控：助手勾选但全局关闭时，工具定义与说明都不进模型上下文。
+        if (options.contains(LocalToolOption.RichMedia) && richMediaEnabled) {
+            tools.add(richMediaTool)
         }
         if (options.contains(LocalToolOption.SequentialThinking)) {
             tools.add(sequentialThinkingTool)

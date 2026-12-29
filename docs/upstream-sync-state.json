@@ -6,42 +6,206 @@
   "policy": "Human-reviewed baseline. Monthly planning and clean cherry-picks do not advance it.",
   "last_review": {
     "schema": 1,
-    "baseline": "5ba2690245dcf0bfc3e067bd6794253fad21d12e",
-    "upstream_head": "7a8a551646fec43abac70185461a90ae42afd40a",
-    "base_head": "85c9895ae",
+    "baseline": "7a8a551646fec43abac70185461a90ae42afd40a",
+    "upstream_head": "a8857476b431214f26e055ecfde9572fcd5d787a",
+    "base_head": "9cfdf2554554899179e9805d5005be6510d1fd18",
     "upstream_url": "https://github.com/rikkahub/rikkahub.git",
     "month": "2026-12",
-    "range_commit_count": 2,
-    "newly_reviewed_since": "5ba2690245dcf0bfc3e067bd6794253fad21d12e",
-    "report": "docs/upstream/2026-12-20-rb30-classification.md",
+    "range_commit_count": 31,
+    "newly_reviewed_since": "7a8a551646fec43abac70185461a90ae42afd40a",
+    "report": "docs/upstream/2026-12-28-rb31-classification.md",
     "summary": {
-      "port": 2,
-      "equivalent": 0,
-      "not-applicable": 0,
-      "deferred": 0
+      "port": 6,
+      "equivalent": 1,
+      "not-applicable": 6,
+      "deferred": 18
     },
     "items": [
       {
-        "sha": "12d343db0",
-        "title": "feat(safe-mode): 提示可复制报错信息报告给作者",
+        "sha": "a09e4dc5",
+        "title": "fix(db): 数据库报损坏时不再删除库文件，FTS 索引损坏只重建索引",
         "classification": "port",
-        "paths": [
-          "app/src/main/java/me/rerere/rikkahub/ui/activity/SafeModeActivity.kt",
-          "app/src/main/res/values/strings.xml"
-        ],
-        "note": "本地 92b9d99aa；9 种语言补 safe_mode_report_hint"
+        "note": "保留文件 onCorruption 工厂；FTS 索引损坏重置索引并后台重建；主库损坏原样抛出。含 JVM 判定测试 + 仪器化恢复测试"
       },
       {
-        "sha": "7a8a55164",
-        "title": "feat(workspace): 文件页支持新建文件夹和多选导入 (#2471)",
+        "sha": "8248807a",
+        "title": "feat(backup): S3 备份支持自定义存放路径",
         "classification": "port",
-        "paths": [
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt",
-          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailVM.kt",
-          "workspace/src/main/java/me/rerere/workspace/WorkspaceFileSystem.kt",
-          "workspace/src/main/java/me/rerere/workspace/ssh/SshWorkspaceBackend.kt"
-        ],
-        "note": "本地 d9f44edc3 + 85c9895ae + 91cace0e3 + 484a9a9fa；合并本仓已有 createDirectory/重命名，保留 SAF 流关闭与本地化校验文案"
+        "note": "S3Config.path 默认 rikkahub_backups；三处 key/前缀改用 backupPrefix()；9 语言 backup_page_path；旧配置回退历史前缀"
+      },
+      {
+        "sha": "b9d50293",
+        "title": "fix(assistant): 修复逗号小数点语言下的数值设置",
+        "classification": "port",
+        "note": "temperature/topP 用 parseDecimalOrNull 归一化逗号；背景透明度滑块去 toFixed 回退；JVM 测试"
+      },
+      {
+        "sha": "ec23f9c3",
+        "title": "fix(ui): 修复切换界面时键盘残留",
+        "classification": "port",
+        "note": "Navigator 增 onBeforePop；弹栈前清焦点/收键盘；抽屉焦点清理改用 targetValue；JVM 测试"
+      },
+      {
+        "sha": "ded60289",
+        "title": "fix(ui): 修复 diff 含超长行时崩溃",
+        "classification": "port",
+        "note": "truncateDiffLine 截断超长行、不切半 surrogate；JVM 测试"
+      },
+      {
+        "sha": "ee807994",
+        "title": "fix(provider): 补回 ChatGPT 请求的会话头",
+        "classification": "port",
+        "note": "configureSession 同时写 session-id/thread-id/x-client-request-id；不依赖 SIWC 新接口；JVM 测试"
+      },
+      {
+        "sha": "3a6ee122",
+        "title": "fix(ai): OpenRouter 余额核实超时的 429 自动重试",
+        "classification": "equivalent",
+        "note": "本仓 ErrorParser/Retry/RetryAfter/StreamFailure 已带 statusCode/Retry-After 通用重试，覆盖上游 admission 场景；未移植 limit_source 收窄以免覆盖自有重试语义"
+      },
+      {
+        "sha": "52656fa1",
+        "title": "fix(web): 修复发送后置顶我的消息不生效",
+        "classification": "deferred",
+        "note": "web-ui 置顶功能在本仓不存在，本仓 web-ui 已分叉；留待 web-ui 专项"
+      },
+      {
+        "sha": "411cda2c",
+        "title": "feat(web): 文件夹栏支持滚轮横向滚动，发送后可置顶我的消息",
+        "classification": "deferred",
+        "note": "web-ui 链路缺失且与本仓分叉文件重叠，本轮不引入"
+      },
+      {
+        "sha": "1792d746",
+        "title": "feat(memory): 支持导出和导入记忆",
+        "classification": "deferred",
+        "note": "本仓记忆作用域/删除文件/向量召回/写锁结构不同，导入导出与 UI 需在本仓模型重做"
+      },
+      {
+        "sha": "d02925f2",
+        "title": "fix(provider): 避免 ChatGPT 重复注册客户端",
+        "classification": "deferred",
+        "note": "依赖上游注册模型链；本仓沿用 Codex CLI 共享 client_id 旧流程，无注册对象可复用"
+      },
+      {
+        "sha": "52073b7f",
+        "title": "feat(provider): ChatGPT 登录迁移到官方 SIWC",
+        "classification": "deferred",
+        "note": "整套 OAuth 重写与本仓 Codex CLI 登录体系冲突，架构冲突延后"
+      },
+      {
+        "sha": "abf370ac",
+        "title": "feat(mcp): 支持 MCP 服务器提供的技能",
+        "classification": "deferred",
+        "note": "本仓 MCP 层重构形态不同，无上游 McpSkill 发现接线链路"
+      },
+      {
+        "sha": "f9d2df55",
+        "title": "feat(chat): MCP 工具调用显示服务器图标和工具标题",
+        "classification": "deferred",
+        "note": "依赖上游 MCP 结构且改动另一工作包 ChatMessageCot.kt（禁止触碰）；本仓已有自有 renderer.title 路径"
+      },
+      {
+        "sha": "20de8ce4",
+        "title": "feat(i18n): 统一其余 MCP 标题为「连接器 (MCP)」",
+        "classification": "deferred",
+        "note": "品牌文案改名，本仓保留 MCP 术语，留待术语统一决策"
+      },
+      {
+        "sha": "dc85b8ee",
+        "title": "feat(i18n): MCP 标题改为「连接器 (MCP)」",
+        "classification": "deferred",
+        "note": "同上，MCP 标签品牌改名不单独移植"
+      },
+      {
+        "sha": "90c6ba1a",
+        "title": "style(mcp): 重做详情页工具列表",
+        "classification": "deferred",
+        "note": "依赖上游 MCP 信息/图标结构，本仓 SettingMcpDetailPage 与配置模型不同"
+      },
+      {
+        "sha": "0fd27306",
+        "title": "feat(mcp): 显示服务器头像和信息，详情页支持授权与登出",
+        "classification": "deferred",
+        "note": "上游 McpServerInfo/头像/授权登出链路与本仓 presetAuth/presetId 及 OAuth 协调器不同"
+      },
+      {
+        "sha": "62a77fa9",
+        "title": "refactor(mcp): MCP 客户端从 mcp-kotlin-sdk 迁移到 mcp4k",
+        "classification": "deferred",
+        "note": "SDK 整体替换；本仓绑定 fork mcp SDK，需全量编译回归，本轮无法核验"
+      },
+      {
+        "sha": "87a19190",
+        "title": "feat(search): DeepSeek 置顶，不再允许添加 RikkaHub 搜索",
+        "classification": "deferred",
+        "note": "本仓搜索为 RM 扩展超集且保留 RikkaHubSearchService，上游取舍与排序决策不适用"
+      },
+      {
+        "sha": "9c2afcaa",
+        "title": "feat(search): 新增 AnySearch 搜索服务",
+        "classification": "deferred",
+        "note": "可选第三方提供方，接入需改类型/工厂/选项/图标匹配与测试，留待搜索专项评估"
+      },
+      {
+        "sha": "244cbe0a",
+        "title": "chore(deps): 升级依赖版本",
+        "classification": "deferred",
+        "note": "依赖基线与本仓分叉，升级需 CI 编译核验，本机 3GB 不盲升"
+      },
+      {
+        "sha": "ad431bc5",
+        "title": "feat(workspace): 支持同时绑定多个工作区",
+        "classification": "deferred",
+        "note": "本仓 Assistant/ConversationConfig 为单 workspaceId 模型，多绑定属结构性改造"
+      },
+      {
+        "sha": "439e2fd5",
+        "title": "feat(workspace): 支持云沙箱工作区",
+        "classification": "deferred",
+        "note": "新增大类云沙箱后端与 DB 迁移，不在稳定兼容同步范围"
+      },
+      {
+        "sha": "a8857476",
+        "title": "feat(workspace): 云沙箱支持公网访问端口",
+        "classification": "deferred",
+        "note": "依赖 439e2fd5 云沙箱体系，整体延后"
+      },
+      {
+        "sha": "3e70c011",
+        "title": "chore: bump version to 3.4.1",
+        "classification": "not-applicable",
+        "note": "RM 独立版本线，不同步上游版本号"
+      },
+      {
+        "sha": "00154fa0",
+        "title": "docs: 补充工作区与设备执行、授权及离线恢复方案",
+        "classification": "not-applicable",
+        "note": "上游设计文档，无代码改动"
+      },
+      {
+        "sha": "1f867245",
+        "title": "docs: 记录 Rust Server 迁移方案、消息模型与提供商设计",
+        "classification": "not-applicable",
+        "note": "上游设计文档，无代码改动"
+      },
+      {
+        "sha": "920ad00c",
+        "title": "docs: Rust 设计文档迁至 rikkahub-core",
+        "classification": "not-applicable",
+        "note": "上游文档目录搬迁，无代码改动"
+      },
+      {
+        "sha": "328d9b7f",
+        "title": "docs(readme): 更新 MIYU's AI 赞助商描述",
+        "classification": "not-applicable",
+        "note": "NO_ADS_POLICY：RM README 无赞助商区块"
+      },
+      {
+        "sha": "d1398671",
+        "title": "docs(readme): 更新云彩 AI 和 CheapAI 域名",
+        "classification": "not-applicable",
+        "note": "NO_ADS_POLICY：赞助商/中转域名导流，拒绝"
       }
     ]
   },

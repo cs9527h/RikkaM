@@ -65,6 +65,7 @@ HISTORICAL_FILES = (
     "docs/RM_3.0.0_REQUIREMENTS.md",
     "docs/RM_VS_RB_FILE_DIFF.md",
     "docs/RM3_DELIVERY_LEDGER.md",
+    "docs/rm440/DEBT_CLEANUP.md",
     "docs/internal/DEVICE_ACCEPTANCE_2.0.0.md",
     "scripts/verify_release_2_3_0.sh",
     "scripts/verify_release_2_3_1.sh",

@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
+import me.rerere.rikkahub.R
 import me.rerere.rikkahub.ui.testutil.describeSemanticsTrees
 import me.rerere.rikkahub.data.db.entity.ManagedFileEntity
 import org.junit.After
@@ -106,7 +107,7 @@ class ManagedFilePreviewDialogTest {
         showPreview(source, "synthetic-managed-document.docx", DOCX_MIME)
 
         waitForText(paragraph)
-        compose.onNodeWithContentDescription("导出文件").assertIsEnabled().performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.file_preview_export)).assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(1, exportRequests) }
         assertArrayEquals(original, source.readBytes())
     }
@@ -129,7 +130,7 @@ class ManagedFilePreviewDialogTest {
         waitForText("[图片] synthetic absent attachment")
         compose.onNodeWithText("# Synthetic native heading", substring = true).assertDoesNotExist()
         compose.onNodeWithText("./nonexistent-rm049-asset.png", substring = true).assertDoesNotExist()
-        compose.onNodeWithContentDescription("导出文件").assertIsEnabled()
+        compose.onNodeWithContentDescription(context.getString(R.string.file_preview_export)).assertIsEnabled()
         assertArrayEquals(original, source.readBytes())
     }
 

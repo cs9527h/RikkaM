@@ -213,6 +213,14 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                         headlineContent = { Text(stringResource(R.string.setting_rich_ui_title)) },
                     )
                     if (displaySetting.enableRichUi) {
+                        switchItem(
+                            checked = displaySetting.richMediaDeclarativeCompat,
+                            onCheckedChange = {
+                                updateDisplaySetting(displaySetting.copy(richMediaDeclarativeCompat = it))
+                            },
+                            supportingContent = { Text(stringResource(R.string.setting_rich_media_declarative_compat_desc)) },
+                            headlineContent = { Text(stringResource(R.string.setting_rich_media_declarative_compat_title)) },
+                        )
                         formItem(
                             headlineContent = { Text(stringResource(R.string.setting_rich_media_display_mode)) },
                             supportingContent = { Text(stringResource(R.string.setting_rich_media_display_mode_desc)) },

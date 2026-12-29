@@ -236,6 +236,7 @@
   <string name="backup_page_s3">S3</string>
   <string name="backup_page_s3_access_key_id">アクセスキー ID</string>
   <string name="backup_page_s3_bucket">バケット</string>
+  <string name="backup_page_path">パス</string>
   <string name="backup_page_s3_endpoint">エンドポイント</string>
   <string name="backup_page_s3_region">リージョン</string>
   <string name="backup_page_s3_secret_access_key">シークレットアクセスキー</string>
@@ -2302,6 +2303,8 @@
   <string name="developer_request_diagnostics_empty">まだリクエスト記録はありません。</string>
   <string name="developer_diagnostics_title">診断ログをアップロード</string>
   <string name="developer_diagnostics_desc">技術診断データのみ</string>
+  <string name="developer_latency_trace_title">リクエスト遅延トレース</string>
+  <string name="developer_latency_trace_desc">リクエスト・解析・描画の各段階の所要時間を端末メモリのみに記録します。メッセージ・プロンプト・URL・キーは保存・送信しません。</string>
   <string name="developer_diagnostics_upload_now">今すぐ診断ログを送信</string>
   <string name="developer_diagnostics_uploading">送信中…</string>
   <string name="developer_diagnostics_upload_ok">前回の送信に成功 · %1$s</string>
@@ -2468,8 +2471,14 @@
   <string name="setting_chat_layout_comfortable">ゆったり</string>
   <string name="setting_chat_layout_compact_desc">コンパクト：アシスタントメッセージは吹き出しなしで、文字とブロック間隔がより詰まります。</string>
   <string name="setting_chat_layout_comfortable_desc">ゆったり：アシスタントメッセージは吹き出しなしで、文字がやや大きく行間と余白が広めです。</string>
-  <string name="setting_rich_ui_title">スマートリッチメディアコンポーネント</string>
-  <string name="setting_rich_ui_desc">本当に役立つ場合に限り、グラフ・数式図・回路/波形・インタラクティブ学習コンポーネントの生成を許可します。簡単な質問は引き続きプレーンテキストです。</string>
+  <string name="setting_rich_ui_title">リッチメディアプラグイン</string>
+  <string name="setting_rich_ui_desc">リッチメディアプラグインのマスタースイッチ。オフ時はリッチメディアツールも宣言的プロンプトも送信しません。既存メッセージは従来どおり表示されます。</string>
+  <string name="setting_rich_media_declarative_compat_title">宣言的リッチメディア互換モード</string>
+  <string name="setting_rich_media_declarative_compat_desc">Function Calling 非対応モデルやオフラインモデル向け: rm4-ui フェンスで宣言的に出力します。既定でオフ。オフ時はそのようなモデルは通常の Markdown のみ返します。</string>
+  <string name="assistant_page_local_tools_rich_media_title">リッチメディア部品</string>
+  <string name="assistant_page_local_tools_rich_media_desc">グラフ、対話計算器、関数曲線、回路、フローチャートなどのネイティブ対話部品を必要に応じて描画させます</string>
+  <string name="chat_message_tool_rich_media">リッチメディア</string>
+  <string name="chat_message_tool_rich_media_with_title">リッチメディア: %1$s</string>
   <string name="feedback_announcement_expand">お知らせ全文を表示</string>
   <string name="feedback_announcement_collapse">Collapse</string>
   <string name="stats_page_source_image_generation">画像生成</string>
@@ -2503,4 +2512,56 @@
   <string name="setting_rich_media_mode_concise">簡潔</string>
   <string name="setting_rich_media_mode_comfortable">ゆったり</string>
   <string name="setting_rich_media_mode_professional">プロ</string>
+
+  <string name="about_page_download_preparing">ダウンロードを準備中 %1$s</string>
+  <string name="about_page_downloading_bytes">ダウンロード中 %1$s · %2$s</string>
+  <string name="about_page_downloading_percent">ダウンロード中 %1$s · %2$d%</string>
+  <string name="about_page_verifying_package">更新パッケージを検証中 %1$s</string>
+  <string name="about_page_package_ready">パッケージの準備ができました。タップしてインストールを続行</string>
+  <string name="about_page_download_failed_hint">ダウンロード失敗。タップして再試行、またはブラウザからダウンロード</string>
+  <string name="about_page_idle_versioncode">versionCode %1$d · アップデートを確認</string>
+  <string name="about_page_changelog_desc">内蔵の説明とリリース済みバージョン</string>
+  <string name="about_page_changelog_title">更新履歴</string>
+  <string name="about_page_contact_qq_desc">QQ で連絡</string>
+  <string name="about_page_contact_author">作者に連絡</string>
+  <string name="about_page_license_desc">AGPL-3.0 · 上流の著作権を保持</string>
+  <string name="about_page_install_permission_granted">インストール権限を取得しました。システムインストーラを開きます。</string>
+  <string name="about_page_installer_failed">インストーラを起動できません</string>
+  <string name="about_page_install_permission_title">アプリのインストールを許可</string>
+  <string name="about_page_install_permission_message">現在 RikkaM はアプリのインストールが許可されていないため、更新タップ後にインストーラが表示されませんでした。
+
+次の画面で RikkaM の「不明なアプリのインストール」を許可してください。戻ると自動的にインストールを続行します。</string>
+  <string name="about_page_go_settings">設定を開く</string>
+  <string name="about_page_later">あとで</string>
+  <string name="about_page_install_failed_title">更新が完了していません</string>
+  <string name="about_page_got_it">OK</string>
+  <string name="about_page_open_release_page">リリースページを開く</string>
+  <string name="about_page_new_prerelease">プレリリース版 %1$s があります</string>
+  <string name="about_page_new_version">新しいバージョン %1$s があります</string>
+  <string name="about_page_summary_default">システムインストーラに渡す前に SHA-256、パッケージ名、バージョン、署名を検証します。</string>
+  <string name="about_page_downloaded_bytes">ダウンロード済み %1$s</string>
+  <string name="about_page_download_progress">%1$s / %2$s · %3$d%</string>
+  <string name="about_page_source"> · 提供元 %1$s</string>
+  <string name="about_page_connecting_source">ダウンロード元に接続中…</string>
+  <string name="about_page_verifying_integrity">SHA-256、パッケージ名、バージョン、署名を検証中…</string>
+  <string name="about_page_download_failed">ダウンロード失敗: %1$s</string>
+  <string name="about_page_integrity_passed">検証済み。システムインストーラを開きます。</string>
+  <string name="about_page_view_full_changelog">完全な更新履歴を見る</string>
+  <string name="about_page_skip_version">このバージョンをスキップ</string>
+  <string name="about_page_pause_download">ダウンロードを一時停止</string>
+  <string name="about_page_browser_download">ブラウザからダウンロード</string>
+  <string name="about_page_retry">再試行</string>
+  <string name="about_page_install">インストール</string>
+  <string name="about_page_update_now">今すぐ更新</string>
+  <string name="about_page_background_download">バックグラウンドでダウンロード</string>
+  <string name="about_page_notification_problem">通知権限がないため、ダウンロード進捗はアプリ内のみ表示されます。</string>
+  <string name="update_install_apk_missing">パッケージが存在しません。再度ダウンロードしてください。</string>
+  <string name="update_install_permission_denied">インストール権限がまだ許可されていません。設定で許可して再試行してください。</string>
+
+  <string name="chat_page_select_model_first">先にモデルを選択してください</string>
+  <string name="webview_preview_cache_stale">プレビューキャッシュが失効しました。戻って再度開いてください。</string>
+  <string name="webview_preview_failed">ウェブプレビューに失敗しました</string>
+  <string name="stats_page_cost_estimate">コスト見積もり</string>
+  <string name="stats_page_cost_note_unpriced">モデル設定の単価・キャッシュ価格から計算しています。%1$d 個のモデルは価格未設定のため除外しています。</string>
+  <string name="stats_page_cost_note">モデル設定の単価・キャッシュ価格から計算しており、プロバイダの請求書ではありません。</string>
 </resources>

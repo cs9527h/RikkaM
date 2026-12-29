@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 
@@ -242,6 +243,46 @@ object Rm4NativeRichMedia {
 
     /** 对已解析文档应用与原生管线相同的本地补全（用于独立 Rm4DocumentView 直接渲染旧文档）。 */
     fun normalize(document: Rm4RichDocument): Rm4RichDocument = normalizeDocument(document)
+
+    /**
+     * 把工具调用入参里的 JSON 载荷解码为已归一化并通过校验的富媒体文档；
+     * 失败（非法 JSON、未知结构、未通过协议校验）返回 null。供 rich_media 工具与 UI 判定复用。
+     */
+    fun decodeToolPayload(payload: String): Rm4RichDocument? {
+        val cleaned = extractJsonPayload(payload) ?: return null
+        if (cleaned.length > Rm4RichProtocol.MAX_BYTES || exceedsUtf8Bytes(cleaned, Rm4RichProtocol.MAX_BYTES)) return null
+        if (!boundedJsonDepth(cleaned)) return null
+        val element = runCatching { lenientJson.parseToJsonElement(cleaned) }.getOrNull() ?: return null
+        return decodeToolElement(element)
+    }
+
+    /**
+     * 解析工具执行结果信封：优先取 `document` 字段，否则按顶层文档解码。
+     * 与 [decodeToolPayload] 共用同一套别名归一化、本地补全与协议校验。
+     */
+    fun parseToolEnvelopeDocument(text: String): Rm4RichDocument? {
+        val cleaned = extractJsonPayload(text) ?: return decodeToolPayload(text)
+        if (cleaned.length > Rm4RichProtocol.MAX_BYTES || exceedsUtf8Bytes(cleaned, Rm4RichProtocol.MAX_BYTES)) return null
+        if (!boundedJsonDepth(cleaned)) return null
+        val element = runCatching { lenientJson.parseToJsonElement(cleaned) }.getOrNull() ?: return null
+        val envelope = element as? JsonObject
+        // 显式声明失败的信封（ok:false）不能被顶层结构误判成可渲染文档；即使附带了 document 字段也拒绝。
+        if (envelope?.get("ok")?.let { it as? JsonPrimitive }?.booleanOrNull == false) return null
+        val documentElement = envelope?.get("document") ?: element
+        return decodeToolElement(documentElement)
+    }
+
+    private fun decodeToolElement(element: JsonElement): Rm4RichDocument? {
+        val aliased = normalizeAliasElement(element) ?: return null
+        val normalizedElement = normalizeRichElement(aliased, "") ?: return null
+        val document = try {
+            lenientJson.decodeFromJsonElement<Rm4RichDocument>(normalizedElement)
+        } catch (_: Exception) {
+            return null
+        }
+        val normalized = normalizeDocument(document)
+        return normalized.takeIf { Rm4RichProtocol.validate(it) == null }
+    }
 
     /** 把无法解析的富媒体载荷转成可读文本；JSON 内部字段和日志永不直接展示。 */
     fun readableFallback(payload: String, reason: String = ""): String {

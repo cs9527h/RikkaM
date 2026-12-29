@@ -105,7 +105,7 @@ class ChatGPTProvider(
             capabilities = CODEX_CAPABILITIES,
             configureRequest = {
                 configureAuth(providerSetting, params.customHeaders)
-                params.sessionId?.let { header("session-id", it) }
+                configureSession(params.sessionId)
             },
         ),
         messages = messages,
@@ -198,3 +198,13 @@ internal fun parseCodexUsage(body: String): ProviderQuota.UsageLimits {
         limitReached = rateLimit["limit_reached"]?.jsonPrimitiveOrNull?.booleanOrNull == true,
     )
 }
+
+// 会话标识同时放进三个请求头：session-id 是 Codex 登录沿用的，thread-id 和 x-client-request-id 与
+// 服务端会话缓存对应；缺少它们时同一轮对话会被当成新会话，上下文随缓存断开（#2490）
+internal fun Request.Builder.configureSession(sessionId: String?): Request.Builder = apply {
+    if (sessionId == null) return@apply
+    header("session-id", sessionId)
+    header("thread-id", sessionId)
+    header("x-client-request-id", sessionId)
+}
+

@@ -53,4 +53,34 @@
     <string name="file_manager_clean_previous">Previous page</string>
     <string name="file_manager_clean_next">Next page</string>
     <string name="file_manager_clean_backup_active">A backup or restore is running. No file is cleaned until it finishes.</string>
+
+    <string name="file_preview_close">Close preview</string>
+    <string name="file_preview_title">File preview</string>
+    <string name="file_preview_export">Export file</string>
+    <string name="file_preview_truncated_document">Text extracted only from the first %1$d KiB; export the original file for the complete text.</string>
+    <string name="file_preview_truncated_text">Only the first %1$d KiB is previewed; export the complete file.</string>
+    <string name="file_preview_no_app">No app found to open this file. You can export it first.</string>
+    <string name="file_preview_open_failed">Open failed: %1$s</string>
+    <string name="file_preview_unavailable">File unavailable</string>
+    <string name="file_preview_opening">Opening…</string>
+    <string name="file_preview_open_other">Open with another app</string>
+    <string name="file_preview_doc_no_text">No text could be extracted from this document. Open the original file to view it.</string>
+    <string name="file_preview_empty_file">This file is empty</string>
+    <string name="file_preview_audio">Audio file
+Play or export it with another app.</string>
+    <string name="file_preview_video">Video file
+Play or export it with another app.</string>
+    <string name="file_preview_other_format">No built-in preview for this format
+Open or export it with another app.</string>
+    <string name="file_preview_image_decode_failed">Image could not be decoded. Open or export it with another app.</string>
+    <string name="file_preview_preview_failed">Preview failed. You can export the original file.</string>
+    <string name="file_preview_timeout">Preview timed out. You can export the original file.</string>
+    <string name="file_preview_failed_retry">Preview failed. Please retry.</string>
+    <string name="file_preview_pdf_page">PDF page %1$d</string>
+    <string name="file_preview_pdf_prev">Previous page</string>
+    <string name="file_preview_pdf_loading">Reading page…</string>
+    <string name="file_preview_pdf_unknown_count">Page count unavailable</string>
+    <string name="file_preview_pdf_next">Next page</string>
+    <string name="file_preview_pdf_failed">PDF preview failed: %1$s</string>
+    <string name="file_preview_pdf_corrupted">File corrupted or encrypted</string>
 </resources>

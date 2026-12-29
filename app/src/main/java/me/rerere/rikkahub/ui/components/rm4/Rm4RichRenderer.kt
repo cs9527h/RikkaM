@@ -116,6 +116,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import androidx.compose.ui.layout.ContentScale
+import me.rerere.rikkahub.data.ai.rm4.Rm422LatencyTrace
 import me.rerere.rikkahub.data.ai.rm4.Rm4ChartAxisSide
 import me.rerere.rikkahub.data.ai.rm4.Rm4ChartSemantics
 import me.rerere.rikkahub.data.ai.rm4.Rm4ChartSeriesMeta
@@ -300,6 +301,12 @@ fun Rm4MessageContent(
 ) {
     // 4.2.2：流式期间复用已稳定前缀的解析结果，只重解析未闭合围栏尾部；等价性与回退由缓存实现保证。
     val prepared = remember(content, streaming) { Rm4IncrementalParseCache.prepare(content, streaming = streaming) }
+    // 诊断轨迹：富媒体/围栏解析入口（聚合记录，不按轮次关联）。
+    Rm422LatencyTrace.ensureBegin(Rm422LatencyTrace.LOCAL_PARSE_TURN)
+    Rm422LatencyTrace.mark(Rm422LatencyTrace.LOCAL_PARSE_TURN, Rm422LatencyTrace.Stage.RICH_PARSE)
+    // 诊断轨迹：首段内容进入组合（首帧可见路径；聚合记录，不按轮次关联）。
+    Rm422LatencyTrace.ensureBegin(Rm422LatencyTrace.LOCAL_VISIBLE_TURN)
+    Rm422LatencyTrace.mark(Rm422LatencyTrace.LOCAL_VISIBLE_TURN, Rm422LatencyTrace.Stage.FIRST_VISIBLE_RENDER)
     val visibleParsed = prepared.result
     val pendingRichBlock = prepared.pending
     if (!visibleParsed.hasProtocol) {
@@ -446,6 +453,11 @@ fun Rm4ParsedContent(
             is Rm4RichSegment.Invalid -> Rm4PreparedSegment(segment = segment)
         }
     }
+    // 诊断轨迹：首帧本地语义布局/计算（聚合记录，只记首次）。
+    if (prepared.any { it.segment is Rm4RichSegment.Component }) {
+        Rm422LatencyTrace.ensureBegin(Rm422LatencyTrace.LOCAL_FRAME_TURN)
+        Rm422LatencyTrace.mark(Rm422LatencyTrace.LOCAL_FRAME_TURN, Rm422LatencyTrace.Stage.RENDER_FRAME)
+    }
     val technicalBlocks = prepared.flatMap { it.layout?.technicalBlocks.orEmpty() }
     val technicalText = prepared.flatMap { it.hiddenText }
     val metrics = currentRm4Metrics()
@@ -496,6 +508,35 @@ fun Rm4ParsedContent(
                 Rm4TechnicalDetails(technicalBlocks, technicalText)
             }
         }
+    }
+}
+
+/**
+ * 渲染 rich_media 工具返回的一个或多个富媒体文档。
+ *
+ * 复用既有 [Rm4ParsedContent]：语义布局、共享参数、本地实时计算、全屏/缩放、深色模式与字号缩放全部生效；
+ * 同一批文档共享一份 [Rm4SharedParameterState]，不跨消息泄漏。
+ */
+@Composable
+fun Rm4RichDocumentsContent(
+    documents: List<Rm4RichDocument>,
+    modifier: Modifier = Modifier,
+    displayMode: Rm4DisplayMode? = null,
+    onClickCitation: (String) -> Unit = {},
+) {
+    if (documents.isEmpty()) return
+    val activeMode = displayMode ?: currentRm4Mode()
+    val sharedParams = remember { Rm4SharedParameterState() }
+    val parsed = remember(documents) {
+        Rm4RichParseResult(
+            segments = documents.map { Rm4RichSegment.Component(Rm4NativeRichMedia.normalize(it)) },
+        )
+    }
+    CompositionLocalProvider(
+        LocalRm4DisplayMode provides activeMode,
+        LocalRm4SharedParams provides sharedParams,
+    ) {
+        Rm4ParsedContent(parsed = parsed, modifier = modifier, onClickCitation = onClickCitation)
     }
 }
 

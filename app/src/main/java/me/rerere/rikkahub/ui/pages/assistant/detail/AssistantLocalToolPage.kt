@@ -36,6 +36,7 @@ import me.rerere.hugeicons.stroke.Calendar03
 import me.rerere.hugeicons.stroke.ChartLineData01
 import me.rerere.hugeicons.stroke.ClipboardPaste
 import me.rerere.hugeicons.stroke.Clock01
+import me.rerere.hugeicons.stroke.AiMagic
 import me.rerere.hugeicons.stroke.ImageAdd01
 import me.rerere.hugeicons.stroke.Image02
 import me.rerere.hugeicons.stroke.JavaScript
@@ -290,6 +291,12 @@ private fun AssistantLocalToolContent(
                 icon = HugeIcons.ChartLineData01,
                 title = R.string.assistant_page_local_tools_science_engine_title,
                 description = R.string.assistant_page_local_tools_science_engine_desc,
+            )
+            toolItem(
+                option = LocalToolOption.RichMedia,
+                icon = HugeIcons.AiMagic,
+                title = R.string.assistant_page_local_tools_rich_media_title,
+                description = R.string.assistant_page_local_tools_rich_media_desc,
             )
             toolItem(
                 option = LocalToolOption.SequentialThinking,

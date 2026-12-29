@@ -94,6 +94,8 @@ import me.rerere.rikkahub.data.model.replaceRegexes
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
 import me.rerere.rikkahub.data.ai.rm4.Rm4NativeRichMedia
 import me.rerere.rikkahub.ui.components.rm4.Rm4MessageContent
+import me.rerere.rikkahub.ui.components.rm4.Rm4RichDocumentsContent
+import me.rerere.rikkahub.data.ai.tools.local.parseRichMediaOutputDocuments
 import me.rerere.rikkahub.ui.components.richtext.SelectableContent
 import me.rerere.rikkahub.ui.components.richtext.ZoomableAsyncImage
 import me.rerere.rikkahub.ui.components.richtext.buildMarkdownPreviewHtml
@@ -611,6 +613,22 @@ private fun MessagePartsBlock(
             is MessagePartBlock.ChartBlock -> key(block.index) {
                 val spec = remember(block.tool.input) { ChartSpec.fromJson(block.tool.inputAsJson()) }
                 spec?.let { ChartCard(spec = it) }
+            }
+
+            is MessagePartBlock.RichMediaBlock -> key(block.index) {
+                val documents = remember(block.tool.output) {
+                    block.tool.output
+                        .filterIsInstance<UIMessagePart.Text>()
+                        .joinToString("\n") { it.text }
+                        .let(::parseRichMediaOutputDocuments)
+                }
+                if (documents.isNotEmpty()) {
+                    Rm4RichDocumentsContent(
+                        documents = documents,
+                        displayMode = settings.displaySetting.richMediaDisplayMode,
+                        onClickCitation = handleClickCitation,
+                    )
+                }
             }
 
             is MessagePartBlock.ContentBlock -> key(block.index) {

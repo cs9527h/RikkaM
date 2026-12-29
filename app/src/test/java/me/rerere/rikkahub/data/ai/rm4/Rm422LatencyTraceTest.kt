@@ -148,4 +148,50 @@ class Rm422LatencyTraceTest {
         val hashes = trace.snapshot().map { it.turnIdHash }.toSet()
         assertEquals(2, hashes.size)
     }
+
+    @Test
+    fun `turnId combines conversation and discriminator without exposing raw parts`() {
+        val first = Rm422LatencyTrace.turnId("conv-1", "msg-1")
+        val second = Rm422LatencyTrace.turnId("conv-1", "msg-2")
+        val same = Rm422LatencyTrace.turnId("conv-1", "msg-1")
+        assertEquals(first, same)
+        assertNotEquals(first, second)
+        // 缺失区分符退回稳定占位，不抛异常。
+        assertEquals("rm422:conv-2:-", Rm422LatencyTrace.turnId("conv-2", null))
+    }
+
+    @Test
+    fun `ensureBegin keeps existing record and early marks`() {
+        Rm422LatencyTrace.setEnabled(true)
+        val trace = Rm422LatencyTrace
+        trace.begin("turn-ensure")
+        trace.mark("turn-ensure", Rm422LatencyTrace.Stage.SEND_TAP)
+        // 链路补打点：已存在记录时不覆盖起点与早期阶段。
+        trace.ensureBegin("turn-ensure")
+        trace.mark("turn-ensure", Rm422LatencyTrace.Stage.REQUEST_SENT)
+
+        val snapshot = trace.snapshot().single()
+        val stages = snapshot.stages.map { it.stage }
+        assertTrue(stages.contains(Rm422LatencyTrace.Stage.SEND_TAP))
+        assertTrue(stages.contains(Rm422LatencyTrace.Stage.REQUEST_SENT))
+    }
+
+    @Test
+    fun `ensureBegin starts a missing record safely`() {
+        Rm422LatencyTrace.setEnabled(true)
+        val trace = Rm422LatencyTrace
+        trace.ensureBegin("turn-missing")
+        trace.mark("turn-missing", Rm422LatencyTrace.Stage.CONTEXT_ASSEMBLY)
+        assertEquals(1, trace.snapshot().size)
+    }
+
+    @Test
+    fun `disabled ensureBegin and marks record nothing`() {
+        val trace = Rm422LatencyTrace
+        assertFalse(trace.isEnabled())
+        trace.ensureBegin("turn-off")
+        trace.mark("turn-off", Rm422LatencyTrace.Stage.CONTEXT_ASSEMBLY)
+        trace.finish("turn-off")
+        assertTrue(trace.snapshot().isEmpty())
+    }
 }

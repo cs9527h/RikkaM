@@ -17,18 +17,18 @@ def read(rel: str) -> str:
 class Rm421RichMediaContracts(unittest.TestCase):
     def test_released_version_and_contracts(self):
         gradle = read("app/build.gradle.kts")
-        self.assertRegex(gradle, r"versionCode\s*=\s*124\b")
-        self.assertRegex(gradle, r'versionName\s*=\s*"4\.2\.2"')
-        self.assertIn("VERSION: '4.2.2'", read(".github/workflows/release.yml"))
+        self.assertRegex(gradle, r"versionCode\s*=\s*125\b")
+        self.assertRegex(gradle, r'versionName\s*=\s*"4\.4\.0"')
+        self.assertIn("VERSION: '4.4.0'", read(".github/workflows/release.yml"))
         updates = json.loads(read("app/src/main/assets/updates.json"))
         latest = updates["releases"][0]
-        self.assertEqual("4.2.2", latest["version"])
-        self.assertEqual("v4.2.2", latest["tag"])
+        self.assertEqual("4.4.0", latest["version"])
+        self.assertEqual("v4.4.0", latest["tag"])
         note = read("docs/releases/4.2.1.md")
         self.assertIn("已正式发布", note)
         self.assertNotIn("开发候选，未发布", note)
         baseline = json.loads(read("docs/perf/baseline.json"))
-        self.assertEqual("4.2.2", baseline["version"])
+        self.assertEqual("4.4.0", baseline["version"])
         self.assertFalse(baseline["measured"])
 
     def test_result_layout_and_precision_protection_are_wired(self):
