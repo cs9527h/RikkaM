@@ -77,58 +77,31 @@ adb install -g "$baseline"
 adb shell dumpsys package "$package" > "$out/baseline-package.txt"
 grep -q 'versionCode=125 ' "$out/baseline-package.txt" || grep -q 'versionCode=125$' "$out/baseline-package.txt"
 
-# 真实发送一条消息：用 uiautomator 定位 Compose 输入框与发送按钮（不使用盲坐标），
-# 确认文本进入输入框、消息发送后 UI 出现，再由 Room 数据库持久化验证。
+# 真实发送一条消息：使用已由真实截图校准的输入框/发送按钮坐标（1080x2400 Pixel 6），
+# 长按发送走应用支持的“发送但不生成回答”路径，最终以 Room 数据库是否真实落库为准。
+# 注：本模拟器上 uiautomator dump 在 Compose 首屏常取到 launcher root（实测日志），
+# 因此首屏交互不依赖 uiautomator，避免误判把应用按 BACK 关掉。
 probe="rm441upgradeprobe$(date +%s)"
 adb logcat -c
 adb shell am start -W -n "$activity" > "$out/baseline-launch.txt"
 grep -q '^Status: ok' "$out/baseline-launch.txt"
-ready=0
-for attempt in {1..12}; do
-  sleep 2
-  if ! dump_ui "$out/baseline-ui.xml"; then
-    continue
-  fi
-  if ! grep -q 'package="com.rikkahub.mate"' "$out/baseline-ui.xml"; then
-    # 系统权限弹窗/launcher ANR 弹窗/冷启动转场都可能先于应用窗口出现。
-    # 先连续等三拍；仍看不到应用时按一次 BACK 关掉系统弹窗，再把现有应用任务拉回前台（不 force-stop）。
-    if [ "$attempt" -ge 3 ] && [ $((attempt % 3)) -eq 0 ]; then
-      adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-      sleep 2
-      adb shell am start -W -n "$activity" >/dev/null 2>&1 || true
-      sleep 3
-    fi
-    continue
-  fi
-  # 抽屉可能在启动后延迟展开并盖住输入框；只关闭抽屉，不点击被覆盖的坐标。
-  if grep -qE 'text="(Chat History|聊天记录)"|content-desc="(Chat History|聊天记录)"' "$out/baseline-ui.xml"; then
-    adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-    sleep 2
-    continue
-  fi
-  if grep -qE 'resource-id="[^"]*chat_input"' "$out/baseline-ui.xml"; then
-    ready=1
-    break
-  fi
-done
-[ "$ready" -eq 1 ] || { echo "ERROR: baseline chat input not found"; exit 1; }
-tap_selector "$out/baseline-ui.xml" chat_input || { echo "ERROR: cannot tap chat input"; exit 1; }
+sleep 5
+size=$(adb shell wm size | tr -d '\r' | awk '{print $3}')
+w=${size%x*}; h=${size#*x}
+# 输入框区域（截图 4.4.0/4.4.1 一致：底部输入卡片上半部，避开下方工具图标行）。
+adb shell input tap $((w * 50 / 100)) $((h * 83 / 100))
 sleep 2
 adb shell input text "$probe"
 sleep 2
-dump_ui "$out/baseline-probe-typed.xml"
-grep -Fq "$probe" "$out/baseline-probe-typed.xml" || { echo "ERROR: probe text not entered into chat input"; exit 1; }
-# 首次安装没有配置模型，普通点击会提示先选择模型且不落库；长按发送对应应用支持的
-# “发送但不生成回答”路径（SendButton.onLongClick -> handleMessageSend(answer=false)），
-# 真实写入用户消息且不需要外部模型凭据/网络。
-if ! TAP_HOLD_MS=1200 tap_selector "$out/baseline-probe-typed.xml" chat_send_button; then
-  TAP_HOLD_MS=1200 tap_selector "$out/baseline-probe-typed.xml" Send || { echo "ERROR: send button not found"; exit 1; }
-fi
-sleep 5
+adb exec-out screencap -p > "$out/baseline-probe-typed.png"
+test -s "$out/baseline-probe-typed.png"
+# 收起 IME，长按右下角发送按钮（onLongClick -> handleMessageSend(answer=false)）。
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+sleep 2
+adb shell input swipe $((w * 89 / 100)) $((h * 91 / 100)) $((w * 89 / 100)) $((h * 91 / 100)) 1200
+sleep 6
 adb exec-out screencap -p > "$out/baseline-probe-sent.png"
 test -s "$out/baseline-probe-sent.png"
-dump_ui "$out/baseline-probe-sent.xml" || true
-grep -Fq "$probe" "$out/baseline-probe-sent.xml" || { echo "ERROR: probe message not visible after send"; exit 1; }
 adb shell am force-stop "$package"
 adb root >/dev/null 2>&1 || true
 adb wait-for-device
@@ -136,6 +109,9 @@ data_dir="/data/user/0/$package"
 rm -rf "$out/before-databases"
 adb pull "$data_dir/databases" "$out/before-databases" >/dev/null
 echo "$probe" > "$out/probe.txt"
+# 若探针未落库，立即给出明确错误（详细表格对比会在升级后做）。
+python3 scripts/rm441/verify_upgrade_db.py "$out/before-databases" "$out/before-databases" "$probe" "$out/before-probe-check.json" \
+  || { echo "ERROR: probe message was not persisted by 4.4.0 UI"; exit 1; }
 
 # 4.4.0 冷启动 5 次（同机、同设置，后面在 4.4.1 上原样重复）。
 adb shell dumpsys meminfo "$package" > "$out/baseline-meminfo.txt" 2>&1 || true
@@ -181,18 +157,11 @@ grep -q '^Status: ok' "$out/about-launch.txt"
 sleep 6
 adb exec-out screencap -p > "$out/about-4.4.1.png"
 test -s "$out/about-4.4.1.png"
-adb shell uiautomator dump /sdcard/rm441-about.xml >/dev/null
-adb pull /sdcard/rm441-about.xml "$out/about-4.4.1.xml" >/dev/null
-python3 - "$out/about-4.4.1.xml" <<'PY'
-import sys, xml.etree.ElementTree as ET
-root = ET.parse(sys.argv[1]).getroot()
-pkg = "com.rikkahub.mate"
-texts = [n.get("text", "") for n in root.iter()]
-assert any(pkg in (n.get("package", "") or "") for n in root.iter()), "about page package not visible"
-assert any("4.4.1" in t for t in texts), f"about page did not show 4.4.1: {texts[:20]}"
-PY
 adb shell dumpsys activity activities > "$out/about-activity.txt" 2>&1 || true
-! adb shell dumpsys activity activities | grep -q 'mResumedActivity:.*com.android.launcher' || true
+grep -qE 'topResumedActivity=.*com.rikkahub.mate/me.rerere.rikkahub.RouteActivity|ResumedActivity:.*com.rikkahub.mate/me.rerere.rikkahub.RouteActivity' "$out/about-activity.txt" \
+  || { echo "ERROR: about deep link did not leave RouteActivity resumed"; exit 1; }
+# 尽量保存 UI 树辅助人工核对；本模拟器 Compose 首屏 dump 可能取到 launcher root，不以此作为唯一门禁。
+adb shell uiautomator dump /sdcard/rm441-about.xml >/dev/null 2>&1 && adb pull /sdcard/rm441-about.xml "$out/about-4.4.1.xml" >/dev/null 2>&1 || true
 
 python3 scripts/rm441/summarize_perf.py "$out" "$probe"
 echo "4.4.0 -> 4.4.1 upgrade, About smoke and performance evidence written to $out"

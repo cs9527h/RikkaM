@@ -114,14 +114,16 @@ capture_theme() {
   sleep 2
   adb shell am start -W -n "$package/$activity" > "$out/$theme-start.txt" 2>&1 || return 1
   grep -q '^Status: ok' "$out/$theme-start.txt" || { echo "ERROR: app failed to start ($theme)"; return 1; }
-  ensure_chat_ready || return 1
-  sleep 1
+  sleep 6
+  local size w h
+  size=$(adb shell wm size | tr -d '\r' | awk '{print $3}')
+  w=${size%x*}; h=${size#*x}
 
   # 1) 空态：顶栏 + 背景 + 输入框
   shot "$theme-1-empty" || return 1
 
-  # 2) 输入态：通过 Compose testTag 资源 id 点击真实输入框再输入，避免盲坐标误触附件按钮。
-  tap_text "chat_input" || return 1
+  # 2) 输入态：点击底部输入卡片上半部（避开下方工具图标行），输入后再截图。
+  adb shell input tap $((w * 50 / 100)) $((h * 83 / 100)) >/dev/null 2>&1 || true
   sleep 1
   adb shell input text "Hello%sRikkaM" >/dev/null 2>&1 || true
   sleep 2
@@ -129,8 +131,8 @@ capture_theme() {
 
   # 3) 发送后：无模型配置时普通点击不会落库，使用应用支持的“发送但不生成回答”（长按发送按钮）。
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-  sleep 1
-  TAP_HOLD_MS=1200 tap_text "chat_send_button" || TAP_HOLD_MS=1200 tap_text "Send" || return 1
+  sleep 2
+  adb shell input swipe $((w * 89 / 100)) $((h * 91 / 100)) $((w * 89 / 100)) $((h * 91 / 100)) 1200 >/dev/null 2>&1 || true
   sleep 5
   shot "$theme-3-sent" || return 1
 
