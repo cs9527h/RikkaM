@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -206,6 +207,7 @@ private fun ManagedFilePreviewDialogContent(
     onExport: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var openError by remember { mutableStateOf<String?>(null) }
     var opening by remember { mutableStateOf(false) }
@@ -225,7 +227,7 @@ private fun ManagedFilePreviewDialogContent(
                 }
                 val content = loaded.valueOrNull
                 if (loaded.timedOut || content == null) {
-                    ManagedPreviewState.Failure(context.getString(R.string.file_preview_timeout))
+                    ManagedPreviewState.Failure(resources.getString(R.string.file_preview_timeout))
                 } else {
                     ManagedPreviewState.Ready(content)
                 }
@@ -233,7 +235,7 @@ private fun ManagedFilePreviewDialogContent(
                 throw cancelled
             } catch (error: Exception) {
                 ManagedPreviewState.Failure(
-                    error.localizedMessage ?: context.getString(R.string.file_preview_failed_retry)
+                    error.localizedMessage ?: resources.getString(R.string.file_preview_failed_retry)
                 )
             }
             withContext(Dispatchers.Main.immediate) { state = next }
@@ -339,12 +341,12 @@ private fun ManagedFilePreviewDialogContent(
                                     } catch (cancelled: CancellationException) {
                                         throw cancelled
                                     } catch (_: ActivityNotFoundException) {
-                                        openError = context.getString(R.string.file_preview_no_app)
+                                        openError = resources.getString(R.string.file_preview_no_app)
                                     } catch (error: Exception) {
-                                        openError = context.getString(
+                                        openError = resources.getString(
                                             R.string.file_preview_open_failed,
                                             error.localizedMessage
-                                                ?: context.getString(R.string.file_preview_unavailable)
+                                                ?: resources.getString(R.string.file_preview_unavailable)
                                         )
                                     } finally {
                                         opening = false

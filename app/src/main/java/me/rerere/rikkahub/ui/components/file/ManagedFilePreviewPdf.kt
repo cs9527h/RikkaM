@@ -27,7 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -96,7 +96,7 @@ internal fun ManagedFilePreviewPdf(
     modifier: Modifier = Modifier,
     renderPage: suspend (File, Int) -> ManagedPdfPage = ::renderManagedPdfPage,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     var requestedPage by remember(source) { mutableIntStateOf(0) }
     var knownPageCount by remember(source) { mutableIntStateOf(0) }
     // A prior page's Ready state must not remain interactive after changing the target page.
@@ -110,8 +110,8 @@ internal fun ManagedFilePreviewPdf(
                 throw cancelled
             } catch (error: Exception) {
                 val detail = error.localizedMessage
-                    ?: context.getString(R.string.file_preview_pdf_corrupted)
-                ManagedPdfState.Failure(context.getString(R.string.file_preview_pdf_failed, detail))
+                    ?: resources.getString(R.string.file_preview_pdf_corrupted)
+                ManagedPdfState.Failure(resources.getString(R.string.file_preview_pdf_failed, detail))
             }
         }
     }
