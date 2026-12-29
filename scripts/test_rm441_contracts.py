@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """RikkaM 4.4.1 稳定性治理契约守卫（静态；真实运行证据见 docs/rm441/TEST_EVIDENCE.md）。"""
 from __future__ import annotations
-import json, re, unittest
+import json, re, sqlite3, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -74,6 +74,31 @@ class Rm441Contracts(unittest.TestCase):
         matrix = json.loads(read("docs/rm441/page-matrix.json"))
         self.assertGreaterEqual(matrix["total_screens"], 70)
         self.assertIn("SettingAbout", matrix["automated_surface_render"])
+
+    def test_verify_upgrade_db_accepts_room_extensionless_database_and_requires_probe_before(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for side, with_probe in (("before", True), ("after", True)):
+                d = root / side
+                d.mkdir()
+                conn = sqlite3.connect(d / "rikka_hub")
+                conn.execute("CREATE TABLE message_node (id INTEGER PRIMARY KEY, text TEXT)")
+                conn.execute("INSERT INTO message_node VALUES (1, ?)", ("rm441probe123",))
+                conn.execute("PRAGMA user_version=47")
+                conn.commit()
+                conn.close()
+            out = root / "result.json"
+            rc = subprocess.run(
+                [sys.executable, "scripts/rm441/verify_upgrade_db.py", str(root / "before"), str(root / "after"), "rm441probe123", str(out)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(0, rc.returncode, rc.stdout + rc.stderr)
+            data = json.loads(out.read_text())
+            self.assertEqual("passed", data["status"])
+            self.assertTrue(data["before_probe_found"])
+            self.assertTrue(data["probe_found"])
+            self.assertIn("rikka_hub", data["before"])
+            self.assertEqual(47, data["before"]["rikka_hub"]["user_version"])
 
     def test_verify_scripts_write_evidence_without_publishing(self):
         script = read("scripts/rm441/verify-440-441.sh")

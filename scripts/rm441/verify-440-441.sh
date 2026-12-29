@@ -11,6 +11,54 @@ out=evidence/rm441
 mkdir -p "$out"
 export TZ=UTC
 
+dump_ui() {
+  local dest="$1"
+  for attempt in {1..12}; do
+    if adb shell uiautomator dump /sdcard/rm441-window.xml >/dev/null 2>&1 \
+      && adb pull /sdcard/rm441-window.xml "$dest" >/dev/null 2>&1 && [ -s "$dest" ]; then
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
+}
+
+tap_selector() {
+  local xml="$1" selector="$2" coords
+  coords=$(python3 - "$xml" "$selector" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+selector = sys.argv[2]
+for node in root.iter():
+    rid = node.get("resource-id", "") or ""
+    desc = node.get("content-desc", "") or ""
+    text = node.get("text", "") or ""
+    cls = node.get("class", "") or ""
+    matched = (
+        rid.endswith(selector)
+        or desc == selector
+        or text == selector
+        or (selector == "EditText" and "EditText" in cls)
+        or (selector == "Send" and desc.lower() in {"send", "发送", "送信", "전송", "إرسال"})
+    )
+    if not matched:
+        continue
+    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+    if match:
+        x1, y1, x2, y2 = map(int, match.groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+PY
+)
+  [ -n "$coords" ] || return 1
+  # shellcheck disable=SC2086
+  if [ "${TAP_HOLD_MS:-0}" -gt 0 ]; then
+    adb shell input swipe $coords $coords "$TAP_HOLD_MS" >/dev/null 2>&1
+  else
+    adb shell input tap $coords >/dev/null 2>&1
+  fi
+}
+
 # CI 模拟器断网，避免更新提示/遥测干扰升级与冷启动测量。
 adb shell svc wifi disable >/dev/null 2>&1 || true
 adb shell svc data disable >/dev/null 2>&1 || true
@@ -24,31 +72,48 @@ adb install -g "$baseline"
 adb shell dumpsys package "$package" > "$out/baseline-package.txt"
 grep -q 'versionCode=125 ' "$out/baseline-package.txt" || grep -q 'versionCode=125$' "$out/baseline-package.txt"
 
-# 真实发送一条消息，确保 4.4.0 的会话/消息数据写入 Room 数据库。
+# 真实发送一条消息：用 uiautomator 定位 Compose 输入框与发送按钮（不使用盲坐标），
+# 确认文本进入输入框、消息发送后 UI 出现，再由 Room 数据库持久化验证。
 probe="rm441upgradeprobe$(date +%s)"
 adb shell am start -W -n "$activity" > "$out/baseline-launch.txt"
 grep -q '^Status: ok' "$out/baseline-launch.txt"
-sleep 7
-adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+ready=0
+for attempt in {1..12}; do
+  sleep 2
+  if dump_ui "$out/baseline-ui.xml" && grep -q 'package="com.rikkahub.mate"' "$out/baseline-ui.xml"     && grep -qE 'resource-id="[^"]*chat_input"' "$out/baseline-ui.xml"; then
+    ready=1
+    break
+  fi
+  # 系统权限/照片选择器弹窗可能覆盖新装应用；仅关闭非本应用前台弹窗。
+  if ! grep -q 'package="com.rikkahub.mate"' "$out/baseline-ui.xml" 2>/dev/null; then
+    adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+    adb shell am start -W -n "$activity" >/dev/null 2>&1 || true
+  fi
+done
+[ "$ready" -eq 1 ] || { echo "ERROR: baseline chat input not found"; exit 1; }
+tap_selector "$out/baseline-ui.xml" chat_input || { echo "ERROR: cannot tap chat input"; exit 1; }
 sleep 2
-size=$(adb shell wm size | tr -d '\r' | awk '{print $3}')
-w=${size%x*}; h=${size#*x}
-adb shell input tap $((w / 2)) $((h * 92 / 100)) >/dev/null 2>&1 || true
-sleep 1
-adb shell input text "$probe" >/dev/null 2>&1 || true
+adb shell input text "$probe"
 sleep 2
-adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-sleep 1
-adb shell input tap $((w * 89 / 100)) $((h * 91 / 100)) >/dev/null 2>&1 || true
-sleep 7
+dump_ui "$out/baseline-probe-typed.xml"
+grep -Fq "$probe" "$out/baseline-probe-typed.xml" || { echo "ERROR: probe text not entered into chat input"; exit 1; }
+# 首次安装没有配置模型，普通点击会提示先选择模型且不落库；长按发送对应应用支持的
+# “发送但不生成回答”路径（SendButton.onLongClick -> handleMessageSend(answer=false)），
+# 真实写入用户消息且不需要外部模型凭据/网络。
+if ! TAP_HOLD_MS=1200 tap_selector "$out/baseline-probe-typed.xml" chat_send_button; then
+  TAP_HOLD_MS=1200 tap_selector "$out/baseline-probe-typed.xml" Send || { echo "ERROR: send button not found"; exit 1; }
+fi
+sleep 5
+adb exec-out screencap -p > "$out/baseline-probe-sent.png"
+test -s "$out/baseline-probe-sent.png"
+dump_ui "$out/baseline-probe-sent.xml" || true
+grep -Fq "$probe" "$out/baseline-probe-sent.xml" || { echo "ERROR: probe message not visible after send"; exit 1; }
 adb shell am force-stop "$package"
 adb root >/dev/null 2>&1 || true
 adb wait-for-device
 data_dir="/data/user/0/$package"
 rm -rf "$out/before-databases"
 adb pull "$data_dir/databases" "$out/before-databases" >/dev/null
-adb exec-out screencap -p > "$out/baseline-home.png"
-test -s "$out/baseline-home.png"
 echo "$probe" > "$out/probe.txt"
 
 # 4.4.0 冷启动 5 次（同机、同设置，后面在 4.4.1 上原样重复）。
