@@ -39,13 +39,21 @@ class StringFormatSafetyTest {
         val tokens = token.findAll(raw).map { it.value }.toList()
         val leftovers = token.replace(raw, "")
         assertFalse("非法 % 格式符: $raw", leftovers.contains('%'))
-        val maxIndex = tokens.mapNotNull {
-            Regex("%(\\d+)\\$").find(it)?.groupValues?.get(1)?.toIntOrNull()
-        }.maxOrNull() ?: tokens.size.takeIf { it > 0 }
-        val args = Array(maxIndex ?: 0) { index ->
-            val spec = tokens.getOrNull(index) ?: tokens.lastOrNull() ?: "%s"
-            when (spec.last()) {
-                'd' -> index + 1
+        val positional = Regex("%(\\d+)\\$")
+        var maxPosition = 0
+        for (spec in tokens) {
+            val position = positional.find(spec)?.groupValues?.get(1)?.toIntOrNull() ?: continue
+            if (position > maxPosition) maxPosition = position
+        }
+        val sequentialCount = tokens.count { !it.endsWith("%") && !it.endsWith("n") }
+        val args = Array<Any>(maxOf(maxPosition, sequentialCount)) { "x" }
+        var plainIndex = 0
+        for (spec in tokens) {
+            if (spec == "%%" || spec.endsWith("n")) continue
+            val position = positional.find(spec)?.groupValues?.get(1)?.toIntOrNull() ?: (++plainIndex)
+            if (position !in 1..args.size) continue
+            args[position - 1] = when (spec.last()) {
+                'd' -> position
                 'f' -> 1.5f
                 'n' -> "\n"
                 else -> "x"
