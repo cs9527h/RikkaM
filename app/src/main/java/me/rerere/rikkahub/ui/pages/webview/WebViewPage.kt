@@ -57,7 +57,7 @@ fun WebViewPage(url: String, contentId: String) {
         if (url.isEmpty()) {
             value = try {
                 Result.success(checkNotNull(WebViewContentCache.loadAsync(context.cacheDir, contentId)) {
-                    "Preview cache unavailable"
+                    context.getString(R.string.webview_preview_failed)
                 })
             } catch (e: CancellationException) {
                 throw e
