@@ -29,6 +29,9 @@ if [ -n "${analyzer:-}" ] && [ -x "$analyzer" ]; then
   detected=$("$analyzer" manifest application-id "$apk" 2>/dev/null || true)
   if [ -n "${detected:-}" ]; then package=$detected; fi
 fi
+# 等刚启动的 launcher 完成初始化，降低 Quickstep ANR 弹窗挡住应用窗口的概率。
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+sleep 12
 echo "installing $apk as $package"
 adb install -r -t "$apk"
 
