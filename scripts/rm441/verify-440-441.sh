@@ -80,22 +80,28 @@ grep -q '^Status: ok' "$out/baseline-launch.txt"
 ready=0
 for attempt in {1..12}; do
   sleep 2
-  if dump_ui "$out/baseline-ui.xml"; then
-    # 抽屉可能在启动后延迟展开并盖住输入框；只关闭抽屉，不点击被覆盖的坐标。
-    if grep -qE 'text="(Chat History|聊天记录)"|content-desc="(Chat History|聊天记录)"' "$out/baseline-ui.xml"; then
+  if ! dump_ui "$out/baseline-ui.xml"; then
+    continue
+  fi
+  if ! grep -q 'package="com.rikkahub.mate"' "$out/baseline-ui.xml"; then
+    # 冷启动仍有转场/splash 时 uiautomator 会先看到 launcher，继续等而不是按 BACK 重启；
+    # 只有系统权限/照片选择器弹窗覆盖时，才关闭弹窗并重新拉起应用。
+    if grep -qE 'package="com\.(google\.)?android\.permissioncontroller|package="com\.android\.systemui' "$out/baseline-ui.xml"; then
       adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
       sleep 2
-      continue
+      adb shell am start -W -n "$activity" >/dev/null 2>&1 || true
     fi
-    if grep -q 'package="com.rikkahub.mate"' "$out/baseline-ui.xml" && grep -qE 'resource-id="[^"]*chat_input"' "$out/baseline-ui.xml"; then
-      ready=1
-      break
-    fi
+    continue
   fi
-  # 系统权限/照片选择器弹窗可能覆盖新装应用；仅关闭非本应用前台弹窗。
-  if ! grep -q 'package="com.rikkahub.mate"' "$out/baseline-ui.xml" 2>/dev/null; then
+  # 抽屉可能在启动后延迟展开并盖住输入框；只关闭抽屉，不点击被覆盖的坐标。
+  if grep -qE 'text="(Chat History|聊天记录)"|content-desc="(Chat History|聊天记录)"' "$out/baseline-ui.xml"; then
     adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-    adb shell am start -W -n "$activity" >/dev/null 2>&1 || true
+    sleep 2
+    continue
+  fi
+  if grep -qE 'resource-id="[^"]*chat_input"' "$out/baseline-ui.xml"; then
+    ready=1
+    break
   fi
 done
 [ "$ready" -eq 1 ] || { echo "ERROR: baseline chat input not found"; exit 1; }
