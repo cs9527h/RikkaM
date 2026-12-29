@@ -83,7 +83,11 @@ fun EmojiBurstHost(
                 )
             }
         }
-        LaunchedEffect(Unit) {
+        // 空场时不保持 60fps 帧循环：仅在有待喷发请求或存活粒子时运行动画；
+        // about 页常驻 EmojiBurstHost，旧的 while(true)+withFrameNanos 会让 Compose 永不空闲并持续耗电。
+        val burstActive = pendingBursts.isNotEmpty() || particles.isNotEmpty()
+        LaunchedEffect(burstActive) {
+            if (!burstActive) return@LaunchedEffect
             val gravity = 2500f
             val wallDamping = 0.7f
             val floorDamping = 0.65f
@@ -91,7 +95,7 @@ fun EmojiBurstHost(
             val lifetimeSeconds = 4f
             val damping = 0.99f
             var lastTime = withFrameNanos { it }
-            while (true) {
+            while (pendingBursts.isNotEmpty() || particles.isNotEmpty()) {
                 val now = withFrameNanos { it }
                 val dt = ((now - lastTime) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
                 lastTime = now
