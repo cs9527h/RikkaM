@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""RikkaM 4.4.1 稳定性治理契约守卫（静态；真实运行证据见 docs/rm441/TEST_EVIDENCE.md）。"""
+from __future__ import annotations
+import json, re, unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def read(rel: str) -> str:
+    return (ROOT / rel).read_text(encoding="utf-8")
+
+
+class Rm441Contracts(unittest.TestCase):
+    def test_about_download_percent_is_escaped_in_all_locales(self):
+        for loc in ("values", "values-zh", "values-zh-rTW", "values-ja", "values-ko-rKR", "values-th", "values-de", "values-ru", "values-ar"):
+            text = read(f"app/src/main/res/{loc}/strings.xml")
+            self.assertRegex(text, r'name="about_page_downloading_percent">[^<]*%%</string>', loc)
+            self.assertRegex(text, r'name="about_page_download_progress">[^<]*%%</string>', loc)
+
+    def test_chat_top_bar_has_no_opaque_gradient_layer(self):
+        page = read("app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatPage.kt")
+        self.assertNotIn("topBarColors(containerColor = Color.Transparent),\n        modifier = Modifier.background(", page)
+        self.assertNotIn("Brush.verticalGradient(", page)
+        self.assertNotIn("0.98f", page)
+        self.assertNotIn("Color.Transparent),\n        modifier = Modifier.background", page)
+        self.assertIn("TopAppBar(", page)
+
+    def test_webview_preview_failed_uses_resource(self):
+        page = read("app/src/main/java/me/rerere/rikkahub/ui/pages/webview/WebViewPage.kt")
+        self.assertNotIn('"Preview cache unavailable"', page)
+        self.assertIn("R.string.webview_preview_failed", page)
+
+    def test_pss_thresholds_unchanged_and_median_five(self):
+        text = read("app/src/androidTest/java/me/rerere/rikkahub/ui/pages/chat/PerfMemoryEvidence.kt")
+        self.assertIn("const val MAX_ROUND_DELTA_KB = 2L * 1024", text)
+        self.assertIn("const val MAX_TOTAL_DELTA_KB = 20L * 1024", text)
+        self.assertIn("repeat(5)", text)
+        self.assertIn("reads.size / 2", text)
+
+    def test_candidate_release_note_marked_unreleased_and_updates_stay_440(self):
+        self.assertIn("状态：候选（未发布）", read("docs/releases/4.4.1.md"))
+        updates = json.loads(read("app/src/main/assets/updates.json"))
+        self.assertEqual("4.4.0", updates["releases"][0]["version"])
+
+    def test_release_workflow_requires_strict_version_and_candidate_workflow_does_not_publish(self):
+        release = read(".github/workflows/release.yml")
+        self.assertIn("check_version_consistency.py --release", release)
+        candidate = read(".github/workflows/rm4-release-candidate.yml")
+        self.assertIn("verify-440:", candidate)
+        self.assertNotIn("gh release create", candidate)
+        self.assertNotIn("gh release upload", candidate)
+
+    def test_audit_json_and_page_matrix_are_machine_readable(self):
+        audit = json.loads(read("docs/rm441/UPSTREAM_DIFF_AUDIT.json"))
+        self.assertGreaterEqual(len(audit["files"]), 2000)
+        self.assertIn("summary_by_classification", audit)
+        matrix = json.loads(read("docs/rm441/page-matrix.json"))
+        self.assertGreaterEqual(matrix["total_screens"], 70)
+        self.assertIn("SettingAbout", matrix["automated_surface_render"])
+
+    def test_verify_scripts_write_evidence_without_publishing(self):
+        script = read("scripts/rm441/verify-440-441.sh")
+        self.assertIn("adb install -r \"$candidate\"", script)
+        self.assertIn("versionCode=126", script)
+        self.assertIn("rikkahub://update/4.4.1", script)
+        self.assertNotIn("gh release", script)
+
+
+if __name__ == "__main__":
+    unittest.main()
