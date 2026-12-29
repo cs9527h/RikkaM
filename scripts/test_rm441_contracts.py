@@ -18,6 +18,22 @@ class Rm441Contracts(unittest.TestCase):
             self.assertRegex(text, r'name="about_page_downloading_percent">[^<]*%%</string>', loc)
             self.assertRegex(text, r'name="about_page_download_progress">[^<]*%%</string>', loc)
 
+    def test_about_idle_versioncode_formats_string_buildconfig_version_code(self):
+        gradle = read("app/build.gradle.kts")
+        self.assertIn('buildConfigField("String", "VERSION_CODE"', gradle)
+        page = read("app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingAboutPage.kt")
+        self.assertIn("R.string.about_page_idle_versioncode, BuildConfig.VERSION_CODE", page)
+        for loc in ("values", "values-zh", "values-zh-rTW", "values-ja", "values-ko-rKR", "values-th", "values-de", "values-ru", "values-ar"):
+            text = read(f"app/src/main/res/{loc}/strings.xml")
+            self.assertRegex(text, r'name="about_page_idle_versioncode">versionCode %1\$s ', loc)
+            self.assertNotRegex(text, r'name="about_page_idle_versioncode">[^<]*%1\$d', loc)
+
+    def test_skill_creator_restricts_writes_to_local_workspace(self):
+        text = read("app/src/main/assets/builtin_skills/skill-creator/SKILL.md")
+        self.assertIn("mounted only in the local workspace", text)
+        self.assertIn("do not write the skill to a remote one", text)
+        self.assertIn("## Without a local workspace", text)
+
     def test_chat_top_bar_has_no_opaque_gradient_layer(self):
         page = read("app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatPage.kt")
         self.assertNotIn("topBarColors(containerColor = Color.Transparent),\n        modifier = Modifier.background(", page)
