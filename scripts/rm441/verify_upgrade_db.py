@@ -32,12 +32,25 @@ def inspect(directory: pathlib.Path):
                     shutil.copy2(side, pathlib.Path(str(work) + suffix))
             conn = sqlite3.connect(work)
             try:
-                tables = [r[0] for r in conn.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
-                )]
+                table_rows = list(conn.execute(
+                    "SELECT name, COALESCE(sql, '') FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+                ))
+                tables = [r[0] for r in table_rows]
+                virtual_tables = {r[0] for r in table_rows if "VIRTUAL TABLE" in r[1].upper()}
                 counts = {}
                 for table in tables:
-                    counts[table] = conn.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
+                    if table in virtual_tables:
+                        # FTS5 虚表依赖 Android SQLite 自定义 tokenizer（如 simple），宿主 Python 无法直接
+                        # 打开；其 shadow 表（*_content 等）已逐表统计并做行数不减少校验。
+                        counts[table] = None
+                        continue
+                    try:
+                        counts[table] = conn.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
+                    except sqlite3.OperationalError as exc:
+                        if "no such tokenizer" in str(exc):
+                            counts[table] = None
+                        else:
+                            raise
                 result[rel] = {
                     "user_version": conn.execute("PRAGMA user_version").fetchone()[0],
                     "tables": tables,
@@ -62,6 +75,8 @@ def main() -> int:
         if missing:
             problems.append(f"{name} 升级后缺少表: {missing}")
         for table, count in meta["row_counts"].items():
+            if count is None:
+                continue
             new = after[name]["row_counts"].get(table)
             if new is not None and new < count:
                 problems.append(f"{name}.{table} 行数减少: {count} -> {new}")
@@ -79,10 +94,18 @@ def main() -> int:
                         shutil.copy2(side, pathlib.Path(str(work) + suffix))
                 conn = sqlite3.connect(work)
                 try:
-                    for table in [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")]:
-                        for row in conn.execute(f'SELECT * FROM "{table}"'):
-                            if any(isinstance(value, str) and probe in value for value in row):
-                                return True
+                    table_rows = list(conn.execute("SELECT name, COALESCE(sql, '') FROM sqlite_master WHERE type='table'"))
+                    for table, sql in table_rows:
+                        if "VIRTUAL TABLE" in sql.upper():
+                            continue
+                        try:
+                            rows = conn.execute(f'SELECT * FROM "{table}"')
+                            for row in rows:
+                                if any(isinstance(value, str) and probe in value for value in row):
+                                    return True
+                        except sqlite3.OperationalError as exc:
+                            if "no such tokenizer" not in str(exc):
+                                raise
                 finally:
                     conn.close()
         return False

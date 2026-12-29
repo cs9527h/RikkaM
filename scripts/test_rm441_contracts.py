@@ -84,6 +84,7 @@ class Rm441Contracts(unittest.TestCase):
                 conn = sqlite3.connect(d / "rikka_hub")
                 conn.execute("CREATE TABLE message_node (id INTEGER PRIMARY KEY, text TEXT)")
                 conn.execute("INSERT INTO message_node VALUES (1, ?)", ("rm441probe123",))
+                conn.execute("CREATE VIRTUAL TABLE message_fts USING fts5(text, content='')")
                 conn.execute("PRAGMA user_version=47")
                 conn.commit()
                 conn.close()
