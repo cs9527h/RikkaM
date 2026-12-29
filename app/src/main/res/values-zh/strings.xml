@@ -2514,7 +2514,7 @@
 
   <string name="about_page_download_preparing">正在准备下载 %1$s</string>
   <string name="about_page_downloading_bytes">正在下载 %1$s · %2$s</string>
-  <string name="about_page_downloading_percent">正在下载 %1$s · %2$d%</string>
+  <string name="about_page_downloading_percent">正在下载 %1$s · %2$d%%</string>
   <string name="about_page_verifying_package">正在校验更新包 %1$s</string>
   <string name="about_page_package_ready">更新包已就绪，点击继续安装</string>
   <string name="about_page_download_failed_hint">下载失败，点击重试或改用浏览器下载</string>
@@ -2539,7 +2539,7 @@
   <string name="about_page_new_version">发现新版本 %1$s</string>
   <string name="about_page_summary_default">更新包会先校验 SHA-256、包名、版本号和签名，再交给系统安装。</string>
   <string name="about_page_downloaded_bytes">已下载 %1$s</string>
-  <string name="about_page_download_progress">%1$s / %2$s · %3$d%</string>
+  <string name="about_page_download_progress">%1$s / %2$s · %3$d%%</string>
   <string name="about_page_source"> · 来源 %1$s</string>
   <string name="about_page_connecting_source">正在连接下载源…</string>
   <string name="about_page_verifying_integrity">正在校验 SHA-256、包名、版本号和签名…</string>

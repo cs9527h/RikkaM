@@ -13,6 +13,7 @@
   S002  `values-<locale>/strings.xml` 有默认语言里没有的 key（代码里引用不到，或忘了加到默认）
   S003  同一个 key 在各语言的格式化占位符不一致（`%1$s` / `%2$d` …），翻译后格式化会崩
   S004  同一个 locale 里同一个 key 被两个资源文件重复定义（AAPT 会直接 Duplicate resources）
+  S005  字符串包含非法 `%` 格式符（例如 `%2$d%` 未写成 `%%`，运行时 String.format 崩溃）
 
 比较单位是「整个 values 目录」而不是单个 `strings.xml`：`mode_rule_roles.xml` 这类专用
 资源文件里的 key 也算已翻译，不再被误判缺失，也不会被人再抄一份进 `strings.xml`。
@@ -36,6 +37,8 @@ from xml.etree import ElementTree
 
 STRING_RE = re.compile(r"<string\b[^>]*\bname=\"([^\"]+)\"[^>]*>(.*?)</string>", re.DOTALL)
 PLACEHOLDER_RE = re.compile(r"%(?:\d+\$)?([a-zA-Z])")
+# 合法 Java Formatter 片段：%%、%n、%(位置$)?(标志)(宽度)(精度)转换符。
+VALID_FORMAT_TOKEN_RE = re.compile(r"%(?:(?:\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[a-zA-Z%])")
 
 # 默认校验范围与 tools/i18n/config.yml 的 modules 一致：编写用 bun 的 i18n CLI，
 # CI 用这个脚本，两边看的是同一批模块，避免「工具有一份、门禁查另一份」。
@@ -109,6 +112,11 @@ def parse_strings_dir(directory: Path) -> tuple[dict[str, str], list[str]]:
     return merged, sorted(duplicates)
 
 
+def invalid_percent_tokens(value: str) -> bool:
+    """是否存在非法 `%`：合法片段全部剥掉后仍有 `%`，运行期 String.format 会抛异常。"""
+    return "%" in VALID_FORMAT_TOKEN_RE.sub("", value)
+
+
 def placeholders(value: str) -> list[str]:
     """取出格式化占位符的类型序列（`%s` / `%1$s` / `%d` …），忽略纯 `%%` 与 `%n`。
 
@@ -139,6 +147,9 @@ def check(res_dir: Path) -> Report:
     report = Report(base_keys=len(base))
     for key in base_duplicates:
         report.problems.append(Problem("S004", "values", f"同一个 key 被重复定义：`{key}`"))
+    for key, value in sorted(base.items()):
+        if invalid_percent_tokens(value):
+            report.problems.append(Problem("S005", "values", f"key `{key}` 含非法 % 格式符（字面百分号必须写成 %%）：{value!r}"))
     for directory in locale_dirs(res_dir):
         if directory.name == "values":
             continue
@@ -153,6 +164,9 @@ def check(res_dir: Path) -> Report:
             report.problems.append(
                 Problem("S002", locale, f"多出默认语言里没有的 key `{key}`（代码引用不到，或忘了加到 values/）")
             )
+        for key, value in sorted(current.items()):
+            if invalid_percent_tokens(value):
+                report.problems.append(Problem("S005", locale, f"key `{key}` 含非法 % 格式符（字面百分号必须写成 %%）：{value!r}"))
         for key in sorted(set(base) & set(current)):
             want, got = placeholders(base[key]), placeholders(current[key])
             if want != got:

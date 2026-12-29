@@ -107,6 +107,32 @@ class PlaceholderTest(unittest.TestCase):
         )
 
 
+class InvalidFormatTokenTest(unittest.TestCase):
+    def test_trailing_bare_percent_is_reported(self) -> None:
+        # 4.4.0 关于页真实崩溃：中文等 5 个语言把字面百分号写成 `%`，String.format 抛
+        # UnknownFormatConversionException。必须把 `%` 与 `%%` 区分开。
+        self.assertIn(
+            "S005",
+            codes_for(
+                {
+                    "values": '  <string name="a">A</string>\n  <string name="p">%s · %d%%</string>',
+                    "zh": '  <string name="a">甲</string>\n  <string name="p">%s · %d%</string>',
+                }
+            ),
+        )
+
+    def test_escaped_percent_is_valid(self) -> None:
+        self.assertEqual(
+            set(),
+            codes_for(
+                {
+                    "values": '  <string name="a">A</string>\n  <string name="p">%s · %d%%</string>',
+                    "zh": '  <string name="a">甲</string>\n  <string name="p">%s · %d%%</string>',
+                }
+            ),
+        )
+
+
 class NonLocaleDirectoryTest(unittest.TestCase):
     def test_values_night_is_not_treated_as_a_language(self) -> None:
         # values-night 是同一语言的另一套主题资源，缺 key 不该算翻译缺失。

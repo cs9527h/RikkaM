@@ -48,6 +48,7 @@ import me.rerere.rikkahub.ui.pages.extensions.ExtensionsPage
 import me.rerere.rikkahub.ui.pages.history.HistoryPage
 import me.rerere.rikkahub.ui.pages.parallel.ParallelAnswerPage
 import me.rerere.rikkahub.ui.pages.search.SearchPage
+import me.rerere.rikkahub.ui.pages.setting.SettingAboutPage
 import me.rerere.rikkahub.ui.pages.setting.SettingPage
 import me.rerere.rikkahub.ui.pages.stats.StatsPage
 import me.rerere.tts.model.PlaybackState
@@ -167,6 +168,11 @@ class PageSurfaceCoverageTest {
 
     @Test
     fun settingPageRendersInEveryThemeAndFontScale() = assertMatrix("设置页") { SettingPage() }
+
+    // 4.4.0 正式包回归：关于页此前未在真实页面上做渲染验收，下载进度文案的非法 % 转义会让
+    // String.format 抛异常并闪退；这里在不 mock 依赖的情况下渲染真实页面，覆盖初始/下载状态入口。
+    @Test
+    fun settingAboutPageRendersInEveryThemeAndFontScale() = assertMatrix("关于页") { SettingAboutPage() }
 
     @Test
     fun assistantPageRendersInEveryThemeAndFontScale() = assertMatrix("助手管理页") { AssistantPage() }

@@ -7,7 +7,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,7 +48,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -733,17 +731,10 @@ private fun TopBar(
         onUpdateTitle(it)
     }
 
+    // 顶栏保持透明，让渐变/自定义图片背景连续铺到状态栏下方；滚动后的按钮可读性由
+    // ChatTopBarCapsule 的胶囊背景负责，不能再盖一层接近不透明的 surface 色。
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-        modifier = Modifier.background(
-            Brush.verticalGradient(
-                listOf(
-                    MaterialTheme.colorScheme.background.copy(alpha = 0.98f),
-                    MaterialTheme.colorScheme.background.copy(alpha = 0.94f),
-                    MaterialTheme.colorScheme.background.copy(alpha = 0.78f),
-                )
-            )
-        ),
         navigationIcon = {
             if (!bigScreen) {
                 ChatTopBarCapsule(

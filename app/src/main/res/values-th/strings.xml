@@ -2514,7 +2514,7 @@
 
   <string name="about_page_download_preparing">กำลังเตรียมดาวน์โหลด %1$s</string>
   <string name="about_page_downloading_bytes">กำลังดาวน์โหลด %1$s · %2$s</string>
-  <string name="about_page_downloading_percent">กำลังดาวน์โหลด %1$s · %2$d%</string>
+  <string name="about_page_downloading_percent">กำลังดาวน์โหลด %1$s · %2$d%%</string>
   <string name="about_page_verifying_package">กำลังตรวจสอบแพ็กเกจ %1$s</string>
   <string name="about_page_package_ready">แพ็กเกจพร้อมแล้ว แตะเพื่อติดตั้งต่อ</string>
   <string name="about_page_download_failed_hint">ดาวน์โหลดไม่สำเร็จ แตะเพื่อลองใหม่หรือดาวน์โหลดในเบราว์เซอร์</string>
@@ -2539,7 +2539,7 @@
   <string name="about_page_new_version">พบเวอร์ชันใหม่ %1$s</string>
   <string name="about_page_summary_default">จะตรวจสอบ SHA-256 ชื่อแพ็กเกจ เวอร์ชันและลายเซ็นก่อนส่งให้ตัวติดตั้งระบบ</string>
   <string name="about_page_downloaded_bytes">ดาวน์โหลดแล้ว %1$s</string>
-  <string name="about_page_download_progress">%1$s / %2$s · %3$d%</string>
+  <string name="about_page_download_progress">%1$s / %2$s · %3$d%%</string>
   <string name="about_page_source"> · แหล่งที่มา: %1$s</string>
   <string name="about_page_connecting_source">กำลังเชื่อมต่อแหล่งดาวน์โหลด…</string>
   <string name="about_page_verifying_integrity">กำลังตรวจสอบ SHA-256 ชื่อแพ็กเกจ เวอร์ชันและลายเซ็น…</string>
