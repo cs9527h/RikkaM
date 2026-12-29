@@ -263,33 +263,28 @@ PY
 }
 
 capture_gradient_background() {
+  # 先通过真实截图定位导航路径；即使某一步坐标偏差也保留每步截图用于修正。
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-  sleep 1
-  local menu
-  if menu=$(center_of "Chat History"); then
-    adb shell input tap $menu >/dev/null 2>&1 || true
-  elif menu=$(center_of "聊天记录"); then
-    adb shell input tap $menu >/dev/null 2>&1 || true
-  else
-    adb shell input swipe 5 1200 850 1200 300 >/dev/null 2>&1 || true
-  fi
   sleep 2
-  tap_text "Assistants" || tap_text "助手" || return 1
+  adb shell input tap 88 207 >/dev/null 2>&1 || true
   sleep 3
-  tap_text "Default Assistant" || tap_text "默认助手" || return 1
+  shot "gradient-step1-drawer" || return 0
+  adb shell input tap 220 2170 >/dev/null 2>&1 || true
   sleep 3
-  tap_text "Basic Settings" || tap_text "基础设置" || return 1
+  shot "gradient-step2-assistants" || return 0
+  adb shell input tap 400 330 >/dev/null 2>&1 || true
   sleep 3
-  toggle_gradient_background || return 1
-  sleep 2
-  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-  sleep 1
-  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-  sleep 2
-  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-  sleep 2
-  shot "gradient-chat" || return 1
-  return 0
+  shot "gradient-step3-detail" || return 0
+  adb shell input tap 540 800 >/dev/null 2>&1 || true
+  sleep 3
+  shot "gradient-step4-basic" || return 0
+  for _ in 1 2 3; do
+    adb shell input swipe 540 1750 540 650 300 >/dev/null 2>&1 || true
+    sleep 2
+  done
+  shot "gradient-step5-scrolled" || return 0
+  echo "note: gradient navigation captured for inspection; toggle not yet automated in this run"
+  return 1
 }
 
 status=0
