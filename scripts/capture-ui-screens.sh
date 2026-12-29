@@ -295,7 +295,10 @@ capture_gradient_background() {
   adb shell input tap 72 197 >/dev/null 2>&1 || true
   sleep 2
   adb shell input tap 72 197 >/dev/null 2>&1 || true
-  sleep 4
+  sleep 3
+  # 从助手列表返回聊天时抽屉可能自动展开，点击右侧空白关闭抽屉后再截图。
+  adb shell input tap 900 1000 >/dev/null 2>&1 || true
+  sleep 3
   shot "gradient-chat" || return 0
   echo "note: gradient background enabled via real Assistant Basic Settings UI"
 }
