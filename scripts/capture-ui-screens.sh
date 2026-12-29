@@ -263,9 +263,9 @@ PY
 }
 
 capture_gradient_background() {
-  # 先通过真实截图定位导航路径；即使某一步坐标偏差也保留每步截图用于修正。
-  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-  sleep 2
+  # 重新拉起已有任务（不 clear top），确保聊天页在前台；不能用 BACK，否则菜单已关闭时会退出应用。
+  adb shell am start -W -n com.rikkahub.mate/me.rerere.rikkahub.RouteActivity >/dev/null 2>&1 || true
+  sleep 3
   adb shell input tap 88 207 >/dev/null 2>&1 || true
   sleep 3
   shot "gradient-step1-drawer" || return 0
