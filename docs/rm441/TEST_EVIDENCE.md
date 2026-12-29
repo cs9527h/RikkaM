@@ -5,20 +5,20 @@
 ## 代码与门禁基线
 
 - 分支：`feat/rm-4.4.1-stability`，PR #880（Draft）；版本 `4.4.1 / versionCode 126`，`com.rikkahub.mate`。
-- 覆盖升级与性能证据 run：`52505584617`（head `ec4bb4981`，应用源码与最终文档提交一致）。
-  - `Build signed RM4 candidate` job `162438244951`：success；artifact `18137962519`（`RM4-release-candidate-apk`）。
-  - `Verify signed in-place upgrade from 0.2.4` job `162439961849`：success；artifact `18138766026`（`RM4-release-candidate-upgrade-screens`）。
-  - `Verify signed upgrade from 4.4.0, About smoke and perf comparison` job `162439961890`：success；artifact `18138047769`（`RM441-upgrade-perf-screens`）。
-- Android 签名候选：`RikkaM-4.4.1.apk` **19,758,877 B**（< 25,000,000 B），SHA-256 **`abeb169b0942e6de8f17cfc25274b2fc0f95242e74d2a4200eaf166a8eaefb12`**，`com.rikkahub.mate` 4.4.1 / 126，minSdk 26，ABI `arm64-v8a x86_64`，V2 signer `CN=Rikkahub-M, OU=Mate, O=Rikkahub-M, L=Beijing, C=CN`，证书 SHA-256 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`（与 4.4.0 正式版同签名）。产物 `APK_SIGNING.txt` / `SHA256SUMS.txt` / `APK_SIZE.md` 随 artifact 保存。
+- 覆盖升级与性能证据 run：`52512058823`（head `66643c448`，应用源码与最终文档提交一致）。
+  - `Build signed RM4 candidate` job `162460016096`：success；artifact `18141126539`（`RM4-release-candidate-apk`）。
+  - `Verify signed in-place upgrade from 0.2.4` job `162461508784`：success；artifact `18139789333`（`RM4-release-candidate-upgrade-screens`）。
+  - `Verify signed upgrade from 4.4.0, About smoke and perf comparison` job `162461508782`：success；artifact `18140712816`（`RM441-upgrade-perf-screens`）。
+- Android 签名候选：`RikkaM-4.4.1.apk` **19,758,877 B**（< 25,000,000 B），SHA-256 **`7f9ed9e0c7c1a2d7384936e5168a6cf65abe327b2a8c0992912500d414f921d6`**，`com.rikkahub.mate` 4.4.1 / 126，minSdk 26，ABI `arm64-v8a x86_64`，V2 signer `CN=Rikkahub-M, OU=Mate, O=Rikkahub-M, L=Beijing, C=CN`，证书 SHA-256 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`（与 4.4.0 正式版同签名）。产物 `APK_SIGNING.txt` / `SHA256SUMS.txt` / `APK_SIZE.md` 随 artifact 保存。
 - 本地 Python 全量契约：`python3 -m unittest discover -s scripts -p 'test_*.py'` → **620 tests OK**。
 - RM-072 修复覆盖：`python3 scripts/ci/audit_fix_coverage.py --base v2.5.0 --head HEAD --strict` → **PASS — 158 个修复型提交均带测试或显式豁免**（新增 `71aa2b569` 映射到 `PageSurfaceCoverageTest` 与 `scripts/test_rm441_contracts.py`）。
 
 ## 覆盖升级与真实数据保留
 
 1. **0.2.4 → 4.4.1**（同包名、同签名 `adb install -r`，API35 x86_64 模拟器，非真机）：
-   - artifact `18138766026`：`signed-upgrade-data.json` `status=passed`，`version_before=10` → `version_after=126`；旧 `databases/mate_liyu_v1.db`、`files/upgrade-contract/` 与 `files/legacy-mate-backup/` 文件 SHA-256 全部保留一致。
+   - artifact `18139789333`：`signed-upgrade-data.json` `status=passed`，`version_before=10` → `version_after=126`；旧 `databases/mate_liyu_v1.db`、`files/upgrade-contract/` 与 `files/legacy-mate-backup/` 文件 SHA-256 全部保留一致。
 2. **4.4.0 → 4.4.1**（同签名原位覆盖，API35 x86_64 模拟器，非真机）：
-   - artifact `18138047769`：`upgrade-data.json` `status=passed`，`before_probe_found=true`、`probe_found=true`、`problems=[]`；升级前后 `rikka_hub` `user_version=47`，`ConversationEntity=1`、`message_node=1`、`message_fts_content=1` 及全部普通表行数未减少。
+   - artifact `18140712816`：`upgrade-data.json` `status=passed`，`before_probe_found=true`、`probe_found=true`、`problems=[]`；升级前后 `rikka_hub` `user_version=47`，`ConversationEntity=1`、`message_node=1`、`message_fts_content=1` 及全部普通表行数未减少。
    - 探针对照：`baseline-probe-typed.png`（4.4.0 输入 `rm441upgradeprobe…`）与 `baseline-probe-sent.png`（4.4.0 长按发送后出现消息气泡）；随后拉取真实 Room DB（`rikka_hub` + WAL/SHM）确认探针落库，再升级并拉取 DB 确认探针仍在。
    - 校验脚本对 Room FTS5 虚表 `message_fts` 在宿主 Python SQLite 报 `no such tokenizer: simple` 做了显式跳过（仅统计其 shadow 表 `message_fts_content` 等），不依赖 Android 自定义 tokenizer；有 FTS5 虚表回归用例。
 3. **关于页真实截图与深链冒烟**（4.4.1 上执行 `am start -W -a VIEW -d "rikkahub://update/4.4.1"`）：

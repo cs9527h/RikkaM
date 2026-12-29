@@ -15,7 +15,7 @@
 - 修复关于页 `EmojiBurstHost` 空场仍常驻 60fps 帧循环导致的耗电与 Compose 测试不空闲；仅在爆发/粒子活动期间运行。
 - WebView 预览失败文案改九语言资源并改用 `LocalResources` 满足配置感知 Lint；同步上游 Google 工具 Schema 白名单、skill-creator 本地工作区保护、部分同步流式解码完整性修复。
 - 会话内存 PSS 采样改为 5 次 GC 中位数（阈值 2MB/20MB 不变）；版本 4.4.1 / versionCode 126，候选模式版本门禁与发布流严格 `--release` 门禁。
-- 覆盖升级与验收：0.2.4→4.4.1 与 4.4.0→4.4.1 签名原位覆盖升级均 passed（API35 x86_64 模拟器），Room DB 表/行数与探针消息保留，关于页深链真实打开显示 4.4.1/126 不闪退；本地 Python 契约 620 tests OK。证据见 `docs/rm441/TEST_EVIDENCE.md`、`PERFORMANCE.md`、`FINDINGS.md` 与 `screenshots/`。
+- 覆盖升级与验收：0.2.4→4.4.1 与 4.4.0→4.4.1 签名原位覆盖升级均 passed（API35 x86_64 模拟器），Room DB 表/行数与探针消息保留，关于页深链真实打开显示 4.4.1/126 不闪退；本地 Python 契约 620 tests OK。签名候选 run `52512058823` 三个 job 全 success；证据见 `docs/rm441/TEST_EVIDENCE.md`、`PERFORMANCE.md`、`FINDINGS.md` 与 `screenshots/`。
 - 本版为维护候选：**未合并 master、未发布、官网/README/应用内正式更新仍为 4.4.0**；真实模型 API/TTFT、真机性能耗电、TalkBack、九语言母语审校、独立第三方审查等限制保留。
 
 ## 4.4.0 — 插件式富媒体架构、上游同步与全仓质量收口（2026-12-29 正式发布）
