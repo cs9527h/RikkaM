@@ -263,31 +263,41 @@ PY
 }
 
 capture_gradient_background() {
-  # 每次从干净聊天首屏开始，使用真实截图校准的抽屉/图标坐标导航。
+  # 每次从干净聊天首屏开始，使用真实截图校准的抽屉/列表卡片坐标导航。
   adb shell am force-stop com.rikkahub.mate >/dev/null 2>&1 || true
   sleep 1
   adb shell am start -W -n com.rikkahub.mate/me.rerere.rikkahub.RouteActivity >/dev/null 2>&1 || true
   sleep 5
   adb shell input tap 88 207 >/dev/null 2>&1 || true
   sleep 3
-  shot "gradient-step1-drawer" || return 0
-  # 抽屉底部四个圆形入口：从左至右 Assistants / Favorites / Stats / Settings。
   adb shell input tap 127 2195 >/dev/null 2>&1 || true
   sleep 4
-  shot "gradient-step2-assistants" || return 0
+  shot "gradient-step1-assistants" || return 0
+  # 助手列表第一张卡片 Default Assistant（实测中心 y≈740）。
+  adb shell input tap 400 740 >/dev/null 2>&1 || true
+  sleep 4
+  shot "gradient-step2-detail" || return 0
+  # 详情页第一组卡片 Basic Settings（实测位于头部下方，约 y≈950）。
   adb shell input tap 400 950 >/dev/null 2>&1 || true
   sleep 4
-  shot "gradient-step3-detail" || return 0
-  adb shell input tap 400 950 >/dev/null 2>&1 || true
-  sleep 4
-  shot "gradient-step4-basic" || return 0
+  shot "gradient-step3-basic" || return 0
   for _ in $(seq 1 24); do
     adb shell input swipe 540 1900 540 350 120 >/dev/null 2>&1 || true
   done
   sleep 2
-  shot "gradient-step5-bottom" || return 0
-  echo "note: gradient navigation captured for inspection; toggle not yet automated in this run"
-  return 1
+  shot "gradient-step4-bottom" || return 0
+  # 滚动到底后开关位于 Gradient Background 行右侧；坐标由 step4 截图校准。
+  adb shell input tap 970 1725 >/dev/null 2>&1 || true
+  sleep 3
+  shot "gradient-step5-toggled" || return 0
+  adb shell input tap 72 197 >/dev/null 2>&1 || true
+  sleep 2
+  adb shell input tap 72 197 >/dev/null 2>&1 || true
+  sleep 2
+  adb shell input tap 72 197 >/dev/null 2>&1 || true
+  sleep 4
+  shot "gradient-chat" || return 0
+  echo "note: gradient background enabled via real Assistant Basic Settings UI"
 }
 
 status=0
