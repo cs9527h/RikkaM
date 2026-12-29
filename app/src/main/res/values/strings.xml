@@ -2517,7 +2517,7 @@
   <string name="about_page_verifying_package">Verifying package %1$s</string>
   <string name="about_page_package_ready">Package ready. Tap to continue installation.</string>
   <string name="about_page_download_failed_hint">Download failed. Tap to retry or download in a browser.</string>
-  <string name="about_page_idle_versioncode">versionCode %1$d · Check for updates</string>
+  <string name="about_page_idle_versioncode">versionCode %1$s · Check for updates</string>
   <string name="about_page_changelog_desc">Built-in notes and released versions</string>
   <string name="about_page_changelog_title">Changelog</string>
   <string name="about_page_contact_qq_desc">Contact via QQ</string>

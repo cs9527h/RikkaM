@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import me.rerere.rikkahub.BuildConfig
 import me.rerere.rikkahub.R
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -76,7 +77,12 @@ class StringFormatSafetyTest {
             for ((id, name) in resourceIds) {
                 val raw = ctx.getString(id)
                 formatWithDummyArgs(locale, raw)
-                // 下载进度两条真实运行路径：stringResource(id, arg1, arg2[, arg3]) 的调用形态。
+                // 真实运行路径：stringResource(id, arg1, arg2[, arg3]) 的调用形态。
+                if (name == "about_page_idle_versioncode") {
+                    // BuildConfig.VERSION_CODE 是 String 类型字段（构建脚本显式 buildConfigField("String", ...)）。
+                    // 资源若声明 %d，Android Resources.getString 会在关于页空闲状态直接抛 IllegalFormatConversionException。
+                    String.format(locale, raw, BuildConfig.VERSION_CODE)
+                }
                 if (name == "about_page_downloading_percent") {
                     String.format(locale, raw, "4.4.1", 42)
                 }

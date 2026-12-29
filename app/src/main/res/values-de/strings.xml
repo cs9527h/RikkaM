@@ -2519,7 +2519,7 @@
   <string name="about_page_verifying_package">Paket %1$s wird geprüft</string>
   <string name="about_page_package_ready">Paket bereit. Zum Fortfahren tippen.</string>
   <string name="about_page_download_failed_hint">Download fehlgeschlagen. Zum Wiederholen tippen oder im Browser laden.</string>
-  <string name="about_page_idle_versioncode">versionCode %1$d · Auf Updates prüfen</string>
+  <string name="about_page_idle_versioncode">versionCode %1$s · Auf Updates prüfen</string>
   <string name="about_page_changelog_desc">Eingebaute Hinweise und veröffentlichte Versionen</string>
   <string name="about_page_changelog_title">Änderungsprotokoll</string>
   <string name="about_page_contact_qq_desc">Kontakt über QQ</string>

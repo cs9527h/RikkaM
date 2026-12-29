@@ -2518,7 +2518,7 @@
   <string name="about_page_verifying_package">กำลังตรวจสอบแพ็กเกจ %1$s</string>
   <string name="about_page_package_ready">แพ็กเกจพร้อมแล้ว แตะเพื่อติดตั้งต่อ</string>
   <string name="about_page_download_failed_hint">ดาวน์โหลดไม่สำเร็จ แตะเพื่อลองใหม่หรือดาวน์โหลดในเบราว์เซอร์</string>
-  <string name="about_page_idle_versioncode">versionCode %1$d · ตรวจสอบอัปเดต</string>
+  <string name="about_page_idle_versioncode">versionCode %1$s · ตรวจสอบอัปเดต</string>
   <string name="about_page_changelog_desc">คำอธิบายในแอปและเวอร์ชันที่เผยแพร่</string>
   <string name="about_page_changelog_title">บันทึกการเปลี่ยนแปลง</string>
   <string name="about_page_contact_qq_desc">ติดต่อผ่าน QQ</string>
