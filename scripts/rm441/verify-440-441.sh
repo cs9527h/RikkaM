@@ -65,6 +65,10 @@ adb shell svc wifi disable >/dev/null 2>&1 || true
 adb shell svc data disable >/dev/null 2>&1 || true
 adb shell settings put global airplane_mode_on 1 >/dev/null 2>&1 || true
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+adb shell settings put secure show_first_crash_dialog 0 >/dev/null 2>&1 || true
+# 等刚启动的 launcher 完成初始化，避免其 ANR 弹窗覆盖首个应用窗口。
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+sleep 12
 adb shell cmd uimode night no >/dev/null 2>&1 || true
 adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
 
@@ -86,12 +90,13 @@ for attempt in {1..12}; do
     continue
   fi
   if ! grep -q 'package="com.rikkahub.mate"' "$out/baseline-ui.xml"; then
-    # 冷启动仍有转场/splash 时 uiautomator 会先看到 launcher，继续等而不是按 BACK 重启；
-    # 只有系统权限/照片选择器弹窗覆盖时，才关闭弹窗并重新拉起应用。
-    if grep -qE 'package="com\.(google\.)?android\.permissioncontroller|package="com\.android\.systemui' "$out/baseline-ui.xml"; then
+    # 系统权限弹窗/launcher ANR 弹窗/冷启动转场都可能先于应用窗口出现。
+    # 先连续等三拍；仍看不到应用时按一次 BACK 关掉系统弹窗，再把现有应用任务拉回前台（不 force-stop）。
+    if [ "$attempt" -ge 3 ] && [ $((attempt % 3)) -eq 0 ]; then
       adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
       sleep 2
       adb shell am start -W -n "$activity" >/dev/null 2>&1 || true
+      sleep 3
     fi
     continue
   fi
