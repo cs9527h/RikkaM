@@ -10,6 +10,7 @@ activity="$package/me.rerere.rikkahub.RouteActivity"
 out=evidence/rm441
 mkdir -p "$out"
 export TZ=UTC
+trap 'rc=$?; if [ "$rc" -ne 0 ]; then adb exec-out screencap -p > "$out/failure.png" 2>/dev/null || true; adb logcat -d -t 500 > "$out/failure-logcat.txt" 2>&1 || true; adb shell uiautomator dump /sdcard/rm441-fail.xml >/dev/null 2>&1 && adb pull /sdcard/rm441-fail.xml "$out/failure-ui.xml" >/dev/null 2>&1 || true; fi' EXIT
 
 dump_ui() {
   local dest="$1"
