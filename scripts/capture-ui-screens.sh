@@ -263,26 +263,29 @@ PY
 }
 
 capture_gradient_background() {
-  # 重新拉起已有任务（不 clear top），确保聊天页在前台；不能用 BACK，否则菜单已关闭时会退出应用。
+  # 每次从干净聊天首屏开始，使用真实截图校准的抽屉/图标坐标导航。
+  adb shell am force-stop com.rikkahub.mate >/dev/null 2>&1 || true
+  sleep 1
   adb shell am start -W -n com.rikkahub.mate/me.rerere.rikkahub.RouteActivity >/dev/null 2>&1 || true
-  sleep 3
+  sleep 5
   adb shell input tap 88 207 >/dev/null 2>&1 || true
   sleep 3
   shot "gradient-step1-drawer" || return 0
-  adb shell input tap 220 2170 >/dev/null 2>&1 || true
-  sleep 3
+  # 抽屉底部四个圆形入口：从左至右 Assistants / Favorites / Stats / Settings。
+  adb shell input tap 127 2195 >/dev/null 2>&1 || true
+  sleep 4
   shot "gradient-step2-assistants" || return 0
-  adb shell input tap 400 330 >/dev/null 2>&1 || true
-  sleep 3
+  adb shell input tap 400 950 >/dev/null 2>&1 || true
+  sleep 4
   shot "gradient-step3-detail" || return 0
-  adb shell input tap 540 800 >/dev/null 2>&1 || true
-  sleep 3
+  adb shell input tap 400 950 >/dev/null 2>&1 || true
+  sleep 4
   shot "gradient-step4-basic" || return 0
-  for _ in 1 2 3; do
-    adb shell input swipe 540 1750 540 650 300 >/dev/null 2>&1 || true
-    sleep 2
+  for _ in $(seq 1 24); do
+    adb shell input swipe 540 1900 540 350 120 >/dev/null 2>&1 || true
   done
-  shot "gradient-step5-scrolled" || return 0
+  sleep 2
+  shot "gradient-step5-bottom" || return 0
   echo "note: gradient navigation captured for inspection; toggle not yet automated in this run"
   return 1
 }
