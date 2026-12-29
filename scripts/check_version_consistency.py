@@ -44,8 +44,14 @@ def collect(root: pathlib.Path) -> dict[str, object]:
     }
 
 
-def check(root: pathlib.Path) -> list[str]:
-    """返回不一致项的描述列表；空列表表示全部通过。"""
+def check(root: pathlib.Path, *, require_release_match: bool = False) -> list[str]:
+    """返回不一致项的描述列表；空列表表示全部通过。
+
+    候选分支允许 ``versionName`` 高于 ``updates.json`` 顶部正式版本：唯一合法条件是
+    ``docs/releases/{versionName}.md`` 明确写着 ``状态：候选（未发布）``，且 updates.json
+    顶部仍是 prerelease=false 的已发布版本。发布流水线必须以 ``--release`` 运行，强制
+    versionName / versionCode / release.yml / updates.json 顶部完全一致。
+    """
     problems: list[str] = []
     data = collect(root)
     gradle_version = data["gradle_version"]
@@ -72,14 +78,28 @@ def check(root: pathlib.Path) -> list[str]:
 
     latest = entries[0]
     latest_version = latest.get("version")
-    if latest_version != gradle_version:
+    release_note = root / "docs" / "releases" / f"{gradle_version}.md"
+    candidate_allowed = False
+    if not require_release_match and latest_version != gradle_version and release_note.exists():
+        doc = release_note.read_text(encoding="utf-8")
+        def _ver(v: str) -> tuple[int, ...]:
+            try:
+                return tuple(int(part) for part in v.split("-")[0].split("."))
+            except ValueError:
+                return ()
+        candidate_allowed = (
+            "状态：候选（未发布）" in doc
+            and _ver(gradle_version) > _ver(latest_version)
+            and not bool(latest.get("prerelease"))
+        )
+    if latest_version != gradle_version and not candidate_allowed:
         problems.append(
             f"updates.json 顶部条目 version={latest_version!r} "
             f"与 versionName={gradle_version!r} 不一致"
         )
-    if latest.get("tag") != f"v{gradle_version}":
+    if latest.get("tag") != f"v{latest_version}":
         problems.append(
-            f"updates.json 顶部条目 tag={latest.get('tag')!r} 应为 v{gradle_version}"
+            f"updates.json 顶部条目 tag={latest.get('tag')!r} 应为 v{latest_version}"
         )
     if bool(latest.get("prerelease")):
         problems.append("updates.json 顶部条目标记为 prerelease，与正式 versionName 冲突")
@@ -91,7 +111,6 @@ def check(root: pathlib.Path) -> list[str]:
                 f"updates.json 条目 {entry_version!r} tag={entry.get('tag')!r} 不对应"
             )
 
-    release_note = root / "docs" / "releases" / f"{gradle_version}.md"
     if not release_note.exists():
         problems.append(f"缺少 docs/releases/{gradle_version}.md 说明文件")
 
@@ -99,10 +118,13 @@ def check(root: pathlib.Path) -> list[str]:
 
 
 def main() -> int:
-    root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent)
-    problems = check(root)
+    args = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
+    require_release = "--release" in sys.argv[1:]
+    root = pathlib.Path(args[0] if args else pathlib.Path(__file__).resolve().parent.parent)
+    problems = check(root, require_release_match=require_release)
     if problems:
-        print("版本一致性校验失败：", file=sys.stderr)
+        mode = "正式发布模式 --release" if require_release else "候选模式"
+        print(f"版本一致性校验失败（{mode}）：", file=sys.stderr)
         for problem in problems:
             print(f"  - {problem}", file=sys.stderr)
         return 1
