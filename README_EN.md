@@ -9,15 +9,15 @@ Connect your preferred models, build personal assistants, and bring conversation
 [Download](https://github.com/cs9527h/RikkaM/releases) · [Changelog](CHANGELOG_MATE.md) · [User guide](docs/MATE_USER_GUIDE.md) · [Issues](https://github.com/cs9527h/RikkaM/issues)
 
 <!-- RELEASE-BLOCK:BEGIN -->
-> **Latest stable release: v4.4.0** (2026-12-29, commit `3833eb1a`)
+> **Latest stable release: v4.4.4** (2026-12-30, commit `34af653b`)
 >
-> APK: [RikkaM-4.4.0.apk](https://github.com/cs9527h/RikkaM/releases/download/v4.4.0/RikkaM-4.4.0.apk) · 18.8 MB · universal (arm64-v8a + x86_64)
+> APK: [RikkaM-4.4.4.apk](https://github.com/cs9527h/RikkaM/releases/download/v4.4.4/RikkaM-4.4.4.apk) · 18.6 MB · universal (arm64-v8a + x86_64)
 >
-> SHA-256: `cef7d8ba08c8c7c1aa83b3470a325ca7007c324c29249d1e0bbed46e980c88c1`
+> SHA-256: `9c5538081823c73839bc9fa408f6f27e3ad575cdb8f6b6dc9cf7b99e11fcfde0`
 >
 > Summary: see the release notes for this version.
 >
-> Details: [v4.4.0 release notes](docs/releases/4.4.0.md).
+> Details: [v4.4.4 release notes](docs/releases/4.4.4.md).
 <!-- RELEASE-BLOCK:END -->
 
 ## Getting started

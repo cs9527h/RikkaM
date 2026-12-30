@@ -9,15 +9,15 @@
 [下載安裝](https://github.com/cs9527h/RikkaM/releases) · [更新日誌](CHANGELOG_MATE.md) · [使用指南](docs/MATE_USER_GUIDE.md) · [回報問題](https://github.com/cs9527h/RikkaM/issues)
 
 <!-- RELEASE-BLOCK:BEGIN -->
-> **最新正式版：v4.4.0**（2026-12-29，commit `3833eb1a`）
+> **最新正式版：v4.4.4**（2026-12-30，commit `34af653b`）
 >
-> 安裝包：[RikkaM-4.4.0.apk](https://github.com/cs9527h/RikkaM/releases/download/v4.4.0/RikkaM-4.4.0.apk) · 18.8 MB · universal（arm64-v8a + x86_64）
+> 安裝包：[RikkaM-4.4.4.apk](https://github.com/cs9527h/RikkaM/releases/download/v4.4.4/RikkaM-4.4.4.apk) · 18.6 MB · universal（arm64-v8a + x86_64）
 >
-> SHA-256：`cef7d8ba08c8c7c1aa83b3470a325ca7007c324c29249d1e0bbed46e980c88c1`
+> SHA-256：`9c5538081823c73839bc9fa408f6f27e3ad575cdb8f6b6dc9cf7b99e11fcfde0`
 >
-> 本版摘要：恢复插件/工具调用式富媒体架构，默认聊天回归简洁 Markdown；同步上游 RikkaHub 3.4.1 及后续安全修复，修复富媒体信封截断与校验边界，接入默认关闭的耗时诊断并给出 Token 对照，补齐主要页面九语言文案并清理历史技术债务。
+> 本版摘要：移除遥测、反馈中心、开发者模式与诊断上报，长会话与流式输出更顺滑，富媒体渲染更稳健，并修复关于页闪退与渐变顶栏遮挡。
 >
-> 完整說明見 [v4.4.0 更新日誌](docs/releases/4.4.0.md)。
+> 完整說明見 [v4.4.4 更新日誌](docs/releases/4.4.4.md)。
 <!-- RELEASE-BLOCK:END -->
 
 ## 快速開始
