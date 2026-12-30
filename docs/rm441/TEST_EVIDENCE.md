@@ -9,7 +9,7 @@
   - `Build signed RM4 candidate` job `162460016096`：success；artifact `18141126539`（`RM4-release-candidate-apk`）。
   - `Verify signed in-place upgrade from 0.2.4` job `162461508784`：success；artifact `18139789333`（`RM4-release-candidate-upgrade-screens`）。
   - `Verify signed upgrade from 4.4.0, About smoke and perf comparison` job `162461508782`：success；artifact `18140712816`（`RM441-upgrade-perf-screens`）。
-- Android 签名候选：`RikkaM-4.4.1.apk` **19,758,877 B**（< 25,000,000 B），SHA-256 **`7f9ed9e0c7c1a2d7384936e5168a6cf65abe327b2a8c0992912500d414f921d6`**，`com.rikkahub.mate` 4.4.1 / 126，minSdk 26，ABI `arm64-v8a x86_64`，V2 signer `CN=Rikkahub-M, OU=Mate, O=Rikkahub-M, L=Beijing, C=CN`，证书 SHA-256 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`（与 4.4.0 正式版同签名）。产物 `APK_SIGNING.txt` / `SHA256SUMS.txt` / `APK_SIZE.md` 随 artifact 保存。
+- Android 签名候选：`RikkaM-4.4.1.apk` **19,758,877 B**（< 25,000,000 B），SHA-256 **`7f9ed9e0c7c1a2d7384936e5168a6cf65abe327b2a8c0992912500d414f921d6`**，`com.rikkahub.mate` 4.4.1 / 126，minSdk 26，ABI `arm64-v8a x86_64`，V2 签名证书 DN 与 4.4.0 正式版一致，证书 SHA-256 `e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a`（与 4.4.0 正式版同签名）。产物 `APK_SIGNING.txt` / `SHA256SUMS.txt` / `APK_SIZE.md` 随 artifact 保存。
 - 本地 Python 全量契约：`python3 -m unittest discover -s scripts -p 'test_*.py'` → **620 tests OK**。
 - RM-072 修复覆盖：`python3 scripts/ci/audit_fix_coverage.py --base v2.5.0 --head HEAD --strict` → **PASS — 158 个修复型提交均带测试或显式豁免**（新增 `71aa2b569` 映射到 `PageSurfaceCoverageTest` 与 `scripts/test_rm441_contracts.py`）。
 
