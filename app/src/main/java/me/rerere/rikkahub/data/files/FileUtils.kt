@@ -9,9 +9,7 @@ import android.provider.OpenableColumns
 import android.os.SystemClock
 import android.util.Log
 import android.webkit.MimeTypeMap
-import me.rerere.rikkahub.utils.DiagnosticsMetrics
 import me.rerere.rikkahub.utils.ImageDecodeSizing
-import me.rerere.rikkahub.utils.DiagnosticsMetrics.MetricId
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -148,15 +146,7 @@ object FileUtils {
         maxEdge: Int = ImageDecodeSizing.MAX_UPLOAD_EDGE,
     ): Bitmap? {
         if (bytes.isEmpty()) return null
-        val startedAt = SystemClock.elapsedRealtime()
-        val bitmap = decodeBoundedUnmeasured(bytes, maxEdge)
-        // RM-638：解码耗时按 5 次采样一次，统计本身不能成为解码路径的开销
-        DiagnosticsMetrics.recordSampled(
-            MetricId.IMAGE_DECODE_MS,
-            SystemClock.elapsedRealtime() - startedAt,
-            every = 5,
-        )
-        return bitmap
+        return decodeBoundedUnmeasured(bytes, maxEdge)
     }
 
     private fun decodeBoundedUnmeasured(bytes: ByteArray, maxEdge: Int): Bitmap? {

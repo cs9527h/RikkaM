@@ -84,13 +84,9 @@ android {
             )
             buildConfigField("String", "VERSION_NAME", "\"${android.defaultConfig.versionName}\"")
             buildConfigField("String", "VERSION_CODE", "\"${android.defaultConfig.versionCode}\"")
-            // #817：统计上报只允许 release 构建。debug（含仪器测试、开发机）一律不发；
-            // release 里未正式发布的候选版本由服务端 released_versions 登记表二次丢弃。
-            buildConfigField("boolean", "TELEMETRY_ALLOWED", "true")
         }
         debug {
             applicationIdSuffix = ".debug"
-            buildConfigField("boolean", "TELEMETRY_ALLOWED", "false")
             buildConfigField("String", "VERSION_NAME", "\"${android.defaultConfig.versionName}\"")
             buildConfigField("String", "VERSION_CODE", "\"${android.defaultConfig.versionCode}\"")
         }
@@ -381,7 +377,6 @@ dependencies {
     implementation(project(":workspace"))
     implementation(project(":terminal"))
     implementation(project(":oauth"))
-    implementation(project(":telemetry"))
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar", "*.aar"))))
 
     // Leak Canary：仅 debug 构建启用，用于 RM-006/RM-064 的页面反复进出泄漏排查，不进入 Release。

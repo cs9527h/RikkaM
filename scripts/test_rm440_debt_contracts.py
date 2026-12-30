@@ -108,51 +108,21 @@ class DebtCleanupReportContracts(unittest.TestCase):
             for path in protected:
                 self.assertFalse(item.startswith(path), f"受保护构建/版本文件不得改动：{item}")
 
-    def test_latency_trace_defaults_off_and_wired(self):
-        """D-038 接线部分收口：轨迹仍默认关闭，已接入文档记录的生产请求/渲染链路。
-
-        真实 TTFT/Token 账单测量仍受外部凭据阻塞（见 D-021），本守卫只校验接线事实：
-        默认关闭、生产调用方位于既定路径、打点不传正文/提示词/URL/Key。
-        """
+    def test_latency_trace_removed_with_developer_mode(self):
+        """4.4.2 精简：开发者模式耗时轨迹及专属设置已删除，不得在主源码残留。"""
         trace = ROOT / "app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm422LatencyTrace.kt"
-        self.assertTrue(trace.is_file())
-        text = trace.read_text(encoding="utf-8")
-        self.assertRegex(text, r"enabled\s*=\s*AtomicBoolean\(false\)", "默认必须关闭")
-
-        main_src = ROOT / "app/src/main"
-        callers = []
-        for kt in main_src.rglob("*.kt"):
-            if kt == trace:
-                continue
-            if "Rm422LatencyTrace" in kt.read_text(encoding="utf-8", errors="ignore"):
-                callers.append(str(kt.relative_to(ROOT)))
-
-        expected = {
-            "app/src/main/java/me/rerere/rikkahub/RikkaHubApp.kt",
-            "app/src/main/java/me/rerere/rikkahub/service/ChatService.kt",
-            "app/src/main/java/me/rerere/rikkahub/data/ai/ChatRequestFactory.kt",
-            "app/src/main/java/me/rerere/rikkahub/ui/components/rm4/Rm4RichRenderer.kt",
-            "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatVM.kt",
-        }
-        self.assertTrue(expected.issubset(set(callers)), f"轨迹未接入既定生产路径: {sorted(expected - set(callers))}")
-
-        # 打点调用只允许传 turnId 与阶段枚举；不得把正文/提示词/参数/路径/Key 带进轨迹。
-        import re
-        mark_call = re.compile(r"Rm422LatencyTrace\.mark\(([^)]*)\)")
-        for caller in callers:
-            body = (ROOT / caller).read_text(encoding="utf-8", errors="ignore")
-            for call in mark_call.finditer(body):
-                args = [arg.strip() for arg in call.group(1).split(",") if arg.strip()]
-                self.assertEqual(2, len(args), f"{caller} 打点参数个数异常: {call.group(0)}")
-                self.assertTrue(
-                    args[1].startswith("Rm422LatencyTrace.Stage."),
-                    f"{caller} 第二参不是阶段枚举: {call.group(0)}",
-                )
+        self.assertFalse(trace.exists())
+        callers = [
+            str(kt.relative_to(ROOT))
+            for kt in (ROOT / "app/src/main").rglob("*.kt")
+            if "Rm422LatencyTrace" in kt.read_text(encoding="utf-8", errors="ignore")
+        ]
+        self.assertEqual([], callers, f"主源码仍引用已删除的耗时轨迹: {callers}")
 
     def test_report_matches_latency_trace_fact(self):
         report = REPORT.read_text(encoding="utf-8")
+        # 历史报告保留事实记录；当前版本已按新任务要求删除开发者模式与耗时轨迹。
         self.assertIn("Rm422LatencyTrace", report)
-        self.assertIn("默认关闭", report)
 
 
 if __name__ == "__main__":

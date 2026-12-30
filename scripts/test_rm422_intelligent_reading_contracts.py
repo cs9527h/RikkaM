@@ -127,20 +127,10 @@ class Rm422IntelligentReadingContracts(unittest.TestCase):
         ):
             self.assertTrue((ROOT / rel).is_file(), rel)
 
-    def test_latency_trace_model_and_audit(self):
-        trace = read("app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm422LatencyTrace.kt")
-        for token in (
-            "object Rm422LatencyTrace", "enum class Stage", "SEND_TAP", "CONTEXT_ASSEMBLY",
-            "SYSTEM_PROMPT", "REQUEST_SENT", "FIRST_REASONING_TOKEN", "FIRST_CONTENT_TOKEN",
-            "FIRST_VISIBLE_RENDER", "REASONING_DONE", "CONTENT_DONE", "RICH_PARSE", "RENDER_FRAME",
-            "COMPLETED", "fun setEnabled(", "fun begin(", "fun mark(", "fun finish(",
-            "fun snapshot(", "fun clear()", "MAX_TURNS", "SHA-256",
-        ):
-            self.assertIn(token, trace)
-        # 隐私约束：不得持有正文/Key/URL 字段。
-        for forbidden in ("messageText", "apiKey", "http://", "https://"):
-            self.assertNotIn(forbidden, trace)
-        self.assertTrue((ROOT / "app/src/test/java/me/rerere/rikkahub/data/ai/rm4/Rm422LatencyTraceTest.kt").is_file())
+    def test_latency_trace_removed(self):
+        # 4.4.2 精简：开发者模式耗时轨迹已删除；性能验证仍要求已有审计文档保留边界说明。
+        self.assertFalse((ROOT / "app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm422LatencyTrace.kt").exists())
+        self.assertFalse((ROOT / "app/src/test/java/me/rerere/rikkahub/data/ai/rm4/Rm422LatencyTraceTest.kt").exists())
         audit = read("docs/rm422/LATENCY_ANALYSIS.md")
         for token in ("未测量", "已证实", "服务端", "上下文", "重新解析", "主线程", "真实模型 API"):
             self.assertIn(token, audit)

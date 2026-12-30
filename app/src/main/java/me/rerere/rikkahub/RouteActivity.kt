@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
 import androidx.activity.ComponentActivity
@@ -126,17 +125,9 @@ import me.rerere.rikkahub.ui.pages.log.LogPage
 import me.rerere.rikkahub.ui.pages.mediacreation.MediaCreationPage
 import me.rerere.rikkahub.ui.pages.mediacreation.MediaCreationSessionsPage
 import me.rerere.rikkahub.ui.pages.search.SearchPage
-import me.rerere.rikkahub.ui.pages.feedback.FeedbackAdminDetailPage
-import me.rerere.rikkahub.ui.pages.feedback.FeedbackAdminPage
-import me.rerere.rikkahub.ui.pages.feedback.FeedbackCenterPage
-import me.rerere.rikkahub.ui.pages.feedback.FeedbackComposePage
-import me.rerere.rikkahub.ui.pages.feedback.FeedbackDetailPage
 import me.rerere.rikkahub.ui.pages.automation.AutomationCenterPage
 import me.rerere.rikkahub.ui.pages.setting.SettingAboutPage
 import me.rerere.rikkahub.ui.pages.setting.SettingDailyQuotePage
-import me.rerere.rikkahub.ui.pages.setting.SettingDeveloperPage
-import me.rerere.rikkahub.ui.pages.setting.SettingTelemetryStatsPage
-import me.rerere.rikkahub.ui.pages.setting.SettingRequestDiagnosticsPage
 import me.rerere.rikkahub.ui.pages.setting.SettingPreferencesPage
 import me.rerere.rikkahub.ui.pages.setting.SettingPreferencesThemePage
 import me.rerere.rikkahub.ui.pages.setting.SettingPreferencesNotificationPage
@@ -165,8 +156,6 @@ import me.rerere.rikkahub.ui.pages.translator.TranslatorPage
 import me.rerere.rikkahub.ui.pages.webview.WebViewPage
 import me.rerere.rikkahub.ui.theme.RikkahubTheme
 import me.rerere.rikkahub.utils.CrashHandler
-import me.rerere.rikkahub.utils.Diagnostics
-import me.rerere.rikkahub.utils.FrameAndMemoryMonitor
 import me.rerere.rikkahub.utils.openUsageAccessSettings
 import okhttp3.OkHttpClient
 import org.koin.android.ext.android.inject
@@ -222,8 +211,6 @@ class RouteActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             handleIntent(intent)
         }
-        // #638 热启动：进程已画过首屏时，这次 Activity 创建到首帧可见单独计时。
-        val warmStart = Diagnostics.beginWarmStart(SystemClock.uptimeMillis())
         setContent {
             RikkahubTheme {
                 setSingletonImageLoaderFactory { context ->
@@ -263,25 +250,14 @@ class RouteActivity : ComponentActivity() {
             }
         }
 
-        if (warmStart || observeMaintenanceDraw || Diagnostics.isAwaitingFirstContentDraw()) {
+        if (observeMaintenanceDraw || CrashHandler.isAwaitingFirstContentDraw()) {
             window.decorView.findViewById<View>(android.R.id.content).afterFirstContentDraw { drawnAt ->
                 if (observeMaintenanceDraw) maintenance.onRouteDrawn()
-                Diagnostics.recordFirstFrame(drawnAt)
-                if (warmStart) Diagnostics.recordWarmFrame(drawnAt)
+                CrashHandler.markFirstContentDraw(drawnAt)
             }
         }
     }
 
-    // #638 帧/内存采样只在前台窗口可见时进行；后台与关闭诊断时立刻停，不额外唤醒设备。
-    override fun onStart() {
-        super.onStart()
-        FrameAndMemoryMonitor.start(this)
-    }
-
-    override fun onStop() {
-        FrameAndMemoryMonitor.stop()
-        super.onStop()
-    }
 
     private fun disableNavigationBarContrast() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -614,43 +590,12 @@ class RouteActivity : ComponentActivity() {
                                 SettingAboutPage()
                             }
 
-                            entry<Screen.SettingDeveloper> {
-                                SettingDeveloperPage()
-                            }
-
                             entry<Screen.ParallelAnswer> {
                                 ParallelAnswerPage()
                             }
 
                             entry<Screen.AutomationCenter> {
                                 AutomationCenterPage()
-                            }
-
-                            entry<Screen.SettingTelemetryStats> {
-                                SettingTelemetryStatsPage()
-                            }
-                            entry<Screen.SettingRequestDiagnostics> {
-                                SettingRequestDiagnosticsPage()
-                            }
-
-                            entry<Screen.Feedback> {
-                                FeedbackCenterPage()
-                            }
-
-                            entry<Screen.FeedbackCompose> {
-                                FeedbackComposePage()
-                            }
-
-                            entry<Screen.FeedbackDetail> { key ->
-                                FeedbackDetailPage(publicId = key.publicId)
-                            }
-
-                            entry<Screen.FeedbackAdmin> {
-                                FeedbackAdminPage()
-                            }
-
-                            entry<Screen.FeedbackAdminDetail> { key ->
-                                FeedbackAdminDetailPage(feedbackId = key.feedbackId)
                             }
 
                             entry<Screen.MateChangelog> {
@@ -959,33 +904,10 @@ sealed interface Screen : NavKey {
     data object SettingAbout : Screen
 
     @Serializable
-    data object SettingDeveloper : Screen
-
-    @Serializable
     data object AutomationCenter : Screen
 
     @Serializable
     data object ParallelAnswer : Screen
-
-    @Serializable
-    data object SettingTelemetryStats : Screen
-
-    data object SettingRequestDiagnostics : Screen
-
-    @Serializable
-    data object Feedback : Screen
-
-    @Serializable
-    data object FeedbackCompose : Screen
-
-    @Serializable
-    data class FeedbackDetail(val publicId: String) : Screen
-
-    @Serializable
-    data object FeedbackAdmin : Screen
-
-    @Serializable
-    data class FeedbackAdminDetail(val feedbackId: Long) : Screen
 
     @Serializable
     data object SettingSearch : Screen

@@ -1,7 +1,6 @@
 package me.rerere.rikkahub
 
 import me.rerere.rikkahub.data.ai.memory.MemoryEmbeddingWiring
-import me.rerere.rikkahub.data.ai.rm4.Rm422LatencyTrace
 import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -56,10 +55,7 @@ import me.rerere.rikkahub.service.WebServerService
 import me.rerere.rikkahub.ui.hooks.warmUpRikahubPreferences
 import me.rerere.rikkahub.utils.CrashHandler
 import me.rerere.rikkahub.utils.DatabaseUtil
-import me.rerere.rikkahub.utils.Diagnostics
-import me.rerere.rikkahub.utils.DiagnosticsRuntimeMetrics
 import me.rerere.rikkahub.utils.UpdateChecker
-import me.rerere.telemetry.Telemetry
 import me.rerere.rikkahub.utils.JsonInstant
 import me.rerere.workspace.WorkspaceManager
 import me.rerere.workspace.deleteTreeNoFollow
@@ -133,9 +129,6 @@ class RikkaHubApp : Application() {
             Trace.endSection()
         }
 
-        // Forward the earlier start time without initializing diagnostics before restore/Koin.
-        Diagnostics.attach(this)
-        Diagnostics.markApplicationStart(applicationStartUptime)
 
         // Retired Mate databases and prior local backups are user data, not dead code.
         // Do not open them for chat, but never delete them implicitly during an upgrade.
@@ -143,28 +136,13 @@ class RikkaHubApp : Application() {
         // set cursor window size to 32MB
         DatabaseUtil.setCursorWindowSize(32 * 1024 * 1024)
 
-        // install crash handler
+        // install crash handler（本机崩溃记录仍用于安全模式；只保留首帧阶段判定）
+        CrashHandler.markApplicationStart(applicationStartUptime)
         CrashHandler.install(this)
-
-        // #638：帧耗时/掉帧、堆与 PSS、CPU 的生产采集点。首帧前只挂监听，不做任何采样。
-        DiagnosticsRuntimeMetrics.install(this)
-        DiagnosticsRuntimeMetrics.startProcessSampling(get<AppScope>())
 
         // 冷启动阶段只做必须抢在首帧之前的事；清理类任务统一推迟到首帧之后串行执行，
         // 否则十几个协程同时读写磁盘/数据库，会把白屏和首屏列表都拖慢。
         startDeferredMaintenance()
-
-        // 匿名统计：新安装默认打开（开发者选项里可关），不再弹首次告知。始终推迟到首帧之后再拉配置/上报，
-        // 冷启动不多一次线程切换，更不阻塞首屏。
-        get<AppScope>().launch(Dispatchers.IO) {
-            delay(STARTUP_MAINTENANCE_DELAY_MS)
-            // #817：debug / 非正式渠道构建不参与生产统计，连配置都不拉。
-            if (BuildConfig.TELEMETRY_ALLOWED) {
-                runCatching {
-                    Telemetry.initialize(this@RikkaHubApp, BuildConfig.VERSION_NAME, Build.VERSION.SDK_INT)
-                }
-            }
-        }
 
         // 官方预制扩展：首帧后补齐缺失项（用户删过的永远不会被补回来）。
         // 只有真的有变更才写 Settings，避免每次启动都触发一次全量重组。
@@ -179,19 +157,6 @@ class RikkaHubApp : Application() {
         get<AppScope>().launch(Dispatchers.IO) {
             delay(STARTUP_MAINTENANCE_DELAY_MS)
             runCatching { get<me.rerere.rikkahub.utils.UpdateChecker>() }
-        }
-
-        // 诊断日志：同样等首帧之后再上传，一天最多一次；关闭开关后一个请求都不发
-        get<AppScope>().launch(Dispatchers.IO) {
-            delay(STARTUP_MAINTENANCE_DELAY_MS)
-            runCatching {
-                Diagnostics.uploadIfDue(
-                    this@RikkaHubApp,
-                    BuildConfig.VERSION_NAME,
-                    BuildConfig.VERSION_CODE.toIntOrNull() ?: 0,
-                    Build.VERSION.SDK_INT,
-                )
-            }
         }
 
         // 预热 SharedPreferences，避免首屏读偏好时在主线程做第一次磁盘读
@@ -227,7 +192,6 @@ class RikkaHubApp : Application() {
         }
         observeMateAutoBackup()
         observeDailyQuote()
-        observeLatencyTrace()
 
         // Composer.setDiagnosticStackTraceMode(ComposeStackTraceMode.Auto)
         TraceCompat.endAsyncSection("RM.AppOnCreate", 0)
@@ -254,18 +218,6 @@ class RikkaHubApp : Application() {
                 }
             }
         )
-    }
-
-    /**
-     * 耗时诊断轨迹开关随设置生效：启动恢复与后续切换都走同一收集点；
-     * 关闭时 trace 内部打点早退，不读时钟、不写缓冲。
-     */
-    private fun observeLatencyTrace() {
-        get<AppScope>().launch {
-            get<SettingsStore>().settingsFlow.collect { settings ->
-                Rm422LatencyTrace.setEnabled(settings.displaySetting.enableLatencyTrace)
-            }
-        }
     }
 
     private fun resumeMediaCreations() {

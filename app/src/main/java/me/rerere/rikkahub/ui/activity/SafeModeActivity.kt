@@ -68,20 +68,15 @@ import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.datastore.getCurrentAssistant
 import me.rerere.rikkahub.data.sync.BackupManager
-import me.rerere.rikkahub.data.feedback.CrashReportUploader
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.pages.backup.components.BackupDialog
 import me.rerere.rikkahub.ui.hooks.writeStringPreference
 import me.rerere.rikkahub.ui.theme.RikkahubTheme
 import me.rerere.rikkahub.RouteActivity
-import me.rerere.rikkahub.BuildConfig
 import me.rerere.rikkahub.ui.theme.RmSpace
 import me.rerere.rikkahub.ui.theme.RmTheme
 import me.rerere.rikkahub.utils.CrashHandler
-import me.rerere.rikkahub.utils.CrashReport
-import me.rerere.rikkahub.utils.CrashReportSanitizer
 import me.rerere.rikkahub.utils.CrashStage
-import me.rerere.rikkahub.utils.DiagnosticsMetrics
 import org.koin.android.ext.android.inject
 import java.io.File
 import java.time.LocalDateTime
@@ -118,24 +113,9 @@ class SafeModeActivity : ComponentActivity() {
                 var showImportConfirm by remember { mutableStateOf(false) }
                 var restoreStaged by remember { mutableStateOf(false) }
                 var showFullStack by remember { mutableStateOf(false) }
-                var showCrashConfirm by remember { mutableStateOf(false) }
-                var crashUpload by remember { mutableStateOf<CrashUploadState>(CrashUploadState.Idle) }
                 val busy = exporting || importing
                 val scope = rememberCoroutineScope()
                 val context = LocalContext.current
-                val crashReport = remember(crashRecord) {
-                    crashRecord?.let { record ->
-                        CrashReportSanitizer.build(
-                            raw = record.stackTrace,
-                            stage = record.stage,
-                            appVersion = BuildConfig.VERSION_NAME,
-                            versionCode = BuildConfig.VERSION_CODE.toIntOrNull() ?: 0,
-                            sdkMajor = android.os.Build.VERSION.SDK_INT,
-                            abi = DiagnosticsMetrics.primaryAbi(),
-                        )
-                    }
-                }
-                val crashUploader = remember(context) { CrashReportUploader(context.applicationContext) }
 
                 val exportLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.CreateDocument("application/zip")
@@ -327,7 +307,7 @@ class SafeModeActivity : ComponentActivity() {
                             }
                         }
 
-                        if (crashRecord != null && crashReport != null) {
+                        if (crashRecord != null) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
@@ -358,32 +338,6 @@ class SafeModeActivity : ComponentActivity() {
                                     OutlinedButton(onClick = { showFullStack = true }) {
                                         Text("查看全文")
                                     }
-                                }
-                                Button(
-                                    onClick = { showCrashConfirm = true },
-                                    enabled = crashUpload !is CrashUploadState.Uploading,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(
-                                        if (crashUpload is CrashUploadState.Uploading) "正在上传…"
-                                        else "上传崩溃报告"
-                                    )
-                                }
-                                when (val state = crashUpload) {
-                                    is CrashUploadState.Done -> Text(
-                                        text = "已提交：${state.publicId}。可在「设置 → 帮助与反馈 → 我的」查看进度或删除。",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                    is CrashUploadState.Failed -> {
-                                        Text(
-                                            text = "上传失败：${state.message}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.error,
-                                        )
-                                        TextButton(onClick = { showCrashConfirm = true }) { Text("重试") }
-                                    }
-                                    else -> Unit
                                 }
                                 Surface(
                                     modifier = Modifier
@@ -463,57 +417,6 @@ class SafeModeActivity : ComponentActivity() {
                         },
                         dismissButton = {
                             TextButton(onClick = { showFullStack = false }) {
-                                Text(stringResource(R.string.cancel))
-                            }
-                        },
-                    )
-                }
-
-                if (showCrashConfirm && crashReport != null) {
-                    AlertDialog(
-                        onDismissRequest = { showCrashConfirm = false },
-                        title = { Text("上传崩溃报告？") },
-                        text = {
-                            Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
-                                Text(
-                                    text = CrashReportUploader.privacyNotice(crashReport.appVersion),
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                                Text("将提交的内容（已脱敏）：", style = MaterialTheme.typography.labelSmall)
-                                Box(
-                                    modifier = Modifier
-                                        .heightIn(max = RmTheme.sizes.multilineEditorHeightWide.dp)
-                                        .verticalScroll(rememberScrollState()),
-                                ) {
-                                    Text(
-                                        text = crashReport.body(),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontFamily = FontFamily.Monospace,
-                                    )
-                                }
-                            }
-                        },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                showCrashConfirm = false
-                                crashUpload = CrashUploadState.Uploading
-                                scope.launch {
-                                    crashUploader.upload(crashReport).fold(
-                                        onSuccess = { receipt ->
-                                            crashUpload = CrashUploadState.Done(receipt.publicId)
-                                            Toast.makeText(context, receipt.hint, Toast.LENGTH_LONG).show()
-                                        },
-                                        onFailure = { error ->
-                                            crashUpload = CrashUploadState.Failed(
-                                                error.message ?: "未知错误"
-                                            )
-                                        },
-                                    )
-                                }
-                            }) { Text("确认上传") }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showCrashConfirm = false }) {
                                 Text(stringResource(R.string.cancel))
                             }
                         },
@@ -662,13 +565,6 @@ private fun AssistantPickerSheet(
             }
         }
     }
-}
-
-private sealed interface CrashUploadState {
-    data object Idle : CrashUploadState
-    data object Uploading : CrashUploadState
-    data class Done(val publicId: String) : CrashUploadState
-    data class Failed(val message: String) : CrashUploadState
 }
 
 private fun copyToClipboard(context: Context, text: String) {

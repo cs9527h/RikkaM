@@ -34,7 +34,6 @@ import me.rerere.rikkahub.BuildConfig
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.chat.ChatDraftSession
-import me.rerere.rikkahub.data.ai.rm4.Rm422LatencyTrace
 import me.rerere.rikkahub.data.chat.ChatDraftStore
 import me.rerere.rikkahub.data.chat.SharedPreferencesChatDraftStore
 import me.rerere.rikkahub.data.datastore.SettingsStore
@@ -283,11 +282,7 @@ class ChatVM(
         if (content.isEmptyInputMessage()) return
 
         scrollAnchor.anchorNextUserMessage(conversation.value.messageNodes)
-        val queuedId = chatService.sendMessage(_conversationId, content, answer)
-        // 诊断轨迹：发送入口打点；标识与服务链路共用（会话 id + 队首消息 id）。
-        val traceTurnId = Rm422LatencyTrace.turnId(_conversationId.toString(), queuedId?.toString())
-        Rm422LatencyTrace.begin(traceTurnId)
-        Rm422LatencyTrace.mark(traceTurnId, Rm422LatencyTrace.Stage.SEND_TAP)
+        chatService.sendMessage(_conversationId, content, answer)
     }
 
     fun handleMessageEdit(parts: List<UIMessagePart>, messageId: Uuid) {

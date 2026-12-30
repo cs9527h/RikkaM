@@ -43,7 +43,6 @@ class RmTokenSourceGuardTest {
         "ui/pages/setting/SettingProviderPage.kt",
         "ui/pages/setting/SettingMediaPage.kt",
         "ui/pages/stats/StatsPage.kt",
-        "ui/pages/setting/SettingTelemetryStatsPage.kt",
         "ui/pages/backup/BackupPage.kt",
         "ui/pages/memory/MemoryCenterPage.kt",
         "ui/pages/imggen/ImgGenPage.kt",
@@ -70,10 +69,6 @@ class RmTokenSourceGuardTest {
             Regex("""\b14\.dp""") to "月份标签行高，图表排版常量",
             Regex("""\b180\.dp""") to "图表绘制区高度",
             Regex("""coerceAtLeast\(1\.dp""") to "柱高下限 1dp，防止零高柱消失",
-        ),
-        "ui/pages/setting/SettingTelemetryStatsPage.kt" to listOf(
-            Regex("""\b14\.dp""") to "既有列表间距 14dp，不在 2dp 栅格上，本轮不改视觉",
-            Regex("""\b96\.dp""") to "图表卡片固定高度",
         ),
         "ui/pages/backup/BackupPage.kt" to listOf(
             Regex("""\b(300|360)\.dp""") to "对话框内列表最大高度",
@@ -112,7 +107,6 @@ class RmTokenSourceGuardTest {
     private val spacingConvergedFiles = listOf(
         // 第九轮：设置页 23 个文件的 padding/spacedBy 已全部走 RmSpace，锁住不许写回。
         "ui/pages/setting/SettingAboutPage.kt",
-        "ui/pages/setting/SettingDeveloperPage.kt",
         "ui/pages/setting/SettingFilesContent.kt",
         "ui/pages/setting/SettingFilesPage.kt",
         "ui/pages/setting/SettingMediaProviderDetailPage.kt",
@@ -188,7 +182,6 @@ class RmTokenSourceGuardTest {
         "ui/pages/setting/SettingSearchDetailPage.kt",
         "ui/pages/setting/SettingSearchPage.kt",
         "ui/pages/setting/SettingSpeechPage.kt",
-        "ui/pages/setting/SettingTelemetryStatsPage.kt",
         "ui/pages/stats/StatsPage.kt",
     )
 

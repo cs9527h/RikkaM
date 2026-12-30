@@ -48,7 +48,6 @@ import me.rerere.hugeicons.stroke.ImageUpload
 import me.rerere.hugeicons.stroke.LookTop
 import me.rerere.hugeicons.stroke.McpServer
 import me.rerere.hugeicons.stroke.Megaphone01
-import me.rerere.hugeicons.stroke.MessageQuestion
 import me.rerere.hugeicons.stroke.Moon02
 import me.rerere.hugeicons.stroke.Package
 import me.rerere.hugeicons.stroke.Rocket01
@@ -407,18 +406,6 @@ fun SettingPage(vm: SettingVM = koinViewModel()) {
                         },
                         supportingContent = { Text(stringResource(R.string.setting_page_about_desc)) },
                         headlineContent = { Text(stringResource(R.string.setting_page_about)) },
-                    )
-                    item(
-                        onClick = { navController.navigate(Screen.Feedback) },
-                        leadingContent = {
-                            CardGroupIcon(
-                                HugeIcons.MessageQuestion,
-                                containerColor = containerColor,
-                                contentColor = contentColor
-                            )
-                        },
-                        supportingContent = { Text(stringResource(R.string.feedback_subtitle)) },
-                        headlineContent = { Text(stringResource(R.string.feedback_title)) },
                     )
                     item(
                         onClick = { navController.navigate(Screen.QuickStart) },

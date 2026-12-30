@@ -16,7 +16,6 @@ import me.rerere.rikkahub.data.ai.agents.AgentPlanStore
 import me.rerere.rikkahub.data.ai.tools.local.LocalTools
 import me.rerere.rikkahub.data.ai.tools.local.buildWereadTools
 import me.rerere.rikkahub.data.datastore.Settings
-import me.rerere.rikkahub.utils.DiagnosticsMetrics
 import me.rerere.rikkahub.data.files.FileFolders
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.repository.ConversationRepository
@@ -216,11 +215,6 @@ class ChatToolFactory(
                 try {
                     truncateOutput(execute(args))
                 } catch (t: Throwable) {
-                    // #638：成功/失败次数统一由 Agent 的 ToolExecuted 事件统计（一处一次），
-                    // 这里再记一遍会把每个本地工具的调用算成两次。这里只补固定错误码。
-                    if (t !is kotlinx.coroutines.CancellationException) {
-                        DiagnosticsMetrics.recordError(DiagnosticsMetrics.ErrorCode.TOOL_ERROR)
-                    }
                     throw t
                 }
             },

@@ -18,7 +18,6 @@ import me.rerere.ai.agent.expandNotices
 import me.rerere.ai.agent.withRetry
 import me.rerere.ai.core.MessageRole
 import me.rerere.ai.core.ReasoningLevel
-import me.rerere.ai.diagnostics.summarizeRequestShape
 import me.rerere.ai.core.Tool
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelAbility
@@ -33,14 +32,9 @@ import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.limitContext
 import me.rerere.common.util.formatExceptionForLog
-import me.rerere.rikkahub.BuildConfig
 import me.rerere.rikkahub.R
-import me.rerere.rikkahub.data.ai.diagnostics.RequestDiagnosticsStore
-import me.rerere.rikkahub.data.ai.diagnostics.PromptPrefixAudit
-import me.rerere.rikkahub.data.ai.diagnostics.summarizeContextBudget
 import me.rerere.rikkahub.data.ai.routing.ModelRoutePlanner
 import me.rerere.rikkahub.data.ai.rm4.Rm4Budget
-import me.rerere.rikkahub.data.ai.rm4.Rm422LatencyTrace
 import me.rerere.rikkahub.data.ai.rm4.Rm4IntelligenceRouter
 import me.rerere.rikkahub.data.ai.rm4.Rm4RichUiPrompt
 import me.rerere.rikkahub.data.ai.rm4.Rm4ModelEntry
@@ -50,7 +44,6 @@ import me.rerere.rikkahub.data.ai.rm4.Rm4TaskRequest
 import me.rerere.rikkahub.data.ai.routing.ModelRouter
 import me.rerere.rikkahub.data.ai.memory.MemoryRecallStore
 import me.rerere.rikkahub.data.ai.memory.RecallResult
-import me.rerere.rikkahub.utils.DiagnosticsMetrics
 import me.rerere.rikkahub.data.ai.memory.MemoryScopes
 import me.rerere.rikkahub.data.ai.memory.ContinuityInjection
 import me.rerere.rikkahub.data.ai.memory.RecentThreadSource
@@ -115,7 +108,6 @@ class ChatTurnContext(
     internal var recall: TurnRecall? = null
 
     /** 本轮诊断轨迹标识；仅用于打点回传，不写进请求、不进日志。 */
-    internal var traceTurnId: String? = null
 
     /** 本轮按消息内容动态挂载的只读工具（例如有本地图片时的高分辨率局部检查）。 */
     internal var dynamicTools: List<Tool> = emptyList()
@@ -167,20 +159,8 @@ class ChatRequestFactory internal constructor(
 
     /** 注入逻辑只通过这两个方法读记忆库，作用域由调用方给定的助手决定 */
     private val memoryRecallStore = object : MemoryRecallStore {
-        override suspend fun search(scope: String, query: String): RecallResult {
-            // #638：只记耗时与候选数量两个数值，不记查询词、不记命中正文。
-            val startedAt = System.nanoTime()
-            val result = memoryRepository.searchRecallWithDiagnostics(scope, query)
-            DiagnosticsMetrics.record(
-                DiagnosticsMetrics.MetricId.MEMORY_RECALL_MS,
-                (System.nanoTime() - startedAt) / 1_000_000,
-            )
-            DiagnosticsMetrics.increment(
-                DiagnosticsMetrics.MetricId.MEMORY_RECALL_CANDIDATES,
-                result.files.size.toLong(),
-            )
-            return result
-        }
+        override suspend fun search(scope: String, query: String): RecallResult =
+            memoryRepository.searchRecallWithDiagnostics(scope, query)
 
         override suspend fun file(scope: String, path: String) = memoryRepository.getFile(scope, path)
 
@@ -210,12 +190,7 @@ class ChatRequestFactory internal constructor(
         turn.recall?.takeIf {
             it.userId == user.id && it.projectWorkspaceId == projectWorkspaceId &&
                 it.sharedMemoryScopeIds == sharedMemoryScopeIds
-        }?.let {
-            // #638：同一轮多步工具循环复用召回，命中率能直接反映这层缓存是否起作用。
-            DiagnosticsMetrics.increment(DiagnosticsMetrics.MetricId.MEMORY_CACHE_HIT)
-            return it
-        }
-        DiagnosticsMetrics.increment(DiagnosticsMetrics.MetricId.MEMORY_CACHE_MISS)
+        }?.let { return it }
 
         // 项目模式但项目已被删除/未绑定：整轮没有记忆，不把个人库顶上。缓存键仍是 null，
         // 所以同一消息在项目恢复前不会复用上一次的个人库召回。
@@ -238,13 +213,6 @@ class ChatRequestFactory internal constructor(
             projectAvailable = projectWorkspaceId != null,
             recentSource = recentThreadSource,
         )
-        // #638：按实际发出的注入正文估算 Token，超预算时注入器已经截断，这里记录的就是真实注入量。
-        continuity?.let {
-            DiagnosticsMetrics.increment(
-                DiagnosticsMetrics.MetricId.MEMORY_RECALL_INJECTED_TOKENS,
-                it.tokens.toLong(),
-            )
-        }
         return TurnRecall(user.id, projectWorkspaceId, sharedMemoryScopeIds, continuity).also { turn.recall = it }
     }
 
@@ -253,7 +221,6 @@ class ChatRequestFactory internal constructor(
         settings: Settings,
         conversation: Conversation,
         modelIdOverride: Uuid? = null,
-        traceTurnId: String? = null,
     ): ChatTurnContext {
         // 模型、思考级别、搜索、工具等以会话上固定的配置为准
         val assistant = settings.getAssistantOf(conversation)
@@ -306,7 +273,6 @@ class ChatRequestFactory internal constructor(
                         manualModelId = assistant.modelRouting.preferredModelId,
                     ),
                 )
-                RequestDiagnosticsStore.recordRouting(decision.explanation)
                 routedModel = decision.selected?.model
                 routedProvider = decision.selected?.provider
             } else {
@@ -315,7 +281,6 @@ class ChatRequestFactory internal constructor(
                     assistant = assistant,
                     requirements = requirements,
                 )
-                RequestDiagnosticsStore.recordRouting(routeDecision.explanation)
                 routedModel = routeDecision.selected?.model
                 routedProvider = routeDecision.selected?.provider
             }
@@ -341,7 +306,6 @@ class ChatRequestFactory internal constructor(
                 conversation.workspaceCwd,
             ),
         )
-        context.traceTurnId = traceTurnId
         return context
     }
 
@@ -422,23 +386,7 @@ class ChatRequestFactory internal constructor(
             override suspend fun prepareStep(messages: List<UIMessage>): StepRequest {
                 Log.i(TAG, "prepareStep: ${turn.model.id}")
                 onStepStarted()
-                val step = buildStep(turn, messages, processingStatus, recordRecall = true)
-                // 真实请求装配完成后记录脱敏结构；内容、URL、Key 都不进诊断存储。
-                RequestDiagnosticsStore.record(
-                    source = "CHAT",
-                    conversationId = turn.conversationId,
-                    provider = turn.providerSetting,
-                    model = turn.model,
-                    shape = summarizeRequestShape(step.messages, step.params),
-                    firstDivergence = PromptPrefixAudit.lastReport(turn.conversationId)?.firstDivergence,
-                    budget = summarizeContextBudget(
-                        messages = step.messages,
-                        params = step.params,
-                        memoryTokens = turn.recall?.continuity?.tokens ?: 0,
-                        contextLength = turn.model.contextLength,
-                    ),
-                )
-                return step
+                return buildStep(turn, messages, processingStatus, recordRecall = true)
             }
 
             override suspend fun previewStep(message: UIMessage, newPartsFrom: Int) =
@@ -495,19 +443,6 @@ class ChatRequestFactory internal constructor(
         compressPrompt: String,
     ): String {
         val (requestMessages, params) = buildStep(turn, messages)
-        RequestDiagnosticsStore.record(
-            source = "COMPRESSION",
-            conversationId = turn.conversationId,
-            provider = turn.providerSetting,
-            model = turn.model,
-            shape = summarizeRequestShape(requestMessages + UIMessage.user(compressPrompt), params),
-            firstDivergence = PromptPrefixAudit.lastReport(turn.conversationId)?.firstDivergence,
-            budget = summarizeContextBudget(
-                messages = requestMessages + UIMessage.user(compressPrompt),
-                params = params,
-                contextLength = turn.model.contextLength,
-            ),
-        )
         // 压缩指令不经过输入转换器，模板转换器会把其中的花括号当成模板语法
         val result = withRetry(
             policy = turn.settings.retryPolicy(),
@@ -547,9 +482,6 @@ class ChatRequestFactory internal constructor(
             enableRichUi = turn.settings.displaySetting.enableRichUi,
             richMediaDeclarativeCompat = turn.settings.displaySetting.richMediaDeclarativeCompat,
         )
-        turn.traceTurnId?.let {
-            Rm422LatencyTrace.mark(it, Rm422LatencyTrace.Stage.SYSTEM_PROMPT)
-        }
         val baseMessages = buildBaseMessages(
             systemPrompt = system,
             messages = messages,
@@ -608,18 +540,6 @@ class ChatRequestFactory internal constructor(
         // 三层连续性内容合并成一条合成消息，紧跟本轮问题之后：问题本身保持逐字不变（下一轮它仍是可复用前缀），
         // 随问题变化的内容全部落在尾巴上；多步工具调用之间位置固定，不会前后漂移。
         val requestMessages = baseMessages.withContinuityInjection(continuity, latestUser?.id)
-        // 只记录条数、角色/长度结构和哈希；不落正文、工具参数或密钥。
-        val prefixReport = PromptPrefixAudit.observe(turn.conversationId, requestMessages)
-        if (BuildConfig.DEBUG) {
-            prefixReport?.let { report ->
-                Log.d(
-                    TAG,
-                    "prefix common=${report.commonPrefix}/${report.previousMessages} " +
-                        "firstDivergence=${report.firstDivergence} " +
-                        "hash=${report.previousHash.take(12)}->${report.currentHash.take(12)}",
-                )
-            }
-        }
         val params = TextGenerationParams(
             model = turn.model,
             temperature = assistant.temperature,

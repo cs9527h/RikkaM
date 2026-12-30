@@ -31,7 +31,7 @@ class CrashStageMarkerTest {
         )
         assertTrue(
             "阶段判定必须发生在崩溃现场，而不是安全模式启动后猜",
-            source.contains("Diagnostics.isAwaitingFirstContentDraw()"),
+            source.contains("isAwaitingFirstContentDraw()"),
         )
         assertTrue(
             "clearCrashed 必须把阶段一起清掉，否则下次会把旧阶段当成本次崩溃",
