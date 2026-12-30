@@ -74,7 +74,8 @@ class NativeRichMediaContractTest(unittest.TestCase):
         self.assertIn("enableRichUi: Boolean = true", request)
         self.assertIn("richMediaDeclarativeCompat: Boolean = false", request)
         self.assertIn(
-            "if (enableRichUi && richMediaDeclarativeCompat && ModelType.CHAT == model.type)",
+            "if (enableRichUi && richMediaDeclarativeCompat && ModelType.CHAT == model.type &&\n"
+            "        ModelAbility.TOOL !in model.abilities",
             request,
         )
         settings = read(SETTINGS)
@@ -89,7 +90,7 @@ class NativeRichMediaContractTest(unittest.TestCase):
     def test_table_cells_and_data_card_use_markdown_and_display_format_shared(self):
         renderer = read(RENDERER)
         self.assertIn("private fun RichTableCell(text: String, modifier: Modifier, header: Boolean)", renderer)
-        self.assertIn("RichMarkdown(content = text, modifier = modifier)", renderer)
+        self.assertIn("RichMarkdown(content = text.replace(RICH_TABLE_BR, \"  \\n\"), modifier = modifier)", renderer)
         self.assertIn('"data_card" -> RichDataCard(block)', renderer)
         self.assertIn("Rm4DisplayFormat.parameterLabel(spec.name)", renderer)
         self.assertIn("Rm4DisplayFormat.number(value)", renderer)
