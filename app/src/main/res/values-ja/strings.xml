@@ -1173,8 +1173,6 @@
   <string name="workspace_page_title">ワークスペース</string>
   <string name="workspace_page_create">ワークスペースを作成</string>
   <string name="workspace_page_rename">ワークスペースの名前を変更</string>
-  <string name="workspace_page_delete">ワークスペースを削除</string>
-  <string name="workspace_page_delete_confirm">これにより、ワークスペースのメタデータとローカルファイルが削除され、それを参照するすべてのアシスタントバインディングがクリアされます。</string>
   <string name="workspace_page_empty">ワークスペースはまだありません</string>
   <string name="workspace_page_empty_desc">ファイルツールとサンドボックス環境を利用するには、ワークスペースを作成してください</string>
   <string name="workspace_page_name">名前</string>
@@ -1221,7 +1219,6 @@
   <string name="extensions_page_browser">ブラウザ</string>
   <string name="browser_site_grant_title">サイト許可</string>
   <string name="browser_site_grant_hint">1行に1ホスト名。`*.example.com` はサブドメインに一致。空欄ですべて許可。</string>
-  <string name="browser_site_grant_isolation_notice">WebView の Cookie とサイトデータは、このアプリのすべてのタブで共有されます。分離はサイト許可とサイトデータの消去で行い、タブごとのブラウザープロファイル分離には対応していません。</string>
   <string name="browser_site_grant_button">サイト許可</string>
   <string name="extensions_page_browser_desc">独立したタブで http/https ページを閲覧。ローカルファイルとスクリプト URL は拒否</string>
   <string name="workspace_select">ワークスペースを選択</string>
@@ -1687,11 +1684,7 @@
   <string name="chat_page_compress_nothing_to_compress">前回の要約以降、圧縮する新しいメッセージはありません</string>
   <string name="chat_page_compress_handle_pending_tools">圧縮する前に、保留中のツール呼び出しを処理してください</string>
   <string name="chat_page_compress_tool_call_response">モデルが要約を作成する代わりにツールを呼び出そうとしました。もう一度お試しください。</string>
-  <string name="chat_message_usage_title">使用量</string>
   <string name="chat_message_usage_not_reported">トークン使用量は未報告</string>
-  <string name="chat_message_usage_context_not_reported">コンテキストのトークン数は未報告</string>
-  <string name="chat_message_usage_last_reported_context">最後に報告されたコンテキスト</string>
-  <string name="chat_message_usage_recorded_only">サーバーが報告した数値のみを表示します。このパネル内で欠けている項目は推定しません。</string>
   <string name="chat_message_usage_steps">%1$d ステップ</string>
   <string name="chat_message_usage_context_short">%1$s コンテキスト</string>
   <string name="chat_message_usage_context">コンテキスト</string>
@@ -2056,7 +2049,6 @@
   <string name="chat_message_quote">引用</string>
   <string name="chat_input_quote_preview">引用中</string>
   <string name="chat_input_quote_remove">引用を解除</string>
-  <string name="chat_input_quote_action">引用返信</string>
   <string name="stats_page_reasoning_tokens">推論トークン</string>
   <string name="stats_page_reasoning_share">推論の割合</string>
   <string name="chat_message_retry_step">失敗したステップから続行</string>
@@ -2164,10 +2156,6 @@
   <string name="chat_drawer_stats">統計</string>
   <string name="safe_mode_description_runtime">前回の実行中にアプリがクラッシュしたため、セーフモードで起動しました。</string>
   <string name="setting_model_page_daily_quote">今日のひとこと</string>
-  <string name="setting_model_page_daily_quote_desc">ドロワーに短い励ましの一言を毎日表示</string>
-  <string name="setting_model_page_daily_quote_model">生成モデル</string>
-  <string name="setting_model_page_daily_quote_model_desc">1日1回だけ生成に使用</string>
-  <string name="setting_model_page_daily_quote_follow_fast">高速モデルに従う</string>
   <string name="daily_quote_prompt">チャットアプリのドロワー用に、%1$sで短い一文を書いてください。ひとつの完結した内容で、26 文字以内、通常の文字サイズで 2 行に収まる長さです。最初からその長さで書き、長い文章を後から削らないでください。文学性、温かさ、意外さ、考えさせられる要素のいずれかがあり、具体的で自然な表現にしてください。ニュースの要約、地名の羅列、専門用語、説教、決まり文句は避けます。詩句や事実は出典が確かな場合のみ用い、不明ならご自身で書いてください。引用符、絵文字、ハッシュタグ、説明、出典、時間帯の表現は不要です。</string>
   <string name="stats_page_source_daily_quote">今日のひとこと</string>
   <string name="stats_page_source_parallel">並列回答</string>
@@ -2269,17 +2257,11 @@
     <string name="memory_file_page_source">出典</string>
     <string name="memory_file_page_confidence_invalid">0 から 1 の数値を入力してください</string>
   <string name="chat_page_select_messages_to_export">エクスポートするメッセージを選択</string>
-  <string name="chat_page_open_conversation_list">会話一覧</string>
-  <string name="chat_page_new_conversation">新しい会話</string>
   <string name="clear">クリア</string>
   <string name="download">ダウンロード</string>
   <string name="refresh">更新</string>
-  <string name="chat_message_previous_branch">前のブランチ</string>
-  <string name="chat_message_next_branch">次のブランチ</string>
   <string name="compress_context_decrease">減らす</string>
   <string name="compress_context_increase">増やす</string>
-  <string name="conversation_list_pinned">ピン留め</string>
-  <string name="conversation_list_generating">生成中</string>
   <string name="webview_page_forward">進む</string>
   <string name="media_creation_page_add_reference_image">参照画像を追加</string>
   <string name="setting_provider_page_remove_provider_override">プロバイダーのオーバーライドを削除</string>
@@ -2438,9 +2420,23 @@
   <string name="update_install_permission_denied">インストール権限がまだ許可されていません。設定で許可して再試行してください。</string>
 
   <string name="chat_page_select_model_first">先にモデルを選択してください</string>
-  <string name="webview_preview_cache_stale">プレビューキャッシュが失効しました。戻って再度開いてください。</string>
   <string name="webview_preview_failed">ウェブプレビューに失敗しました</string>
   <string name="stats_page_cost_estimate">コスト見積もり</string>
   <string name="stats_page_cost_note_unpriced">モデル設定の単価・キャッシュ価格から計算しています。%1$d 個のモデルは価格未設定のため除外しています。</string>
   <string name="stats_page_cost_note">モデル設定の単価・キャッシュ価格から計算しており、プロバイダの請求書ではありません。</string>
+  <string name="common_remove">削除</string>
+  <string name="common_close">閉じる</string>
+  <string name="common_expand">展開</string>
+  <string name="common_collapse">折りたたむ</string>
+  <string name="common_import">インポート</string>
+  <string name="common_parent_directory">親フォルダ</string>
+  <string name="chat_page_scroll_to_top">一番上へスクロール</string>
+  <string name="chat_page_scroll_to_previous_message">前のメッセージへスクロール</string>
+  <string name="chat_page_scroll_to_next_message">次のメッセージへスクロール</string>
+  <string name="workspace_terminal_open">ターミナルを開く</string>
+  <string name="imggen_page_generated_image_preview">生成画像をプレビュー</string>
+  <string name="tts_pause_reading">読み上げを一時停止</string>
+  <string name="tts_resume_reading">読み上げを再開</string>
+  <string name="media_kind_video">動画</string>
+  <string name="media_kind_audio">音声</string>
 </resources>

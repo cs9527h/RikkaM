@@ -230,7 +230,7 @@ fun WorkspaceDetailPage(id: String) {
                         }
                     }
                     IconButton(onClick = { vm.refresh() }) {
-                        Icon(HugeIcons.Refresh01, contentDescription = null)
+                        Icon(HugeIcons.Refresh01, contentDescription = stringResource(R.string.refresh))
                     }
                     IconButton(onClick = { navController.navigate(Screen.WorkspaceProjectTasks(id)) }) {
                         Icon(HugeIcons.CheckList, contentDescription = "项目任务")
@@ -243,7 +243,7 @@ fun WorkspaceDetailPage(id: String) {
                     }
                     if (state.workspace?.supportsTerminal() == true) {
                         IconButton(onClick = { navController.navigate(Screen.WorkspaceTerminal(id)) }) {
-                            Icon(HugeIcons.ComputerTerminal01, contentDescription = null)
+                            Icon(HugeIcons.ComputerTerminal01, contentDescription = stringResource(R.string.workspace_terminal_open))
                         }
                     }
                 },
@@ -1129,7 +1129,7 @@ private fun WorkspacePathBar(
                 enabled = canGoUp,
                 onClick = onGoUp,
             ) {
-                Icon(HugeIcons.ArrowTurnBackward, contentDescription = null)
+                Icon(HugeIcons.ArrowTurnBackward, contentDescription = stringResource(R.string.common_parent_directory))
             }
             Text(
                 text = path.ifBlank { "/" },

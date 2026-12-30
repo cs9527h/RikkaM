@@ -1173,8 +1173,6 @@
   <string name="workspace_page_title">작업 공간</string>
   <string name="workspace_page_create">워크스페이스 만들기</string>
   <string name="workspace_page_rename">작업공간 이름 변경</string>
-  <string name="workspace_page_delete">워크스페이스 삭제</string>
-  <string name="workspace_page_delete_confirm">이 작업은 워크스페이스 메타데이터 및 로컬 파일을 삭제하고, 이를 참조하는 모든 어시스턴트 바인딩을 해제합니다.</string>
   <string name="workspace_page_empty">아직 워크스페이스가 없습니다</string>
   <string name="workspace_page_empty_desc">파일 도구와 샌드박스 환경을 사용하려면 워크스페이스를 생성하세요.</string>
   <string name="workspace_page_name">이름</string>
@@ -1221,7 +1219,6 @@
   <string name="extensions_page_browser">브라우저</string>
   <string name="browser_site_grant_title">사이트 권한</string>
   <string name="browser_site_grant_hint">한 줄에 하나의 호스트. `*.example.com`은 하위 도메인과 일치합니다. 비워 두면 모두 허용.</string>
-  <string name="browser_site_grant_isolation_notice">WebView의 쿠키와 사이트 저장소는 이 앱의 모든 탭에서 공유됩니다. 격리는 사이트 승인과 사이트 데이터 삭제에 의존하며, 탭별 브라우저 프로필 분리는 지원하지 않습니다.</string>
   <string name="browser_site_grant_button">사이트 권한</string>
   <string name="extensions_page_browser_desc">독립 탭에서 http/https 페이지 탐색. 로컬 파일과 스크립트 URL 차단</string>
   <string name="workspace_select">워크스페이스 선택</string>
@@ -1687,11 +1684,7 @@
   <string name="chat_page_compress_nothing_to_compress">마지막 요약 이후로 압축할 새 메시지가 없습니다</string>
   <string name="chat_page_compress_handle_pending_tools">압축하기 전에 대기 중인 도구 호출을 처리하세요</string>
   <string name="chat_page_compress_tool_call_response">모델이 요약을 작성하는 대신 도구를 호출하려고 했습니다. 다시 시도해 주세요.</string>
-  <string name="chat_message_usage_title">사용량</string>
   <string name="chat_message_usage_not_reported">토큰 사용량이 보고되지 않음</string>
-  <string name="chat_message_usage_context_not_reported">컨텍스트 토큰 수가 보고되지 않음</string>
-  <string name="chat_message_usage_last_reported_context">마지막으로 보고된 컨텍스트</string>
-  <string name="chat_message_usage_recorded_only">서버가 보고한 수치만 표시합니다. 이 패널에서 누락된 항목은 추정하지 않습니다.</string>
   <string name="chat_message_usage_steps">%1$d단계</string>
   <string name="chat_message_usage_context_short">%1$s 컨텍스트</string>
   <string name="chat_message_usage_context">컨텍스트</string>
@@ -2056,7 +2049,6 @@
   <string name="chat_message_quote">인용</string>
   <string name="chat_input_quote_preview">인용 중</string>
   <string name="chat_input_quote_remove">인용 취소</string>
-  <string name="chat_input_quote_action">인용 답장</string>
   <string name="stats_page_reasoning_tokens">추론 토큰</string>
   <string name="stats_page_reasoning_share">추론 비율</string>
   <string name="chat_message_retry_step">실패한 단계부터 계속</string>
@@ -2164,10 +2156,6 @@
   <string name="chat_drawer_stats">통계</string>
   <string name="safe_mode_description_runtime">앱이 지난번 실행 중 충돌하여 안전 모드로 다시 시작되었습니다.</string>
   <string name="setting_model_page_daily_quote">오늘의 한마디</string>
-  <string name="setting_model_page_daily_quote_desc">서랍에 짧은 격려 문구를 매일 표시</string>
-  <string name="setting_model_page_daily_quote_model">생성 모델</string>
-  <string name="setting_model_page_daily_quote_model_desc">하루 한 번만 사용</string>
-  <string name="setting_model_page_daily_quote_follow_fast">빠른 모델 따르기</string>
   <string name="daily_quote_prompt">채팅 앱 서랍에 넣을 짧은 문장을 %1$s로 써 주세요. 하나의 완결된 내용, 26자 이내로, 보통 글자 크기에서 두 줄에 들어가는 길이입니다. 처음부터 그 길이로 쓰고, 긴 글을 쓴 뒤에 줄이지 마세요. 문학성, 온기, 흥미, 생각할 거리 중 하나는 있어야 하고 구체적이며 자연스러워야 합니다. 뉴스 요약, 지명 나열, 전문 용어, 훈계, 구호는 피하세요. 시구나 사실은 출처가 확실할 때만 쓰고, 확실하지 않으면 직접 쓰세요. 따옴표, 이모지, 해시태그, 설명, 출처, 시간대 표현은 넣지 마세요.</string>
   <string name="stats_page_source_daily_quote">오늘의 한마디</string>
   <string name="stats_page_source_parallel">병렬 답변</string>
@@ -2269,17 +2257,11 @@
     <string name="memory_file_page_source">출처</string>
     <string name="memory_file_page_confidence_invalid">0에서 1 사이의 숫자를 입력하세요</string>
   <string name="chat_page_select_messages_to_export">내보낼 메시지 선택</string>
-  <string name="chat_page_open_conversation_list">대화 목록</string>
-  <string name="chat_page_new_conversation">새 대화</string>
   <string name="clear">지우기</string>
   <string name="download">다운로드</string>
   <string name="refresh">새로 고침</string>
-  <string name="chat_message_previous_branch">이전 브랜치</string>
-  <string name="chat_message_next_branch">다음 분기</string>
   <string name="compress_context_decrease">줄이기</string>
   <string name="compress_context_increase">늘리기</string>
-  <string name="conversation_list_pinned">고정됨</string>
-  <string name="conversation_list_generating">생성 중</string>
   <string name="webview_page_forward">앞으로</string>
   <string name="media_creation_page_add_reference_image">참조 이미지 추가</string>
   <string name="setting_provider_page_remove_provider_override">제공자 재정의 제거</string>
@@ -2438,9 +2420,23 @@
   <string name="update_install_permission_denied">설치 권한이 여전히 없습니다. 설정에서 허용 후 재시도하세요.</string>
 
   <string name="chat_page_select_model_first">먼저 모델을 선택하세요</string>
-  <string name="webview_preview_cache_stale">미리보기 캐시가 만료되었습니다. 뒤로 돌아가 다시 여세요.</string>
   <string name="webview_preview_failed">웹 미리보기 실패</string>
   <string name="stats_page_cost_estimate">비용 예상</string>
   <string name="stats_page_cost_note_unpriced">모델 설정의 모델별 단가 및 캐시 가격 기준으로 계산합니다. 가격이 설정되지 않은 모델 %1$d개는 제외됩니다.</string>
   <string name="stats_page_cost_note">모델 설정의 단가 및 캐시 가격 기준으로 계산하며 제공업체 청구서가 아닙니다.</string>
+  <string name="common_remove">제거</string>
+  <string name="common_close">닫기</string>
+  <string name="common_expand">펼치기</string>
+  <string name="common_collapse">접기</string>
+  <string name="common_import">가져오기</string>
+  <string name="common_parent_directory">상위 폴더</string>
+  <string name="chat_page_scroll_to_top">맨 위로 스크롤</string>
+  <string name="chat_page_scroll_to_previous_message">이전 메시지로 스크롤</string>
+  <string name="chat_page_scroll_to_next_message">다음 메시지로 스크롤</string>
+  <string name="workspace_terminal_open">터미널 열기</string>
+  <string name="imggen_page_generated_image_preview">생성된 이미지 미리보기</string>
+  <string name="tts_pause_reading">읽기 일시정지</string>
+  <string name="tts_resume_reading">읽기 재개</string>
+  <string name="media_kind_video">동영상</string>
+  <string name="media_kind_audio">오디오</string>
 </resources>

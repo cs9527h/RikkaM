@@ -275,7 +275,7 @@ private fun AssistantPromptContent(
                     ) {
                         Icon(
                             imageVector = HugeIcons.Refresh03,
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.setting_model_page_reset_to_default),
                         )
                     }
                 },

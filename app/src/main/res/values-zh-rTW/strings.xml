@@ -1186,8 +1186,6 @@
   <string name="workspace_page_title">工作區</string>
   <string name="workspace_page_create">創建工作區</string>
   <string name="workspace_page_rename">重新命名工作區</string>
-  <string name="workspace_page_delete">刪除工作區</string>
-  <string name="workspace_page_delete_confirm">這將會刪除工作區元數據和本地文件，並清除所有引用它的助理綁定。</string>
   <string name="workspace_page_empty">尚無工作區</string>
   <string name="workspace_page_empty_desc">建立一個以使用檔案工具和沙盒環境</string>
   <string name="workspace_page_name">名稱</string>
@@ -1234,7 +1232,6 @@
   <string name="extensions_page_browser">瀏覽器</string>
   <string name="browser_site_grant_title">網站授權</string>
   <string name="browser_site_grant_hint">每行一個主機名稱；`*.example.com` 比對子網域。留空表示不限制。</string>
-  <string name="browser_site_grant_isolation_notice">WebView 的 Cookie 與站點儲存在本應用程式的所有分頁之間共用。隔離依賴站點授權與清理站點資料，暫不支援真正的分頁級瀏覽器設定檔隔離。</string>
   <string name="browser_site_grant_button">網站授權</string>
   <string name="extensions_page_browser_desc">以獨立分頁瀏覽 http/https 網頁，拒絕本機檔案與指令碼位址</string>
   <string name="workspace_select">選擇工作區</string>
@@ -1700,11 +1697,7 @@
   <string name="chat_page_compress_nothing_to_compress">自上次摘要以來沒有可壓縮的新訊息</string>
   <string name="chat_page_compress_handle_pending_tools">請先處理待完成的工具呼叫，再進行壓縮</string>
   <string name="chat_page_compress_tool_call_response">模型嘗試呼叫工具，而非撰寫摘要。請再試一次。</string>
-  <string name="chat_message_usage_title">用量</string>
   <string name="chat_message_usage_not_reported">Token 用量未回報</string>
-  <string name="chat_message_usage_context_not_reported">上下文 Token 未回報</string>
-  <string name="chat_message_usage_last_reported_context">最近一次已回報的上下文</string>
-  <string name="chat_message_usage_recorded_only">僅顯示伺服器回報的數值；本面板內缺少的欄位不作估算。</string>
   <string name="chat_message_usage_steps">%1$d 個步驟</string>
   <string name="chat_message_usage_context_short">%1$s 上下文</string>
   <string name="chat_message_usage_context">上下文</string>
@@ -2055,7 +2048,6 @@
   <string name="chat_message_quote">引用</string>
   <string name="chat_input_quote_preview">引用中</string>
   <string name="chat_input_quote_remove">取消引用</string>
-  <string name="chat_input_quote_action">引用回覆</string>
   <string name="stats_page_reasoning_tokens">推理 Token</string>
   <string name="stats_page_reasoning_share">推理佔比</string>
   <string name="chat_message_retry_step">從失敗步驟繼續</string>
@@ -2163,10 +2155,6 @@
   <string name="chat_drawer_stats">統計</string>
   <string name="safe_mode_description_runtime">應用程式上次執行時崩潰，已自動進入安全模式。</string>
   <string name="setting_model_page_daily_quote">每日一句</string>
-  <string name="setting_model_page_daily_quote_desc">抽屜顯示一句簡短勵志話，每天更新一次</string>
-  <string name="setting_model_page_daily_quote_model">生成模型</string>
-  <string name="setting_model_page_daily_quote_model_desc">每天只請求一次</string>
-  <string name="setting_model_page_daily_quote_follow_fast">跟隨快速模型</string>
   <string name="daily_quote_prompt">用%1$s寫一句適合聊天應用抽屜的短句：一句完整的意思，24 個漢字以內，正常字級兩行內放得下。請直接按這個長度寫，不要先寫一大段再刪。要有文學性、溫度、趣味或值得一想的地方，具體自然，不空泛。不要寫成新聞摘要，不要堆地名、生僻術語，不要講道理、喊口號。引用詩句或陳述事實必須確認出處，不確定就自己寫一句。不要引號、emoji、話題標籤和解釋，也不要寫深夜、白天、清晨、中午等時段。</string>
   <string name="stats_page_source_daily_quote">每日一句</string>
   <string name="stats_page_source_parallel">並行回答</string>
@@ -2268,17 +2256,11 @@
     <string name="memory_file_page_source">來源</string>
     <string name="memory_file_page_confidence_invalid">請輸入 0 到 1 之間的數值</string>
   <string name="chat_page_select_messages_to_export">選擇要匯出的訊息</string>
-  <string name="chat_page_open_conversation_list">對話列表</string>
-  <string name="chat_page_new_conversation">新對話</string>
   <string name="clear">清除</string>
   <string name="download">下載</string>
   <string name="refresh">重新整理</string>
-  <string name="chat_message_previous_branch">上一個分支</string>
-  <string name="chat_message_next_branch">下一個分支</string>
   <string name="compress_context_decrease">減少</string>
   <string name="compress_context_increase">增加</string>
-  <string name="conversation_list_pinned">已置頂</string>
-  <string name="conversation_list_generating">生成中</string>
   <string name="webview_page_forward">下一頁</string>
   <string name="media_creation_page_add_reference_image">新增參考圖片</string>
   <string name="setting_provider_page_remove_provider_override">移除提供商覆寫</string>
@@ -2437,9 +2419,23 @@
   <string name="update_install_permission_denied">尚未允許安裝應用，請至設定開啟後重試</string>
 
   <string name="chat_page_select_model_first">請先選擇模型</string>
-  <string name="webview_preview_cache_stale">預覽快取已失效，請返回重新開啟</string>
   <string name="webview_preview_failed">網頁預覽失敗</string>
   <string name="stats_page_cost_estimate">費用估算</string>
   <string name="stats_page_cost_note_unpriced">依模型設定中的單價與快取價格計算；%1$d 個模型未設定價格，未計入。</string>
   <string name="stats_page_cost_note">依模型設定中的單價與快取價格計算，非供應商帳單。</string>
+  <string name="common_remove">移除</string>
+  <string name="common_close">關閉</string>
+  <string name="common_expand">展開</string>
+  <string name="common_collapse">摺疊</string>
+  <string name="common_import">匯入</string>
+  <string name="common_parent_directory">上層目錄</string>
+  <string name="chat_page_scroll_to_top">滾動到頂部</string>
+  <string name="chat_page_scroll_to_previous_message">滾動到上一則訊息</string>
+  <string name="chat_page_scroll_to_next_message">滾動到下一則訊息</string>
+  <string name="workspace_terminal_open">開啟終端機</string>
+  <string name="imggen_page_generated_image_preview">預覽產生的圖片</string>
+  <string name="tts_pause_reading">暫停朗讀</string>
+  <string name="tts_resume_reading">繼續朗讀</string>
+  <string name="media_kind_video">影片</string>
+  <string name="media_kind_audio">音訊</string>
 </resources>

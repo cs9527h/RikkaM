@@ -504,7 +504,6 @@
   <string name="extensions_page_browser">المتصفح</string>
   <string name="browser_site_grant_title">تفويض المواقع</string>
   <string name="browser_site_grant_hint">اسم مضيف في كل سطر؛ `*.example.com` يطابق النطاقات الفرعية. اتركه فارغاً للسماح بالكل.</string>
-  <string name="browser_site_grant_isolation_notice">تتم مشاركة ملفات تعريف الارتباط وبيانات المواقع الخاصة بـ WebView بين جميع علامات التبويب في هذا التطبيق. تعتمد العزلة على أذونات المواقع ومسح بيانات الموقع، ولا تتوفر ملفات تعريف متصفح منفصلة لكل علامة تبويب.</string>
   <string name="browser_site_grant_button">تفويض المواقع</string>
   <string name="extensions_page_browser_desc">تصفح صفحات http/https في علامات تبويب مستقلة؛ يتم حظر الملفات المحلية وعناوين البرامج النصية</string>
   <string name="favorite_page_no_favorites">لا توجد مفضلات بعد</string>
@@ -1411,8 +1410,6 @@
   <string name="workspace_manage">إدارة مساحات العمل</string>
   <string name="workspace_no_binding">لا يوجد ربط</string>
   <string name="workspace_page_create">إنشاء مساحة عمل</string>
-  <string name="workspace_page_delete">حذف مساحة العمل</string>
-  <string name="workspace_page_delete_confirm">سيؤدي هذا إلى حذف البيانات الوصفية لمساحة العمل والملفات المحلية، ومسح جميع ارتباطات المساعد التي تشير إليها.</string>
   <string name="workspace_page_empty">لا توجد مساحات عمل بعد</string>
   <string name="workspace_page_empty_desc">أنشئ واحدة لاستخدام أدوات الملفات وبيئات العزل</string>
   <string name="workspace_page_name">الاسم</string>
@@ -1687,11 +1684,7 @@
   <string name="chat_page_compress_nothing_to_compress">لا توجد رسائل جديدة لضغطها منذ آخر ملخّص</string>
   <string name="chat_page_compress_handle_pending_tools">عالج استدعاءات الأدوات المعلّقة قبل الضغط</string>
   <string name="chat_page_compress_tool_call_response">حاول النموذج استدعاء أداة بدلاً من كتابة الملخّص. يُرجى المحاولة مرة أخرى.</string>
-  <string name="chat_message_usage_title">الاستخدام</string>
   <string name="chat_message_usage_not_reported">لم يُبلّغ عن استخدام الرموز</string>
-  <string name="chat_message_usage_context_not_reported">لم يُبلّغ عن عدد رموز السياق</string>
-  <string name="chat_message_usage_last_reported_context">آخر سياق أُبلغ عنه</string>
-  <string name="chat_message_usage_recorded_only">تُعرض الأعداد التي أبلغ عنها الخادم فقط، ولا تُقدَّر الحقول الناقصة داخل هذه اللوحات.</string>
   <string name="chat_message_usage_steps">%1$d خطوات</string>
   <string name="chat_message_usage_context_short">%1$s سياق</string>
   <string name="chat_message_usage_context">السياق</string>
@@ -2056,7 +2049,6 @@
   <string name="chat_message_quote">اقتباس</string>
   <string name="chat_input_quote_preview">جارٍ الاقتباس</string>
   <string name="chat_input_quote_remove">إزالة الاقتباس</string>
-  <string name="chat_input_quote_action">رد باقتباس</string>
   <string name="stats_page_reasoning_tokens">رموز الاستدلال</string>
   <string name="stats_page_reasoning_share">نسبة الاستدلال</string>
   <string name="chat_message_retry_step">المتابعة من الخطوة الفاشلة</string>
@@ -2164,10 +2156,6 @@
   <string name="chat_drawer_stats">الإحصاءات</string>
   <string name="safe_mode_description_runtime">تعطل التطبيق أثناء التشغيل آخر مرة وتم تشغيله في الوضع الآمن.</string>
   <string name="setting_model_page_daily_quote">عبارة اليوم</string>
-  <string name="setting_model_page_daily_quote_desc">عبارة قصيرة محفّزة في الدرج، تتجدد يوميًا</string>
-  <string name="setting_model_page_daily_quote_model">نموذج العبارة</string>
-  <string name="setting_model_page_daily_quote_model_desc">يُستخدم مرة واحدة يوميًا</string>
-  <string name="setting_model_page_daily_quote_follow_fast">اتباع النموذج السريع</string>
   <string name="daily_quote_prompt">اكتب جملة قصيرة بـ%1$s للوحة الجانبية في تطبيق المحادثة: فكرة واحدة مكتملة، بما لا يزيد عن 56 حرفًا، لتناسب سطرين بحجم الخط العادي. اكتبها بهذا الطول من البداية، ولا تكتب نصًا طويلًا ثم تقتطعه. اجعل فيها مسحة أدبية أو دفئًا أو طرفة أو ما يستحق التفكير، ملموسة وطبيعية لا عامة. تجنّب ملخصات الأخبار وتكديس أسماء الأماكن والمصطلحات التقنية والوعظ والشعارات. لا تنقل بيتًا شعريًا أو حقيقة إلا إذا تأكدت من مصدرها، وإلا فاكتب شيئًا من عندك. دون اقتباسات أو رموز تعبيرية أو وسوم أو شرح أو ذكر للمصدر أو وقت اليوم.</string>
   <string name="stats_page_source_daily_quote">عبارة اليوم</string>
   <string name="stats_page_source_parallel">إجابات متوازية</string>
@@ -2269,17 +2257,11 @@
     <string name="memory_file_page_source">المصدر</string>
     <string name="memory_file_page_confidence_invalid">أدخل رقمًا بين 0 و 1</string>
   <string name="chat_page_select_messages_to_export">حدد الرسائل المراد تصديرها</string>
-  <string name="chat_page_open_conversation_list">قائمة المحادثات</string>
-  <string name="chat_page_new_conversation">محادثة جديدة</string>
   <string name="clear">مسح</string>
   <string name="download">تنزيل</string>
   <string name="refresh">تحديث</string>
-  <string name="chat_message_previous_branch">الفرع السابق</string>
-  <string name="chat_message_next_branch">الفرع التالي</string>
   <string name="compress_context_decrease">تقليل</string>
   <string name="compress_context_increase">زيادة</string>
-  <string name="conversation_list_pinned">مثبتة</string>
-  <string name="conversation_list_generating">جارٍ التوليد</string>
   <string name="webview_page_forward">إلى الأمام</string>
   <string name="media_creation_page_add_reference_image">إضافة صورة مرجعية</string>
   <string name="setting_provider_page_remove_provider_override">إزالة تجاوز المزوّد</string>
@@ -2438,9 +2420,23 @@
   <string name="update_install_permission_denied">لا يزال إذن التثبيت غير ممنوح. فعّله في الإعدادات ثم أعد المحاولة.</string>
 
   <string name="chat_page_select_model_first">اختر نموذجًا أولاً</string>
-  <string name="webview_preview_cache_stale">لم تعد ذاكرة المعاينة متاحة. ارجع وأعد الفتح.</string>
   <string name="webview_preview_failed">فشلت معاينة الويب</string>
   <string name="stats_page_cost_estimate">تقدير التكلفة</string>
   <string name="stats_page_cost_note_unpriced">يُحسب من أسعار الوحدة والتخزين المؤقت لكل نموذج في إعدادات النماذج. %1$d نموذجًا بدون سعر ولم يُحتسب.</string>
   <string name="stats_page_cost_note">يُحسب من أسعار الوحدة والتخزين المؤقت لكل نموذج، وليس فاتورة المزود.</string>
+  <string name="common_remove">إزالة</string>
+  <string name="common_close">إغلاق</string>
+  <string name="common_expand">توسيع</string>
+  <string name="common_collapse">طي</string>
+  <string name="common_import">استيراد</string>
+  <string name="common_parent_directory">الدليل الأصل</string>
+  <string name="chat_page_scroll_to_top">التمرير إلى الأعلى</string>
+  <string name="chat_page_scroll_to_previous_message">التمرير إلى الرسالة السابقة</string>
+  <string name="chat_page_scroll_to_next_message">التمرير إلى الرسالة التالية</string>
+  <string name="workspace_terminal_open">فتح الطرفية</string>
+  <string name="imggen_page_generated_image_preview">معاينة الصورة المُنشأة</string>
+  <string name="tts_pause_reading">إيقاف القراءة مؤقتًا</string>
+  <string name="tts_resume_reading">استئناف القراءة</string>
+  <string name="media_kind_video">فيديو</string>
+  <string name="media_kind_audio">صوت</string>
 </resources>

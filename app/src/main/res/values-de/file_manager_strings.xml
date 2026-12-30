@@ -39,7 +39,6 @@
     <string name="file_manager_shared_warning">Diese Datei wird gemeinsam genutzt. Das Löschen betrifft alle Assistenten, die sie verwenden.</string>
     <string name="file_manager_clean_scope">Es werden nur Dateien im aktuellen Such- und Filterbereich berücksichtigt.</string>
     <string name="file_manager_clean_unused">Nur Dateien ohne Verknüpfung zu einem Assistenten bereinigen</string>
-    <string name="file_manager_clean_unused_hint">Empfohlen: Dateien behalten, auf die in Gesprächen verwiesen wird.</string>
     <string name="file_manager_clean_summary">%1$d Dateien ausgewählt · %2$s</string>
     <string name="file_manager_clean_confirm">Diese %1$d Dateien bereinigen?</string>
     <string name="file_manager_clean_warning">Ausgewählte Dateien werden nur gelöscht, wenn sie unverändert sind und nicht verwendet werden. Nicht überprüfbare Dateien bleiben erhalten.</string>

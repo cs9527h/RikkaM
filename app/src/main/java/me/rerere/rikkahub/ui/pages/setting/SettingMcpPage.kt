@@ -105,7 +105,7 @@ fun SettingMcpPage(vm: SettingVM = koinViewModel()) {
                 },
                 actions = {
                     IconButton(onClick = { showImportDialog = true }) {
-                        Icon(HugeIcons.FileImport, null)
+                        Icon(HugeIcons.FileImport, contentDescription = stringResource(R.string.setting_mcp_page_import_title))
                     }
                     Box {
                         IconButton(onClick = { showBatchMenu = true }) {

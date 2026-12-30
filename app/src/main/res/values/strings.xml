@@ -1237,8 +1237,6 @@
   <string name="workspace_page_title">Workspace</string>
   <string name="workspace_page_create">Create Workspace</string>
   <string name="workspace_page_rename">Rename Workspace</string>
-  <string name="workspace_page_delete">Delete Workspace</string>
-  <string name="workspace_page_delete_confirm">This will delete workspace metadata and local files, and clear all Assistant bindings referencing it.</string>
   <string name="workspace_page_empty">No workspaces yet</string>
   <string name="workspace_page_empty_desc">Create one to use file tools and sandbox environments</string>
   <string name="workspace_page_name">Name</string>
@@ -1304,7 +1302,6 @@
   <string name="extensions_page_browser">Browser</string>
   <string name="browser_site_grant_title">Site authorization</string>
   <string name="browser_site_grant_hint">One host per line; `*.example.com` matches subdomains. Leave empty to allow all sites.</string>
-  <string name="browser_site_grant_isolation_notice">WebView cookies and site storage are shared by all tabs in this app. Isolation relies on site authorization and clearing site data; separate per-tab browser profiles are not supported.</string>
   <string name="browser_site_grant_button">Site grants</string>
   <string name="extensions_page_browser_desc">Browse http/https pages in independent tabs; local files and script URLs are blocked</string>
   <string name="workspace_select">Select Workspace</string>
@@ -1697,11 +1694,7 @@
   <string name="media_creation_page_saved_files_partial">Saved %1$d files, %2$d failed: %3$s</string>
   <string name="chat_input_edit_reasoning">Edit reasoning</string>
   <string name="chat_input_reasoning_placeholder">Reasoning content</string>
-  <string name="chat_message_usage_title">Usage</string>
   <string name="chat_message_usage_not_reported">Token usage not reported</string>
-  <string name="chat_message_usage_context_not_reported">Context count not reported</string>
-  <string name="chat_message_usage_last_reported_context">Last reported context</string>
-  <string name="chat_message_usage_recorded_only">Server-reported counts only. Fields missing inside these panels are not estimated.</string>
   <string name="chat_message_usage_steps">%1$d steps</string>
   <string name="chat_message_usage_context_short">%1$s ctx</string>
   <string name="chat_message_usage_context">Context</string>
@@ -2072,7 +2065,6 @@
   <string name="chat_message_quote">Quote</string>
   <string name="chat_input_quote_preview">Quoting</string>
   <string name="chat_input_quote_remove">Remove quote</string>
-  <string name="chat_input_quote_action">Quote reply</string>
   <string name="stats_page_reasoning_tokens">Reasoning tokens</string>
   <string name="stats_page_reasoning_share">Reasoning share</string>
   <string name="chat_message_retry_step">Continue from failed step</string>
@@ -2162,10 +2154,6 @@
   <string name="chat_drawer_stats">Stats</string>
   <string name="safe_mode_description_runtime">The app crashed while running last time and restarted in safe mode.</string>
   <string name="setting_model_page_daily_quote">Daily quote</string>
-  <string name="setting_model_page_daily_quote_desc">One short uplifting line in the drawer, refreshed once a day</string>
-  <string name="setting_model_page_daily_quote_model">Quote model</string>
-  <string name="setting_model_page_daily_quote_model_desc">Used once a day to write the quote</string>
-  <string name="setting_model_page_daily_quote_follow_fast">Follow fast model</string>
   <string name="daily_quote_prompt">Write one short sentence in %1$s for the chat app drawer: one complete thought, at most 56 characters, so it fills two rows at normal font size. Write it at that length from the start; never produce a longer passage to be trimmed later. Make it literary, warm, curious or worth thinking about, concrete and natural rather than vague. Avoid news-style summaries, stacked place names, technical jargon, lecturing, and motivational slogans. Quote a poem or state a fact only when the source is certain; otherwise write something original. No quotes, emoji, hashtags, explanation, sources, or any mention of the time of day.</string>
   <string name="stats_page_source_daily_quote">Daily quote</string>
   <string name="stats_page_source_parallel">Parallel answers</string>
@@ -2267,17 +2255,11 @@
     <string name="memory_file_page_source">Source</string>
     <string name="memory_file_page_confidence_invalid">Enter a number between 0 and 1</string>
   <string name="chat_page_select_messages_to_export">Select messages to export</string>
-  <string name="chat_page_open_conversation_list">Conversation list</string>
-  <string name="chat_page_new_conversation">New conversation</string>
   <string name="clear">Clear</string>
   <string name="download">Download</string>
   <string name="refresh">Refresh</string>
-  <string name="chat_message_previous_branch">Previous branch</string>
-  <string name="chat_message_next_branch">Next branch</string>
   <string name="compress_context_decrease">Decrease</string>
   <string name="compress_context_increase">Increase</string>
-  <string name="conversation_list_pinned">Pinned</string>
-  <string name="conversation_list_generating">Generating</string>
   <string name="webview_page_forward">Forward</string>
   <string name="media_creation_page_add_reference_image">Add reference image</string>
   <string name="setting_provider_page_remove_provider_override">Remove provider override</string>
@@ -2436,9 +2418,23 @@ Enable "Install unknown apps" for RikkaM on the next screen; installation contin
   <string name="update_install_permission_denied">Installation permission still not granted. Enable it in Settings and retry.</string>
 
   <string name="chat_page_select_model_first">Select a model first</string>
-  <string name="webview_preview_cache_stale">The preview cache is no longer available. Go back and reopen.</string>
   <string name="webview_preview_failed">Web preview failed</string>
   <string name="stats_page_cost_estimate">Cost estimate</string>
   <string name="stats_page_cost_note_unpriced">Calculated from per-model unit and cache prices in model settings. %1$d models have no price configured and are excluded.</string>
   <string name="stats_page_cost_note">Calculated from per-model unit and cache prices in model settings; this is not the provider bill.</string>
+  <string name="common_remove">Remove</string>
+  <string name="common_close">Close</string>
+  <string name="common_expand">Expand</string>
+  <string name="common_collapse">Collapse</string>
+  <string name="common_import">Import</string>
+  <string name="common_parent_directory">Parent directory</string>
+  <string name="chat_page_scroll_to_top">Scroll to top</string>
+  <string name="chat_page_scroll_to_previous_message">Scroll to previous message</string>
+  <string name="chat_page_scroll_to_next_message">Scroll to next message</string>
+  <string name="workspace_terminal_open">Open terminal</string>
+  <string name="imggen_page_generated_image_preview">Preview generated image</string>
+  <string name="tts_pause_reading">Pause reading</string>
+  <string name="tts_resume_reading">Resume reading</string>
+  <string name="media_kind_video">Video</string>
+  <string name="media_kind_audio">Audio</string>
 </resources>

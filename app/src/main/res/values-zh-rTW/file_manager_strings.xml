@@ -39,7 +39,6 @@
     <string name="file_manager_shared_warning">這是共用檔案，刪除會影響所有引用它的助手。</string>
     <string name="file_manager_clean_scope">只處理目前搜尋和篩選範圍內的檔案。</string>
     <string name="file_manager_clean_unused">僅清理未關聯助手的檔案</string>
-    <string name="file_manager_clean_unused_hint">建議保留對話中仍在引用的附件。</string>
     <string name="file_manager_clean_summary">已選 %1$d 個檔案 · %2$s</string>
     <string name="file_manager_clean_confirm">清理這 %1$d 個檔案？</string>
     <string name="file_manager_clean_warning">僅刪除未變更且仍未被引用的選取檔案。使用中或無法驗證的檔案會保留。</string>

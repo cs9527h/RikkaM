@@ -39,7 +39,6 @@
     <string name="file_manager_shared_warning">ไฟล์นี้ใช้ร่วมกัน การลบจะส่งผลต่อผู้ช่วยทั้งหมดที่ใช้ไฟล์นี้</string>
     <string name="file_manager_clean_scope">พิจารณาเฉพาะไฟล์ในการค้นหาและตัวกรองปัจจุบัน</string>
     <string name="file_manager_clean_unused">ล้างเฉพาะไฟล์ที่ไม่ได้เชื่อมกับผู้ช่วย</string>
-    <string name="file_manager_clean_unused_hint">แนะนำ: เก็บไฟล์ที่ถูกอ้างอิงในการสนทนา</string>
     <string name="file_manager_clean_summary">เลือก %1$d ไฟล์ · %2$s</string>
     <string name="file_manager_clean_confirm">ล้าง %1$d ไฟล์เหล่านี้หรือไม่</string>
     <string name="file_manager_clean_warning">ไฟล์ที่เลือกจะถูกลบเฉพาะเมื่อยังไม่มีการเปลี่ยนแปลงและไม่ถูกอ้างอิง ไฟล์ที่กำลังใช้งานหรือตรวจสอบไม่ได้จะถูกเก็บไว้</string>

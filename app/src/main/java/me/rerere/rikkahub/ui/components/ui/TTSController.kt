@@ -174,7 +174,9 @@ private fun PlayPauseButton(
     ) {
         Icon(
             imageVector = if (playbackState.status == PlaybackStatus.Playing) HugeIcons.Pause else HugeIcons.Play,
-            contentDescription = null,
+            contentDescription = stringResource(
+                if (playbackState.status == PlaybackStatus.Playing) R.string.tts_pause_reading else R.string.tts_resume_reading
+            ),
         )
         if (playbackState.status == PlaybackStatus.Playing || playbackState.status == PlaybackStatus.Buffering || playbackState.status == PlaybackStatus.Paused) {
             CircularProgressIndicator(

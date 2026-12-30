@@ -27,14 +27,28 @@
   25MB CI 门禁均达标；无广告/遥测依赖。
 - cleartext 与用户 CA 为自建供应商/MCP 的有意设计（network_security_config 有注释），属已接受风险。
 
-## 未解决 / 真实风险
+## 未解决 / 真实风险（首轮记录，次轮处理见下）
 
-- `startup-prof.txt` 仍含一行 `getDeveloperMode` 残留（无功能危害）；文件 6.4MB 超连接器推送上限，
-  须随下次 baseline profile 重新生成清理。
-- `sqlite-android` 仍为 `-SNAPSHOT` + jitpack/mavenLocal：可变依赖影响构建可复现性，
-  需发固定版本 tag 后 pin 死（涉及外部仓库发布，未在本轮擅自处理）。
 - 服务器 rm-telemetry/rm-feedback/rikkahub-backup 据验收报告上一轮已删；
-  本轮 SSH 只读复核被网络规则拦截，现状未实机确认，未对服务器做任何改动。
-- 富媒体：工具 Schema 字段声明弱、Mermaid 分支压平、表格自动转换有损、开关只管生成不管渲染，
-  已记录待后续专项；真机覆盖升级与性能 A/B 未测（CI 有签名覆盖升级与 Android 8 仪器化门禁）。
+  SSH 只读复核被直连网络协议设置拦截（other_tcp=Deny），现状未实机确认，未对服务器做任何改动。
+- 真机覆盖升级与性能 A/B 未测（CI 有签名覆盖升级与 Android 8 仪器化门禁）。
 - 未合并 master（会触发自动发布门禁）、未改版本号、未发布 Release。
+
+## 次轮处理（2026-12-30 晚，曹朔回复「继续」）
+
+- `sqlite-android`：上游无 tag，`-SNAPSHOT` 即 JitPack 构建 master HEAD（可变）。
+  已 pin 到完整 commit SHA `80cedc8888df2fe1d22d7f9bf8d9287f621624be`（与 pin 前解析同一构件）；
+  jitpack 因 bettertext/hugeicons/mcp 等 `com.github.*` 依赖保留；
+  `mavenLocal()` 全仓零引用且 CI 空本地仓库可完整解析，已删除。
+- `startup-prof.txt`：与 baseline-prof.txt diff 恰一行 `getDeveloperMode`（第 49385 行），本地删行已验证
+  两文件字节级相同，但整文件 6.4MB 推送被连接器请求体上限拒绝（HTTP 413 实测），GitHub App 无
+  workflows 权限（403 实测）建不了一次性清理 workflow，故远端该行仍在，守卫已改为容忍至多一行并
+  记录原因。清理通道：GitHub 网页编辑删行、本地 git 推送、或正规重新生成（需 API 33+ 设备/模拟器 +
+  mock-provider.patch，无现成 CI workflow，后续单独做 workflow_dispatch 生成、artifact 人工审阅再提交）。
+- 富媒体：工具 Schema 补齐组件类型枚举与字段类型/必填；Mermaid flowchart 保留分支/汇合边信息；
+  mindmap 递归保留深层节点（超限整块回退原文，不静默截断）；表格切分修代码段竖线/转义竖线/引号 CSV，
+  单元格 Markdown 标记渲染；流式图片 data URI 禁用 Coil 内存/磁盘缓存。
+  开关只管生成不管渲染经核实为有意设计（设置注释与文案明示历史消息照常渲染），保持兼容未改。
+  仍未修：Mermaid subgraph/节点形状/`&` 多节点语法、表格对齐方式丢失（cosmetic）。
+- 无障碍：补 41 处真正缺失的 IconButton/图标标签（新增 15 key × 9 语言，其余复用已有 key）；
+  删除 20 个确凿无引用文案 key × 9 语言；九语言 parity PASS。

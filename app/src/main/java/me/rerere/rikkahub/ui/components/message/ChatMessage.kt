@@ -746,6 +746,7 @@ private fun MessagePartsBlock(
                     is UIMessagePart.Video -> {
                         ChatMessageMediaTile(
                             icon = HugeIcons.Video01,
+                            contentDescription = stringResource(R.string.media_kind_video),
                             onClick = { context.openLocalFile(part.url) },
                         )
                     }
@@ -753,6 +754,7 @@ private fun MessagePartsBlock(
                     is UIMessagePart.Audio -> {
                         ChatMessageMediaTile(
                             icon = HugeIcons.MusicNote03,
+                            contentDescription = stringResource(R.string.media_kind_audio),
                             onClick = { context.openLocalFile(part.url) },
                         )
                     }

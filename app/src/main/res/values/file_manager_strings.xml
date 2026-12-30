@@ -39,7 +39,6 @@
     <string name="file_manager_shared_warning">This file is shared. Deleting it affects all assistants that use it.</string>
     <string name="file_manager_clean_scope">Only files in the current search and filters are considered.</string>
     <string name="file_manager_clean_unused">Only clean files not linked to an assistant</string>
-    <string name="file_manager_clean_unused_hint">Recommended: keep files referenced by conversations.</string>
     <string name="file_manager_clean_summary">%1$d files selected · %2$s</string>
     <string name="file_manager_clean_confirm">Clean these %1$d files?</string>
     <string name="file_manager_clean_warning">Selected files are removed only if they are still unchanged and unreferenced. Files that are in use or cannot be checked are kept.</string>

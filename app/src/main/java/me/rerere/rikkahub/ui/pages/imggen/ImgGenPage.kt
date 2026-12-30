@@ -313,7 +313,7 @@ private fun ImageGenScreen(
                     var showPreview by remember { mutableStateOf(false) }
                     AsyncImage(
                         model = File(image.filePath),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.imggen_page_generated_image_preview),
                         modifier = Modifier
                             .weight(1f)
                             .aspectRatio(1f)
@@ -439,7 +439,7 @@ private fun InputBar(
             IconButton(
                 onClick = onShowSettings
             ) {
-                Icon(HugeIcons.Tools, null)
+                Icon(HugeIcons.Tools, contentDescription = stringResource(R.string.imggen_page_settings_title))
             }
 
             IconButton(
@@ -533,7 +533,7 @@ private fun ReferenceImagesRow(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = HugeIcons.Delete01,
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.common_remove),
                                 tint = MaterialTheme.colorScheme.inverseOnSurface,
                                 modifier = Modifier.size(RmSpace.Md.value)
                             )
