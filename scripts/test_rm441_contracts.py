@@ -61,10 +61,16 @@ class Rm441Contracts(unittest.TestCase):
         self.assertIn("repeat(5)", text)
         self.assertIn("reads.size / 2", text)
 
-    def test_candidate_release_note_marked_unreleased_and_updates_stay_440(self):
-        self.assertIn("状态：候选（未发布）", read("docs/releases/4.4.1.md"))
+    def test_release_note_is_published_and_updates_top_is_441(self):
+        note = read("docs/releases/4.4.1.md")
+        self.assertIn("正式发布", note)
+        self.assertNotIn("状态：候选（未发布）", note)
         updates = json.loads(read("app/src/main/assets/updates.json"))
-        self.assertEqual("4.4.0", updates["releases"][0]["version"])
+        top = updates["releases"][0]
+        self.assertEqual("4.4.1", top["version"])
+        self.assertEqual("v4.4.1", top["tag"])
+        self.assertFalse(top["prerelease"])
+        self.assertEqual("4.4.0", updates["releases"][1]["version"])
 
     def test_release_workflow_requires_strict_version_and_candidate_workflow_does_not_publish(self):
         release = read(".github/workflows/release.yml")

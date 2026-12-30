@@ -22,8 +22,9 @@ class Rm421RichMediaContracts(unittest.TestCase):
         self.assertIn("VERSION: '4.4.1'", read(".github/workflows/release.yml"))
         updates = json.loads(read("app/src/main/assets/updates.json"))
         latest = updates["releases"][0]
-        self.assertEqual("4.4.0", latest["version"])
-        self.assertEqual("v4.4.0", latest["tag"])
+        self.assertEqual("4.4.1", latest["version"])
+        self.assertEqual("v4.4.1", latest["tag"])
+        self.assertFalse(latest["prerelease"])
         note = read("docs/releases/4.2.1.md")
         self.assertIn("已正式发布", note)
         self.assertNotIn("开发候选，未发布", note)
