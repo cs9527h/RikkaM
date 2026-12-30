@@ -1,6 +1,6 @@
 # RM 4.4.2 精简、代码审计与稳定性整改验收报告
 
-> 状态：**Draft PR #881（未合并、未发布）**。分支 `refactor/rm-slimming`，最终代码修复提交 `ff02fdae5`（文档提交追加在同分支，最新 HEAD 以 PR 为准）。
+> 状态：**Draft PR #881（未合并、未发布）**。分支 `refactor/rm-slimming`，代码修复提交 `ff02fdae5`，测试编译修正提交 `d3f8d6a1d`（13 个工作流全 success；最终文档提交追加在同分支，最新 HEAD 以 PR 为准）。
 > 基线：`master` `3607d6b792d5643803a11e44b9c5e266939ba3e4`（4.4.1 / versionCode 126）。
 > 版本号、包名、签名、`updates.json`、正式 Release 均未改动；`master` 与线上正式渠道不受影响。本分支改动 `app/build.gradle.kts` 会触发 push-master 自动发布门禁，因此在未获正式发布授权前**不合并 master**（避免误触发 4.4.1 正式发布）。
 
@@ -51,12 +51,12 @@
 
 - 本地全量 Python 契约：`python3 -m unittest discover -s scripts -p 'test_*.py'` → **620 tests OK**（4.4.1 为 612，新增 8 个守卫测试）。
 - 本地静态门禁：`check_brand_consistency.py`、`check_version_consistency.py --release`、`check_strings_parity.py`、`check_rm4_i18n.py`、`check_module_boundaries.py`、`check_workflow_permissions.py`、`dead_code_scan.py --check-baseline`、`audit_workflow_actions.py` 均在最终代码上执行（见 `RM_RESUME.md` 记录）。
-- GitHub Actions（PR #881 最新 HEAD）：12 个工作流以 PR checks 实际结果为准，包括 CI build（Build/test/lint + 4 组仪器化）、RM Android 8、APK size、Dependency audit、Dead code scan、RM-011、Regression evidence、RM-018、RM-007、RM-020 foldable、Chat window scroll、PR path labels。代码提交 `ff02fdae5` 的 4.4.1 基线已知 2927 个 JVM 单测中 1 个因上述设置测试失败，修正后由 CI 最终运行确认。
-- 现有自动化覆盖：JVM 单测 2900+、仪器化（核心聊天/富媒体/数据库迁移/覆盖升级/Android 8 兼容等 CI 工作流）、Python 契约 620；本轮没有新增真机/外部模型 API/性能基准测量，因此不声明这些项已验收。
+- GitHub Actions（代码/测试提交 `d3f8d6a1ddf4e411f67d0fde79165d74b77d601d`）：**13 个工作流全部 success** —— CI build（run `52684726525`：Build/test/lint、guards、pr-only、主仪器化、misc 五 job 全 success）、RM Android 8 `52684726543`、APK size `52684726541`、Dependency audit `52684726539`、Dead code scan `52684726523`、RM-011 `52684726553`、Regression evidence `52684726515`、RM-018 `52684726536`、RM-007 `52684726531`、RM-020 foldable `52684726564`、Chat window scroll `52684726534`、Acceptance ledger `52684726526`、PR path labels `52684726548`。CI 单元测试报告 artifact 汇总 **3826 tests / 0 failures / 0 errors / 2 skipped**（636 个 XML）。
+- 现有自动化覆盖：JVM 单测 3826、仪器化（核心聊天/富媒体/数据库迁移/覆盖升级/Android 8 兼容等 CI 工作流）、Python 契约 620；本轮没有新增真机/外部模型 API/性能基准测量，因此不声明这些项已验收。
 
 ## 5. 性能、APK 与服务器资源变化
 
-- **APK 体积**：4.4.1 基线 19,758,685 B（历史记录）；本轮删除 `:telemetry` 模块、遥测/反馈代码与 1,233 行字符串，预期体积不增加；最终实测以 PR #881 的 `APK size` 工作流为准，报告不伪造未测数字。
+- **APK 体积**：CI `APK size` 实测 Release 通用包 **19,494,181 B**（<25,000,000 B，test-signed 测量构建），对比 4.4.1 候选包 19,758,877 B **减少 264,696 B（约 −1.34%）**；Debug 包 62,262,298 B 仅用于测试。
 - **性能**：本轮没有进行前后模拟器/真机基准 A/B（无新测量），因此不给出虚假的提升百分比；已确认真实收益是冷启动不再初始化遥测/诊断上传协程、`RikkaHubApp` 不再加载已删服务，但需后续基准复测确认数值。
 - **服务器资源**：已删除目录与数据卷可核对的释放量约 **428 MB**（`/root/work/` 旧工作副本 304M、volumes 55M、`/root/rm-build` 38M、`/opt/rm-backups` 27M、`/opt/rm-telemetry` 4.2M 等），另删除 6 个 Docker 镜像（其中 rm-telemetry latest 232MB、rm-feedback latest 259MB；其余镜像大小当时未留档，不夸大总数）。保留服务 weread-reader/weread-pilot healthy。
 
@@ -64,7 +64,7 @@
 
 - 本分支未合并 `master`、未发布正式 Release；合并前必须取得发布授权或先解除 push-master 自动发布门禁风险。
 - 未做真机/API35 新安装、覆盖升级、聊天/模型/富媒体/数据库迁移/更新流程的逐项人工复验（仅沿用 CI 自动化与既有 4.4.1 基线）；本轮修改未新增这些设备级证据。
-- 性能前后对照未测；APK 体积精确值待最终 APK size 工作流日志。
+- 性能前后对照未测；APK 体积精确值来自 d3f8d6a 的 APK size 工作流（文档提交不改代码）。
 - 全仓库仍有 541 个历史远端分支（含若干已合并/已废弃的 telemetry、feedback、diagnostics 命名分支）与历史文档/CHANGELOG 中旧功能记录；本次未做破坏性批量删分支，只关闭过时 PR #875。旧分支如被重新启用，历史 workflow 可能含已删服务部署逻辑，禁止直接合并。
 - 多语言仍为既有九套资源，已删除功能的 key 全语言移除；未新增九语言母语审校。
 - 既有历史未完成事项（记忆 noAnswer 误召回、真机/TalkBack/九语言人工审校、真实模型 API、RM3 历史欠账等）原样保留，未借本次整改改写状态。
