@@ -20,13 +20,13 @@ def read(rel: str) -> str:
 class Rm422IntelligentReadingContracts(unittest.TestCase):
     def test_released_version_is_current(self):
         gradle = read("app/build.gradle.kts")
-        self.assertRegex(gradle, r"versionCode\s*=\s*126\b")
-        self.assertRegex(gradle, r'versionName\s*=\s*"4\.4\.1"')
-        self.assertIn("VERSION: '4.4.1'", read(".github/workflows/release.yml"))
+        self.assertRegex(gradle, r"versionCode\s*=\s*127\b")
+        self.assertRegex(gradle, r'versionName\s*=\s*"4\.4\.4"')
+        self.assertIn("VERSION: '4.4.4'", read(".github/workflows/release.yml"))
         updates = json.loads(read("app/src/main/assets/updates.json"))
         latest = updates["releases"][0]
-        self.assertEqual("4.4.1", latest["version"])
-        self.assertEqual("v4.4.1", latest["tag"])
+        self.assertEqual("4.4.4", latest["version"])
+        self.assertEqual("v4.4.4", latest["tag"])
         self.assertFalse(latest["prerelease"])
         note = read("docs/releases/4.2.2.md")
         self.assertIn("已正式发布稳定版", note)
@@ -36,9 +36,9 @@ class Rm422IntelligentReadingContracts(unittest.TestCase):
         self.assertIn("已正式发布", released)
         self.assertNotIn("开发候选，未发布", released)
         baseline = json.loads(read("docs/perf/baseline.json"))
-        self.assertEqual("4.4.1", baseline["version"])
+        self.assertEqual("4.4.4", baseline["version"])
         self.assertFalse(baseline["measured"])
-        self.assertIn("unmeasured_for_4.4.1", baseline["physicalDeviceStatus"])
+        self.assertIn("unmeasured_for_4.4.4", baseline["physicalDeviceStatus"])
 
     def test_prompt_slimming_and_lightweight_aliases(self):
         prompt_src = read("app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm4RichUiPrompt.kt")

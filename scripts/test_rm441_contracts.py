@@ -61,14 +61,14 @@ class Rm441Contracts(unittest.TestCase):
         self.assertIn("repeat(5)", text)
         self.assertIn("reads.size / 2", text)
 
-    def test_release_note_is_published_and_updates_top_is_441(self):
-        note = read("docs/releases/4.4.1.md")
+    def test_release_note_is_published_and_updates_top_is_444(self):
+        note = read("docs/releases/4.4.4.md")
         self.assertIn("正式发布", note)
         self.assertNotIn("状态：候选（未发布）", note)
         updates = json.loads(read("app/src/main/assets/updates.json"))
         top = updates["releases"][0]
-        self.assertEqual("4.4.1", top["version"])
-        self.assertEqual("v4.4.1", top["tag"])
+        self.assertEqual("4.4.4", top["version"])
+        self.assertEqual("v4.4.4", top["tag"])
         self.assertFalse(top["prerelease"])
         self.assertEqual("4.4.0", updates["releases"][1]["version"])
 
@@ -117,8 +117,8 @@ class Rm441Contracts(unittest.TestCase):
     def test_verify_scripts_write_evidence_without_publishing(self):
         script = read("scripts/rm441/verify-440-441.sh")
         self.assertIn("adb install -r \"$candidate\"", script)
-        self.assertIn("versionCode=126", script)
-        self.assertIn("rikkahub://update/4.4.1", script)
+        self.assertIn("versionCode=127", script)
+        self.assertIn("rikkahub://update/4.4.4", script)
         self.assertNotIn("gh release", script)
 
 
