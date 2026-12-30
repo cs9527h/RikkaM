@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,6 +41,7 @@ import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.Forward02
 import me.rerere.hugeicons.stroke.Pause
 import me.rerere.hugeicons.stroke.Play
+import me.rerere.rikkahub.R
 import me.rerere.rikkahub.ui.context.LocalTTSState
 import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.hooks.CustomTtsState
@@ -101,7 +103,7 @@ fun TTSController(modifier: Modifier = Modifier) {
                     ) {
                         Icon(
                             imageVector = HugeIcons.Cancel01,
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.tts_stop),
                         )
                     }
 
@@ -123,7 +125,9 @@ fun TTSController(modifier: Modifier = Modifier) {
                     ) {
                         Icon(
                             imageVector = if (expand) HugeIcons.ArrowLeft01 else HugeIcons.ArrowRight01,
-                            contentDescription = null,
+                            contentDescription = stringResource(
+                                if (expand) R.string.tts_collapse_controls else R.string.tts_expand_controls
+                            ),
                         )
                     }
                 }
@@ -141,7 +145,7 @@ private fun FastForwardButton(ttsState: CustomTtsState) {
     ) {
         Icon(
             imageVector = HugeIcons.Forward02,
-            contentDescription = null,
+            contentDescription = stringResource(R.string.tts_fast_forward),
         )
     }
 }

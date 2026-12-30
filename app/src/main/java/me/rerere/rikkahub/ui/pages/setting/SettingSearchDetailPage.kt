@@ -405,10 +405,10 @@ internal fun TavilyOptions(
 
     FormItem(
         label = {
-            Text("Include Answer")
+            Text(stringResource(R.string.setting_search_include_answer))
         },
         description = {
-            Text("Let Tavily generate an answer summary alongside the search results")
+            Text(stringResource(R.string.setting_search_include_answer_desc))
         },
         tail = {
             Switch(
@@ -474,7 +474,7 @@ internal fun DoubaoOptions(
         )
     }
 
-    FormItem(label = { Text("Mode") }) {
+    FormItem(label = { Text(stringResource(R.string.setting_search_mode)) }) {
         val modes = DoubaoSearchMode.entries
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             modes.forEachIndexed { index, mode ->

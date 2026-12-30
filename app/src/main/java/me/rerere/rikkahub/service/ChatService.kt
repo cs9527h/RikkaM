@@ -1890,13 +1890,25 @@ class ChatService(
                     ensureFullHistory(session)
                     session.update { it.withTranslation(message.id, loadingText) }
 
+                    // 翻译 chunk 节流：逐 chunk 更新会话是 O(N) 整表拷贝，长会话会卡。
+                    // 最多约 20fps 刷 UI，最后一帧在 collect 结束后补齐再落盘，不丢内容。
+                    var lastTranslationUiAt = 0L
+                    var pendingTranslation: String? = null
                     translationHandler.translateText(
                         settings = settings,
                         sourceText = messageText,
                         targetLanguage = targetLanguage
                     ) { translatedText ->
-                        session.update { it.withTranslation(message.id, translatedText) }
+                        pendingTranslation = translatedText
+                        val now = System.currentTimeMillis()
+                        if (now - lastTranslationUiAt >= 50L) {
+                            lastTranslationUiAt = now
+                            session.update { it.withTranslation(message.id, translatedText) }
+                        }
                     }.collect()
+                    pendingTranslation?.let { finalText ->
+                        session.update { it.withTranslation(message.id, finalText) }
+                    }
 
                     session.flush()
                 } catch (e: Exception) {

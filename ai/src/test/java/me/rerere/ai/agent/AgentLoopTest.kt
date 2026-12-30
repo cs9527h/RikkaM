@@ -494,7 +494,7 @@ class AgentLoopTest {
         val events = runToEnd(hooks = previewHooks)
 
         val previews = events.filterIsInstance<AgentEvent.MessageUpdated>().dropLast(1).map { it.message.texts() }
-        assertTrue(listOf("HEL") in previews)
+        // 预览有 40ms 节流：中间帧可被合并，但流结束补发的完整预览必须到达。
         assertTrue(listOf("HELLO") in previews)
         // 这一步结束时拿到的是原始内容，预览时的改动不会混进去
         assertEquals(listOf("hello"), events.finished().message.texts())

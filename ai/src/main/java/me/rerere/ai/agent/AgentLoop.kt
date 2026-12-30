@@ -241,6 +241,7 @@ internal class AgentLoop(
                 var attempt = stepStart
                 var firstChunk: TimeMark? = null
                 var lastPreview: TimeMark? = null
+                var previewPending = false
                 provider.streamText(providerSetting, messages, params).collect { chunk ->
                     try {
                         val mark = firstChunk ?: TimeSource.Monotonic.markNow().also {
@@ -254,7 +255,10 @@ internal class AgentLoop(
                         val sincePreview = lastPreview?.elapsedNow()
                         if (sincePreview == null || sincePreview.inWholeMilliseconds >= PREVIEW_THROTTLE_MS) {
                             lastPreview = TimeSource.Monotonic.markNow()
+                            previewPending = false
                             preview(attempt.withStepStats(base, mark.elapsedNow()), newPartsFrom = base.parts.size)
+                        } else {
+                            previewPending = true
                         }
                     } catch (e: CancellationException) {
                         throw e
@@ -262,6 +266,13 @@ internal class AgentLoop(
                         // 合并失败或下游处理失败都不是网络故障，不能重放模型请求
                         throw StreamChunkHandlingException(e)
                     }
+                }
+                // 节流期间攒下的最后一帧在流结束时补发，界面不缺尾巴。
+                if (previewPending) {
+                    preview(
+                        attempt.withStepStats(base, firstChunk?.elapsedNow() ?: Duration.ZERO),
+                        newPartsFrom = base.parts.size,
+                    )
                 }
                 attempt.withStepStats(base, firstChunk?.elapsedNow() ?: Duration.ZERO)
             }
