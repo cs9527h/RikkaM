@@ -74,9 +74,10 @@ class RemovedDeveloperTraceContractTest(unittest.TestCase):
 class PromptAndToolGateContractTest(unittest.TestCase):
     def test_default_system_prompt_still_without_protocol_segment(self) -> None:
         factory = read(REQUEST_FACTORY)
-        # 旧富媒体协议段仍只在声明式兼容 opt-in + 总开关 + CHAT 模型时注入
+        # 旧富媒体协议段只在声明式兼容 opt-in + 总开关 + CHAT + 无 TOOL 能力模型时注入（避免与工具双通道）
         self.assertIn(
-            "if (enableRichUi && richMediaDeclarativeCompat && ModelType.CHAT == model.type)",
+            "if (enableRichUi && richMediaDeclarativeCompat && ModelType.CHAT == model.type &&\n"
+            "        ModelAbility.TOOL !in model.abilities",
             factory,
         )
         settings = read(SETTINGS)
