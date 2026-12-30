@@ -80,7 +80,7 @@ class RemovedFeaturesContract(unittest.TestCase):
         self.assertNotIn("enableLatencyTrace", settings)
 
     def test_deleted_feature_strings_removed_from_all_locales(self) -> None:
-        pattern = re.compile(r'name="(?:feedback_|setting_telemetry|developer_)')
+        pattern = re.compile(r'name="(?:feedback_|setting_telemetry|developer_|setting_developer_options)')
         for path in (ROOT / "app/src/main/res").glob("values*/strings.xml"):
             text = path.read_text(encoding="utf-8")
             self.assertIsNone(pattern.search(text), f"{path.relative_to(ROOT)} 仍有已删除功能文案")

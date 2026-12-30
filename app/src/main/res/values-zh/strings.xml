@@ -2039,7 +2039,6 @@
   <string name="setting_page_preferences_notification_battery_optimization">忽略电池优化</string>
   <string name="setting_page_preferences_notification_battery_optimization_on">已允许。后台生成被系统中断的可能性更低</string>
   <string name="setting_page_preferences_notification_battery_optimization_off">未允许。系统可能会为节省电量而停止后台生成</string>
-  <string name="setting_developer_options">开发者选项</string>
   <string name="update_channel_app_updates">应用更新提醒</string>
   <string name="update_channel_app_updates_desc">发现新版本时发一条通知，点按打开「关于」页</string>
   <string name="update_channel_download">应用更新下载</string>

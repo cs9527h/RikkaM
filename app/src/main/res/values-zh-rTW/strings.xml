@@ -2022,7 +2022,6 @@
   <string name="setting_page_preferences_notification_battery_optimization">忽略電池最佳化</string>
   <string name="setting_page_preferences_notification_battery_optimization_on">已允許。背景生成較不容易被系統停止</string>
   <string name="setting_page_preferences_notification_battery_optimization_off">未允許。系統可能會為了節省電量而停止背景生成</string>
-  <string name="setting_developer_options">開發者選項</string>
   <string name="update_channel_app_updates">應用程式更新提醒</string>
   <string name="update_channel_app_updates_desc">發現新版本時發送一則通知，點按開啟「關於」頁面</string>
   <string name="update_channel_download">應用程式更新下載</string>

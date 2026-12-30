@@ -2039,7 +2039,6 @@
   <string name="setting_page_preferences_notification_battery_optimization">Ignore battery optimization</string>
   <string name="setting_page_preferences_notification_battery_optimization_on">Allowed. Background generation is less likely to be stopped by the system</string>
   <string name="setting_page_preferences_notification_battery_optimization_off">Not allowed. The system may stop background generation to save battery</string>
-  <string name="setting_developer_options">Developer options</string>
   <string name="update_channel_app_updates">App updates</string>
   <string name="update_channel_app_updates_desc">One notification when a new version is found; tap to open the About page</string>
   <string name="update_channel_download">App update downloads</string>

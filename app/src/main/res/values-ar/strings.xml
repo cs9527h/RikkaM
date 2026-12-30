@@ -2023,7 +2023,6 @@
   <string name="setting_page_preferences_notification_battery_optimization">تجاهل تحسين البطارية</string>
   <string name="setting_page_preferences_notification_battery_optimization_on">مسموح. من غير المرجح أن يوقف النظام عملية التوليد في الخلفية</string>
   <string name="setting_page_preferences_notification_battery_optimization_off">غير مسموح. قد يوقف النظام عملية التوليد في الخلفية لتوفير طاقة البطارية</string>
-  <string name="setting_developer_options">خيارات المطوّر</string>
   <string name="update_channel_app_updates">تحديثات التطبيق</string>
   <string name="update_channel_app_updates_desc">إشعار واحد عند توفر إصدار جديد؛ اضغط لفتح صفحة «حول»</string>
   <string name="update_channel_download">تنزيلات تحديث التطبيق</string>

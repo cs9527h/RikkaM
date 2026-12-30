@@ -2023,7 +2023,6 @@
   <string name="setting_page_preferences_notification_battery_optimization">バッテリー最適化を無視</string>
   <string name="setting_page_preferences_notification_battery_optimization_on">許可済み。バックグラウンドでの生成がシステムによって停止されにくくなります</string>
   <string name="setting_page_preferences_notification_battery_optimization_off">許可されていません。バッテリーを節約するため、バックグラウンドでの生成が停止される場合があります</string>
-  <string name="setting_developer_options">開発者向けオプション</string>
   <string name="update_channel_app_updates">アプリの更新</string>
   <string name="update_channel_app_updates_desc">新しいバージョンが見つかったときに通知します。タップで「アプリについて」を開きます</string>
   <string name="update_channel_download">アプリ更新のダウンロード</string>

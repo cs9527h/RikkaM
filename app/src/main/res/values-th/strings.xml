@@ -2022,7 +2022,6 @@
   <string name="quick_start_card_desc">โมเดลแชทเริ่มต้นไม่พร้อมใช้งาน ตรวจสอบผู้ให้บริการในตัวและการเชื่อมต่อเซิร์ฟเวอร์ หรือเพิ่มโมเดล AI แยก</string>
   <string name="quick_start_card_title">ยังไม่มีโมเดลที่ใช้ได้</string>
   <string name="quick_start_page_deepseek_import_desc">เลือกไฟล์ ZIP จากขั้นตอนก่อนหน้า สำหรับแต่ละแชท สาขาที่แสดงอยู่ในปัจจุบันจะถูกนำเข้า รวมถึงการคิดและไฟล์แนบ เข้าสู่ผู้ช่วยปัจจุบัน แชทที่นำเข้าแล้วจะถูกข้าม จึงนำเข้าซ้ำได้อย่างปลอดภัย</string>
-  <string name="setting_developer_options">ตัวเลือกสำหรับนักพัฒนา</string>
   <string name="setting_display_page_enable_auto_scroll_desc">เลื่อนอัตโนมัติขณะสร้าง</string>
   <string name="setting_display_page_enable_auto_scroll_title">เลื่อนอัตโนมัติ</string>
   <string name="setting_provider_import_config">นำเข้าการกำหนดค่าผู้ให้บริการ</string>

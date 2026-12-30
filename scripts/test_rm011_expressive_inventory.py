@@ -68,11 +68,6 @@ class ExpressiveInventoryTest(unittest.TestCase):
             "ui/theme/CodeColor.kt",
             "package theme\nval y = Color(0xFF111111)\n",
         )
-        write(
-            self.root,
-            "ui/pages/setting/SettingTelemetryStatsPage.kt",
-            "package setting\nval z = Color(0xFF2E7D32)\n",
-        )
         findings = inventory.scan(self.root)
         self.assertEqual([], findings["hardcoded_color"])
 
