@@ -79,8 +79,8 @@ class SettingsFieldsTest {
     fun `legacy developer mode key is ignored without breaking stored preferences`() {
         // 旧版本会落盘 developer_mode；精简后该功能已删除，旧键必须被安全忽略而不是导致读取失败。
         val preferences = mutablePreferencesOf().apply {
-            put(androidx.datastore.preferences.core.booleanPreferencesKey("developer_mode"), true)
-            put(SettingsStore.THEME_ID, "legacy-theme")
+            this[androidx.datastore.preferences.core.booleanPreferencesKey("developer_mode")] = true
+            this[SettingsStore.THEME_ID] = "legacy-theme"
         }
 
         val settings = preferences.toSettings()
