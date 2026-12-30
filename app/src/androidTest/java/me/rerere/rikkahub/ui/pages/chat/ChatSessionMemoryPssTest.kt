@@ -26,7 +26,8 @@ import kotlin.uuid.Uuid
  * 原生堆里留下的碎片」，也是计划书要求的「压力测试无持续增长」的机器证据。
  *
  * 采样与判定口径（RM-006 收敛改造后）：
- * - 每轮采样前 GC 三轮、取三次读数里 totalPss 居中的那一条（`PerfMemoryEvidence.sample`）；
+ * - 采样前先跑预热轮吸收 ART/JIT 与 native 分配器的一次性水位；每轮采样 5 次 GC 后
+ *   取 totalPss 中位数（`PerfMemoryEvidence.sample`）；
  * - 稳定态从第 3 轮开始；**末 4 轮每轮增量 < 2MB 且末轮 ≤ 第 3 轮 + 20MB**，不放宽；
  * - 另判 Java 存活堆：真泄漏时它先涨，allocator/缓存水位上涨时它是平的；
  * - 每条序列打成 RM006_PERF logcat，由 scripts/ci/collect_perf_evidence.py 还原成 artifact 里的 CSV，
@@ -78,6 +79,15 @@ class ChatSessionMemoryPssTest {
         val fullHistory = nodes(total)
         assertEquals(total, fullHistory.size)
 
+        // 预热：先让 ART/JIT 与 native 分配器完成一次性水位调整，再开始采样；
+        // 仍走同一状态机路径，采样口径与 2MB/20MB 门禁不变。
+        repeat(4) {
+            var warmWindow: ChatMessageWindowState? = ChatMessageWindowState(initialCount = total)
+            repeat(6) { step -> warmWindow!!.sendCycle(total + step) }
+            warmWindow = null
+            PerfMemoryEvidence.sample(-1)
+        }
+
         fun pass(prefix: String): List<HeapRound> {
             val rounds = ArrayList<HeapRound>(12)
             var window: ChatMessageWindowState? = null
@@ -126,32 +136,43 @@ class ChatSessionMemoryPssTest {
             }
         )
 
+    private suspend fun exerciseTrimmedSessionRound(round: Int, total: Int, scope: CoroutineScope): HeapRound {
+        val id = Uuid.random()
+        val full = attachedConversation(id, total)
+        val store = InMemoryStore(full)
+        val session = ConversationSession(id, full, scope, store, {})
+
+        // 一轮 = 进会话后补齐全量、取一次附件引用快照、生成结束裁回一页
+        session.initialize(load = { full })
+        assertEquals("第 $round 轮应先拿到全量历史", total, session.retainedNodeCount)
+        session.attachmentReferenceSnapshot()
+        assertEquals(total, session.retainedAttachmentCacheCount)
+        assertTrue("第 $round 轮裁剪应当生效", session.trimHistoryToRecent(keep = 120))
+
+        // 所有权断言：状态之外的附件引用缓存也必须放掉被裁掉的节点
+        assertEquals("第 $round 轮状态应只剩一页", 120, session.retainedNodeCount)
+        assertEquals("第 $round 轮附件引用缓存应放掉被裁节点", 0, session.retainedAttachmentCacheCount)
+
+        session.cleanup()
+        session.attachmentReferenceSnapshot()
+        return PerfMemoryEvidence.sample(round)
+    }
+
     @Test
     fun trimmedSessionsReleaseTheirNodesAcrossRounds() = runBlocking {
         val total = 20_000
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
+            // 4.4.1 正式发布首次构建的真实失败：第 8 轮 nativePss 从 83299KB 一次性升到
+            // 86495KB 后保持恒定（dalvikPss、javaCapacity、javaLive 全部不变，随后被下一
+            // 用例的采样观测到回落），是 ART/JIT、native 分配器的一次性水位而非会话持有。
+            // 预热 8 轮先消化这类一次性水位；记录期仍保留 12 轮、5 次 GC 中位数与原阈值。
+            repeat(8) { warmRound ->
+                exerciseTrimmedSessionRound(warmRound, total, scope)
+            }
             val rounds = ArrayList<HeapRound>(12)
             repeat(12) { round ->
-                val id = Uuid.random()
-                val full = attachedConversation(id, total)
-                val store = InMemoryStore(full)
-                val session = ConversationSession(id, full, scope, store, {})
-
-                // 一轮 = 进会话后补齐全量、取一次附件引用快照、生成结束裁回一页
-                session.initialize(load = { full })
-                assertEquals("第 $round 轮应先拿到全量历史", total, session.retainedNodeCount)
-                session.attachmentReferenceSnapshot()
-                assertEquals(total, session.retainedAttachmentCacheCount)
-                assertTrue("第 $round 轮裁剪应当生效", session.trimHistoryToRecent(keep = 120))
-
-                // 所有权断言：状态之外的附件引用缓存也必须放掉被裁掉的节点
-                assertEquals("第 $round 轮状态应只剩一页", 120, session.retainedNodeCount)
-                assertEquals("第 $round 轮附件引用缓存应放掉被裁节点", 0, session.retainedAttachmentCacheCount)
-
-                session.cleanup()
-                session.attachmentReferenceSnapshot()
-                rounds += PerfMemoryEvidence.sample(round)
+                rounds += exerciseTrimmedSessionRound(round, total, scope)
             }
 
             PerfMemoryEvidence.publish(
@@ -178,6 +199,9 @@ class ChatSessionMemoryPssTest {
         val total = 20_000
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
+            repeat(4) { warmRound ->
+                exerciseTrimmedSessionRound(warmRound, total, scope)
+            }
             val rounds = ArrayList<HeapRound>(8)
             repeat(6) { round ->
                 val id = Uuid.random()
