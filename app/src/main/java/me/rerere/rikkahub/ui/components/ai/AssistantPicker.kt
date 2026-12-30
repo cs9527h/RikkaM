@@ -241,7 +241,7 @@ private fun AssistantItem(
             ) {
                 Icon(
                     imageVector = HugeIcons.Edit03,
-                    contentDescription = null
+                    contentDescription = stringResource(R.string.edit)
                 )
             }
         },

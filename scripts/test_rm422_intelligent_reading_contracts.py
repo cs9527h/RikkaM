@@ -20,13 +20,13 @@ def read(rel: str) -> str:
 class Rm422IntelligentReadingContracts(unittest.TestCase):
     def test_released_version_is_current(self):
         gradle = read("app/build.gradle.kts")
-        self.assertRegex(gradle, r"versionCode\s*=\s*126\b")
-        self.assertRegex(gradle, r'versionName\s*=\s*"4\.4\.1"')
-        self.assertIn("VERSION: '4.4.1'", read(".github/workflows/release.yml"))
+        self.assertRegex(gradle, r"versionCode\s*=\s*127\b")
+        self.assertRegex(gradle, r'versionName\s*=\s*"4\.4\.4"')
+        self.assertIn("VERSION: '4.4.4'", read(".github/workflows/release.yml"))
         updates = json.loads(read("app/src/main/assets/updates.json"))
         latest = updates["releases"][0]
-        self.assertEqual("4.4.1", latest["version"])
-        self.assertEqual("v4.4.1", latest["tag"])
+        self.assertEqual("4.4.4", latest["version"])
+        self.assertEqual("v4.4.4", latest["tag"])
         self.assertFalse(latest["prerelease"])
         note = read("docs/releases/4.2.2.md")
         self.assertIn("已正式发布稳定版", note)
@@ -36,9 +36,9 @@ class Rm422IntelligentReadingContracts(unittest.TestCase):
         self.assertIn("已正式发布", released)
         self.assertNotIn("开发候选，未发布", released)
         baseline = json.loads(read("docs/perf/baseline.json"))
-        self.assertEqual("4.4.1", baseline["version"])
+        self.assertEqual("4.4.4", baseline["version"])
         self.assertFalse(baseline["measured"])
-        self.assertIn("unmeasured_for_4.4.1", baseline["physicalDeviceStatus"])
+        self.assertIn("unmeasured_for_4.4.4", baseline["physicalDeviceStatus"])
 
     def test_prompt_slimming_and_lightweight_aliases(self):
         prompt_src = read("app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm4RichUiPrompt.kt")
@@ -127,20 +127,10 @@ class Rm422IntelligentReadingContracts(unittest.TestCase):
         ):
             self.assertTrue((ROOT / rel).is_file(), rel)
 
-    def test_latency_trace_model_and_audit(self):
-        trace = read("app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm422LatencyTrace.kt")
-        for token in (
-            "object Rm422LatencyTrace", "enum class Stage", "SEND_TAP", "CONTEXT_ASSEMBLY",
-            "SYSTEM_PROMPT", "REQUEST_SENT", "FIRST_REASONING_TOKEN", "FIRST_CONTENT_TOKEN",
-            "FIRST_VISIBLE_RENDER", "REASONING_DONE", "CONTENT_DONE", "RICH_PARSE", "RENDER_FRAME",
-            "COMPLETED", "fun setEnabled(", "fun begin(", "fun mark(", "fun finish(",
-            "fun snapshot(", "fun clear()", "MAX_TURNS", "SHA-256",
-        ):
-            self.assertIn(token, trace)
-        # 隐私约束：不得持有正文/Key/URL 字段。
-        for forbidden in ("messageText", "apiKey", "http://", "https://"):
-            self.assertNotIn(forbidden, trace)
-        self.assertTrue((ROOT / "app/src/test/java/me/rerere/rikkahub/data/ai/rm4/Rm422LatencyTraceTest.kt").is_file())
+    def test_latency_trace_removed(self):
+        # 4.4.2 精简：开发者模式耗时轨迹已删除；性能验证仍要求已有审计文档保留边界说明。
+        self.assertFalse((ROOT / "app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm422LatencyTrace.kt").exists())
+        self.assertFalse((ROOT / "app/src/test/java/me/rerere/rikkahub/data/ai/rm4/Rm422LatencyTraceTest.kt").exists())
         audit = read("docs/rm422/LATENCY_ANALYSIS.md")
         for token in ("未测量", "已证实", "服务端", "上下文", "重新解析", "主线程", "真实模型 API"):
             self.assertIn(token, audit)

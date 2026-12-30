@@ -97,8 +97,8 @@ jobs:
         run: |
           set -euo pipefail
           # 分层门禁：PR 按改动路径只跑相关模块，master / dispatch / 空 diff 跑全量。
-          # 全量列表覆盖所有带 JVM 用例的模块，避免「只有 ai/speech/telemetry/app 真跑过」。
-          FULL_TASKS=":ai:testDebugUnitTest :speech:testDebugUnitTest :telemetry:testDebugUnitTest :common:testDebugUnitTest :document:testDebugUnitTest :search:testDebugUnitTest :workspace:testDebugUnitTest :ui:testDebugUnitTest :material3:testDebugUnitTest :web:testDebugUnitTest :oauth:testDebugUnitTest :mediagen:testDebugUnitTest :app:testGithubDebugUnitTest"
+          # 全量列表覆盖所有带 JVM 用例的模块，避免「只有部分模块真跑过」。
+          FULL_TASKS=":ai:testDebugUnitTest :speech:testDebugUnitTest :common:testDebugUnitTest :document:testDebugUnitTest :search:testDebugUnitTest :workspace:testDebugUnitTest :ui:testDebugUnitTest :material3:testDebugUnitTest :web:testDebugUnitTest :oauth:testDebugUnitTest :mediagen:testDebugUnitTest :app:testGithubDebugUnitTest"
           full=false
           docs_only=false
           instrumented=false
@@ -141,14 +141,13 @@ jobs:
               exit 0
             fi
 
-            app=false; ai=false; speech=false; telemetry=false; lib=false
+            app=false; ai=false; speech=false; lib=false
             while IFS= read -r path; do
               case "$path" in
                 app/baselineprofile/*) baseline=true ;;
                 app/*) app=true ;;
                 ai/*) ai=true ;;
                 speech/*) speech=true ;;
-                telemetry/*) telemetry=true ;;
                 common/*|document/*|search/*|workspace/*|ui/*|material3/*|web/*|oauth/*|mediagen/*) lib=true ;;
                 *.gradle.kts|gradle/*|build-logic/*|gradle.properties|settings.gradle.kts|scripts/ci/*|scripts/test_*.py|.github/workflows/*) full=true ;;
                 docs/*|*.md) ;;
@@ -174,7 +173,6 @@ jobs:
             # 纯库改动：跑本模块用例，并至少编译一次 app，防止 API 变更把调用方编译坏而 PR 仍绿。
             if [ "$ai" = true ]; then tasks="$tasks :ai:testDebugUnitTest :app:compileGithubDebugKotlin"; fi
             if [ "$speech" = true ]; then tasks="$tasks :speech:testDebugUnitTest :app:compileGithubDebugKotlin"; fi
-            if [ "$telemetry" = true ]; then tasks="$tasks :telemetry:testDebugUnitTest"; fi
             if [ "$app" = true ]; then tasks="$tasks :app:testGithubDebugUnitTest"; lint=true; assemble=true; fi
             if [ "$lib" = true ]; then
               # 被改模块自己的用例 + app 侧集成用例；只跑 app 编译不能替代模块用例。
@@ -464,7 +462,6 @@ jobs:
             bash scripts/ci/run_instrumented_test_batch.sh sync me.rerere.rikkahub.data.sync me.rerere.rikkahub.data.sync.BackupManagerTest me.rerere.rikkahub.data.sync.DatabaseBackupTest me.rerere.rikkahub.data.sync.IndependentInstallBackupRestoreTest
             bash scripts/ci/run_instrumented_test_batch.sh chat-message me.rerere.rikkahub.ui.components.message me.rerere.rikkahub.ui.components.message.ChatMessageUserAvatarLayoutTest me.rerere.rikkahub.ui.components.message.ChatMessageAssistantAvatarLayoutTest me.rerere.rikkahub.ui.components.message.ChatMessageDeletionTest me.rerere.rikkahub.ui.components.message.ChatMessageMenuTest me.rerere.rikkahub.ui.components.message.ChatMessageMetaSpacingLayoutTest me.rerere.rikkahub.ui.components.message.ChatMessageReasoningOverlapTest me.rerere.rikkahub.ui.components.message.ChatMessageRhythmAndMenuTest me.rerere.rikkahub.ui.components.message.ChatMessageSelectionQuoteTest me.rerere.rikkahub.ui.components.message.ChatMessageTimeRowLayoutTest me.rerere.rikkahub.ui.components.message.ChatMessageTimeStampLayoutTest me.rerere.rikkahub.ui.components.message.ChatMessageUsageProvenanceTest
             bash scripts/ci/run_instrumented_test_batch.sh page-leak me.rerere.rikkahub.ui.pages.leak.RepeatedPageEntryLeakTest
-            bash scripts/ci/run_instrumented_test_batch.sh feedback-paging me.rerere.rikkahub.ui.pages.feedback.FeedbackCenterPagingUiTest
             if [ "${{ steps.code-block-scope.outputs.run }}" = true ]; then bash scripts/ci/run_code_block_interaction_test.sh; fi
             if [ "${{ steps.file-catalog-scope.outputs.run }}" = true ]; then bash scripts/ci/run_instrumented_test_batch.sh file-catalog me.rerere.rikkahub.ui.pages.setting.SettingFilesInteractionTest 'me.rerere.rikkahub.ui.pages.setting.SettingFilesInteractionTest#newestQueryAndStorageAreaWinForTenThousandFiles'; fi
             if [ "${{ steps.message-menu-scope.outputs.run }}" = true ]; then bash scripts/ci/run_message_menu_test.sh; fi

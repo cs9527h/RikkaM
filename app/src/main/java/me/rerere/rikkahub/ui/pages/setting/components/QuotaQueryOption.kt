@@ -70,7 +70,9 @@ fun SettingProviderQuotaQuery(
                     IconButton(onClick = { expand = !expand }) {
                         Icon(
                             imageVector = if (expand) HugeIcons.ArrowUp01 else HugeIcons.ArrowDown01,
-                            contentDescription = null,
+                            contentDescription = stringResource(
+                                if (expand) R.string.common_collapse else R.string.common_expand
+                            ),
                         )
                     }
                     Switch(

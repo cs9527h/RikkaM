@@ -27,7 +27,8 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven("https://jitpack.io")
-        mavenLocal()
+        // 不加 mavenLocal()：全仓无 publishToMavenLocal 流程，CI 空 ~/.m2 也能完整解析；
+        // 本地 ~/.m2 里的残留构件只会让本机构建与 CI 不一致。本地测 fork 构件请用 init script 临时加。
     }
 }
 
@@ -46,4 +47,3 @@ include(":terminal")
 include(":app:baselineprofile")
 include(":mediagen")
 include(":oauth")
-include(":telemetry")

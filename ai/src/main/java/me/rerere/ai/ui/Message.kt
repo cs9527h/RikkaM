@@ -378,6 +378,8 @@ fun List<UIMessagePart>.toSortedMessageParts(): List<UIMessagePart> {
 }
 
 fun UIMessage.finishReasoning(): UIMessage {
+    // 没有未结束的推理时返回原实例，避免生成结束时整段历史换实例触发全量重组。
+    if (parts.none { it is UIMessagePart.Reasoning && it.finishedAt == null }) return this
     return copy(
         parts = parts.map { part ->
             when (part) {

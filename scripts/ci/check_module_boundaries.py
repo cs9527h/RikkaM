@@ -17,7 +17,7 @@ INCLUDE_RE = re.compile(r'include\("(:[A-Za-z0-9:_-]+)"\)')
 PROJECT_DEP_RE = re.compile(r'project\("(:[A-Za-z0-9:_-]+)"\)')
 CORE_MODULES = {
     ":ai", ":common", ":search", ":speech", ":document", ":web", ":ui",
-    ":material3", ":oauth", ":telemetry", ":workspace", ":terminal",
+    ":material3", ":oauth", ":workspace", ":terminal",
 }
 OPTIONAL_RUNTIMES = {":terminal", ":mediagen"}
 

@@ -18,8 +18,6 @@ import me.rerere.ai.ui.UIMessage
 import me.rerere.mediagen.model.MediaGenerationUsage
 import me.rerere.rikkahub.data.db.dao.UsageRecordDAO
 import me.rerere.rikkahub.data.db.entity.UsageRecordEntity
-import me.rerere.rikkahub.data.ai.diagnostics.RequestDiagnosticsStore
-import me.rerere.rikkahub.utils.DiagnosticsMetrics
 import kotlin.uuid.Uuid
 
 private const val TAG = "UsageRecorder"
@@ -59,18 +57,6 @@ class UsageRecorder(
         UsageRecordingProvider(provider, tag)
 
     private fun record(tag: UsageTag, providerSetting: ProviderSetting, params: TextGenerationParams, usage: TokenUsage) {
-        // #638：只累加数值，不落模型名/供应商/会话 id 到诊断链路。
-        DiagnosticsMetrics.increment(DiagnosticsMetrics.MetricId.TOKENS_INPUT, usage.promptTokens.toLong())
-        DiagnosticsMetrics.increment(DiagnosticsMetrics.MetricId.TOKENS_OUTPUT, usage.completionTokens.toLong())
-        DiagnosticsMetrics.increment(DiagnosticsMetrics.MetricId.TOKENS_CACHE_READ, usage.cachedTokens.toLong())
-        DiagnosticsMetrics.increment(DiagnosticsMetrics.MetricId.TOKENS_CACHE_WRITE, usage.cacheWriteTokens.toLong())
-        if (usage.promptTokens > 0 || usage.completionTokens > 0) {
-            RequestDiagnosticsStore.recordActualUsage(
-                conversationId = tag.conversationId,
-                promptTokens = usage.promptTokens,
-                completionTokens = usage.completionTokens,
-            )
-        }
         if (usage.promptTokens <= 0 && usage.completionTokens <= 0) return
         val record = UsageRecordEntity(
             createdAt = System.currentTimeMillis(),
@@ -127,9 +113,6 @@ class UsageRecorder(
         }
     }
 
-    // #638：首 Token 延迟、生成速度与 API 失败分类只由 ChatService 的 Agent 事件记录一次
-    // （DiagnosticsChatMetrics）。这里过去也记了一遍，同一个请求会被计成两次，p50/P95 与
-    // 失败数全部翻倍；用量本身仍只在这里累加 TOKENS_*，那是唯一来源。
     private inner class UsageRecordingProvider<T : ProviderSetting>(
         private val delegate: Provider<T>,
         private val tag: UsageTag,

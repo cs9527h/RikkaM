@@ -76,6 +76,7 @@ internal fun Context.openLocalFile(url: String) {
 @Composable
 internal fun ChatMessageMediaTile(
     icon: ImageVector,
+    contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -91,7 +92,7 @@ internal fun ChatMessageMediaTile(
         Box(modifier = Modifier.size(72.dp), contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
-                contentDescription = null,
+                contentDescription = contentDescription,
                 modifier = Modifier.size(28.dp),
             )
         }

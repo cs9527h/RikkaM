@@ -260,7 +260,7 @@ private fun ModeInjectionTab(
                 .offset(y = -ScreenOffset),
             leadingContent = {
                 IconButton(onClick = { importer.importFromFile() }) {
-                    Icon(HugeIcons.FileImport, null)
+                    Icon(HugeIcons.FileImport, contentDescription = stringResource(R.string.common_import))
                 }
             },
         ) {
@@ -419,7 +419,7 @@ private fun ModeInjectionEditSheet(
                     onDismiss()
                 }
             }) {
-                Icon(HugeIcons.ArrowDown01, null)
+                Icon(HugeIcons.ArrowDown01, contentDescription = stringResource(R.string.common_close))
             }
         }
     ) {
@@ -665,7 +665,7 @@ private fun LorebookTab(
                 .offset(y = -ScreenOffset),
             leadingContent = {
                 IconButton(onClick = { importer.importFromFile() }) {
-                    Icon(HugeIcons.FileImport, null)
+                    Icon(HugeIcons.FileImport, contentDescription = stringResource(R.string.common_import))
                 }
             },
         ) {
@@ -843,7 +843,7 @@ private fun LorebookEditSheet(
                     onDismiss()
                 }
             }) {
-                Icon(HugeIcons.ArrowDown01, null)
+                Icon(HugeIcons.ArrowDown01, contentDescription = stringResource(R.string.common_close))
             }
         }
     ) {
@@ -1109,7 +1109,7 @@ private fun RegexInjectionEditDialog(
                                     },
                                     modifier = Modifier.size(RmTheme.sizes.icon.dp)
                                 ) {
-                                    Icon(HugeIcons.Cancel01, null, modifier = Modifier.size(RmTheme.sizes.iconSmall.dp))
+                                    Icon(HugeIcons.Cancel01, contentDescription = stringResource(R.string.common_remove), modifier = Modifier.size(RmTheme.sizes.iconSmall.dp))
                                 }
                             }
                         )

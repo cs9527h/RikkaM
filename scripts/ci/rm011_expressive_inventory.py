@@ -37,14 +37,12 @@ UI_SRC = ROOT / "app" / "src" / "main" / "java" / "me" / "rerere" / "rikkahub" /
 #  - CodeColor：代码高亮语法配色，本身就是一套独立色板；
 #  - Theme.kt：AMOLED 纯黑背景；
 #  - MeshGradientBackground：装饰性渐变网格；
-#  - AIIcon：品牌头像渐变；
-#  - SettingTelemetryStatsPage：暂停/运行的语义状态色（暂无 scheme success token）。
+#  - AIIcon：品牌头像渐变。
 COLOR_ALLOWLIST = (
     "theme/CodeColor.kt",
     "theme/Theme.kt",
     "pages/chat/MeshGradientBackground.kt",
     "components/ui/AIIcon.kt",
-    "SettingTelemetryStatsPage.kt",
 )
 
 PATTERNS = {

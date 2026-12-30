@@ -73,7 +73,6 @@ import me.rerere.rikkahub.ui.components.ui.rememberAppLogoLayers
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.rikkahub.ui.theme.RmSpace
-import me.rerere.rikkahub.utils.DeveloperOptions
 import me.rerere.rikkahub.utils.SoundEffectPlayer
 import me.rerere.rikkahub.utils.UpdateCheckResult
 import me.rerere.rikkahub.utils.UpdateInfo
@@ -148,9 +147,6 @@ fun SettingAboutPage() {
         )
     }
     val logoLayers = rememberAppLogoLayers()
-    // 安装后开发者选项默认隐藏；关于页连点图标 6 次才打开
-    var developerVisible by remember { mutableStateOf(DeveloperOptions.isVisible(context)) }
-    var logoTaps by remember { mutableStateOf<List<Long>>(emptyList()) }
     // 表情从 logo 中心喷出，坐标要换算到 EmojiBurstHost 里
     var hostCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var logoCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -228,16 +224,6 @@ fun SettingAboutPage() {
                                     }
                                     soundEffectPlayer.play(soundOptions.random())
                                     shapeIndex++
-                                    // 只认 4 秒内的连续 6 次：平时乱点不会把开发者选项翻出来
-                                    val now = System.currentTimeMillis()
-                                    val recent = (logoTaps + now).takeLast(6)
-                                    logoTaps = recent
-                                    if (recent.size == 6 && now - recent.first() <= 4_000) {
-                                        logoTaps = emptyList()
-                                        DeveloperOptions.setVisible(context, true)
-                                        developerVisible = true
-                                        navController.navigate(Screen.SettingDeveloper)
-                                    }
                                 }
                                 .drawAppLogo(logoLayers)
                         )
@@ -342,18 +328,6 @@ fun SettingAboutPage() {
                             supportingContent = { Text(stringResource(R.string.about_page_license_desc)) },
                             headlineContent = { Text(stringResource(R.string.about_page_license)) },
                         )
-                    }
-                }
-
-                // 默认隐藏，连点图标 6 次后出现；关闭入口在二级页里
-                if (developerVisible) {
-                    item {
-                        CardGroup {
-                            item(
-                                onClick = { navController.navigate(Screen.SettingDeveloper) },
-                                headlineContent = { Text(stringResource(R.string.setting_developer_options)) },
-                            )
-                        }
                     }
                 }
 

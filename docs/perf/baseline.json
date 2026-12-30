@@ -1,7 +1,7 @@
 {
-  "version": "4.4.1",
+  "version": "4.4.4",
   "measured": false,
-  "physicalDeviceStatus": "unmeasured_for_4.4.1",
+  "physicalDeviceStatus": "unmeasured_for_4.4.4",
   "source": "4.4.0 插件式富媒体架构与质量收口正式版：Token 对照为本地 tiktoken 实测；真机性能、耗电与长期运行未复测",
   "device": "未做真机采样（仅 API35 x86_64 模拟器）",
   "buildType": "release",

@@ -1,3 +1,9 @@
+## 2026-12-30 · RM 4.4.2 精简与稳定性整改（Draft PR #881）
+
+- 删除匿名遥测/反馈/开发者模式/诊断上传及服务器 RM 专属服务；保留应用更新镜像与 weread 服务；详见 `docs/rm442/ACCEPTANCE_REPORT.md`。
+- 修复：清理误删的 `CrashHandler.install` 启动接入、`SettingsFieldsTest` 已删 `developer_mode` 键兼容断言、`ToolCall.merge`/`FilesRoutes` 废弃 API、baseline profile 残留引用；本地 Python 契约 620 tests OK。
+- 本分支 Draft、未合并未发布；不将自动化通过等同于真机/外部 API/性能验收，既有历史欠账不变。
+
 ## 2026-12-24 · RikkaM 4.0.0 正式发布
 
 - 用户批准正式发布 4.0.0；release run `51495368455`（commit `43ad0fbad`，tag `v4.0.0`）全部 success：构建、Android Lint、API35 仪器化（含真实离线 OCR 资源包断网 WASM 识别）、0.2.4→4.0.0 覆盖升级、GitHub Release 与国内镜像校验通过。

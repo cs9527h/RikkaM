@@ -116,7 +116,6 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import androidx.compose.ui.layout.ContentScale
-import me.rerere.rikkahub.data.ai.rm4.Rm422LatencyTrace
 import me.rerere.rikkahub.data.ai.rm4.Rm4ChartAxisSide
 import me.rerere.rikkahub.data.ai.rm4.Rm4ChartSemantics
 import me.rerere.rikkahub.data.ai.rm4.Rm4ChartSeriesMeta
@@ -301,12 +300,6 @@ fun Rm4MessageContent(
 ) {
     // 4.2.2：流式期间复用已稳定前缀的解析结果，只重解析未闭合围栏尾部；等价性与回退由缓存实现保证。
     val prepared = remember(content, streaming) { Rm4IncrementalParseCache.prepare(content, streaming = streaming) }
-    // 诊断轨迹：富媒体/围栏解析入口（聚合记录，不按轮次关联）。
-    Rm422LatencyTrace.ensureBegin(Rm422LatencyTrace.LOCAL_PARSE_TURN)
-    Rm422LatencyTrace.mark(Rm422LatencyTrace.LOCAL_PARSE_TURN, Rm422LatencyTrace.Stage.RICH_PARSE)
-    // 诊断轨迹：首段内容进入组合（首帧可见路径；聚合记录，不按轮次关联）。
-    Rm422LatencyTrace.ensureBegin(Rm422LatencyTrace.LOCAL_VISIBLE_TURN)
-    Rm422LatencyTrace.mark(Rm422LatencyTrace.LOCAL_VISIBLE_TURN, Rm422LatencyTrace.Stage.FIRST_VISIBLE_RENDER)
     val visibleParsed = prepared.result
     val pendingRichBlock = prepared.pending
     if (!visibleParsed.hasProtocol) {
@@ -453,15 +446,20 @@ fun Rm4ParsedContent(
             is Rm4RichSegment.Invalid -> Rm4PreparedSegment(segment = segment)
         }
     }
-    // 诊断轨迹：首帧本地语义布局/计算（聚合记录，只记首次）。
-    if (prepared.any { it.segment is Rm4RichSegment.Component }) {
-        Rm422LatencyTrace.ensureBegin(Rm422LatencyTrace.LOCAL_FRAME_TURN)
-        Rm422LatencyTrace.mark(Rm422LatencyTrace.LOCAL_FRAME_TURN, Rm422LatencyTrace.Stage.RENDER_FRAME)
-    }
     val technicalBlocks = prepared.flatMap { it.layout?.technicalBlocks.orEmpty() }
     val technicalText = prepared.flatMap { it.hiddenText }
     val metrics = currentRm4Metrics()
-    CompositionLocalProvider(LocalRm4SharedParams provides sharedParams) {
+    // 公式编号/交叉引用：聊天与工具入口都经这里，按全部组件段统一收集后下发，
+    // 正文 \eqref{id} 与公式块编号才能对上（此前只有独立文档视图提供）。
+    val equationRefs = remember(parsed) {
+        Rm4EquationReferences.collect(
+            parsed.segments.filterIsInstance<Rm4RichSegment.Component>().map { it.document }
+        )
+    }
+    CompositionLocalProvider(
+        LocalRm4SharedParams provides sharedParams,
+        LocalRm4EquationRefs provides equationRefs,
+    ) {
         Column(modifier = modifier) {
             prepared.forEachIndexed { index, item ->
                 if (index > 0) {
@@ -481,7 +479,7 @@ fun Rm4ParsedContent(
                         val clean = item.cleanMarkdown.orEmpty().trim()
                         if (clean.isNotBlank()) {
                             MarkdownBlock(
-                                content = clean,
+                                content = Rm4EquationReferences.resolveText(clean, equationRefs),
                                 streaming = streaming,
                                 onClickCitation = onClickCitation,
                             )
@@ -4098,10 +4096,16 @@ private fun RichImages(block: Rm4RichBlock) {
     }
 }
 
+private val RICH_TABLE_BR = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
+
 @Composable
 private fun RichTableCell(text: String, modifier: Modifier, header: Boolean) {
-    if (text.contains('$') || text.contains("\\")) {
-        RichMarkdown(content = text, modifier = modifier)
+    // 表格自动转换后单元格仍是 Markdown：公式/加粗/代码段/链接/<br> 换行都要按
+    // Markdown 渲染，否则会把 **、``、`[text](url)`、<br> 原样显示给用户。
+    val needsMarkdown = text.contains('$') || text.contains("\\") || text.contains("**") ||
+        text.contains('`') || text.contains("](") || text.contains("<br", ignoreCase = true)
+    if (needsMarkdown) {
+        RichMarkdown(content = text.replace(RICH_TABLE_BR, "  \n"), modifier = modifier)
     } else {
         Text(
             text = text,
@@ -4226,14 +4230,37 @@ private fun RichMindMap(block: Rm4RichBlock) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
                     if (branch.title.isNotBlank()) Text(branch.title, fontWeight = FontWeight.SemiBold)
                     if (branch.text.isNotBlank()) RichMarkdown(content = branch.text)
-                    branch.items.forEach { leaf ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
-                            Text("•", color = MaterialTheme.colorScheme.primary)
-                            Text(leaf.text.ifBlank { leaf.title }, style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
+                    branch.items.forEach { leaf -> RichMindMapLeaf(leaf, depth = 0) }
                 }
             }
+        }
+    }
+}
+
+/**
+ * 思维导图叶子：title 与 text 同时存在时都显示（此前只显示 text，Mermaid 转换出的
+ * 第二层节点名会被其子节点文本顶掉）；协议里叶子再嵌 items 时递归缩进显示，不丢层级。
+ */
+@Composable
+private fun RichMindMapLeaf(leaf: Rm4RichBlock, depth: Int) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+        modifier = Modifier.padding(start = (depth * 16).dp),
+    ) {
+        Text("•", color = MaterialTheme.colorScheme.primary)
+        Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2)) {
+            val heading = leaf.title.ifBlank { leaf.text }
+            if (heading.isNotBlank()) {
+                Text(heading, style = MaterialTheme.typography.bodyMedium)
+            }
+            if (leaf.title.isNotBlank() && leaf.text.isNotBlank()) {
+                Text(
+                    leaf.text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            leaf.items.forEach { child -> RichMindMapLeaf(child, depth = depth + 1) }
         }
     }
 }

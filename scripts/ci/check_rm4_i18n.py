@@ -23,7 +23,6 @@ PREFIXES = (
     "automation_center_",
     "setting_chat_layout_",
     "setting_rich_ui_",
-    "developer_request_diagnostics_routing",
     "setting_model_page_ocr_pack",
     "setting_page_automation_desc",
 )
@@ -34,7 +33,7 @@ EXPLICIT = {
     "tool_ui_shell", "tool_ui_shell_exit", "assistant_page_local_tools_phone_use_title",
     "skills_page_repo_url_label", "setting_media_page_workspace_id",
     "stats_page_cache_write_tokens", "stats_page_uncached_tokens", "chat_message_usage_cache_write",
-    "quick_start_page_tab_general", "feedback_announcement_expand", "stats_page_source_image_generation",
+    "quick_start_page_tab_general", "stats_page_source_image_generation",
     "setting_page_share_text", "favorite_page_tags_placeholder", "background_tasks_duration_minutes",
     "background_tasks_duration_hours", "workspace_ssh_editor_jump_host", "backup_page_s3_access_key_id",
     "backup_page_s3_secret_access_key", "backup_page_s3_path_style", "setting_asr_configure_api_key",

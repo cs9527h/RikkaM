@@ -150,7 +150,7 @@ fun SettingPresetsPage(vm: SettingVM = koinViewModel()) {
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text("更新前差异预览") },
+                                text = { Text(stringResource(R.string.setting_presets_update_diff_preview)) },
                                 onClick = {
                                     showBatchMenu = false
                                     val catalog = PresetInstaller.loadCatalog(context)
@@ -466,22 +466,22 @@ fun SettingPresetsPage(vm: SettingVM = koinViewModel()) {
     updateDiff?.let { diff ->
         AlertDialog(
             onDismissRequest = { updateDiff = null },
-            title = { Text("更新前差异预览") },
+            title = { Text(stringResource(R.string.setting_presets_update_diff_preview)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
                     if (diff.entries.isEmpty()) {
-                        Text("预制清单为空")
+                        Text(stringResource(R.string.setting_presets_catalog_empty))
                     } else {
                         diff.entries.forEach { entry ->
                             val actionText = when (entry.action) {
-                                me.rerere.rikkahub.data.presets.PresetUpdateAction.INSTALL -> "将安装"
-                                me.rerere.rikkahub.data.presets.PresetUpdateAction.UPDATE -> "将更新"
-                                me.rerere.rikkahub.data.presets.PresetUpdateAction.SKIPPED_USER_MODIFIED -> "跳过（已修改）"
-                                me.rerere.rikkahub.data.presets.PresetUpdateAction.SKIPPED_ROLLED_BACK -> "跳过（已回滚固定）"
-                                me.rerere.rikkahub.data.presets.PresetUpdateAction.SKIPPED_DEPENDENCY_MISSING -> "跳过（缺依赖）"
-                                me.rerere.rikkahub.data.presets.PresetUpdateAction.UNAVAILABLE_DISABLED -> "不可用"
-                                me.rerere.rikkahub.data.presets.PresetUpdateAction.REMOVED -> "已删除"
-                                me.rerere.rikkahub.data.presets.PresetUpdateAction.NONE -> "无变化"
+                                me.rerere.rikkahub.data.presets.PresetUpdateAction.INSTALL -> stringResource(R.string.setting_presets_action_will_install)
+                                me.rerere.rikkahub.data.presets.PresetUpdateAction.UPDATE -> stringResource(R.string.setting_presets_action_will_update)
+                                me.rerere.rikkahub.data.presets.PresetUpdateAction.SKIPPED_USER_MODIFIED -> stringResource(R.string.setting_presets_action_skipped_modified)
+                                me.rerere.rikkahub.data.presets.PresetUpdateAction.SKIPPED_ROLLED_BACK -> stringResource(R.string.setting_presets_action_skipped_rolled_back)
+                                me.rerere.rikkahub.data.presets.PresetUpdateAction.SKIPPED_DEPENDENCY_MISSING -> stringResource(R.string.setting_presets_action_skipped_dependency)
+                                me.rerere.rikkahub.data.presets.PresetUpdateAction.UNAVAILABLE_DISABLED -> stringResource(R.string.setting_presets_action_unavailable)
+                                me.rerere.rikkahub.data.presets.PresetUpdateAction.REMOVED -> stringResource(R.string.setting_presets_action_removed)
+                                me.rerere.rikkahub.data.presets.PresetUpdateAction.NONE -> stringResource(R.string.setting_presets_action_none)
                             }
                             Text("${entry.name}：$actionText · ${entry.reason}", style = MaterialTheme.typography.bodySmall)
                             entry.changes.forEach { change ->

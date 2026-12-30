@@ -73,7 +73,7 @@ class Rm4RichProtocolTest {
     }
 
     @Test
-    fun `invalid json duplicate ids and validation errors degrade to invalid segment with raw text`() {
+    fun `invalid json and validation errors degrade to invalid segment with raw text`() {
         fun invalid(payload: String): Rm4RichSegment.Invalid {
             val parsed = Rm4RichProtocol.parse("前\n```rm4-ui\n$payload\n```\n后")
             assertTrue(parsed.hasProtocol)
@@ -81,7 +81,7 @@ class Rm4RichProtocolTest {
         }
         assertTrue(invalid("{not json").reason.contains("JSON"))
         assertTrue(invalid("""{"version":2,"blocks":[{"type":"text","text":"x"}]}""").reason.contains("版本"))
-        assertTrue(invalid("""{"version":1,"blocks":[{"type":"text","id":"a","text":"x"},{"type":"text","id":"a","text":"y"}]}""").reason.contains("重复"))
+        // 重复 id 不再整单拒绝：逐块抢救时自动改名（见 duplicate block ids 用例）
         assertTrue(invalid("""{"version":1,"blocks":[{"type":"table","columns":["a","b"],"rows":[["1"]]}]}""").reason.contains("行列"))
         assertTrue(invalid("""{"version":1,"blocks":[{"type":"quiz","title":"q","options":["a","b"],"answer":5}]}""").reason.contains("答案"))
         assertTrue(invalid("""{"version":1,"blocks":[{"type":"function_plot","expression":"x" ,"parameters":[{"name":"a","min":1,"max":0}]}]}""").reason.contains("参数"))
@@ -212,5 +212,58 @@ class Rm4RichProtocolTest {
         assertTrue(geometry.errors.joinToString("; "), geometry.errors.isEmpty())
         val badMatrix = Rm4RichProtocol.parse("```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"science_plot\",\"kind\":\"matrix_transform\",\"matrix\":[[0,-1]],\"series\":[{\"x\":[1,1],\"values\":[1,-1]}]}]}\n```")
         assertTrue(badMatrix.segments.filterIsInstance<Rm4RichSegment.Invalid>().single().reason.contains("2x2"))
+    }
+
+    @Test
+    fun `one invalid block does not discard valid siblings`() {
+        val payload = """{"version":1,"blocks":[{"type":"math","id":"eq1","text":"E=mc^2"},{"type":"quiz","options":["a"],"answer":0},{"type":"text","text":"保留我"}]}"""
+        val parsed = Rm4RichProtocol.parse("```rm4-ui\n$payload\n```")
+        assertTrue(parsed.errors.joinToString("; "), parsed.errors.isEmpty())
+        val doc = parsed.segments.filterIsInstance<Rm4RichSegment.Component>().single().document
+        assertEquals(listOf("math", "text"), doc.blocks.map { it.type })
+    }
+
+    @Test
+    fun `duplicate block ids are renamed instead of rejecting document`() {
+        val payload = """{"version":1,"blocks":[{"type":"math","id":"eq","text":"a=b"},{"type":"math","id":"eq","text":"c=d"}]}"""
+        val parsed = Rm4RichProtocol.parse("```rm4-ui\n$payload\n```")
+        val doc = parsed.segments.filterIsInstance<Rm4RichSegment.Component>().single().document
+        assertEquals(listOf("eq", "eq-2"), doc.blocks.map { it.id })
+    }
+
+    @Test
+    fun `equation references collect across documents and resolve in text`() {
+        val first = Rm4RichDocument(blocks = listOf(Rm4RichBlock(type = "math", id = "ohm", text = "U=IR")))
+        val second = Rm4RichDocument(blocks = listOf(Rm4RichBlock(type = "math", id = "power", text = "P=UI")))
+        val refs = Rm4EquationReferences.collect(listOf(first, second))
+        assertEquals(mapOf("ohm" to 1, "power" to 2), refs)
+        assertEquals("由 (1) 与 (2) 可得", Rm4EquationReferences.resolveText("由 \\eqref{ohm} 与 \\ref{power} 可得", refs))
+    }
+
+    @Test
+    fun `tool payload reports unknown type and specific validation reason`() {
+        val (unknownDoc, unknownReason) = Rm4NativeRichMedia.decodeToolPayloadDetailed(
+            """{"blocks":[{"type":"chrat","values":[1,2]}]}"""
+        )
+        assertNull(unknownDoc)
+        assertTrue(unknownReason.contains("chrat"))
+        val (badDoc, badReason) = Rm4NativeRichMedia.decodeToolPayloadDetailed(
+            """{"blocks":[{"type":"quiz","options":["a"],"answer":0}]}"""
+        )
+        assertNull(badDoc)
+        assertTrue(badReason, badReason.contains("测验"))
+    }
+
+    @Test
+    fun `chart point caps cover scatter and top level values`() {
+        val many = (1..2001).joinToString(",")
+        val scatter = Rm4RichProtocol.parse(
+            "```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"chart\",\"kind\":\"scatter\",\"series\":[{\"x\":[$many],\"values\":[$many]}]}]}\n```"
+        )
+        assertTrue(scatter.segments.filterIsInstance<Rm4RichSegment.Invalid>().single().reason.contains("散点图"))
+        val topLevel = Rm4RichProtocol.parse(
+            "```rm4-ui\n{\"version\":1,\"blocks\":[{\"type\":\"chart\",\"values\":[$many]}]}\n```"
+        )
+        assertTrue(topLevel.segments.filterIsInstance<Rm4RichSegment.Invalid>().single().reason.contains("数据点"))
     }
 }

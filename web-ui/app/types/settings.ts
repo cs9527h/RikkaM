@@ -142,7 +142,6 @@ export interface SearchServiceOption {
 export interface Settings {
   dynamicColor: boolean;
   themeId: string;
-  developerMode: boolean;
   displaySetting: DisplaySetting;
   favoriteModels: string[];
   chatModelId: string;

@@ -63,7 +63,7 @@ fun TagsInput(
             }, selected = false, trailingIcon = {
                 Icon(
                     imageVector = HugeIcons.Cancel01,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.common_remove),
                     modifier = Modifier
                         .size(16.dp)
                         .clickable {

@@ -246,7 +246,7 @@ fun SettingProviderDetailPage(id: Uuid, vm: SettingVM = koinViewModel()) {
                                 shareSheetState.show(provider)
                             }
                         ) {
-                            Icon(HugeIcons.Share01, null)
+                            Icon(HugeIcons.Share01, contentDescription = stringResource(R.string.share))
                         }
                     }
                 }
@@ -381,7 +381,7 @@ private fun SettingProviderConfigPage(
                 colors = CustomColors.floatingToolbarColors,
                 leadingContent = {
                     IconButton(onClick = { showTestDialog = true }) {
-                        Icon(HugeIcons.Connect, null)
+                        Icon(HugeIcons.Connect, contentDescription = stringResource(R.string.setting_provider_page_test_connection))
                     }
 
                     if (!internalProvider.builtIn) {
@@ -851,7 +851,7 @@ private fun AddModelButton(
                             }
                         }
                     ) {
-                        Icon(HugeIcons.ArrowDown01, null)
+                        Icon(HugeIcons.ArrowDown01, contentDescription = stringResource(R.string.common_close))
                     }
                 }
             ) {
@@ -1113,7 +1113,7 @@ private fun ModelPicker(
                 showModal = true
             }
         ) {
-            Icon(HugeIcons.Package01, null)
+            Icon(HugeIcons.Package01, contentDescription = stringResource(R.string.setting_provider_page_models))
         }
     }
 }
@@ -1330,7 +1330,7 @@ private fun ModelCard(
                             },
                             modifier = Modifier.align(Alignment.CenterStart)
                         ) {
-                            Icon(HugeIcons.Cancel01, null)
+                            Icon(HugeIcons.Cancel01, contentDescription = stringResource(R.string.common_close))
                         }
                         Text(
                             text = stringResource(R.string.setting_provider_page_edit_model),

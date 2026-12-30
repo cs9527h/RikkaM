@@ -469,4 +469,87 @@ class Rm4NativeRichMediaTest {
         assertTrue((segments.first() as Rm4RichSegment.Markdown).text.contains("```txt\n$$\n```"))
         assertEquals("2+2", components(input).single().text)
     }
+
+    @Test
+    fun `mermaid flowchart keeps branch and merge edges instead of flattening`() {
+        val markdown = """
+            ```mermaid
+            flowchart TD
+                A[开始] --> B{是否过压}
+                B -->|是| C[关断保护]
+                B -->|否| D[正常输出]
+                C --> E[结束]
+                D --> E
+            ```
+        """.trimIndent()
+        val flow = components(markdown).filter { it.normalizedType == "flow" }.single()
+        val decision = flow.items.first { it.title == "是否过压" }
+        // 分支去向与条件都保留，而不是只剩节点顺序。
+        assertTrue(decision.text, decision.text.contains("是 → 关断保护"))
+        assertTrue(decision.text, decision.text.contains("否 → 正常输出"))
+        val shutdown = flow.items.first { it.title == "关断保护" }
+        assertTrue(shutdown.text, shutdown.text.contains("是否过压（是）"))
+        // 汇合节点保留全部入边来源，不被最后一条覆盖。
+        val end = flow.items.first { it.title == "结束" }
+        assertTrue(end.text, end.text.contains("关断保护"))
+        assertTrue(end.text, end.text.contains("正常输出"))
+    }
+
+    @Test
+    fun `mermaid flowchart late label definition replaces bare id`() {
+        val markdown = """
+            ```mermaid
+            flowchart LR
+                A --> B
+                B[处理完成]
+                B --> C[输出]
+            ```
+        """.trimIndent()
+        val flow = components(markdown).filter { it.normalizedType == "flow" }.single()
+        assertEquals(listOf("A", "处理完成", "输出"), flow.items.map { it.title })
+    }
+
+    @Test
+    fun `mermaid mindmap keeps nodes deeper than three levels`() {
+        val markdown = """
+            ```mermaid
+            mindmap
+              root((电路))
+                定律
+                  欧姆定律
+                    电阻
+                      线性电阻
+                      非线性电阻
+                    电导
+                方法
+                  节点法
+            ```
+        """.trimIndent()
+        val mind = components(markdown).filter { it.normalizedType == "mindmap" }.single()
+        val laws = mind.items.first { it.title == "定律" }
+        val ohm = laws.items.first { it.title == "欧姆定律" }
+        // 第四、五层节点不静默丢弃，层级以嵌套文本保留。
+        assertTrue(ohm.text, ohm.text.contains("电阻（线性电阻、非线性电阻）"))
+        assertTrue(ohm.text, ohm.text.contains("电导"))
+    }
+
+    @Test
+    fun `markdown table keeps code span pipes and escaped pipes in one cell`() {
+        val markdown = "| 表达式 | 说明 |\n| --- | --- |\n| `a|b` | 取值 \\| 范围 |\n| 普通 | 值 |"
+        val table = components(markdown).filter { it.normalizedType == "table" }.single()
+        assertEquals(2, table.columns.size)
+        assertEquals("`a|b`", table.rows[0][0])
+        assertEquals("取值 | 范围", table.rows[0][1])
+        assertEquals(listOf("普通", "值"), table.rows[1])
+    }
+
+    @Test
+    fun `delimited table keeps quoted commas inside one cell`() {
+        val markdown = "```rm4-table\n名称,说明\n\"电阻,电容\",\"含 \"\"引号\"\" 的值\"\n电感,普通值\n```"
+        val table = components(markdown).filter { it.normalizedType == "table" }.single()
+        assertEquals(listOf("名称", "说明"), table.columns)
+        assertEquals("电阻,电容", table.rows[0][0])
+        assertEquals("含 \"引号\" 的值", table.rows[0][1])
+        assertEquals(listOf("电感", "普通值"), table.rows[1])
+    }
 }

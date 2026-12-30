@@ -39,7 +39,6 @@
     <string name="file_manager_shared_warning">هذا الملف مشترك. سيؤثر حذفه على جميع المساعدين الذين يستخدمونه.</string>
     <string name="file_manager_clean_scope">تُعالج فقط الملفات المطابقة للبحث وعوامل التصفية الحالية.</string>
     <string name="file_manager_clean_unused">تنظيف الملفات غير المرتبطة بأي مساعد فقط</string>
-    <string name="file_manager_clean_unused_hint">يُنصح بالاحتفاظ بالملفات التي تشير إليها المحادثات.</string>
     <string name="file_manager_clean_summary">عدد الملفات المحددة: %1$d · %2$s</string>
     <string name="file_manager_clean_confirm">هل تريد تنظيف هذه الملفات وعددها %1$d؟</string>
     <string name="file_manager_clean_warning">تُحذف الملفات المحددة فقط إذا لم تتغير ولم تعد مستخدمة. وتُحفظ الملفات المستخدمة أو التي يتعذر التحقق منها.</string>

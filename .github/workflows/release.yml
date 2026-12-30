@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERSION: '4.4.1'
+  VERSION: '4.4.4'
   EXPECTED_CERT_SHA256: 'e4b90a5f274074e2d8dbfa4d68226c0941635b6792716b89fd805a2318f2c94a'
 
 jobs:
@@ -142,7 +142,7 @@ jobs:
       - name: Unit tests
         run: |
           chmod +x ./gradlew
-          bash scripts/ci/gradle-retry.sh ./gradlew testDebugUnitTest :telemetry:testDebugUnitTest :app:testGithubDebugUnitTest --stacktrace --no-daemon
+          bash scripts/ci/gradle-retry.sh ./gradlew testDebugUnitTest :app:testGithubDebugUnitTest --stacktrace --no-daemon
       - name: Upload unit and static verification reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -217,7 +217,7 @@ jobs:
           [ "$size" -le 25000000 ] || { echo "::error::Universal APK exceeds 25 MB"; exit 1; }
           test -x "$APKANALYZER"
           test "$("$APKANALYZER" manifest version-name "$apk")" = "$VERSION"
-          test "$("$APKANALYZER" manifest version-code "$apk")" -gt 125
+          test "$("$APKANALYZER" manifest version-code "$apk")" -gt 126
           base=$(basename "$apk")
           abis=$(unzip -l "$apk" | awk '{print $4}' | grep -o 'lib/[^/]*/' | cut -d/ -f2 | sort -u | tr '\n' ' ')
           echo "--- $base abis: $abis"
@@ -462,37 +462,6 @@ jobs:
           if [[ "$VERSION" != *-* && "${PRERELEASE:-false}" != "true" ]]; then
             [ -n "${MIRROR_SSH_KEY:-}" ] || { echo "::error::Domestic mirror credentials missing; stable release blocked"; exit 1; }
           fi
-
-      - name: Register release version before it is downloadable
-        # APK 一旦能从 GitHub 下载，用户就可能立刻打开并上报；必须先把版本写进服务端
-        # released_versions，否则这次上报会被当成未登记版本丢弃，当天也不会重试。
-        if: steps.gate.outputs.publish == 'true' && !contains(env.VERSION, '-')
-        env:
-          MIRROR_SSH_KEY: ${{ secrets.MIRROR_SSH_KEY }}
-          MIRROR_HOST: ${{ secrets.MIRROR_HOST }}
-        run: |
-          set -euo pipefail
-          [ -n "${MIRROR_SSH_KEY:-}" ] || { echo "::error::Domestic mirror credentials missing; cannot register release"; exit 1; }
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$MIRROR_SSH_KEY" > ~/.ssh/id_mirror && chmod 600 ~/.ssh/id_mirror
-          HOST="${MIRROR_HOST:-root@8.133.167.195}"
-          {
-            echo "Host ${HOST#*@}"
-            echo "  IdentityFile ~/.ssh/id_mirror"
-            echo "  StrictHostKeyChecking accept-new"
-            echo "  UserKnownHostsFile ~/.ssh/known_hosts_mirror"
-            echo "  ConnectTimeout 20"
-          } >> ~/.ssh/config
-          ssh "$HOST" "VERSION='$VERSION' bash -s" <<'PY'
-          set -euo pipefail
-          TOKEN=$(sed -n 's/^TELEMETRY_ADMIN_TOKEN=//p' /opt/rm-telemetry/.env)
-          test -n "$TOKEN" || { echo 'server missing TELEMETRY_ADMIN_TOKEN'; exit 1; }
-          curl --fail --silent --show-error --retry 3 \
-            -X POST http://127.0.0.1:18080/admin/api/releases \
-            -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-            -d "{\"version\":\"$VERSION\",\"released_at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}"
-          echo
-          PY
 
       - name: Publish verified release
         if: steps.gate.outputs.publish == 'true'

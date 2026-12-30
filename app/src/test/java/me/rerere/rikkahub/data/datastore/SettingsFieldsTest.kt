@@ -76,6 +76,19 @@ class SettingsFieldsTest {
     }
 
     @Test
+    fun `legacy developer mode key is ignored without breaking stored preferences`() {
+        // 旧版本会落盘 developer_mode；精简后该功能已删除，旧键必须被安全忽略而不是导致读取失败。
+        val preferences = mutablePreferencesOf().apply {
+            this[androidx.datastore.preferences.core.booleanPreferencesKey("developer_mode")] = true
+            this[SettingsStore.THEME_ID] = "legacy-theme"
+        }
+
+        val settings = preferences.toSettings()
+
+        assertEquals("legacy-theme", settings.themeId)
+    }
+
+    @Test
     fun `missing keys read as first launch values`() {
         val settings = emptyPreferences().toSettings()
 
@@ -131,7 +144,6 @@ private val SAMPLE = Settings(
     defaultAssistantMigrated = true,
     themeId = "custom",
     customThemes = listOf(CustomTheme(id = "theme", name = "Theme")),
-    developerMode = true,
     displaySetting = DisplaySetting(userNickname = "me"),
     networkSetting = NetworkSetting(userAgent = "agent"),
     favoriteModels = listOf(id(30)),
@@ -207,7 +219,6 @@ private val STORED_KEYS = setOf(
     "custom_themes",
     "display_setting",
     "network_setting",
-    "developer_mode",
     "favorite_models",
     "chat_model",
     "fast_model",

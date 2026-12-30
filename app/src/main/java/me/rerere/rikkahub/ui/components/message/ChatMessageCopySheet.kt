@@ -81,7 +81,7 @@ fun ChatMessageCopySheet(
                         onDismissRequest()
                     }
                 ) {
-                    Icon(HugeIcons.Cancel01, null)
+                    Icon(HugeIcons.Cancel01, contentDescription = stringResource(R.string.common_close))
                 }
 
                 Text(

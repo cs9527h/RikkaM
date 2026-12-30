@@ -79,7 +79,7 @@ fun LogPage() {
                             logs = Logging.getRecentLogs()
                         }
                     ) {
-                        Icon(HugeIcons.Delete01, null)
+                        Icon(HugeIcons.Delete01, contentDescription = stringResource(R.string.clear))
                     }
                 },
                 scrollBehavior = scrollBehavior,

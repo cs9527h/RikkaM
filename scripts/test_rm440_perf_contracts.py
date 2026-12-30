@@ -41,11 +41,6 @@ LOCALES = [
     "values-th",
 ]
 
-NEW_STRINGS = {
-    "developer_latency_trace_title",
-    "developer_latency_trace_desc",
-}
-
 # 生产链路里允许出现的轨迹打点文件（避免把测试/遥测文件误算进来）
 TRACE_SOURCES = [CHAT_VM, CHAT_SERVICE, REQUEST_FACTORY, RENDERER]
 
@@ -62,92 +57,18 @@ def strings(locale: str) -> dict[str, str]:
     }
 
 
-class TraceWiringContractTest(unittest.TestCase):
-    def test_send_tap_marked_at_chat_vm_entry(self) -> None:
-        vm = read(CHAT_VM)
-        self.assertIn("Rm422LatencyTrace.begin(", vm)
-        self.assertIn("Stage.SEND_TAP", vm)
-        # 发送入口用会话 id + 队首消息 id 构造稳定标识
-        self.assertIn("Rm422LatencyTrace.turnId(", vm)
+class RemovedDeveloperTraceContractTest(unittest.TestCase):
+    """4.4.2 精简：开发者模式耗时轨迹及其设置项必须保持删除状态。"""
 
-    def test_service_chain_stages_wired(self) -> None:
-        service = read(CHAT_SERVICE)
-        for stage in (
-            "Stage.CONTEXT_ASSEMBLY",
-            "Stage.REQUEST_SENT",
-            "Stage.FIRST_REASONING_TOKEN",
-            "Stage.FIRST_CONTENT_TOKEN",
-            "Stage.REASONING_DONE",
-            "Stage.CONTENT_DONE",
-        ):
-            self.assertIn(stage, service)
-        # 正常/取消/失败都收口到 finish
-        self.assertIn("Rm422LatencyTrace.finish(traceTurn)", service)
-        self.assertIn("Rm422LatencyTrace.ensureBegin(traceTurn)", service)
+    def test_trace_implementation_and_ui_removed(self) -> None:
+        self.assertFalse(TRACE.exists())
+        self.assertFalse(DEVELOPER_PAGE.exists())
 
-    def test_system_prompt_stage_marked_in_factory(self) -> None:
-        factory = read(REQUEST_FACTORY)
-        self.assertIn("Stage.SYSTEM_PROMPT", factory)
-        self.assertIn("traceTurnId: String? = null", factory)
-        self.assertIn("turn.traceTurnId", factory)
-
-    def test_parse_render_visible_stages_wired(self) -> None:
-        renderer = read(RENDERER)
-        self.assertIn("Stage.RICH_PARSE", renderer)
-        self.assertIn("Stage.RENDER_FRAME", renderer)
-        self.assertIn("Stage.FIRST_VISIBLE_RENDER", renderer)
-
-    def test_mark_calls_carry_no_message_body_or_prompt(self) -> None:
-        # 打点只允许传 turnId 与阶段枚举；不得把正文/提示词/参数/路径/Key 带进轨迹。
-        call_pattern = re.compile(r"Rm422LatencyTrace\.mark\(([^)]*)\)")
-        for source in TRACE_SOURCES:
+    def test_removed_trace_is_not_wired_back(self) -> None:
+        for source in TRACE_SOURCES + [APP_ROOT, SETTINGS]:
             text = read(source)
-            for call in call_pattern.finditer(text):
-                args = [arg.strip() for arg in call.group(1).split(",") if arg.strip()]
-                self.assertEqual(2, len(args), f"{source.name} 打点参数个数异常: {call.group(0)}")
-                self.assertTrue(
-                    args[1].startswith("Rm422LatencyTrace.Stage."),
-                    f"{source.name} 第二参不是阶段枚举: {call.group(0)}",
-                )
-
-    def test_trace_model_stores_no_content(self) -> None:
-        trace = read(TRACE)
-        # 快照数据类只含阶段、耗时、哈希
-        self.assertIn("data class StageMark(", trace)
-        self.assertIn("data class TurnSnapshot(", trace)
-        # 轨迹模型本身不读正文、不记 URL/Key，也不写日志正文
-        for banned in ("message.text", "systemPrompt", "apiKey", "URL(", "Log."):
-            self.assertNotIn(banned, trace)
-
-
-class DefaultOffAndSettingsContractTest(unittest.TestCase):
-    def test_trace_default_disabled_and_early_exit(self) -> None:
-        trace = read(TRACE)
-        self.assertIn("private val enabled = AtomicBoolean(false)", trace)
-        # 关闭时 begin/mark/finish 先判开关，连时钟都不读
-        for entry in ("fun begin(", "fun mark(", "fun finish(", "fun ensureBegin("):
-            self.assertIn(entry, trace)
-        self.assertIn("if (!enabled.get()) return", trace)
-
-    def test_setting_default_false_and_restored_at_startup(self) -> None:
-        settings = read(SETTINGS)
-        self.assertIn("val enableLatencyTrace: Boolean = false", settings)
-
-        app = read(APP_ROOT)
-        self.assertIn("Rm422LatencyTrace.setEnabled(", app)
-        self.assertIn("settings.displaySetting.enableLatencyTrace", app)
-
-        developer = read(DEVELOPER_PAGE)
-        self.assertIn("enableLatencyTrace", developer)
-        self.assertIn("settingsStore.update", developer)
-
-    def test_no_new_default_model_request(self) -> None:
-        # 轨迹接线只在既有请求链路打点；UI 路径（发送入口/渲染）不得新增 provider/generateText/默认模型调用。
-        ui_sources = [CHAT_VM, RENDERER]
-        for source in ui_sources:
-            text = read(source)
-            for banned in ("generateText(", "chatCompletions(", "completions.create"):
-                self.assertNotIn(banned, text, f"{source.name} 出现新的模型请求: {banned}")
+            for banned in ("Rm422LatencyTrace", "enableLatencyTrace"):
+                self.assertNotIn(banned, text, f"{source.name} 仍保留已删除的耗时轨迹: {banned}")
 
 
 class PromptAndToolGateContractTest(unittest.TestCase):
@@ -168,23 +89,15 @@ class PromptAndToolGateContractTest(unittest.TestCase):
         self.assertIn('systemPrompt = { _, _ -> "" }', tool)
 
 
-class PerfStringsContractTest(unittest.TestCase):
-    def test_new_strings_present_in_every_locale(self) -> None:
+class RemovedDeveloperStringsContractTest(unittest.TestCase):
+    def test_developer_and_telemetry_strings_removed_in_every_locale(self) -> None:
         for locale in LOCALES:
             keys = strings(locale)
-            missing = NEW_STRINGS - set(keys)
-            self.assertEqual(set(), missing, f"{locale} 缺少字符串: {missing}")
-
-    def test_non_english_locales_are_not_english_placeholder(self) -> None:
-        base = strings("values")
-        for locale in LOCALES[1:]:
-            translated = strings(locale)
-            for key in NEW_STRINGS:
-                self.assertNotEqual(
-                    base[key],
-                    translated[key],
-                    f"{locale} 的 {key} 仍是英文占位",
-                )
+            leftovers = sorted(
+                key for key in keys
+                if key.startswith(("developer_", "feedback_", "setting_telemetry"))
+            )
+            self.assertEqual([], leftovers, f"{locale} 仍有已删除功能文案: {leftovers}")
 
 
 if __name__ == "__main__":

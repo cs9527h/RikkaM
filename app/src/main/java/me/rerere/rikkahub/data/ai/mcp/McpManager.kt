@@ -37,7 +37,6 @@ import me.rerere.rikkahub.data.ai.execution.UnifiedExecutionGateway
 import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.files.saveUploadFromBytes
 import me.rerere.rikkahub.data.model.Assistant
-import me.rerere.rikkahub.utils.FeatureUsageRecorder
 import me.rerere.rikkahub.utils.JsonInstant
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
@@ -132,8 +131,6 @@ class McpManager(
     }
 
     suspend fun callTool(serverId: Uuid, toolName: String, args: JsonObject): List<UIMessagePart> {
-        // #638 feature_use_count：只记「调用了 MCP 工具」这个固定分类，不记服务器名/工具名
-        FeatureUsageRecorder.record(FeatureUsageRecorder.FeatureUse.MCP_TOOL)
         var mappedParts: List<UIMessagePart>? = null
         var callFailure: Throwable? = null
         val serverName = settingsStore.settingsFlow.value.mcpServers

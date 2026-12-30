@@ -21,7 +21,6 @@ on:
           - provider
           - ai
           - app
-          - telemetry
           - lint-unit
       filter:
         description: "可选 --tests 过滤（留空跑整模块）"
@@ -87,7 +86,6 @@ jobs:
               ;;
             ai) task=:ai:testDebugUnitTest ;;
             app) task=:app:testGithubDebugUnitTest ;;
-            telemetry) task=:telemetry:testDebugUnitTest ;;
             speech) task=:speech:testDebugUnitTest ;;
             lint-unit)
               # 只跑与代码质量相关的 lint 变体任务，不跑整套 lintGithubDebug
@@ -119,7 +117,6 @@ jobs:
           path: |
             ai/build/test-results/**
             app/build/test-results/**
-            telemetry/build/test-results/**
             app/build/reports/lint-results*
           if-no-files-found: warn
           retention-days: 5

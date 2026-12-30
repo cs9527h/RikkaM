@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.crossfade
@@ -66,8 +67,11 @@ fun ZoomableAsyncImage(
             maxWidthPx = screenWidthPx,
         )
     }
+    val cachePolicy = coilCachePolicyFor(model)
     val coilModel = ImageRequest.Builder(context)
         .data(model)
+        .memoryCachePolicy(cachePolicy)
+        .diskCachePolicy(cachePolicy)
         // 明确的解码盒 + INEXACT：解码器按盒裁剪，不再按原图尺寸分配位图
         .size(decodeBox.width, decodeBox.height)
         .scale(Scale.FIT)
@@ -128,3 +132,15 @@ fun ZoomableAsyncImage(
         }
     }
 }
+
+/**
+ * data URI 不进 Coil 缓存：流式生成图片时每个不完整片段都是一个不同的超长 data URI，
+ * 若按默认策略缓存，会以完整 base64 串为键把内存/磁盘缓存逐帧填满并挤掉正常图片；
+ * 且 data URI 自带数据、无网络成本，禁用缓存只多一次本地解码。普通 URL/文件保持默认缓存。
+ */
+internal fun coilCachePolicyFor(model: String?): CachePolicy =
+    if (model != null && model.startsWith("data:", ignoreCase = true)) {
+        CachePolicy.DISABLED
+    } else {
+        CachePolicy.ENABLED
+    }

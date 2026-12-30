@@ -333,18 +333,6 @@ PYREMOTE
   timeout 120 scp "$OUT_DIR/rebuild-manifest.py" "$HOST:/tmp/rebuild-manifest.py"
   timeout 180 ssh "$HOST" "python3 /tmp/rebuild-manifest.py && chown www-data:www-data /var/www/updates/manifest.json && chmod 644 /var/www/updates/manifest.json"
 
-  # 4) 把这次发布登记到统计服务，否则新版本客户端的 ping 会被"未登记版本"闸门丢弃
-  #    （#817）。令牌只从服务器自己的 .env 读，不进日志、不进仓库。
-  if [[ "$VERSION" != *-* ]]; then
-    PUBLISHED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    timeout 120 ssh "$HOST" "set -e; TOKEN=\$(sed -n 's/^TELEMETRY_ADMIN_TOKEN=//p' /opt/rm-telemetry/.env); \
-      test -n \"\$TOKEN\" || { echo 'ERROR: 服务器 .env 缺 TELEMETRY_ADMIN_TOKEN'; exit 1; }; \
-      curl --fail --silent --show-error --retry 3 -o /dev/null -w 'release-registered %{http_code}\n' \
-        -X POST http://127.0.0.1:18080/admin/api/releases \
-        -H \"Authorization: Bearer \$TOKEN\" -H 'Content-Type: application/json' \
-        -d '{\"version\":\"$VERSION\",\"released_at\":\"$PUBLISHED_AT\"}'"
-  fi
-
   echo "已上传到 $HOST:/var/www/updates 并重建 manifest。"
 else
   echo "生成完毕，未部署。部署：bash scripts/publish_update_mirror.sh $VERSION dist/$CANONICAL_NAME --deploy"
