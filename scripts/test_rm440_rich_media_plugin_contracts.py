@@ -67,9 +67,10 @@ def strings(locale: str) -> dict[str, str]:
 class RichMediaPluginPromptContractTest(unittest.TestCase):
     def test_default_plain_chat_does_not_inject_protocol_prompt(self) -> None:
         request = read(CHAT_REQUEST)
-        # 协议提示词只在声明式兼容模式 + 全局开关 + CHAT 模型时注入
+        # 协议提示词只在声明式兼容模式 + 全局开关 + CHAT + 无 TOOL 能力模型时注入
         self.assertIn(
-            "if (enableRichUi && richMediaDeclarativeCompat && ModelType.CHAT == model.type)",
+            "if (enableRichUi && richMediaDeclarativeCompat && ModelType.CHAT == model.type &&\n"
+            "        ModelAbility.TOOL !in model.abilities",
             request,
         )
         self.assertIn("richMediaDeclarativeCompat: Boolean = false", request)
