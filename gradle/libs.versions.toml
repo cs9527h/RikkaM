@@ -51,7 +51,10 @@ profileinstaller = "1.4.1"
 ktor = "3.6.1"
 jmdns = "3.6.5"
 slf4j = "2.0.18"
-sqlite-android = "-SNAPSHOT"
+# 上游 rikkahub/sqlite-android 无 tag，JitPack 的 "-SNAPSHOT" 解析为 master 最新提交（可变，
+# 构建不可复现）；pin 到完整 commit SHA（JitPack 按 commit 构建），与 pin 前 -SNAPSHOT
+# 解析到的 master HEAD 一致。升级时换成新的完整 SHA 并跑数据库迁移/备份仪器化测试。
+sqlite-android = "80cedc8888df2fe1d22d7f9bf8d9287f621624be"
 termux = "0.118.0"
 jsch = "2.28.8"
 bouncycastle = "1.86"

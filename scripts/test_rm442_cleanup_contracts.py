@@ -99,10 +99,12 @@ class RemovedFeaturesContract(unittest.TestCase):
         self.assertIn("LegacySlimmingPurge.purge", app)
 
     def test_baseline_profiles_have_no_removed_feature_symbols(self) -> None:
-        # startup-prof.txt 仍含一行 getDeveloperMode 残留：该文件 6.4MB，超过连接器
-        # 推送上限，须随下次 baseline profile 重新生成一并清理（无功能危害）。
+        # startup-prof.txt 中一行 getDeveloperMode 残留已手工删除（profile 只是预编译
+        # 提示，删已删方法的规则无功能危害）；这不是重新生成，两份 profile 仍是旧生成物，
+        # 下次正规重新生成时应整体刷新。守卫对两份文件都生效。
         for rel in (
             "app/src/main/generated/baselineProfiles/baseline-prof.txt",
+            "app/src/main/generated/baselineProfiles/startup-prof.txt",
         ):
             text = read(rel)
             for token in ("getDeveloperMode", "me/rerere/telemetry", "DeveloperOptions"):
