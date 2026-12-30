@@ -4096,10 +4096,16 @@ private fun RichImages(block: Rm4RichBlock) {
     }
 }
 
+private val RICH_TABLE_BR = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
+
 @Composable
 private fun RichTableCell(text: String, modifier: Modifier, header: Boolean) {
-    if (text.contains('$') || text.contains("\\")) {
-        RichMarkdown(content = text, modifier = modifier)
+    // 表格自动转换后单元格仍是 Markdown：公式/加粗/代码段/链接/<br> 换行都要按
+    // Markdown 渲染，否则会把 **、``、`[text](url)`、<br> 原样显示给用户。
+    val needsMarkdown = text.contains('$') || text.contains("\\") || text.contains("**") ||
+        text.contains('`') || text.contains("](") || text.contains("<br", ignoreCase = true)
+    if (needsMarkdown) {
+        RichMarkdown(content = text.replace(RICH_TABLE_BR, "  \n"), modifier = modifier)
     } else {
         Text(
             text = text,
@@ -4224,14 +4230,37 @@ private fun RichMindMap(block: Rm4RichBlock) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value)) {
                     if (branch.title.isNotBlank()) Text(branch.title, fontWeight = FontWeight.SemiBold)
                     if (branch.text.isNotBlank()) RichMarkdown(content = branch.text)
-                    branch.items.forEach { leaf ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value)) {
-                            Text("•", color = MaterialTheme.colorScheme.primary)
-                            Text(leaf.text.ifBlank { leaf.title }, style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
+                    branch.items.forEach { leaf -> RichMindMapLeaf(leaf, depth = 0) }
                 }
             }
+        }
+    }
+}
+
+/**
+ * 思维导图叶子：title 与 text 同时存在时都显示（此前只显示 text，Mermaid 转换出的
+ * 第二层节点名会被其子节点文本顶掉）；协议里叶子再嵌 items 时递归缩进显示，不丢层级。
+ */
+@Composable
+private fun RichMindMapLeaf(leaf: Rm4RichBlock, depth: Int) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(RmSpace.Sm.value),
+        modifier = Modifier.padding(start = (depth * 16).dp),
+    ) {
+        Text("•", color = MaterialTheme.colorScheme.primary)
+        Column(verticalArrangement = Arrangement.spacedBy(RmSpace.Xs.value / 2)) {
+            val heading = leaf.title.ifBlank { leaf.text }
+            if (heading.isNotBlank()) {
+                Text(heading, style = MaterialTheme.typography.bodyMedium)
+            }
+            if (leaf.title.isNotBlank() && leaf.text.isNotBlank()) {
+                Text(
+                    leaf.text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            leaf.items.forEach { child -> RichMindMapLeaf(child, depth = depth + 1) }
         }
     }
 }

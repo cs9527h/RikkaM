@@ -600,14 +600,48 @@ object Rm4NativeRichMedia {
         val cells = mutableListOf<String>()
         val current = StringBuilder()
         var inInlineMath = false
-        var escaped = false
-        for (ch in body) {
+        var codeTicks = 0 // 0 = 不在代码段内；>0 = 开启代码段的反引号个数
+        var i = 0
+        while (i < body.length) {
+            val ch = body[i]
             when {
-                escaped -> { current.append(ch); escaped = false }
-                ch == '\\' -> { current.append(ch); escaped = true }
-                ch == '$' -> { inInlineMath = !inInlineMath; current.append(ch) }
-                ch == '|' && !inInlineMath -> { cells += current.toString().trim(); current.clear() }
-                else -> current.append(ch)
+                ch == '\\' && i + 1 < body.length -> {
+                    val next = body[i + 1]
+                    // 公式/代码段内的 \| 是 LaTeX 范数或字面内容，保留反斜杠；
+                    // 普通文本里的 \| 是 GFM 转义分隔符，还原为 |，否则单元格会多出反斜杠。
+                    if (next == '|' && !inInlineMath && codeTicks == 0) {
+                        current.append('|')
+                    } else {
+                        current.append(ch).append(next)
+                    }
+                    i += 2
+                }
+                ch == '`' -> {
+                    var run = 0
+                    while (i + run < body.length && body[i + run] == '`') run++
+                    repeat(run) { current.append('`') }
+                    // 代码段内的 | 是字面内容（如 `a|b`），不能当列分隔符切开导致整行错列。
+                    codeTicks = when {
+                        codeTicks == 0 -> run
+                        run == codeTicks -> 0
+                        else -> codeTicks
+                    }
+                    i += run
+                }
+                ch == '$' && codeTicks == 0 -> {
+                    inInlineMath = !inInlineMath
+                    current.append(ch)
+                    i++
+                }
+                ch == '|' && !inInlineMath && codeTicks == 0 -> {
+                    cells += current.toString().trim()
+                    current.clear()
+                    i++
+                }
+                else -> {
+                    current.append(ch)
+                    i++
+                }
             }
         }
         cells += current.toString().trim()
@@ -618,7 +652,7 @@ object Rm4NativeRichMedia {
         if (payload.length > Rm4RichProtocol.MAX_BYTES) return null
         val delimiter = if (payload.lines().any { it.contains('\t') }) '\t' else ','
         val rows = payload.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { line ->
-            line.split(delimiter).map { cell -> cell.trim().trim('"') }
+            splitDelimitedRow(line, delimiter)
         }
         if (rows.size !in 2..(Rm4RichProtocol.MAX_BLOCKS + 1)) return null
         val cols = rows.maxOf { it.size }
@@ -627,6 +661,43 @@ object Rm4NativeRichMedia {
         val body = rows.drop(1).map { row -> List(cols) { row.getOrNull(it).orEmpty() } }
         val doc = Rm4RichDocument(blocks = listOf(Rm4RichBlock(type = "table", columns = header, rows = body)))
         return doc.takeIf { Rm4RichProtocol.validate(it) == null }
+    }
+
+    /**
+     * CSV/TSV 行切分：引号包裹的字段内分隔符是字面内容（如 "a,b"），"" 是转义引号。
+     * 此前按分隔符裸切会把带逗号的单元格拆成两列并错位整行。
+     */
+    private fun splitDelimitedRow(line: String, delimiter: Char): List<String> {
+        val cells = mutableListOf<String>()
+        val current = StringBuilder()
+        var inQuotes = false
+        var i = 0
+        while (i < line.length) {
+            val ch = line[i]
+            when {
+                inQuotes && ch == '"' && i + 1 < line.length && line[i + 1] == '"' -> {
+                    current.append('"')
+                    i += 2
+                }
+                ch == '"' && (inQuotes || current.isBlank()) -> {
+                    // 字段首尾的包裹引号不进入内容；字段中间的引号按字面保留（见 else 分支）。
+                    if (!inQuotes) current.clear()
+                    inQuotes = !inQuotes
+                    i++
+                }
+                ch == delimiter && !inQuotes -> {
+                    cells += current.toString().trim()
+                    current.clear()
+                    i++
+                }
+                else -> {
+                    current.append(ch)
+                    i++
+                }
+            }
+        }
+        cells += current.toString().trim()
+        return cells
     }
 
     private fun isKeyValueBullet(line: String): Boolean = keyValueBullet.matches(line)
@@ -666,7 +737,10 @@ object Rm4NativeRichMedia {
     private fun parseFlowchart(payload: String): Rm4RichBlock? {
         val lines = payload.lines().map { it.trim() }.filter { it.isNotEmpty() }.drop(1)
         val labels = linkedMapOf<String, String>()
-        val edgeLabels = mutableMapOf<String, String>()
+        // 边必须完整保留：此前只按节点出现顺序压成线性步骤、且每个目标节点只留最后一条
+        // 入边标签，分支（一个节点多条出边）与汇合（多条入边）在渲染时全部丢失。
+        data class FlowEdge(val from: String, val to: String, val label: String)
+        val edges = mutableListOf<FlowEdge>()
         val arrows = flowArrow
         fun cleanLabel(raw: String): Pair<String, String>? {
             val t = raw.trim().trimEnd(';').trim()
@@ -680,34 +754,58 @@ object Rm4NativeRichMedia {
             // 裸文本节点允许作为步骤标题，用文本本身作 id。
             return t.trim('"', '\'') to t.trim('"', '\'')
         }
+        fun register(node: Pair<String, String>) {
+            val existing = labels[node.first]
+            // 先以裸 id 出现、后带标签定义时（A --> B 后写 B[标签]），后定义的标签生效；
+            // 已有真实标签不被后续裸引用覆盖。
+            if (existing == null || (existing == node.first && node.second != node.first)) {
+                labels[node.first] = node.second
+            }
+        }
         for (line in lines) {
             if (line.startsWith("subgraph") || line == "end" || line.startsWith("classDef") || line.startsWith("style") || line.startsWith("click") || line.startsWith("direction")) continue
             val parts = arrows.split(line).map { it.trim() }.filter { it.isNotEmpty() }
             if (parts.size < 2) {
-                cleanLabel(line)?.let { (id, label) -> labels.putIfAbsent(id, label) }
+                cleanLabel(line)?.let(::register)
                 continue
             }
             for (index in 0 until parts.size - 1) {
                 val leftRaw = parts[index]
                 val rightRaw = parts[index + 1]
                 val left = cleanLabel(leftRaw.substringBefore('|').trim()) ?: continue
-                val rightClean = rightRaw.removePrefix("|").let { raw ->
-                    if (raw.startsWith("|")) raw.substringAfter('|', raw).trim() else raw
-                }
                 // 处理 `A -->|是| B` 这种标准边标签写法。
-                val edgeText = flowEdgeLabel.find(rightRaw)?.groupValues?.getOrNull(1)?.trim()
+                val edgeText = flowEdgeLabel.find(rightRaw)?.groupValues?.getOrNull(1)?.trim().orEmpty()
                 val rightToken = rightRaw.replace(flowLeadingEdgeLabel, "").trim()
                 val right = cleanLabel(rightToken) ?: continue
-                labels.putIfAbsent(left.first, left.second)
-                labels.putIfAbsent(right.first, right.second)
-                if (!edgeText.isNullOrBlank()) edgeLabels[right.first] = edgeText
+                register(left)
+                register(right)
+                val edge = FlowEdge(left.first, right.first, edgeText)
+                if (edge !in edges) edges += edge
+                // 边数失控时整块回退原始 Mermaid 文本，避免 O(n^2) 去重与超长说明文本。
+                if (edges.size > 200) return null
             }
         }
         if (labels.size < 2) return null
         if (labels.size > 20) return null
         val items = labels.map { (id, label) ->
-            val incoming = edgeLabels[id]?.let { "路径：$it" }.orEmpty()
-            Rm4RichBlock(type = "step", title = label, text = incoming)
+            val incoming = edges.filter { it.to == id }
+            val outgoing = edges.filter { it.from == id }
+            val notes = mutableListOf<String>()
+            // 汇合/带标签入边：写明来源与条件，线性步骤列表也能还原图结构。
+            if (incoming.size > 1 || incoming.any { it.label.isNotBlank() }) {
+                notes += "来自：" + incoming.joinToString("；") { edge ->
+                    val fromLabel = labels[edge.from] ?: edge.from
+                    if (edge.label.isBlank()) fromLabel else "$fromLabel（${edge.label}）"
+                }
+            }
+            // 分支：一个节点多条出边时写明各条件去向，避免被误读为顺序执行。
+            if (outgoing.size > 1) {
+                notes += "分支：" + outgoing.joinToString("；") { edge ->
+                    val toLabel = labels[edge.to] ?: edge.to
+                    if (edge.label.isBlank()) toLabel else "${edge.label} → $toLabel"
+                }
+            }
+            Rm4RichBlock(type = "step", title = label, text = notes.joinToString("\n"))
         }
         return Rm4RichBlock(type = "flow", items = items).takeIf {
             Rm4RichProtocol.validate(Rm4RichDocument(blocks = listOf(it))) == null
@@ -740,14 +838,34 @@ object Rm4NativeRichMedia {
             stack += indent to node
         }
         if (root.children.isEmpty()) return null
-        fun toBlock(node: MindNode, depth: Int): Rm4RichBlock {
-            val leaves = if (depth == 1) node.children.map { child ->
-                Rm4RichBlock(type = "leaf", title = child.text, text = child.children.takeIf { it.isNotEmpty() }?.joinToString(" · ") { it.text }.orEmpty())
-            } else emptyList()
-            val detail = if (depth > 1) "" else if (leaves.isEmpty()) node.children.joinToString(" · ", transform = { it.text }) else ""
-            return Rm4RichBlock(type = "branch", title = node.text, text = detail, items = leaves)
+        // 节点总数护栏（迭代计数）：深层节点折进文本后不计入 validate 的组件数，
+        // 无上限时 describe 递归与拼接都会失控；超限整块回退原始 Mermaid 文本。
+        var nodeCount = 0
+        val pending = mutableListOf(root)
+        while (pending.isNotEmpty()) {
+            val node = pending.removeAt(pending.lastIndex)
+            if (++nodeCount > 200) return null
+            pending += node.children
         }
-        val branches = root.children.map { toBlock(it, 1) }
+        // 深层节点递归保留：此前只取到第三层（branch>leaf>text），第四层起静默丢弃。
+        // 协议渲染只展开 branch/leaf 两级，故 leaf 以下用「父（子、子）」嵌套文本保全层级；
+        // 超出组件数/文本上限时 validate 失败，整块回退为原始 Mermaid 文本，不静默截断。
+        fun describe(node: MindNode): String =
+            if (node.children.isEmpty()) node.text
+            else node.text + "（" + node.children.joinToString("、") { describe(it) } + "）"
+        val branches = root.children.map { branch ->
+            Rm4RichBlock(
+                type = "branch",
+                title = branch.text,
+                items = branch.children.map { leaf ->
+                    Rm4RichBlock(
+                        type = "leaf",
+                        title = leaf.text,
+                        text = leaf.children.joinToString(" · ") { describe(it) },
+                    )
+                },
+            )
+        }
         return Rm4RichBlock(type = "mindmap", title = root.text, items = branches).takeIf {
             Rm4RichProtocol.validate(Rm4RichDocument(blocks = listOf(it))) == null
         }

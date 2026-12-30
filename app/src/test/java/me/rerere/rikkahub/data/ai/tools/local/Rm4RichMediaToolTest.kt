@@ -1,8 +1,12 @@
 package me.rerere.rikkahub.data.ai.tools.local
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import me.rerere.ai.core.InputSchema
@@ -94,5 +98,53 @@ class Rm4RichMediaToolTest {
             emptyList(),
         )
         assertEquals("", system)
+    }
+
+    @Test
+    fun `schema declares block field types required and enums`() {
+        val schema = tool.parameters() as InputSchema.Obj
+        assertEquals(listOf("blocks"), schema.required)
+        val blocks = schema.properties.getValue("blocks").jsonObject
+        assertEquals("array", (blocks.getValue("type") as JsonPrimitive).contentOrNull)
+        assertEquals("1", (blocks.getValue("minItems") as JsonPrimitive).contentOrNull)
+        val block = blocks.getValue("items").jsonObject
+        assertEquals(
+            listOf("type"),
+            block.getValue("required").jsonArray.map { (it as JsonPrimitive).contentOrNull },
+        )
+        val props = block.getValue("properties").jsonObject
+        // type 必须是枚举而非自由字符串，弱模型不能发明不存在的组件类型。
+        val types = props.getValue("type").jsonObject.getValue("enum").jsonArray
+            .map { (it as JsonPrimitive).contentOrNull }
+        assertTrue(types.toString(), "chart" in types && "science_calc" in types && "mindmap" in types)
+        assertTrue(types.toString(), "unsupported_kind" !in types)
+        // 数值字段声明为 number/integer，避免弱模型把 values/answer 写成字符串。
+        fun typeOf(name: String): String? =
+            (props.getValue(name).jsonObject.getValue("type") as JsonPrimitive).contentOrNull
+        assertEquals("string", typeOf("title"))
+        assertEquals("string", typeOf("expression"))
+        assertEquals("integer", typeOf("answer"))
+        assertEquals("array", typeOf("values"))
+        assertEquals(
+            "number",
+            (props.getValue("values").jsonObject.getValue("items").jsonObject
+                .getValue("type") as JsonPrimitive).contentOrNull,
+        )
+        assertEquals("array", typeOf("rows"))
+        assertEquals("object", typeOf("animation"))
+        // 嵌套对象声明必填：parameters/variables 要 name，outputs 要 name+expression。
+        fun requiredOf(name: String): List<String?> = props.getValue(name).jsonObject
+            .getValue("items").jsonObject.getValue("required").jsonArray
+            .map { (it as JsonPrimitive).contentOrNull }
+        assertEquals(listOf("name"), requiredOf("parameters"))
+        assertEquals(listOf("name"), requiredOf("variables"))
+        assertEquals(listOf("name", "expression"), requiredOf("outputs"))
+        // variables.control 是枚举。
+        val control = props.getValue("variables").jsonObject.getValue("items").jsonObject
+            .getValue("properties").jsonObject.getValue("control").jsonObject
+        assertEquals(
+            listOf("slider", "select", "input", "switch"),
+            (control.getValue("enum") as JsonArray).map { (it as JsonPrimitive).contentOrNull },
+        )
     }
 }
