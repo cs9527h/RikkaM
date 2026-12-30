@@ -1,3 +1,11 @@
+> **4.4.2 全面精简、代码审计与稳定性整改（Draft PR #881，未合并、未发布）**
+>
+> - 分支 `refactor/rm-slimming`，代码修复提交 `ff02fdae5`（文档收口提交随后追加），PR #881 保持 Draft；`master` 为 4.4.1/126，线上正式渠道仍为 4.4.0，未新建 Release、未改包名/签名/版本号。因本分支修改 `app/build.gradle.kts`，合并 master 会触发 push-master 自动发布门禁，未获正式发布授权前不得合并。
+> - 已完成：删除 `:telemetry` 模块与 `telemetry-server`、客户端反馈/开发者模式/匿名遥测/诊断与耗时轨迹/崩溃上传及入口设置文案；清理 9 套语言 1,233 行字符串、发布脚本/CI/官网/README 耦合；服务端删除 rm-telemetry/rm-feedback/rikkahub-backup 容器镜像卷、nginx 路由、cron/脚本/目录/旧备份，保留 weread-reader/weread-pilot healthy 与 `/updates/` 200；关闭过时 Draft PR #875。
+> - 实际修复：恢复 `RikkaHubApp` 的 `CrashHandler.markApplicationStart` + `CrashHandler.install`（清理误删导致的安全模式回归）并加守卫测试；修正 `SettingsFieldsTest` 期望键集并新增旧 `developer_mode` 键忽略兼容测试；`ToolCall.merge` 改用 `copy`、`FilesRoutes` 改用 `release()`；清除 baseline profile 残留 `getDeveloperMode`；修复 `RequestPrefixDiff` 测试辅助类归属。
+> - 规模：158 文件变更（删除 93、新增 1 守卫测试），+247/−20,053 行，删除 55 Kotlin（20 测试）、19 Python、8 文档、2 工作流、1,233 行多语言字符串。删除前基线 master `3607d6b79`；本地 Python 契约 **620 tests OK**（新增 8 个清理守卫）。
+> - 证据：`docs/rm442/ACCEPTANCE_REPORT.md`；服务器证据本机 `/home/user/ops/rm_cleanup_evidence/`；最终 CI 结果以 PR #881 checks 为准。未做新真机/外部 API/性能基准测量；既有历史未完成事项原样保留。4.4.1 正式发布仍未由本分支执行。
+>
 > **4.4.1 维护候选（Draft，未发布；线上正式版仍为 v4.4.0）**
 >
 > - 分支 `feat/rm-4.4.1-stability`，PR #880（Draft），版本 **4.4.1 / versionCode 126**；**未合并 master、未发布、官网/README/国内镜像/应用内更新顶部保持 4.4.0**。
