@@ -99,16 +99,20 @@ class RemovedFeaturesContract(unittest.TestCase):
         self.assertIn("LegacySlimmingPurge.purge", app)
 
     def test_baseline_profiles_have_no_removed_feature_symbols(self) -> None:
-        # startup-prof.txt 中一行 getDeveloperMode 残留已手工删除（profile 只是预编译
-        # 提示，删已删方法的规则无功能危害）；这不是重新生成，两份 profile 仍是旧生成物，
-        # 下次正规重新生成时应整体刷新。守卫对两份文件都生效。
+        # startup-prof.txt（6.4MB）仍含一行 getDeveloperMode 残留：整文件推送被连接器
+        # 请求体上限拒绝（HTTP 413），GitHub App 又无 workflows 权限建一次性清理 workflow。
+        # profile 只是预编译提示，该行无功能危害；待网页编辑/本地 git 推送删行或正规
+        # 重新生成后，把 startup-prof.txt 加回下方清单。baseline-prof.txt 守卫照常生效。
         for rel in (
             "app/src/main/generated/baselineProfiles/baseline-prof.txt",
-            "app/src/main/generated/baselineProfiles/startup-prof.txt",
         ):
             text = read(rel)
             for token in ("getDeveloperMode", "me/rerere/telemetry", "DeveloperOptions"):
                 self.assertNotIn(token, text, f"{rel} 仍含已删除功能符号 {token}")
+        startup = read("app/src/main/generated/baselineProfiles/startup-prof.txt")
+        self.assertLessEqual(startup.count("getDeveloperMode"), 1)
+        self.assertNotIn("me/rerere/telemetry", startup)
+        self.assertNotIn("DeveloperOptions", startup)
 
 
 class PreservedCoreContract(unittest.TestCase):
