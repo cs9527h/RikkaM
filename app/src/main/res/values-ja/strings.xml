@@ -2515,11 +2515,11 @@
 
   <string name="about_page_download_preparing">ダウンロードを準備中 %1$s</string>
   <string name="about_page_downloading_bytes">ダウンロード中 %1$s · %2$s</string>
-  <string name="about_page_downloading_percent">ダウンロード中 %1$s · %2$d%</string>
+  <string name="about_page_downloading_percent">ダウンロード中 %1$s · %2$d%%</string>
   <string name="about_page_verifying_package">更新パッケージを検証中 %1$s</string>
   <string name="about_page_package_ready">パッケージの準備ができました。タップしてインストールを続行</string>
   <string name="about_page_download_failed_hint">ダウンロード失敗。タップして再試行、またはブラウザからダウンロード</string>
-  <string name="about_page_idle_versioncode">versionCode %1$d · アップデートを確認</string>
+  <string name="about_page_idle_versioncode">versionCode %1$s · アップデートを確認</string>
   <string name="about_page_changelog_desc">内蔵の説明とリリース済みバージョン</string>
   <string name="about_page_changelog_title">更新履歴</string>
   <string name="about_page_contact_qq_desc">QQ で連絡</string>
@@ -2540,7 +2540,7 @@
   <string name="about_page_new_version">新しいバージョン %1$s があります</string>
   <string name="about_page_summary_default">システムインストーラに渡す前に SHA-256、パッケージ名、バージョン、署名を検証します。</string>
   <string name="about_page_downloaded_bytes">ダウンロード済み %1$s</string>
-  <string name="about_page_download_progress">%1$s / %2$s · %3$d%</string>
+  <string name="about_page_download_progress">%1$s / %2$s · %3$d%%</string>
   <string name="about_page_source"> · 提供元 %1$s</string>
   <string name="about_page_connecting_source">ダウンロード元に接続中…</string>
   <string name="about_page_verifying_integrity">SHA-256、パッケージ名、バージョン、署名を検証中…</string>

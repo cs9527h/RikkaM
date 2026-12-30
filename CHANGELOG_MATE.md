@@ -8,6 +8,16 @@
 
 # Mate · 更新日志
 
+## 4.4.1 — 4.4.0 反馈修复与稳定性维护（2026-12-30 正式发布）
+
+- 修复关于/更新页 `String.format` 闪退两条路径：九语言下载进度文案裸 `%` 改为 `%%`；`about_page_idle_versioncode` 九语言由 `%1$d` 改为 `%1$s` 匹配 `BuildConfig.VERSION_CODE` 的 String 类型；新增 S005 静态门禁与 `StringFormatSafetyTest`、`PageSurfaceCoverageTest` 关于页真实渲染。
+- 修复启用渐变/图片背景时聊天页顶栏叠加白色渐变遮挡的问题，顶栏恢复透明；`gradient-chat.png` 为真实启用渐变后的模拟器截图。
+- 修复关于页 `EmojiBurstHost` 空场仍常驻 60fps 帧循环导致的耗电与 Compose 测试不空闲；仅在爆发/粒子活动期间运行。
+- WebView 预览失败文案改九语言资源并改用 `LocalResources` 满足配置感知 Lint；同步上游 Google 工具 Schema 白名单、skill-creator 本地工作区保护、部分同步流式解码完整性修复。
+- 会话内存 PSS 采样改为 5 次 GC 中位数（阈值 2MB/20MB 不变）；版本 4.4.1 / versionCode 126，候选模式版本门禁与发布流严格 `--release` 门禁。
+- 覆盖升级与验收：0.2.4→4.4.1 与 4.4.0→4.4.1 签名原位覆盖升级均 passed（API35 x86_64 模拟器），Room DB 表/行数与探针消息保留，关于页深链真实打开显示 4.4.1/126 不闪退；本地 Python 契约 620 tests OK。签名候选 run `52512058823` 三个 job 全 success；证据见 `docs/rm441/TEST_EVIDENCE.md`、`PERFORMANCE.md`、`FINDINGS.md` 与 `screenshots/`。
+- 本版为 2026-12-30 正式发布；真实模型 API/TTFT、真机性能耗电、TalkBack、九语言母语审校、独立第三方审查等限制保留。
+
 ## 4.4.0 — 插件式富媒体架构、上游同步与全仓质量收口（2026-12-29 正式发布）
 
 - 富媒体插件化：新增本地工具 `rich_media`，支持 TOOL 能力模型按需调用并复用既有原生 Compose 渲染、本地科学计算、共享参数与全屏缩放；普通聊天默认自然简洁 Markdown，不再无条件注入完整富媒体协议；保留 opt-in 轻量声明式兼容模式与历史 `rm4-ui` 围栏兼容。

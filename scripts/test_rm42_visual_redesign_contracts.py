@@ -22,13 +22,13 @@ def read(rel: str) -> str:
 class Rm42VisualRedesignContracts(unittest.TestCase):
     def test_version_is_bumped_and_release_note_exists(self):
         gradle = read("app/build.gradle.kts")
-        self.assertRegex(gradle, r"versionCode\s*=\s*125\b")
-        self.assertRegex(gradle, r'versionName\s*=\s*"4\.4\.0"')
-        self.assertIn("VERSION: '4.4.0'", read(".github/workflows/release.yml"))
+        self.assertRegex(gradle, r"versionCode\s*=\s*126\b")
+        self.assertRegex(gradle, r'versionName\s*=\s*"4\.4\.1"')
+        self.assertIn("VERSION: '4.4.1'", read(".github/workflows/release.yml"))
         updates = json.loads(read("app/src/main/assets/updates.json"))
         latest = updates["releases"][0]
-        self.assertEqual("4.4.0", latest["version"])
-        self.assertEqual("v4.4.0", latest["tag"])
+        self.assertEqual("4.4.1", latest["version"])
+        self.assertEqual("v4.4.1", latest["tag"])
         self.assertFalse(bool(latest.get("prerelease")))
         note = read("docs/releases/4.2.2.md")
         self.assertIn("已正式发布稳定版", note)
@@ -40,7 +40,7 @@ class Rm42VisualRedesignContracts(unittest.TestCase):
         self.assertIn("已正式发布", released)
         self.assertNotIn("开发候选，未发布", released)
         baseline = json.loads(read("docs/perf/baseline.json"))
-        self.assertEqual("4.4.0", baseline["version"])
+        self.assertEqual("4.4.1", baseline["version"])
         self.assertFalse(baseline["measured"])
 
     def test_design_tokens_are_centralized(self):

@@ -2515,11 +2515,11 @@
 
   <string name="about_page_download_preparing">%1$s 다운로드 준비 중</string>
   <string name="about_page_downloading_bytes">%1$s 다운로드 중 · %2$s</string>
-  <string name="about_page_downloading_percent">%1$s 다운로드 중 · %2$d%</string>
+  <string name="about_page_downloading_percent">%1$s 다운로드 중 · %2$d%%</string>
   <string name="about_page_verifying_package">%1$s 패키지 검증 중</string>
   <string name="about_page_package_ready">패키지 준비 완료. 탭하여 설치를 계속하세요.</string>
   <string name="about_page_download_failed_hint">다운로드 실패. 탭하여 재시도하거나 브라우저에서 다운로드하세요.</string>
-  <string name="about_page_idle_versioncode">versionCode %1$d · 업데이트 확인</string>
+  <string name="about_page_idle_versioncode">versionCode %1$s · 업데이트 확인</string>
   <string name="about_page_changelog_desc">내장 안내 및 출시된 버전</string>
   <string name="about_page_changelog_title">변경 기록</string>
   <string name="about_page_contact_qq_desc">QQ로 연락</string>
@@ -2540,7 +2540,7 @@
   <string name="about_page_new_version">새 버전 %1$s</string>
   <string name="about_page_summary_default">시스템 설치기에 전달하기 전에 SHA-256, 패키지 이름, 버전, 서명을 검증합니다.</string>
   <string name="about_page_downloaded_bytes">다운로드 완료 %1$s</string>
-  <string name="about_page_download_progress">%1$s / %2$s · %3$d%</string>
+  <string name="about_page_download_progress">%1$s / %2$s · %3$d%%</string>
   <string name="about_page_source"> · 출처: %1$s</string>
   <string name="about_page_connecting_source">다운로드 소스에 연결 중…</string>
   <string name="about_page_verifying_integrity">SHA-256, 패키지 이름, 버전, 서명 검증 중…</string>

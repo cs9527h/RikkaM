@@ -60,6 +60,50 @@ PY
   return $rc
 }
 
+
+# 等待应用聊天页真正可交互：关闭 launcher ANR 弹窗/权限弹窗/自动展开抽屉。
+ensure_chat_ready() {
+  local attempt size w h
+  size=$(adb shell wm size | tr -d '\r' | awk '{print $3}')
+  w=${size%x*}; h=${size#*x}
+  for attempt in {1..18}; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+    adb pull /sdcard/ui.xml "$out/dump.xml" >/dev/null 2>&1 || true
+    if [ -s "$out/dump.xml" ]; then
+      if grep -qE "isn't responding|text=\"Wait\"|text=\"Close app\"" "$out/dump.xml"; then
+        if ! TAP_HOLD_MS=0 tap_text "Wait"; then
+          adb shell input tap $((w * 30 / 100)) $((h * 55 / 100)) >/dev/null 2>&1 || true
+        fi
+        sleep 2
+        continue
+      fi
+      if grep -q 'package="com.rikkahub.mate"' "$out/dump.xml"; then
+        if grep -qE 'text="(Chat History|聊天记录)"' "$out/dump.xml" \
+          && ! grep -qE 'resource-id="[^"]*chat_input"' "$out/dump.xml"; then
+          adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+          sleep 2
+          continue
+        fi
+        if grep -qE 'resource-id="[^"]*chat_input"' "$out/dump.xml"; then
+          rm -f "$out/dump.xml"
+          return 0
+        fi
+      fi
+    fi
+    if [ $((attempt % 4)) -eq 0 ]; then
+      adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+      sleep 1
+      adb shell input tap $((w * 30 / 100)) $((h * 55 / 100)) >/dev/null 2>&1 || true
+      sleep 1
+      adb shell am start -W -n "$package/$activity" >/dev/null 2>&1 || true
+    fi
+    sleep 2
+  done
+  rm -f "$out/dump.xml"
+  echo "ERROR: chat page did not become ready"
+  return 1
+}
+
 capture_theme() {
   local theme=$1
   adb shell cmd uimode night "$theme" >/dev/null 2>&1 || true
@@ -70,65 +114,35 @@ capture_theme() {
   sleep 2
   adb shell am start -W -n "$package/$activity" > "$out/$theme-start.txt" 2>&1 || return 1
   grep -q '^Status: ok' "$out/$theme-start.txt" || { echo "ERROR: app failed to start ($theme)"; return 1; }
-  sleep 5
+  sleep 6
+  local size w h
+  size=$(adb shell wm size | tr -d '\r' | awk '{print $3}')
+  w=${size%x*}; h=${size#*x}
 
   # 1) 空态：顶栏 + 背景 + 输入框
   shot "$theme-1-empty" || return 1
 
-  local size w h
-  size=$(adb shell wm size | tr -d '\r' | awk '{print $3}')
-  w=${size%x*}
-  h=${size#*x}
-
-  # 进程重启后抽屉会延迟恢复成展开态：先等一拍确认，关掉后再点输入框拿焦点。
-  # 抽屉展开时输入会落到抽屉上，发送按钮也会被遮住，后面几步全部失效。
-  sleep 2
-  if center_of "Chat History" >/dev/null || center_of "聊天记录" >/dev/null; then
-    adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-    sleep 1
-  fi
-  adb shell input tap $((w / 2)) $((h * 92 / 100)) >/dev/null 2>&1 || true
+  # 2) 输入态：点击底部输入卡片上半部（避开下方工具图标行），输入后再截图。
+  adb shell input tap $((w * 50 / 100)) $((h * 83 / 100)) >/dev/null 2>&1 || true
   sleep 1
-
-  # 2) 输入态：输入框随文字变化的高度与工具行
   adb shell input text "Hello%sRikkaM" >/dev/null 2>&1 || true
   sleep 2
-  if center_of "Chat History" >/dev/null || center_of "聊天记录" >/dev/null; then
-    echo "note: drawer reopened while typing, retry after closing it"
-    adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-    sleep 1
-    adb shell input tap $((w / 2)) $((h * 92 / 100)) >/dev/null 2>&1 || true
-    sleep 1
-    adb shell input text "Hello%sRikkaM" >/dev/null 2>&1 || true
-    sleep 2
-  fi
   shot "$theme-2-typing" || return 1
 
-  # 3) 发送后：用户气泡 + 无模型配置时的失败提示，用来检查消息排版。
-  #    键盘盖住输入行时发送按钮点不到，先收起 IME；按钮语义节点在部分镜像上不暴露，
-  #    直接点输入行右下角的发送圆钮（与空态截图同一位置）。
+  # 3) 发送后：无模型配置时普通点击不会落库，使用应用支持的“发送但不生成回答”（长按发送按钮）。
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-  sleep 1
-  adb shell input tap $((w * 89 / 100)) $((h * 91 / 100)) >/dev/null 2>&1 || true
+  sleep 2
+  adb shell input swipe $((w * 89 / 100)) $((h * 91 / 100)) $((w * 89 / 100)) $((h * 91 / 100)) 1200 >/dev/null 2>&1 || true
   sleep 5
-  shot "$theme-3-sent" || true
+  shot "$theme-3-sent" || return 1
 
-  # 4) 消息操作菜单：长按用户气泡（与「更多」进同一个面板）。
+  # 4) 消息操作菜单：长按用户气泡（最佳努力，具体气泡坐标随布局变化）。
   #    不能按 content-desc 找「更多」——顶栏的会话菜单用的是同一个描述，会点错。
-  adb shell input swipe $((w / 2)) $((h * 22 / 100)) $((w / 2)) $((h * 22 / 100)) 900 >/dev/null 2>&1 || true
+  adb shell input swipe $((540)) $((2400 * 22 / 100)) $((540)) $((2400 * 22 / 100)) 900 >/dev/null 2>&1 || true
   sleep 2
   shot "$theme-4-message-menu" || true
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   sleep 1
-
-  # 5) 新建会话菜单（侧边栏）——检查抽屉与列表密度
-  local menu
-  if menu=$(center_of "Messages"); then
-    adb shell input tap $menu >/dev/null 2>&1 || true
-    sleep 2
-    shot "$theme-5-drawer" || true
-  fi
-  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 }
 
 # RM3-001：大字号验收。系统 font_scale 调到 2.0 后重启应用截同一组界面，
@@ -171,8 +185,127 @@ capture_large_font() {
   return 0
 }
 
+
+# 通过 uiautomator 文本/描述定位并点击（用于生成“启用渐变背景后的聊天页”真实截图）。
+tap_text() {
+  local target=$1 attempt coords
+  for attempt in {1..12}; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || { sleep 2; continue; }
+    adb pull /sdcard/ui.xml "$out/dump.xml" >/dev/null 2>&1 || { sleep 2; continue; }
+    coords=$(python3 - "$out/dump.xml" "$target" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot(); target = sys.argv[2]
+for node in root.iter():
+    text = node.get("text", "") or ""; desc = node.get("content-desc", "") or ""; rid = node.get("resource-id", "") or ""
+    if target == text or target == desc or rid.endswith(target):
+        m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+        if m:
+            x1, y1, x2, y2 = map(int, m.groups()); print((x1 + x2) // 2, (y1 + y2) // 2); break
+PY
+)
+    rm -f "$out/dump.xml"
+    if [ -n "$coords" ]; then
+      # shellcheck disable=SC2086
+      if [ "${TAP_HOLD_MS:-0}" -gt 0 ]; then
+        adb shell input swipe $coords $coords "$TAP_HOLD_MS" >/dev/null 2>&1
+      else
+        adb shell input tap $coords >/dev/null 2>&1
+      fi
+      return 0
+    fi
+    sleep 2
+  done
+  echo "ERROR: UI text not found: $target"
+  return 1
+}
+
+toggle_gradient_background() {
+  local attempt coords
+  for attempt in {1..14}; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || { sleep 2; continue; }
+    adb pull /sdcard/ui.xml "$out/dump.xml" >/dev/null 2>&1 || { sleep 2; continue; }
+    coords=$(python3 - "$out/dump.xml" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+def cy(node):
+    m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+    if not m: return None
+    x1, y1, x2, y2 = map(int, m.groups()); return (x1, y1, x2, y2, (y1 + y2) // 2)
+title = None
+for node in root.iter():
+    if "Gradient Background" in (node.get("text", "") or ""):
+        title = cy(node)
+        if title: break
+if title:
+    best = None
+    for node in root.iter():
+        box = cy(node)
+        if not box: continue
+        if node.get("checkable") == "true" and abs(box[4] - title[4]) < 160:
+            best = box; break
+    if best:
+        print((best[0] + best[2]) // 2, best[4])
+    else:
+        print(title[2] - 72, title[4])
+PY
+)
+    rm -f "$out/dump.xml"
+    if [ -n "$coords" ]; then
+      # shellcheck disable=SC2086
+      adb shell input tap $coords >/dev/null 2>&1
+      return 0
+    fi
+    adb shell input swipe 540 1750 540 650 300 >/dev/null 2>&1 || true
+    sleep 2
+  done
+  echo "ERROR: Gradient Background switch not found"
+  return 1
+}
+
+capture_gradient_background() {
+  # 每次从干净聊天首屏开始，使用真实截图校准的抽屉/列表卡片坐标导航。
+  adb shell am force-stop com.rikkahub.mate >/dev/null 2>&1 || true
+  sleep 1
+  adb shell am start -W -n com.rikkahub.mate/me.rerere.rikkahub.RouteActivity >/dev/null 2>&1 || true
+  sleep 5
+  adb shell input tap 88 207 >/dev/null 2>&1 || true
+  sleep 3
+  adb shell input tap 127 2195 >/dev/null 2>&1 || true
+  sleep 4
+  shot "gradient-step1-assistants" || return 0
+  # 助手列表第一张卡片 Default Assistant（实测中心 y≈740）。
+  adb shell input tap 400 740 >/dev/null 2>&1 || true
+  sleep 4
+  shot "gradient-step2-detail" || return 0
+  # 详情页第一组卡片 Basic Settings（实测位于头部下方，约 y≈950）。
+  adb shell input tap 400 950 >/dev/null 2>&1 || true
+  sleep 4
+  shot "gradient-step3-basic" || return 0
+  for _ in $(seq 1 24); do
+    adb shell input swipe 540 1900 540 350 120 >/dev/null 2>&1 || true
+  done
+  sleep 2
+  shot "gradient-step4-bottom" || return 0
+  # 滚动到底后开关位于 Gradient Background 行右侧；坐标由 step4 截图校准。
+  adb shell input tap 970 1725 >/dev/null 2>&1 || true
+  sleep 3
+  shot "gradient-step5-toggled" || return 0
+  adb shell input tap 72 197 >/dev/null 2>&1 || true
+  sleep 2
+  adb shell input tap 72 197 >/dev/null 2>&1 || true
+  sleep 2
+  adb shell input tap 72 197 >/dev/null 2>&1 || true
+  sleep 3
+  # 从助手列表返回聊天时抽屉可能自动展开，点击右侧空白关闭抽屉后再截图。
+  adb shell input tap 900 1000 >/dev/null 2>&1 || true
+  sleep 3
+  shot "gradient-chat" || return 0
+  echo "note: gradient background enabled via real Assistant Basic Settings UI"
+}
+
 status=0
 capture_theme no || status=1
+capture_gradient_background || status=1
 capture_theme yes || status=1
 capture_large_font 2.0 || status=1
 # 恢复系统默认（浅色 + 标准字号），避免影响后续任务

@@ -2514,11 +2514,11 @@
 
   <string name="about_page_download_preparing">正在準備下載 %1$s</string>
   <string name="about_page_downloading_bytes">正在下載 %1$s · %2$s</string>
-  <string name="about_page_downloading_percent">正在下載 %1$s · %2$d%</string>
+  <string name="about_page_downloading_percent">正在下載 %1$s · %2$d%%</string>
   <string name="about_page_verifying_package">正在校驗更新包 %1$s</string>
   <string name="about_page_package_ready">更新包已就緒，點擊繼續安裝</string>
   <string name="about_page_download_failed_hint">下載失敗，點擊重試或改用瀏覽器下載</string>
-  <string name="about_page_idle_versioncode">versionCode %1$d · 點擊檢查更新</string>
+  <string name="about_page_idle_versioncode">versionCode %1$s · 點擊檢查更新</string>
   <string name="about_page_changelog_desc">內建說明與已發布版本</string>
   <string name="about_page_changelog_title">更新日誌</string>
   <string name="about_page_contact_qq_desc">透過 QQ 聯繫</string>
@@ -2539,7 +2539,7 @@
   <string name="about_page_new_version">發現新版本 %1$s</string>
   <string name="about_page_summary_default">更新包會先校驗 SHA-256、套件名稱、版本號與簽章，再交給系統安裝。</string>
   <string name="about_page_downloaded_bytes">已下載 %1$s</string>
-  <string name="about_page_download_progress">%1$s / %2$s · %3$d%</string>
+  <string name="about_page_download_progress">%1$s / %2$s · %3$d%%</string>
   <string name="about_page_source"> · 來源 %1$s</string>
   <string name="about_page_connecting_source">正在連接下載來源…</string>
   <string name="about_page_verifying_integrity">正在校驗 SHA-256、套件名稱、版本號與簽章…</string>

@@ -35,6 +35,7 @@ import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -52,12 +53,13 @@ import me.rerere.ui.webview.rememberWebViewState
 @Composable
 fun WebViewPage(url: String, contentId: String) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val previewContent by produceState<Result<String>?>(null, context.cacheDir, contentId, url) {
         value = null
         if (url.isEmpty()) {
             value = try {
                 Result.success(checkNotNull(WebViewContentCache.loadAsync(context.cacheDir, contentId)) {
-                    "Preview cache unavailable"
+                    resources.getString(R.string.webview_preview_failed)
                 })
             } catch (e: CancellationException) {
                 throw e

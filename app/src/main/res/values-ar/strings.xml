@@ -2519,7 +2519,7 @@
   <string name="about_page_verifying_package">التحقق من الحزمة %1$s</string>
   <string name="about_page_package_ready">الحزمة جاهزة. انقر للمتابعة في التثبيت.</string>
   <string name="about_page_download_failed_hint">فشل التنزيل. انقر لإعادة المحاولة أو التنزيل من المتصفح.</string>
-  <string name="about_page_idle_versioncode">versionCode %1$d · التحقق من التحديثات</string>
+  <string name="about_page_idle_versioncode">versionCode %1$s · التحقق من التحديثات</string>
   <string name="about_page_changelog_desc">ملاحظات مدمجة والإصدارات المنشورة</string>
   <string name="about_page_changelog_title">سجل التغييرات</string>
   <string name="about_page_contact_qq_desc">التواصل عبر QQ</string>

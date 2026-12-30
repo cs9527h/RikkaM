@@ -69,15 +69,16 @@ internal object PerfMemoryEvidence {
     /**
      * 一轮一采样。
      *
-     * 先 GC 三轮再读数：ART 不压缩，单次 GC 之后 allocator 的水位还在抖，
-     * 拿一次读数当序列会把抖动写成趋势。三次读数里取 totalPss 居中的那一条（整条读数，
-     * 不逐字段拼），避免波峰波谷。
+     * 先 GC 再读数：ART 不压缩，单次 GC 之后 allocator 的水位还在抖。PSS 的 total
+     * 还包含与系统/模拟器共享的 ashmem 页面，单次读数偶发 1–2MB 的尖峰（4.4.0 发布构建
+     * 就出现过末四轮 `-944,+2296,-16,+4`、总计仅 +1.3MB 的单点尖峰，而 Java 存活堆为平）。
+     * 这里做 5 次 GC 采样并取中位数，仍按原 2MB 阈值判定；不通过放宽门禁掩盖泄漏。
      */
     fun sample(round: Int): HeapRound {
-        val reads = ArrayList<HeapRound>(3)
-        repeat(3) {
+        val reads = ArrayList<HeapRound>(5)
+        repeat(5) {
             System.gc()
-            Thread.sleep(60)
+            Thread.sleep(80)
             reads += read(round)
         }
         return reads.sortedBy { it.totalPssKb }[reads.size / 2]

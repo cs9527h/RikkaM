@@ -116,6 +116,28 @@ class ConsistencyCheckTest(unittest.TestCase):
         problems = checker.check(self.root)
         self.assertTrue(any("2.2.3" in p and "v2.2.2" in p for p in problems), problems)
 
+    def test_marked_candidate_version_may_lead_released_updates_without_release_flag(self):
+        # 4.4.1 候选分支：gradle/工作流已是 4.4.1，但应用内 updates.json 顶部仍是已发布 4.4.0。
+        updates = json.loads(json.dumps(UPDATES))
+        updates["releases"][0]["version"] = "2.2.3"
+        updates["releases"][0]["tag"] = "v2.2.3"
+        build_tree(self.root, updates=updates)
+        (self.root / "docs/releases/2.2.4.md").write_text("状态：候选（未发布）\n", encoding="utf-8")
+        self.assertEqual(checker.check(self.root), [])
+        self.assertEqual(checker.check(self.root, require_release_match=True)[0][:8], "updates.")
+
+    def test_candidate_marker_does_not_bypass_release_mode(self):
+        updates = json.loads(json.dumps(UPDATES))
+        updates["releases"][0]["version"] = "2.2.3"
+        updates["releases"][0]["tag"] = "v2.2.3"
+        build_tree(self.root, updates=updates)
+        (self.root / "docs/releases/2.2.4.md").write_text("状态：候选（未发布）\n", encoding="utf-8")
+        problems = checker.check(self.root, require_release_match=True)
+        self.assertTrue(any("updates.json 顶部条目 version" in p for p in problems), problems)
+
+    def test_release_workflow_uses_strict_release_mode(self):
+        self.assertIn("check_version_consistency.py --release", (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8"))
+
     def test_bad_version_code_is_flagged(self):
         build_tree(self.root, code=0)
         problems = checker.check(self.root)

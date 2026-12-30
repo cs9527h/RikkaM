@@ -1,0 +1,567 @@
+{
+  "schema": 1,
+  "total_screens": 73,
+  "automated_surface_render": [
+    "Assistant",
+    "Backup",
+    "Extensions",
+    "History",
+    "ParallelAnswer",
+    "Search",
+    "Setting",
+    "SettingAbout",
+    "Stats"
+  ],
+  "screenshot_evidence": [
+    "Assistant",
+    "AssistantBasic",
+    "Chat",
+    "SettingAbout"
+  ],
+  "limitations": [
+    "全量 73 个路由无法在 4.4.1 时间预算内全部用模拟器逐页点击/截图；矩阵明确标出哪些仅有编译与单测引用，不冒充全页面截图验收。",
+    "已有仪器化套件覆盖聊天/富媒体/文件预览/记忆/迁移/备份等关键交互，剩余页面人工真机走查仍列为阻塞。"
+  ],
+  "screens": [
+    {
+      "screen": "Chat",
+      "surface_or_render_test": "",
+      "ui_test_references": [
+        "ChatAdaptiveFoldStateTest",
+        "ChatDraftSwitchWhileGeneratingTest",
+        "ChatMessageTimeRowLayoutTest",
+        "ComposeCompositionLeakTest",
+        "ConversationSessionPageEntryExitTest",
+        "LongChatSendAnchorTest",
+        "RepeatedPageEntryLeakTest"
+      ],
+      "screenshot_evidence": "ui-screenshots run 52510273123：空态/输入/发送/浅色/2.0 字号，以及 gradient-chat.png（真实启用渐变背景后顶栏透明）",
+      "status": "自动渲染/截图有证据"
+    },
+    {
+      "screen": "ShareHandler",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "History",
+      "surface_or_render_test": "PageSurfaceCoverageTest",
+      "ui_test_references": [
+        "PageSurfaceCoverageTest"
+      ],
+      "screenshot_evidence": "",
+      "status": "自动渲染/截图有证据"
+    },
+    {
+      "screen": "Browser",
+      "surface_or_render_test": "",
+      "ui_test_references": [
+        "BrowserTakeoverInstrumentedTest"
+      ],
+      "screenshot_evidence": "",
+      "status": "有仪器化用例引用，未逐页截图"
+    },
+    {
+      "screen": "Favorite",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "Assistant",
+      "surface_or_render_test": "PageSurfaceCoverageTest",
+      "ui_test_references": [
+        "PageSurfaceCoverageTest"
+      ],
+      "screenshot_evidence": "ui-screenshots run 52510273123：Assistant Settings 列表真实导航截图",
+      "status": "自动渲染/截图有证据"
+    },
+    {
+      "screen": "AssistantDetail",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "AssistantBasic",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "gradient-toggle-on.png（滚动到底真实开启 Gradient Background 开关）",
+      "status": "自动渲染/截图有证据"
+    },
+    {
+      "screen": "AssistantPrompt",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "MemoryCenter",
+      "surface_or_render_test": "",
+      "ui_test_references": [
+        "RepeatedPageEntryLeakTest"
+      ],
+      "screenshot_evidence": "",
+      "status": "有仪器化用例引用，未逐页截图"
+    },
+    {
+      "screen": "MemoryFile",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "AssistantRequest",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "AssistantMcp",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "AssistantLocalTool",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "AssistantInjections",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "Translator",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "Setting",
+      "surface_or_render_test": "PageSurfaceCoverageTest（4 主题/字号组合真实像素渲染）",
+      "ui_test_references": [
+        "PageSurfaceCoverageTest",
+        "RepeatedPageEntryLeakTest"
+      ],
+      "screenshot_evidence": "",
+      "status": "自动渲染/截图有证据"
+    },
+    {
+      "screen": "Backup",
+      "surface_or_render_test": "PageSurfaceCoverageTest",
+      "ui_test_references": [
+        "PageSurfaceCoverageTest"
+      ],
+      "screenshot_evidence": "",
+      "status": "自动渲染/截图有证据"
+    },
+    {
+      "screen": "ImageGen",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "MediaCreationSessions",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "MediaCreation",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "WebView",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingTheme",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingPreferences",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingPreferencesTheme",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingPreferencesNotification",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingPreferencesGeneral",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingPreferencesUI",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingPreferencesNetwork",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingProvider",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "MateChangelog",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingProviderDetail",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingModels",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingDailyQuote",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingAbout",
+      "surface_or_render_test": "PageSurfaceCoverageTest + 4.4.0→4.4.1 深链模拟器冒烟与截图",
+      "ui_test_references": [
+        "PageSurfaceCoverageTest"
+      ],
+      "screenshot_evidence": "verify-440-441.sh：about-4.4.1.png（显示 4.4.1 / versionCode 126）",
+      "status": "自动渲染/截图有证据"
+    },
+    {
+      "screen": "SettingDeveloper",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "AutomationCenter",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "ParallelAnswer",
+      "surface_or_render_test": "PageSurfaceCoverageTest",
+      "ui_test_references": [
+        "PageSurfaceCoverageTest"
+      ],
+      "screenshot_evidence": "",
+      "status": "自动渲染/截图有证据"
+    },
+    {
+      "screen": "SettingTelemetryStats",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingRequestDiagnostics",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "Feedback",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "FeedbackCompose",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "FeedbackDetail",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "FeedbackAdmin",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "FeedbackAdminDetail",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingSearch",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingSearchDetail",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingSpeech",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingMedia",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingMediaProviderDetail",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingPresets",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingMcp",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingMcpDetail",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "QuickStart",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingFiles",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SettingWeb",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "Debug",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "Log",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "Extensions",
+      "surface_or_render_test": "PageSurfaceCoverageTest",
+      "ui_test_references": [
+        "PageSurfaceCoverageTest"
+      ],
+      "screenshot_evidence": "",
+      "status": "自动渲染/截图有证据"
+    },
+    {
+      "screen": "QuickMessages",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "Prompts",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "Skills",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "Workspaces",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "WorkspaceDetail",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "WorkspaceGenUi",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "WorkspaceProjectTasks",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "WorkspaceProjectArtifacts",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "WorkspaceTerminal",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "WorkspaceSshEditor",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "WorkspaceFileEditor",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "SkillDetail",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "MessageSearch",
+      "surface_or_render_test": "",
+      "ui_test_references": [],
+      "screenshot_evidence": "",
+      "status": "仅编译/路由存在，需人工截图走查"
+    },
+    {
+      "screen": "Stats",
+      "surface_or_render_test": "PageSurfaceCoverageTest",
+      "ui_test_references": [
+        "PageSurfaceCoverageTest"
+      ],
+      "screenshot_evidence": "",
+      "status": "自动渲染/截图有证据"
+    }
+  ]
+}

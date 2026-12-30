@@ -2519,7 +2519,7 @@
   <string name="about_page_verifying_package">Проверка пакета %1$s</string>
   <string name="about_page_package_ready">Пакет готов. Нажмите, чтобы продолжить установку.</string>
   <string name="about_page_download_failed_hint">Загрузка не удалась. Нажмите для повтора или скачайте в браузере.</string>
-  <string name="about_page_idle_versioncode">versionCode %1$d · Проверить обновления</string>
+  <string name="about_page_idle_versioncode">versionCode %1$s · Проверить обновления</string>
   <string name="about_page_changelog_desc">Встроенные заметки и выпущенные версии</string>
   <string name="about_page_changelog_title">Журнал изменений</string>
   <string name="about_page_contact_qq_desc">Связь через QQ</string>
