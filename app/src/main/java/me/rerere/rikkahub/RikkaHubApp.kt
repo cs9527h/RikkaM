@@ -275,6 +275,9 @@ class RikkaHubApp : Application() {
     private fun startDeferredMaintenance() {
         get<AppScope>().launch(Dispatchers.IO) {
             startupMaintenanceGate.awaitStart()
+            runMaintenanceStep("purgeLegacySlimmingData") {
+                me.rerere.rikkahub.utils.LegacySlimmingPurge.purge(this@RikkaHubApp)
+            }
             runMaintenanceStep("incrementLaunchCount") { get<SettingsStore>().incrementLaunchCount() }
             // 头像清理/监听不参与首屏；放到维护队列里，避免设置流和首次磁盘读同时抢 IO。
             runMaintenanceStep("avatarWatcher") { get<AvatarStorage>().start(get<AppScope>()) }

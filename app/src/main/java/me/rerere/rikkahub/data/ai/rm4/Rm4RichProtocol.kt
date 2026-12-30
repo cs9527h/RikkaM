@@ -324,8 +324,39 @@ object Rm4RichProtocol {
         } catch (e: Exception) {
             return ParseOutcome.Error("富媒体 JSON 解析失败：${e.message?.take(120) ?: "格式错误"}")
         }
-        validate(document)?.let { return ParseOutcome.Error(it) }
+        validate(document)?.let { reason ->
+            // 单块非法不拖垮整文档：保留逐块校验通过的组件，重复 id 自动改名。
+            salvage(document)?.let { return ParseOutcome.Ok(it) }
+            return ParseOutcome.Error(reason)
+        }
         return ParseOutcome.Ok(document)
+    }
+
+    /**
+     * 逐块抢救：整文档校验失败时，保留单独校验通过的顶层组件，重复 id 改名去重。
+     * 全部组件都非法时返回 null，调用方按原错误处理。历史消息渲染与工具路径共用，
+     * 避免弱模型一个小错让整组公式/图表/表格一起消失。
+     */
+    fun salvage(document: Rm4RichDocument): Rm4RichDocument? {
+        if (document.version != VERSION || document.blocks.isEmpty()) return null
+        val usedIds = mutableSetOf<String>()
+        val kept = mutableListOf<Rm4RichBlock>()
+        for (block in document.blocks) {
+            var candidate = block
+            if (candidate.id.isNotBlank() && candidate.id in usedIds) {
+                var suffix = 2
+                while ("${candidate.id}-$suffix" in usedIds) suffix++
+                candidate = candidate.copy(id = "${candidate.id}-$suffix")
+            }
+            val single = document.copy(blocks = listOf(candidate))
+            if (validate(single) == null) {
+                kept += candidate
+                if (candidate.id.isNotBlank()) usedIds += candidate.id
+            }
+        }
+        if (kept.isEmpty()) return null
+        val salvaged = document.copy(blocks = kept)
+        return salvaged.takeIf { validate(it) == null }
     }
 
     /**
@@ -388,8 +419,12 @@ object Rm4RichProtocol {
                         if (block.series.any { it.values.size > 2 }) return "进度图系列数据不能超过 2 个数值"
                         if (block.colors.size > 1) return "进度图只接受一个主色"
                     } else {
+                        if (block.values.size > MAX_CHART_POINTS || block.labels.size > MAX_CHART_POINTS) {
+                            return "图表数据点超过 $MAX_CHART_POINTS"
+                        }
                         if (chartKind == "scatter") {
                             if (block.series.any { it.x.size != it.values.size }) return "散点图 x/y 数量不一致"
+                            if (block.series.any { it.values.size > MAX_CHART_POINTS }) return "散点图数据点超过 $MAX_CHART_POINTS"
                         } else {
                             if (block.labels.isNotEmpty() && block.values.isNotEmpty() && block.labels.size != block.values.size) {
                                 return "图表 labels 与 values 数量不一致"
@@ -417,6 +452,8 @@ object Rm4RichProtocol {
                     if (block.columns.isEmpty() && block.rows.isEmpty()) return "表格没有内容"
                     if (block.rows.any { it.size != block.columns.size && block.columns.isNotEmpty() }) return "表格行列数量不一致"
                     if (block.rows.size > MAX_BLOCKS) return "表格行数过多"
+                    if (block.columns.size > 64) return "表格列数超过 64"
+                    if (block.rows.any { row -> row.any { it.length > MAX_STRING } }) return "表格单元格文本超过 $MAX_STRING 字符"
                 }
                 "quiz" -> {
                     if (block.options.size !in 2..6) return "测验选项必须为 2-6 个"

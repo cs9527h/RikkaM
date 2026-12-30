@@ -281,7 +281,43 @@ object Rm4NativeRichMedia {
             return null
         }
         val normalized = normalizeDocument(document)
-        return normalized.takeIf { Rm4RichProtocol.validate(it) == null }
+        if (Rm4RichProtocol.validate(normalized) == null) return normalized
+        // 与围栏路径一致：单块非法时抢救其余合法组件，不整单拒绝。
+        return Rm4RichProtocol.salvage(normalized)
+    }
+
+    /**
+     * 工具路径专用：解码失败时给出具体原因（含未知组件类型），供模型一次修正，
+     * 而不是只回一句泛化错误让它盲目重试。成功返回文档与空原因。
+     */
+    fun decodeToolPayloadDetailed(payload: String): Pair<Rm4RichDocument?, String> {
+        val document = decodeToolPayload(payload)
+        if (document != null) {
+            val unknown = document.blocks
+                .map { it.normalizedType }
+                .filter { it.isNotBlank() && !Rm4RichProtocol.isKnownType(it) }
+                .distinct()
+            if (unknown.isNotEmpty()) {
+                return null to "Unsupported rich media block type(s): ${unknown.joinToString()}. " +
+                    "Use a supported type such as math, chart, table, science_calc, science_plot, flow or data_card."
+            }
+            return document to ""
+        }
+        // 尽量给出协议校验的具体原因；拿不到时回退泛化说明。
+        val cleaned = extractJsonPayload(payload)
+        val reason = cleaned?.let { text ->
+            runCatching {
+                val element = lenientJson.parseToJsonElement(text)
+                val aliased = normalizeAliasElement(element)
+                val normalizedElement = aliased?.let { normalizeRichElement(it, "") }
+                val doc = normalizedElement?.let {
+                    runCatching { lenientJson.decodeFromJsonElement<Rm4RichDocument>(it) }.getOrNull()
+                }
+                doc?.let { Rm4RichProtocol.validate(normalizeDocument(it)) }
+            }.getOrNull()
+        }
+        return null to (reason?.let { "Invalid rich media document: $it" }
+            ?: "Invalid or unsupported rich media document; check block types and fields.")
     }
 
     /** 把无法解析的富媒体载荷转成可读文本；JSON 内部字段和日志永不直接展示。 */

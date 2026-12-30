@@ -449,7 +449,17 @@ fun Rm4ParsedContent(
     val technicalBlocks = prepared.flatMap { it.layout?.technicalBlocks.orEmpty() }
     val technicalText = prepared.flatMap { it.hiddenText }
     val metrics = currentRm4Metrics()
-    CompositionLocalProvider(LocalRm4SharedParams provides sharedParams) {
+    // 公式编号/交叉引用：聊天与工具入口都经这里，按全部组件段统一收集后下发，
+    // 正文 \eqref{id} 与公式块编号才能对上（此前只有独立文档视图提供）。
+    val equationRefs = remember(parsed) {
+        Rm4EquationReferences.collect(
+            parsed.segments.filterIsInstance<Rm4RichSegment.Component>().map { it.document }
+        )
+    }
+    CompositionLocalProvider(
+        LocalRm4SharedParams provides sharedParams,
+        LocalRm4EquationRefs provides equationRefs,
+    ) {
         Column(modifier = modifier) {
             prepared.forEachIndexed { index, item ->
                 if (index > 0) {
@@ -469,7 +479,7 @@ fun Rm4ParsedContent(
                         val clean = item.cleanMarkdown.orEmpty().trim()
                         if (clean.isNotBlank()) {
                             MarkdownBlock(
-                                content = clean,
+                                content = Rm4EquationReferences.resolveText(clean, equationRefs),
                                 streaming = streaming,
                                 onClickCitation = onClickCitation,
                             )

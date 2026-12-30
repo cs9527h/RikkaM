@@ -22,6 +22,17 @@ object Rm4EquationReferences {
         return result
     }
 
+    /** 跨多个文档段统一编号：同一条消息里公式编号连续，引用不因分段而失效。 */
+    fun collect(documents: List<Rm4RichDocument>): Map<String, Int> {
+        val result = linkedMapOf<String, Int>()
+        for (document in documents) {
+            for (id in collect(document).keys) {
+                if (id !in result) result[id] = result.size + 1
+            }
+        }
+        return result
+    }
+
     fun resolveText(text: String, refs: Map<String, Int>): String {
         if (text.isEmpty() || refs.isEmpty()) return text
         return refPattern.replace(text) { match ->

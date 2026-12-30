@@ -34,6 +34,8 @@ DELETED_PATHS = [
     "app/src/main/java/me/rerere/rikkahub/utils/CrashReportSanitizer.kt",
     "app/src/main/java/me/rerere/rikkahub/utils/DeveloperOptions.kt",
     "app/src/main/java/me/rerere/rikkahub/data/ai/rm4/Rm422LatencyTrace.kt",
+    "app/src/main/java/me/rerere/rikkahub/utils/SecureTokenStore.kt",
+    "app/src/main/java/me/rerere/rikkahub/utils/ApiDiagnostics.kt",
 ]
 
 
@@ -51,7 +53,8 @@ class RemovedFeaturesContract(unittest.TestCase):
         banned = re.compile(
             r"\b(Telemetry|DiagnosticsMetrics|DiagnosticsRuntimeMetrics|"
             r"DiagnosticsChatMetrics|FeatureUsageRecorder|CrashReportUploader|"
-            r"DeveloperOptions|Rm422LatencyTrace|RequestDiagnosticsStore)\b"
+            r"DeveloperOptions|Rm422LatencyTrace|RequestDiagnosticsStore|"
+            r"SecureTokenStore|ApiDiagnostics|FrameAndMemoryMonitor|MarkdownRenderTiming)\b"
         )
         hits = []
         for source_root in roots:
@@ -84,6 +87,25 @@ class RemovedFeaturesContract(unittest.TestCase):
         for path in (ROOT / "app/src/main/res").glob("values*/strings.xml"):
             text = path.read_text(encoding="utf-8")
             self.assertIsNone(pattern.search(text), f"{path.relative_to(ROOT)} 仍有已删除功能文案")
+
+
+    def test_legacy_local_data_purge_wired(self) -> None:
+        purge = read("app/src/main/java/me/rerere/rikkahub/utils/LegacySlimmingPurge.kt")
+        for name in ("telemetry", "diagnostics", "developer_options", "secure_tokens"):
+            self.assertIn(f'"{name}"', purge)
+        self.assertIn("deleteSharedPreferences", purge)
+        self.assertIn("rm_secure_tokens_v1", purge)
+        app = read("app/src/main/java/me/rerere/rikkahub/RikkaHubApp.kt")
+        self.assertIn("LegacySlimmingPurge.purge", app)
+
+    def test_baseline_profiles_have_no_removed_feature_symbols(self) -> None:
+        for rel in (
+            "app/src/main/generated/baselineProfiles/baseline-prof.txt",
+            "app/src/main/generated/baselineProfiles/startup-prof.txt",
+        ):
+            text = read(rel)
+            for token in ("getDeveloperMode", "me/rerere/telemetry", "DeveloperOptions"):
+                self.assertNotIn(token, text, f"{rel} 仍含已删除功能符号 {token}")
 
 
 class PreservedCoreContract(unittest.TestCase):

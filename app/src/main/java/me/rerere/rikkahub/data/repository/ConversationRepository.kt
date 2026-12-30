@@ -9,6 +9,7 @@ import androidx.paging.PagingSource
 import androidx.paging.map
 import androidx.room.withTransaction
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -307,7 +308,11 @@ class ConversationRepository(
      * 读取会话。[historyLimit] 为空时读取完整历史，供修改/导出/备份等需要全量快照的路径使用；
      * 聊天页首屏传入一页大小，只反序列化最近节点，避免万条会话在打开时把整段 JSON 都读进堆。
      */
-    suspend fun getConversationById(uuid: Uuid, historyLimit: Int? = null): Conversation? {
+    suspend fun getConversationById(uuid: Uuid, historyLimit: Int? = null): Conversation? =
+        withContext(Dispatchers.IO) { getConversationByIdOnIo(uuid, historyLimit) }
+
+    // 节点 JSON 反序列化是 CPU 活，长会话全量解码不能落在调用方（多为主线程）上。
+    private suspend fun getConversationByIdOnIo(uuid: Uuid, historyLimit: Int?): Conversation? {
         val entity = conversationDAO.getConversationById(uuid.toString()) ?: return null
         if (historyLimit == null) {
             return conversationEntityToConversation(entity, loadMessageNodes(entity.id))
@@ -329,6 +334,15 @@ class ConversationRepository(
         beforeIndex: Int,
         beforeNodeId: Uuid,
         limit: Int = HISTORY_PAGE_SIZE,
+    ): MessageNodePage = withContext(Dispatchers.IO) {
+        getOlderMessageNodesOnIo(uuid, beforeIndex, beforeNodeId, limit)
+    }
+
+    private suspend fun getOlderMessageNodesOnIo(
+        uuid: Uuid,
+        beforeIndex: Int,
+        beforeNodeId: Uuid,
+        limit: Int,
     ): MessageNodePage {
         val conversationId = uuid.toString()
         val total = messageNodeDAO.countNodesOfConversation(conversationId)

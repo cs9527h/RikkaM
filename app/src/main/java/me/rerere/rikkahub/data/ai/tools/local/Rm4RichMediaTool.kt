@@ -77,8 +77,8 @@ private fun buildRichMediaEnvelope(payload: String): JsonObject {
     if (payload.length > Rm4RichProtocol.MAX_BYTES) {
         return errorEnvelope("Rich media payload exceeds ${Rm4RichProtocol.MAX_BYTES / 1024}KB")
     }
-    val document = Rm4NativeRichMedia.decodeToolPayload(payload)
-        ?: return errorEnvelope("Invalid or unsupported rich media document; check block types and fields.")
+    val (document, reason) = Rm4NativeRichMedia.decodeToolPayloadDetailed(payload)
+    if (document == null) return errorEnvelope(reason)
     val summary = document.title.ifBlank {
         document.blocks.firstOrNull { it.title.isNotBlank() || it.text.isNotBlank() }
             ?.let { it.title.ifBlank { it.text } }

@@ -39,7 +39,7 @@ internal fun planMessageNodeWrite(
         if (previous[index].id != current[index].id) return MessageNodeWritePlan.ReplaceAll
     }
 
-    val firstChanged = previous.indices.firstOrNull { previous[it] != current[it] }
+    val firstChanged = previous.indices.firstOrNull { previous[it] !== current[it] && previous[it] != current[it] }
         ?: previous.size
     return MessageNodeWritePlan.Tail(
         updateFrom = firstChanged.takeIf { it <= previous.lastIndex },

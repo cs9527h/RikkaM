@@ -596,7 +596,10 @@ internal fun buildSystemPrompt(
 
     // 声明式富媒体兼容模式：面向无 Function Calling 能力的模型；默认关闭，普通聊天不注入完整协议。
     // 这段文本属于请求前缀，保持逐字稳定以兼容提示词缓存。
-    if (enableRichUi && richMediaDeclarativeCompat && ModelType.CHAT == model.type) {
+    // 有工具能力的模型走 rich_media 工具，不再叠加声明式协议说明（省 token 且避免双通道冲突）。
+    if (enableRichUi && richMediaDeclarativeCompat && ModelType.CHAT == model.type &&
+        ModelAbility.TOOL !in model.abilities
+    ) {
         appendLine()
         append(Rm4RichUiPrompt.build())
     }

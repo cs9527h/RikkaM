@@ -25,7 +25,7 @@
 
 ## 代码模块与审查示例
 
-- [RM Gradle 模块表](../settings.gradle.kts)与 [RB Gradle 模块表](https://github.com/rikkahub/rikkahub/blob/496c6311d395fefb21458535071ced6bbb694d2e/settings.gradle.kts)有 14 个共同声明，包括 `ai`、`ui`、`web`、`workspace`、`terminal`、`mediagen`、`oauth` 与 `app:baselineprofile`。RM 另外声明 `:telemetry`，并有独立的 `telemetry-server/` 目录；目录存在不代表服务已部署或数据正在上报。
+- [RM Gradle 模块表](../settings.gradle.kts)与 [RB Gradle 模块表](https://github.com/rikkahub/rikkahub/blob/496c6311d395fefb21458535071ced6bbb694d2e/settings.gradle.kts)有 14 个共同声明，包括 `ai`、`ui`、`web`、`workspace`、`terminal`、`mediagen`、`oauth` 与 `app:baselineprofile`。RM 此前另外声明 `:telemetry` 并有独立的 `telemetry-server/` 目录；两者已在精简整改（PR #881）中删除，本句仅作历史记录。
 - RM 的[历史记忆提取](../app/src/main/java/me/rerere/rikkahub/data/ai/memory/HistoryMemoryExtraction.kt)和[用量计价](../app/src/main/java/me/rerere/rikkahub/data/ai/UsageCost.kt)在 RB 快照无同名路径。它们是需要比较实现和迁移的业务差异，不能仅凭路径断言 RB 没有类似能力。
 - 示例：RB `496c6311` 修复 Google 列表缺少 `supportedGenerationMethods` 导致整批失败。两边的 `GoogleProvider.kt` 在所比 SHA 均跳过无法判定类型的条目：[RB](https://github.com/rikkahub/rikkahub/blob/496c6311d395fefb21458535071ced6bbb694d2e/ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt#L157-L175)把 `supportedGenerationMethods` 缺失的条目整条跳过，[RM](../ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt#L162-L186)按「字段缺失＝类型未知」退回空列表继续过滤，`models` 缺失时返回空列表。这一缺字段行为已有等效实现，不据此宣称两份供应商实现完全等同，也无需仅为此覆盖 RM 文件。
 

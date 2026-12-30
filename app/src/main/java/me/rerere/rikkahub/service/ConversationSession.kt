@@ -413,7 +413,9 @@ class ConversationSession(
         update { current ->
             current.copy(
                 messageNodes = current.messageNodes.map { node ->
-                    node.copy(messages = node.messages.map { it.finishReasoning() })
+                    val finished = node.messages.map { it.finishReasoning() }
+                    if (finished.indices.all { finished[it] === node.messages[it] }) node
+                    else node.copy(messages = finished)
                 },
                 updateAt = Instant.now(),
             )

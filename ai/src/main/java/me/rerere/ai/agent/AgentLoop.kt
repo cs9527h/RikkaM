@@ -34,6 +34,9 @@ private const val EMPTY_TOOL_OUTPUT = "(no output)"
 // 只回思考内容、正文为空时最多再重试一次；两次都空说明不是偶发抖动，交给界面报错
 private const val EMPTY_REPLY_RETRIES = 1
 
+// 流式预览事件的最小间隔；与界面文本节流同量级，避免状态 churn 压过渲染本身。
+private const val PREVIEW_THROTTLE_MS = 40L
+
 private class StreamChunkHandlingException(override val cause: Throwable) : RuntimeException(cause)
 
 internal class AgentLoop(
@@ -237,6 +240,7 @@ internal class AgentLoop(
                 val handler = StreamChunkHandler(params.model)
                 var attempt = stepStart
                 var firstChunk: TimeMark? = null
+                var lastPreview: TimeMark? = null
                 provider.streamText(providerSetting, messages, params).collect { chunk ->
                     try {
                         val mark = firstChunk ?: TimeSource.Monotonic.markNow().also {
@@ -245,7 +249,13 @@ internal class AgentLoop(
                         }
                         partialStepReceived = true
                         attempt = handler.handle(listOf(attempt), chunk).single()
-                        preview(attempt.withStepStats(base, mark.elapsedNow()), newPartsFrom = base.parts.size)
+                        // 预览节流：高频 chunk 逐个发事件会让主线程每 chunk 做整表拷贝与整页重组。
+                        // 首帧立即发，之后最多约 25fps；步结束的完整 preview 在流结束后必发，不丢内容。
+                        val sincePreview = lastPreview?.elapsedNow()
+                        if (sincePreview == null || sincePreview.inWholeMilliseconds >= PREVIEW_THROTTLE_MS) {
+                            lastPreview = TimeSource.Monotonic.markNow()
+                            preview(attempt.withStepStats(base, mark.elapsedNow()), newPartsFrom = base.parts.size)
+                        }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Throwable) {
@@ -300,7 +310,7 @@ internal class AgentLoop(
                 }
             }
             val output = execute(tool)
-            // #638：只上报成功/失败这一个布尔，不带工具名与输出，避免把用户数据带进诊断。
+            // #638：只回传成功/失败这一个布尔给本地回合守卫，不带工具名与输出。
             events.emit(AgentEvent.ToolExecuted(success = !isErrorOutput(output)))
             updateTool(tool.toolCallId) {
                 it.copy(output = output, finishedAt = if (runs) Clock.System.now() else it.finishedAt)
