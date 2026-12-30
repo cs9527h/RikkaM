@@ -73,7 +73,7 @@ class Rm4RichProtocolTest {
     }
 
     @Test
-    fun `invalid json duplicate ids and validation errors degrade to invalid segment with raw text`() {
+    fun `invalid json and validation errors degrade to invalid segment with raw text`() {
         fun invalid(payload: String): Rm4RichSegment.Invalid {
             val parsed = Rm4RichProtocol.parse("前\n```rm4-ui\n$payload\n```\n后")
             assertTrue(parsed.hasProtocol)
@@ -81,7 +81,7 @@ class Rm4RichProtocolTest {
         }
         assertTrue(invalid("{not json").reason.contains("JSON"))
         assertTrue(invalid("""{"version":2,"blocks":[{"type":"text","text":"x"}]}""").reason.contains("版本"))
-        assertTrue(invalid("""{"version":1,"blocks":[{"type":"text","id":"a","text":"x"},{"type":"text","id":"a","text":"y"}]}""").reason.contains("重复"))
+        // 重复 id 不再整单拒绝：逐块抢救时自动改名（见 duplicate block ids 用例）
         assertTrue(invalid("""{"version":1,"blocks":[{"type":"table","columns":["a","b"],"rows":[["1"]]}]}""").reason.contains("行列"))
         assertTrue(invalid("""{"version":1,"blocks":[{"type":"quiz","title":"q","options":["a","b"],"answer":5}]}""").reason.contains("答案"))
         assertTrue(invalid("""{"version":1,"blocks":[{"type":"function_plot","expression":"x" ,"parameters":[{"name":"a","min":1,"max":0}]}]}""").reason.contains("参数"))
