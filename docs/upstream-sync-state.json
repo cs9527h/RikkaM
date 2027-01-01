@@ -6,208 +6,2008 @@
   "policy": "Human-reviewed baseline. Monthly planning and clean cherry-picks do not advance it.",
   "last_review": {
     "schema": 1,
-    "baseline": "7a8a551646fec43abac70185461a90ae42afd40a",
-    "upstream_head": "a8857476b431214f26e055ecfde9572fcd5d787a",
-    "base_head": "9cfdf2554554899179e9805d5005be6510d1fd18",
+    "baseline": "c08d720036857445038249220a9168009e3160a0",
+    "upstream_head": "80c0440aed5c3b706207de818f2ecb0eeb95f70d",
+    "base_head": "b903a4af590215bddb7b4b08fd172a658648594f",
     "upstream_url": "https://github.com/rikkahub/rikkahub.git",
-    "month": "2026-12",
-    "range_commit_count": 31,
-    "newly_reviewed_since": "7a8a551646fec43abac70185461a90ae42afd40a",
-    "report": "docs/upstream/2026-12-28-rb31-classification.md",
-    "summary": {
-      "port": 6,
-      "equivalent": 1,
-      "not-applicable": 6,
-      "deferred": 18
-    },
     "items": [
       {
-        "sha": "a09e4dc5",
-        "title": "fix(db): 数据库报损坏时不再删除库文件，FTS 索引损坏只重建索引",
-        "classification": "port",
-        "note": "保留文件 onCorruption 工厂；FTS 索引损坏重置索引并后台重建；主库损坏原样抛出。含 JVM 判定测试 + 仪器化恢复测试"
+        "sha": "c79cc7ef2ae4eccae1f9eadd7df424468e4a55ec",
+        "title": "docs(readme): \u79fb\u9664\u968f\u60f3AI\u4e2d\u8f6c\u8d5e\u52a9\u5546\u53ca\u5176\u56fe\u6807",
+        "paths": [
+          "README.md",
+          "README_ZH_CN.md",
+          "README_ZH_TW.md",
+          "docs/sponsors/suixiang.jpg"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "8248807a",
-        "title": "feat(backup): S3 备份支持自定义存放路径",
-        "classification": "port",
-        "note": "S3Config.path 默认 rikkahub_backups；三处 key/前缀改用 backupPrefix()；9 语言 backup_page_path；旧配置回退历史前缀"
+        "sha": "a45e436749475155c6acd662c4179f891ec978f9",
+        "title": "fix(chat): \u53d1\u9001\u56fe\u7247\u957f\u8fb9\u4e0a\u9650\u964d\u5230 8000px\uff0c\u907f\u514d\u8d85\u51fa\u63a5\u53e3\u5355\u8fb9\u9650\u5236",
+        "paths": [
+          "ai/src/main/java/me/rerere/ai/util/FileEncoder.kt",
+          "ai/src/test/java/me/rerere/ai/util/FileEncoderExifTransformTest.kt"
+        ],
+        "category": "candidate",
+        "status": "conflict",
+        "reason": "clean cherry-pick failed; aborted, all later candidate picks stopped",
+        "evidence": "error: could not apply a45e43674... fix(chat): \u53d1\u9001\u56fe\u7247\u957f\u8fb9\u4e0a\u9650\u964d\u5230 8000px\uff0c\u907f\u514d\u8d85\u51fa\u63a5\u53e3\u5355\u8fb9\u9650\u5236\nhint: After resolving the conflicts, mark them with\nhint: \"git add/rm <pathspec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"\n\nAuto-merging ai/src/main/java/me/rerere/ai/util/FileEncoder.kt\nCONFLICT (content): Merge conflict in ai/src/main/java/me/rerere/ai/util/FileEncoder.kt\nAuto-merging ai/src/test/java/me/rerere/ai/util/FileEncoderExifTransformTest.kt\nCONFLICT (content): Merge conflict in ai/src/test/java/me/rerere/ai/util/FileEncoderExifTransformTest.kt"
       },
       {
-        "sha": "b9d50293",
-        "title": "fix(assistant): 修复逗号小数点语言下的数值设置",
-        "classification": "port",
-        "note": "temperature/topP 用 parseDecimalOrNull 归一化逗号；背景透明度滑块去 toFixed 回退；JVM 测试"
+        "sha": "562b9427d83031859b094772b9c2833d769148d1",
+        "title": "fix(memory): conversation_search \u53ea\u641c\u7d22\u5f53\u524d\u52a9\u624b\u7684\u5bf9\u8bdd",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/ai/tools/ConversationTools.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "local persistence/workspace invariant requires semantic adaptation: app/src/main/java/me/rerere/rikkahub/data/ai/tools/ConversationTools.kt"
       },
       {
-        "sha": "ec23f9c3",
-        "title": "fix(ui): 修复切换界面时键盘残留",
-        "classification": "port",
-        "note": "Navigator 增 onBeforePop；弹栈前清焦点/收键盘；抽屉焦点清理改用 targetValue；JVM 测试"
+        "sha": "463ac23c728907bf9de5e48b88858ee1f366aa01",
+        "title": "feat(chat): \u6309\u4f1a\u8bdd\u6301\u4e45\u5316\u8f93\u5165\u8349\u7a3f\uff0c\u5207\u6362\u4f1a\u8bdd\u6216\u8fdb\u7a0b\u88ab\u6740\u540e\u53ef\u6062\u590d",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/RikkaHubApp.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/files/ChatDraftStore.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/files/FilesManager.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/model/ChatDraft.kt",
+          "app/src/main/java/me/rerere/rikkahub/di/AppModule.kt",
+          "app/src/main/java/me/rerere/rikkahub/di/RepositoryModule.kt",
+          "app/src/main/java/me/rerere/rikkahub/di/ViewModelModule.kt",
+          "app/src/main/java/me/rerere/rikkahub/service/ChatService.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/hooks/ChatInputState.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatVM.kt",
+          "app/src/test/java/me/rerere/rikkahub/ui/hooks/ChatInputStateTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "ded60289",
-        "title": "fix(ui): 修复 diff 含超长行时崩溃",
-        "classification": "port",
-        "note": "truncateDiffLine 截断超长行、不切半 surrogate；JVM 测试"
+        "sha": "87ab713d9ed74907b905167a00e1df6c40ed3817",
+        "title": "refactor(chat): \u6e05\u7406 ChatService \u4e2d\u590d\u8ff0\u4ee3\u7801\u7684\u6ce8\u91ca",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/service/ChatService.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "ee807994",
-        "title": "fix(provider): 补回 ChatGPT 请求的会话头",
-        "classification": "port",
-        "note": "configureSession 同时写 session-id/thread-id/x-client-request-id；不依赖 SIWC 新接口；JVM 测试"
+        "sha": "b4d72df22c4bc23cb5f2b305f0d652a54c857a5c",
+        "title": "chore(agents): \u79fb\u9664 claude-api \u4e0e gemini-api-dev \u6280\u80fd",
+        "paths": [
+          ".agents/skills/claude-api/LICENSE.txt",
+          ".agents/skills/claude-api/SKILL.md",
+          ".agents/skills/claude-api/csharp/claude-api/README.md",
+          ".agents/skills/claude-api/csharp/claude-api/batches.md",
+          ".agents/skills/claude-api/csharp/claude-api/files-api.md",
+          ".agents/skills/claude-api/csharp/claude-api/streaming.md",
+          ".agents/skills/claude-api/csharp/claude-api/tool-use.md",
+          ".agents/skills/claude-api/curl/examples.md",
+          ".agents/skills/claude-api/curl/managed-agents.md",
+          ".agents/skills/claude-api/go/claude-api/README.md",
+          ".agents/skills/claude-api/go/claude-api/files-api.md",
+          ".agents/skills/claude-api/go/claude-api/streaming.md",
+          ".agents/skills/claude-api/go/claude-api/tool-use.md",
+          ".agents/skills/claude-api/go/managed-agents/README.md",
+          ".agents/skills/claude-api/java/claude-api/README.md",
+          ".agents/skills/claude-api/java/claude-api/files-api.md",
+          ".agents/skills/claude-api/java/claude-api/streaming.md",
+          ".agents/skills/claude-api/java/claude-api/tool-use.md",
+          ".agents/skills/claude-api/java/managed-agents/README.md",
+          ".agents/skills/claude-api/php/claude-api/README.md",
+          ".agents/skills/claude-api/php/claude-api/batches.md",
+          ".agents/skills/claude-api/php/claude-api/files-api.md",
+          ".agents/skills/claude-api/php/claude-api/streaming.md",
+          ".agents/skills/claude-api/php/claude-api/tool-use.md",
+          ".agents/skills/claude-api/php/managed-agents/README.md",
+          ".agents/skills/claude-api/python/claude-api/README.md",
+          ".agents/skills/claude-api/python/claude-api/batches.md",
+          ".agents/skills/claude-api/python/claude-api/files-api.md",
+          ".agents/skills/claude-api/python/claude-api/sdk-upgrade.md",
+          ".agents/skills/claude-api/python/claude-api/streaming.md",
+          ".agents/skills/claude-api/python/claude-api/tool-use.md",
+          ".agents/skills/claude-api/python/managed-agents/README.md",
+          ".agents/skills/claude-api/ruby/claude-api/README.md",
+          ".agents/skills/claude-api/ruby/claude-api/streaming.md",
+          ".agents/skills/claude-api/ruby/claude-api/tool-use.md",
+          ".agents/skills/claude-api/ruby/managed-agents/README.md",
+          ".agents/skills/claude-api/shared/admin-api.md",
+          ".agents/skills/claude-api/shared/agent-design.md",
+          ".agents/skills/claude-api/shared/anthropic-cli.md",
+          ".agents/skills/claude-api/shared/claude-platform-on-aws.md",
+          ".agents/skills/claude-api/shared/cost-optimization.md",
+          ".agents/skills/claude-api/shared/error-codes.md",
+          ".agents/skills/claude-api/shared/evals/build-eval.md",
+          ".agents/skills/claude-api/shared/evals/cost-hillclimb.md",
+          ".agents/skills/claude-api/shared/evals/eval-audit.md",
+          ".agents/skills/claude-api/shared/evals/eval-hillclimb.md",
+          ".agents/skills/claude-api/shared/evals/report/SCHEMA.md",
+          ".agents/skills/claude-api/shared/evals/report/build-report-lite.mjs",
+          ".agents/skills/claude-api/shared/evals/report/runner-scaffold.mjs",
+          ".agents/skills/claude-api/shared/live-sources.md",
+          ".agents/skills/claude-api/shared/managed-agents-api-reference.md",
+          ".agents/skills/claude-api/shared/managed-agents-client-patterns.md",
+          ".agents/skills/claude-api/shared/managed-agents-core.md",
+          ".agents/skills/claude-api/shared/managed-agents-environments.md",
+          ".agents/skills/claude-api/shared/managed-agents-events.md",
+          ".agents/skills/claude-api/shared/managed-agents-memory.md",
+          ".agents/skills/claude-api/shared/managed-agents-multiagent.md",
+          ".agents/skills/claude-api/shared/managed-agents-onboarding.md",
+          ".agents/skills/claude-api/shared/managed-agents-outcomes.md",
+          ".agents/skills/claude-api/shared/managed-agents-overview.md",
+          ".agents/skills/claude-api/shared/managed-agents-scheduled-deployments.md",
+          ".agents/skills/claude-api/shared/managed-agents-self-hosted-sandboxes.md",
+          ".agents/skills/claude-api/shared/managed-agents-tools.md",
+          ".agents/skills/claude-api/shared/managed-agents-webhooks.md",
+          ".agents/skills/claude-api/shared/model-migration.md",
+          ".agents/skills/claude-api/shared/models.md",
+          ".agents/skills/claude-api/shared/platform-availability.md",
+          ".agents/skills/claude-api/shared/preserved-thinking-migration.md",
+          ".agents/skills/claude-api/shared/preserved-thinking-migration/causes.md",
+          ".agents/skills/claude-api/shared/preserved-thinking-migration/drop_block_probe.py",
+          ".agents/skills/claude-api/shared/preserved-thinking-migration/prefix_diff.py",
+          ".agents/skills/claude-api/shared/prompt-audit.md",
+          ".agents/skills/claude-api/shared/prompt-caching.md",
+          ".agents/skills/claude-api/shared/token-counting.md",
+          ".agents/skills/claude-api/shared/tool-use-concepts.md",
+          ".agents/skills/claude-api/typescript/claude-api/README.md",
+          ".agents/skills/claude-api/typescript/claude-api/batches.md",
+          ".agents/skills/claude-api/typescript/claude-api/files-api.md",
+          ".agents/skills/claude-api/typescript/claude-api/streaming.md",
+          ".agents/skills/claude-api/typescript/claude-api/tool-use.md",
+          ".agents/skills/claude-api/typescript/managed-agents/README.md",
+          ".agents/skills/gemini-api-dev/SKILL.md",
+          ".agents/skills/gemini-api-dev/references/migration.md"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "3a6ee122",
-        "title": "fix(ai): OpenRouter 余额核实超时的 429 自动重试",
-        "classification": "equivalent",
-        "note": "本仓 ErrorParser/Retry/RetryAfter/StreamFailure 已带 statusCode/Retry-After 通用重试，覆盖上游 admission 场景；未移植 limit_source 收窄以免覆盖自有重试语义"
+        "sha": "702ee1c1418fe3f6755ba2cd0c848a0fce3cb852",
+        "title": "feat(i18n): \u65b0\u589e\u6cf0\u8bed\u7ffb\u8bd1",
+        "paths": [
+          "app/build.gradle.kts",
+          "app/src/main/res/values-th/strings.xml",
+          "oauth/src/main/res/values-th/strings.xml",
+          "search/src/main/res/values-th/strings.xml",
+          "tools/i18n/config.yml",
+          "ui/src/main/res/values-th/strings.xml"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "52656fa1",
-        "title": "fix(web): 修复发送后置顶我的消息不生效",
-        "classification": "deferred",
-        "note": "web-ui 置顶功能在本仓不存在，本仓 web-ui 已分叉；留待 web-ui 专项"
+        "sha": "6e709e04a27d89b6a223e7ed44181d49ce531003",
+        "title": "feat: gemini\u63a5\u53e3\u652f\u6301xhigh\u63a8\u7406",
+        "paths": [
+          "ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt",
+          "ai/src/main/java/me/rerere/ai/provider/providers/google/InteractionsAPI.kt",
+          "ai/src/test/java/me/rerere/ai/provider/providers/google/GoogleThinkingConfigTest.kt",
+          "ai/src/test/java/me/rerere/ai/provider/providers/google/InteractionsApiTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "411cda2c",
-        "title": "feat(web): 文件夹栏支持滚轮横向滚动，发送后可置顶我的消息",
-        "classification": "deferred",
-        "note": "web-ui 链路缺失且与本仓分叉文件重叠，本轮不引入"
+        "sha": "892854d38aba6ded4df3416869ad62a5516342fa",
+        "title": "chore: bump version to 3.3.2",
+        "paths": [
+          "app/build.gradle.kts"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "1792d746",
-        "title": "feat(memory): 支持导出和导入记忆",
-        "classification": "deferred",
-        "note": "本仓记忆作用域/删除文件/向量召回/写锁结构不同，导入导出与 UI 需在本仓模型重做"
+        "sha": "27f123dafdf3232415ba7b6282189e50250ea8fa",
+        "title": "fix(chat): \u4fee\u590d\u53d1\u9001\u540e\u7528\u6237\u6d88\u606f\u4e0d\u7f6e\u9876\uff0c\u957f\u6d88\u606f\u53ea\u9732\u51fa\u5e95\u90e8",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/ui/hooks/ImeAutoScroller.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatList.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatScrollAnchor.kt"
+        ],
+        "category": "candidate",
+        "status": "blocked",
+        "reason": "earlier conflict/failed pick; application stopped"
       },
       {
-        "sha": "d02925f2",
-        "title": "fix(provider): 避免 ChatGPT 重复注册客户端",
-        "classification": "deferred",
-        "note": "依赖上游注册模型链；本仓沿用 Codex CLI 共享 client_id 旧流程，无注册对象可复用"
+        "sha": "c3702e28f2abbead10f7314d2a4fe41c166d9f2c",
+        "title": "chore: bump version to 3.3.3",
+        "paths": [
+          "app/build.gradle.kts"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "52073b7f",
-        "title": "feat(provider): ChatGPT 登录迁移到官方 SIWC",
-        "classification": "deferred",
-        "note": "整套 OAuth 重写与本仓 Codex CLI 登录体系冲突，架构冲突延后"
+        "sha": "17739023ec1b0785cce58256d09ac0ede3301da8",
+        "title": "feat(chat): \u81ea\u52a8\u6eda\u52a8\u5f00\u5173\u6539\u4e3a\u53d1\u9001\u540e\u6eda\u52a8\u65b9\u5f0f\uff0c\u53ef\u9009\u7f6e\u9876\u6d88\u606f\u6216\u8ddf\u968f\u56de\u590d",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatList.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatScrollAnchor.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesGeneralPage.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml",
+          "web-ui/app/types/settings.ts"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "abf370ac",
-        "title": "feat(mcp): 支持 MCP 服务器提供的技能",
-        "classification": "deferred",
-        "note": "本仓 MCP 层重构形态不同，无上游 McpSkill 发现接线链路"
+        "sha": "6d2b2ba6e5e6ca2b858fbcb3ced14f4867d379d3",
+        "title": "docs(readme): \u65b0\u589e CheapAI\u3001\u4e91\u5f69 AI \u8d5e\u52a9\u5546\u5e76\u79fb\u9664\u771f\u6d4b",
+        "paths": [
+          "README.md",
+          "README_ZH_CN.md",
+          "README_ZH_TW.md",
+          "docs/sponsors/cheapai.png",
+          "docs/sponsors/yuncai.png",
+          "docs/sponsors/ztest.png"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "f9d2df55",
-        "title": "feat(chat): MCP 工具调用显示服务器图标和工具标题",
-        "classification": "deferred",
-        "note": "依赖上游 MCP 结构且改动另一工作包 ChatMessageCot.kt（禁止触碰）；本仓已有自有 renderer.title 路径"
+        "sha": "417545ca001c66f6a9fb6f122237b736a02b23eb",
+        "title": "docs(readme): \u5c06 NaAPI \u8d5e\u52a9\u5546\u79fb\u81f3 MaruCode \u4e4b\u524d",
+        "paths": [
+          "README.md",
+          "README_ZH_CN.md",
+          "README_ZH_TW.md"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "20de8ce4",
-        "title": "feat(i18n): 统一其余 MCP 标题为「连接器 (MCP)」",
-        "classification": "deferred",
-        "note": "品牌文案改名，本仓保留 MCP 术语，留待术语统一决策"
+        "sha": "3bb5cf8de4c4c5b7101eb6eac4f6bf47ed56c068",
+        "title": "docs(readme): \u5c06\u4e91\u5f69 AI \u8d5e\u52a9\u5546\u7f6e\u9876\uff0cCheapAI \u6392\u7b2c\u4e8c",
+        "paths": [
+          "README.md",
+          "README_ZH_CN.md",
+          "README_ZH_TW.md"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "dc85b8ee",
-        "title": "feat(i18n): MCP 标题改为「连接器 (MCP)」",
-        "classification": "deferred",
-        "note": "同上，MCP 标签品牌改名不单独移植"
+        "sha": "dfcf07dcba22ff80c57c45cf46fd03090a7e0d6c",
+        "title": "feat(chat): \u53d1\u9001\u540e\u6eda\u52a8\u65b9\u5f0f\u9ed8\u8ba4\u6539\u4e3a\u8ddf\u968f\u56de\u590d",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "90c6ba1a",
-        "title": "style(mcp): 重做详情页工具列表",
-        "classification": "deferred",
-        "note": "依赖上游 MCP 信息/图标结构，本仓 SettingMcpDetailPage 与配置模型不同"
+        "sha": "7f0a050436a6471792bd0e2678ad259c9ce86e99",
+        "title": "feat(asr): OpenAI Realtime \u542c\u5199\u505c\u6b62\u65f6\u63d0\u4ea4\u97f3\u9891\u5e76\u7b49\u5f85\u6700\u7ec8\u8f6c\u5199",
+        "paths": [
+          "speech/src/main/java/me/rerere/asr/providers/OpenAIRealtimeASRController.kt",
+          "speech/src/test/java/me/rerere/asr/providers/PendingTranscriptionTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "0fd27306",
-        "title": "feat(mcp): 显示服务器头像和信息，详情页支持授权与登出",
-        "classification": "deferred",
-        "note": "上游 McpServerInfo/头像/授权登出链路与本仓 presetAuth/presetId 及 OAuth 协调器不同"
+        "sha": "4a05c4087a7a1149b8eb46d74443fac5db606b58",
+        "title": "chore: bump version to 3.3.4",
+        "paths": [
+          "app/build.gradle.kts"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "62a77fa9",
-        "title": "refactor(mcp): MCP 客户端从 mcp-kotlin-sdk 迁移到 mcp4k",
-        "classification": "deferred",
-        "note": "SDK 整体替换；本仓绑定 fork mcp SDK，需全量编译回归，本轮无法核验"
+        "sha": "496c6311d395fefb21458535071ced6bbb694d2e",
+        "title": "fix(google): \u4fee\u590d\u6a21\u578b\u5217\u8868\u7f3a\u5c11 supportedGenerationMethods \u65f6\u5d29\u6e83",
+        "paths": [
+          "ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "touches a path changed by an earlier deferred commit"
       },
       {
-        "sha": "87a19190",
-        "title": "feat(search): DeepSeek 置顶，不再允许添加 RikkaHub 搜索",
-        "classification": "deferred",
-        "note": "本仓搜索为 RM 扩展超集且保留 RikkaHubSearchService，上游取舍与排序决策不适用"
+        "sha": "1faa51c3dace4a68e4c8d113f30d0892ad622a13",
+        "title": "fix(icon): \u4fee\u590d Inkling \u7b49\u6a21\u578b\u88ab\u8bef\u8ba4\u6210\u767e\u7075\u56fe\u6807",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/utils/AIIconMatcher.kt",
+          "app/src/test/java/me/rerere/rikkahub/utils/AIIconMatcherTest.kt"
+        ],
+        "category": "candidate",
+        "status": "blocked",
+        "reason": "earlier conflict/failed pick; application stopped"
       },
       {
-        "sha": "9c2afcaa",
-        "title": "feat(search): 新增 AnySearch 搜索服务",
-        "classification": "deferred",
-        "note": "可选第三方提供方，接入需改类型/工厂/选项/图标匹配与测试，留待搜索专项评估"
+        "sha": "7704b3549041c1fdbd8d374189dfe6c518f0ef51",
+        "title": "feat(icon): \u65b0\u589e Thinking Machines \u56fe\u6807",
+        "paths": [
+          "app/src/main/assets/icons/thinkingmachines.svg",
+          "app/src/main/java/me/rerere/rikkahub/utils/AIIconMatcher.kt",
+          "app/src/test/java/me/rerere/rikkahub/utils/AIIconMatcherTest.kt"
+        ],
+        "category": "manual",
+        "status": "equivalent",
+        "reason": "patch or commit already present locally"
       },
       {
-        "sha": "244cbe0a",
-        "title": "chore(deps): 升级依赖版本",
-        "classification": "deferred",
-        "note": "依赖基线与本仓分叉，升级需 CI 编译核验，本机 3GB 不盲升"
+        "sha": "71628886867f2cf8d714d75b03f5cd6d73570e16",
+        "title": "fix(db): \u4fee\u590d\u843d\u5355\u4ee3\u7406\u5b57\u7b26\u5bfc\u81f4\u4f1a\u8bdd\u6253\u4e0d\u5f00",
+        "paths": [
+          "app/src/androidTest/java/me/rerere/rikkahub/data/repository/ConversationRepositoryLoneSurrogateTest.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/db/fts/MessageFtsManager.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/repository/ConversationRepository.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/repository/NodeFavoriteAdapter.kt",
+          "app/src/main/java/me/rerere/rikkahub/utils/SurrogateUtils.kt",
+          "app/src/test/java/me/rerere/rikkahub/utils/SurrogateUtilsTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "local persistence/workspace invariant requires semantic adaptation: app/src/main/java/me/rerere/rikkahub/data/db/fts/MessageFtsManager.kt"
       },
       {
-        "sha": "ad431bc5",
-        "title": "feat(workspace): 支持同时绑定多个工作区",
-        "classification": "deferred",
-        "note": "本仓 Assistant/ConversationConfig 为单 workspaceId 模型，多绑定属结构性改造"
+        "sha": "c96450544da47e49a58c33331eed3e8dcbc8332e",
+        "title": "fix(assistant): \u4fee\u590d\u6eda\u52a8\u65f6\u6587\u672c\u9009\u62e9\u624b\u67c4\u6d6e\u5728\u9876\u680f\u548c\u952e\u76d8\u4e0a",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/AssistantBasicPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/AssistantLocalToolPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/AssistantPromptPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/AssistantRequestPage.kt"
+        ],
+        "category": "candidate",
+        "status": "blocked",
+        "reason": "earlier conflict/failed pick; application stopped"
       },
       {
-        "sha": "439e2fd5",
-        "title": "feat(workspace): 支持云沙箱工作区",
-        "classification": "deferred",
-        "note": "新增大类云沙箱后端与 DB 迁移，不在稳定兼容同步范围"
+        "sha": "3f9d0d1a73470c03727467b75751af615accfac4",
+        "title": "fix(ai): \u53d1\u5e03\u7248\u4e0d\u518d\u628a\u5bf9\u8bdd\u5185\u5bb9\u5199\u8fdb logcat",
+        "paths": [
+          "ai/src/main/java/me/rerere/ai/provider/providers/claude/ClaudeProvider.kt",
+          "ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt",
+          "ai/src/main/java/me/rerere/ai/provider/providers/google/InteractionsAPI.kt",
+          "ai/src/main/java/me/rerere/ai/provider/providers/openai/ChatCompletionsAPI.kt",
+          "ai/src/main/java/me/rerere/ai/provider/providers/openai/ResponseAPI.kt",
+          "ai/src/main/java/me/rerere/ai/util/RequestLog.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/transformers/OcrTransformer.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "local persistence/workspace invariant requires semantic adaptation: app/src/main/java/me/rerere/rikkahub/data/ai/transformers/OcrTransformer.kt"
       },
       {
-        "sha": "a8857476",
-        "title": "feat(workspace): 云沙箱支持公网访问端口",
-        "classification": "deferred",
-        "note": "依赖 439e2fd5 云沙箱体系，整体延后"
+        "sha": "460ab5a9ebe0e7b63188b1225c00844fa1ba2ea8",
+        "title": "fix(chat): \u4fee\u590d\u97f3\u91cf\u952e\u7ffb\u9875\u6709\u65f6\u5931\u6548",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatList.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "touches a path changed by an earlier deferred commit"
       },
       {
-        "sha": "3e70c011",
+        "sha": "6a903da3706308b42ebea863fac4c6bbf986b53b",
+        "title": "refactor(prompt): \u79fb\u9664\u7535\u6c60\u7535\u91cf\u5360\u4f4d\u7b26",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/ai/transformers/PlaceholderTransformer.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "b5a2b6f2dd9e714f1c6f643d86593ebdd86f612f",
+        "title": "feat(mediagen): \u5a92\u4f53\u63d0\u4f9b\u5546\u652f\u6301\u81ea\u5b9a\u4e49\u8bf7\u6c42\u5934",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingMediaProviderDetailPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/MediaGenerationProviderConfigure.kt",
+          "mediagen/src/main/java/me/rerere/mediagen/provider/MediaGenerationProviderSetting.kt",
+          "mediagen/src/main/java/me/rerere/mediagen/provider/providers/ProviderHttp.kt",
+          "mediagen/src/main/java/me/rerere/mediagen/provider/providers/aliyun/AliyunImageGeneration.kt",
+          "mediagen/src/main/java/me/rerere/mediagen/provider/providers/aliyun/AliyunVideoGeneration.kt",
+          "mediagen/src/main/java/me/rerere/mediagen/provider/providers/apimart/ApiMartImageGeneration.kt",
+          "mediagen/src/main/java/me/rerere/mediagen/provider/providers/apimart/ApiMartMediaGenerationProvider.kt",
+          "mediagen/src/main/java/me/rerere/mediagen/provider/providers/apimart/ApiMartVideoGeneration.kt",
+          "mediagen/src/main/java/me/rerere/mediagen/provider/providers/minimax/MiniMaxMediaGenerationProvider.kt",
+          "mediagen/src/main/java/me/rerere/mediagen/provider/providers/openai/OpenAIMediaGenerationProvider.kt",
+          "mediagen/src/main/java/me/rerere/mediagen/provider/providers/openrouter/OpenRouterImageGeneration.kt",
+          "mediagen/src/main/java/me/rerere/mediagen/provider/providers/openrouter/OpenRouterVideoGeneration.kt",
+          "mediagen/src/main/java/me/rerere/mediagen/provider/providers/volcengine/VolcengineImageGeneration.kt",
+          "mediagen/src/main/java/me/rerere/mediagen/provider/providers/volcengine/VolcengineVideoGeneration.kt",
+          "mediagen/src/test/java/me/rerere/mediagen/provider/providers/openrouter/OpenRouterMediaGenerationProviderTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "8dd1d582419857d843b854947981d0a1707e77d8",
+        "title": "feat(search): \u65b0\u589e Kimi \u641c\u7d22\u670d\u52a1",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingSearchDetailPage.kt",
+          "search/src/main/java/me/rerere/search/KimiSearchService.kt",
+          "search/src/main/java/me/rerere/search/SearchService.kt",
+          "search/src/test/java/me/rerere/search/KimiSearchServiceTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "29d9dd13c5cf13dd74aeb0bffc6d6a1c62a62caa",
+        "title": "fix(web): Web \u7aef\u9075\u5faa\u5173\u95ed LaTeX \u6e32\u67d3\u7684\u663e\u793a\u8bbe\u7f6e",
+        "paths": [
+          "web-ui/app/components/markdown/markdown.tsx",
+          "web-ui/app/types/settings.ts"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "outside conservative module-source allowlist: web-ui/app/components/markdown/markdown.tsx"
+      },
+      {
+        "sha": "da47c6296d68473b169114956499734417dc59b9",
+        "title": "feat(chat): \u6d88\u606f\u9ed8\u8ba4\u4e0d\u663e\u793a\u6a21\u578b\u56fe\u6807\u548c\u540d\u79f0",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "6e59d18378115ebffade3631fc5a5dd83885d9da",
+        "title": "feat(chat): \u601d\u8003\u94fe\u65b0\u589e\u6587\u672c\u6837\u5f0f",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageCot.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageTools.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ui/ChainOfThought.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesUIPage.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "83800635ae70bf8ef62579dc1124b73e5b938818",
+        "title": "feat(provider): \u65b0\u589e\u5c0f\u529b\u5b69\u6587\u6e38AI\u63d0\u4f9b\u5546",
+        "paths": [
+          "app/src/main/assets/icons/xiaolihai.png",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/DefaultProviders.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/RecommendedProviders.kt",
+          "app/src/main/java/me/rerere/rikkahub/utils/AIIconMatcher.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "360b8ea7e41181b7633dd0211a9499f64bb68843",
+        "title": "chore(ai): \u5c06 Codex \u5ba2\u6237\u7aef\u7248\u672c\u5347\u7ea7\u5230 0.174.0",
+        "paths": [
+          "ai/src/main/java/me/rerere/ai/provider/providers/chatgpt/ChatGPTProvider.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "556a687fadd376c22fa4560fd542889c3d248f63",
+        "title": "chore(deps): \u5347\u7ea7\u4f9d\u8d56\u7248\u672c",
+        "paths": [
+          "gradle/libs.versions.toml"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "cead9c200f2e1276a52d2f7759805e17aa8be065",
+        "title": "chore(provider): \u79fb\u9664\u968f\u60f3AI\u7f51\u5173\u63d0\u4f9b\u5546",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/DefaultProviders.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/RecommendedProviders.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "836d040143d8baf1b82d35796dc174c40db5d262",
+        "title": "fix(prompt): \u4fee\u590d\u5bfc\u5165\u5927\u6bb5\u7cfb\u7edf\u63d0\u793a\u8bcd\u540e\u5207\u540e\u53f0\u95ea\u9000",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/AssistantPromptPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationSystemPromptCard.kt"
+        ],
+        "category": "candidate",
+        "status": "blocked",
+        "reason": "earlier conflict/failed pick; application stopped"
+      },
+      {
+        "sha": "82855e960f9302b4733f2c40a4de1d2baed9d0a8",
+        "title": "feat(provider): \u4e3a MIMO \u63d0\u4f9b\u5546\u6dfb\u52a0\u9ed8\u8ba4\u4f59\u989d\u67e5\u8be2",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/DefaultProviders.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "ab5acac8e4eb43617891d543799f7d7ccc9757a1",
+        "title": "feat(chat): \u65b0\u589e\u5de6\u6ed1\u8fdb\u5165\u5bf9\u8bdd\u5730\u56fe\u7684\u8bbe\u7f6e\u5f00\u5173",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatList.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesGeneralPage.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "be3c8ba2146c901b6ecbcb7d0b83bf1c1b477906",
+        "title": "feat(icon): \u4e3a happywan \u6a21\u578b\u5339\u914d\u901a\u4e49\u56fe\u6807",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/utils/AIIconMatcher.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "b46848bed94fcf53615b85ebeef02ebc43873b38",
+        "title": "feat(mediagen): \u963f\u91cc\u4e91\u9ed8\u8ba4\u6a21\u578b\u65b0\u589e happywan \u89c6\u9891\u6a21\u578b",
+        "paths": [
+          "mediagen/src/main/java/me/rerere/mediagen/provider/MediaGenerationProviderSetting.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "92a2ca626413edb1bfc8a48a75e9335cffd4e535",
+        "title": "fix(translate): \u7ffb\u8bd1\u63d0\u793a\u8bcd\u7684\u76ee\u6807\u8bed\u8a00\u6539\u7528\u82f1\u6587\u8bed\u8a00\u540d",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/ai/TranslationHandler.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "local persistence/workspace invariant requires semantic adaptation: app/src/main/java/me/rerere/rikkahub/data/ai/TranslationHandler.kt"
+      },
+      {
+        "sha": "619fe7c7534d5a75d1947bc3ccf954441a911296",
+        "title": "fix(build): \u5e93\u6a21\u5757 compileSdk \u5347\u5230 37.2 \u4ee5\u6ee1\u8db3 Compose 1.13 \u8981\u6c42",
+        "paths": [
+          "build-logic/src/main/kotlin/AndroidLibraryConventionPlugin.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "CI/build/dependency/automation or git metadata path: build-logic/src/main/kotlin/AndroidLibraryConventionPlugin.kt"
+      },
+      {
+        "sha": "c900684ca3e5df1326f8bf2006c6d882a51f65d8",
+        "title": "feat(provider): \u5185\u7f6e\u94a0API \u63d0\u4f9b\u5546",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/DefaultProviders.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "38da3b042b2ba661e3b97f828c13f95fb5efc82a",
+        "title": "feat(provider): \u5185\u7f6e Sean AI \u63d0\u4f9b\u5546",
+        "paths": [
+          "app/src/main/assets/icons/seanai-color.svg",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/DefaultProviders.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/RecommendedProviders.kt",
+          "app/src/main/java/me/rerere/rikkahub/utils/AIIconMatcher.kt",
+          "app/src/test/java/me/rerere/rikkahub/utils/AIIconMatcherTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "ef18caf8184f95c07b00e236a4f2dc374ec1b007",
+        "title": "chore(provider): \u79fb\u9664\u5185\u7f6e AiHubMix \u63d0\u4f9b\u5546",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/DefaultProviders.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/DefaultSettings.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/datastore/SettingsFieldsTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "3fd69c8423edc2f6fb76932d97991b8eb87b1c3d",
+        "title": "feat(chat): \u65b0\u589e IM \u6a21\u5f0f\u9996\u9875\uff0c\u4f1a\u8bdd\u4e0d\u518d\u6309\u52a9\u624b\u62c6\u5206 (#2432)",
+        "paths": [
+          "app/schemas/me.rerere.rikkahub.data.db.AppDatabase/35.json",
+          "app/src/androidTest/java/me/rerere/rikkahub/data/db/migrations/Migration_34_35_Test.kt",
+          "app/src/main/java/me/rerere/rikkahub/RouteActivity.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/db/AppDatabase.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/db/AppDatabaseFactory.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/db/dao/ConversationDAO.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/db/entity/ConversationEntity.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/db/migrations/Migration_34_35.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/model/Conversation.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/repository/ConversationRepository.kt",
+          "app/src/main/java/me/rerere/rikkahub/di/ViewModelModule.kt",
+          "app/src/main/java/me/rerere/rikkahub/service/ChatService.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ui/UpdateCard.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/context/NavContext.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatDrawer.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatDrawerVM.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatVM.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationList.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/home/HomeAssistantsTab.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/home/HomeConversationsTab.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/home/HomePage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/home/HomePane.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/home/HomeVM.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/home/NewChatAssistantSheet.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/home/ProfilePage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/home/ProfileVM.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/quickstart/QuickStartGeneralTab.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesGeneralPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/utils/ChatUtil.kt",
+          "app/src/main/java/me/rerere/rikkahub/utils/TimeUtil.kt",
+          "app/src/main/java/me/rerere/rikkahub/utils/UpdateChecker.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml",
+          "app/src/test/java/me/rerere/rikkahub/data/model/ConversationPreviewTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "1af0dbdb4e3a33b13d39cfe20a15d5e25493432d",
+        "title": "fix(search): \u4fee\u590d\u5927\u6bb5 Custom JS \u811a\u672c\u7f16\u8f91\u65f6\u5361\u6b7b",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/ui/components/richtext/CodeTextField.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/richtext/HighlightCodeBlock.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/PropertyEditor.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingSearchDetailPage.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "touches a path changed by an earlier deferred commit"
+      },
+      {
+        "sha": "9d93b2505292be2be0a12a9783ffdb0737c48e20",
+        "title": "fix(chat): \u5bfc\u51fa\u591a\u9009\u5de5\u5177\u680f\u8865\u5145\u65e0\u969c\u788d\u64ad\u62a5\u548c\u6309\u94ae\u6807\u7b7e",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatSelection.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "touches a path changed by an earlier deferred commit"
+      },
+      {
+        "sha": "af8901eef1b0e025da5c65ef788a145f3d72778d",
+        "title": "fix(a11y): \u672c\u5730\u5316 TalkBack \u6717\u8bfb\u7684\u82f1\u6587\u6807\u7b7e",
+        "paths": [
+          "app/build.gradle.kts",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ai/CompressContextDialog.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ai/ModelList.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageBranch.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/richtext/Markdown.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/richtext/Mermaid.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ui/Emoji.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ui/ErrorCard.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ui/UIAvatar.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatDrawer.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationList.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/imggen/ImgGenPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingAboutPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingProviderDetailPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingProviderPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/webview/WebViewPage.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml",
+          "ui/src/main/java/me/rerere/ui/components/Select.kt",
+          "ui/src/main/res/values-ar/strings.xml",
+          "ui/src/main/res/values-de/strings.xml",
+          "ui/src/main/res/values-ja/strings.xml",
+          "ui/src/main/res/values-ko-rKR/strings.xml",
+          "ui/src/main/res/values-ru/strings.xml",
+          "ui/src/main/res/values-th/strings.xml",
+          "ui/src/main/res/values-zh-rTW/strings.xml",
+          "ui/src/main/res/values-zh/strings.xml",
+          "ui/src/main/res/values/strings.xml"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "build/version/release policy path: app/build.gradle.kts"
+      },
+      {
+        "sha": "4e57c830344b601d99db4146ae24160d1fdf90ea",
+        "title": "feat(chat): \u7528\u91cf\u8be6\u60c5\u6539\u4e3a\u5e95\u90e8 Sheet \u663e\u793a",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageNerdLine.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "077924ae2cb4057fb8821e741bf5beb6970af5de",
+        "title": "chore: bump version to 3.4.0",
+        "paths": [
+          "app/build.gradle.kts"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "526cc33d97ae9c514157c20ebac0ade4d3f5e071",
+        "title": "fix(provider): Codex \u5ba2\u6237\u7aef\u7248\u672c\u5347\u5230 0.177.4",
+        "paths": [
+          "ai/src/main/java/me/rerere/ai/provider/providers/chatgpt/ChatGPTProvider.kt"
+        ],
+        "category": "candidate",
+        "status": "equivalent",
+        "reason": "patch or commit already present locally"
+      },
+      {
+        "sha": "3e5c0f2880c9da163f8d3c7685601b2878e7909d",
+        "title": "feat(provider): \u5185\u7f6e\u5e76\u63a8\u8350\u7802\u7cd6\u9152\u9986\u63d0\u4f9b\u5546",
+        "paths": [
+          "app/src/main/assets/icons/shatang.png",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/DefaultProviders.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/RecommendedProviders.kt",
+          "app/src/main/java/me/rerere/rikkahub/utils/AIIconMatcher.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "52c54de5ddcb763e9ce342482d4084d549ff7249",
+        "title": "feat(chat): \u5bfc\u51fa\u56fe\u7247\u4f7f\u7528\u804a\u5929\u5b57\u4f53\u548c\u5b57\u53f7\u7f29\u653e",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ConversationExport.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "a257c2561e8407a57e5b7b496451964639067179",
+        "title": "feat(network): \u65b0\u589e\u5f3a\u5236 HTTP/1.1 \u9009\u9879",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/di/DataSourceModule.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesNetworkPage.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "dd432520075c3983f3c175f7eb84d684bb5d884a",
+        "title": "fix(floating): \u7528\u81ea\u7814\u60ac\u6d6e\u7a97\u66ff\u6362 FloatingX\uff0c\u4fee\u590d Android 10 \u60ac\u6d6e\u7a97\u4e0d\u663e\u793a",
+        "paths": [
+          "app/src/main/AndroidManifest.xml",
+          "app/src/main/java/me/rerere/rikkahub/RouteActivity.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ui/FloatingWindow.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ui/TTSController.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/floating/ChatFloatingWindows.kt",
+          "common/build.gradle.kts",
+          "gradle/libs.versions.toml",
+          "ui/src/main/java/me/rerere/ui/overlay/DraggableOverlay.kt",
+          "ui/src/main/java/me/rerere/ui/overlay/OverlayWindow.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "build/version/release policy path: common/build.gradle.kts"
+      },
+      {
+        "sha": "f635764d41c9fe77fab01f5f16f3b17a98924aa3",
+        "title": "fix(overlay): \u4fee\u590d RTL \u4e0b\u62d6\u52a8\u6d6e\u5c42\u65b9\u5411\u76f8\u53cd\u5e76\u88ab\u62d6\u51fa\u5c4f\u5e55",
+        "paths": [
+          "ui/src/main/java/me/rerere/ui/overlay/DraggableOverlay.kt"
+        ],
+        "category": "candidate",
+        "status": "equivalent",
+        "reason": "patch or commit already present locally"
+      },
+      {
+        "sha": "73770b626973f91eccdc2a719b600e4dc8ee0421",
+        "title": "docs(readme): \u65b0\u589e MIYU's AI \u8d5e\u52a9\u5546",
+        "paths": [
+          "README.md",
+          "README_ZH_CN.md",
+          "README_ZH_TW.md"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "8263ac23ba61fd7eb214f37a63fe714b5ef1685e",
+        "title": "docs(readme): MIYU's AI \u8d5e\u52a9\u5546\u79fb\u5230\u4e0b\u8f7d\u7ae0\u8282",
+        "paths": [
+          "README.md",
+          "README_ZH_CN.md",
+          "README_ZH_TW.md",
+          "docs/sponsors/miyu.png"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "7336c18570f67fc73ad44beff8100b051fac048d",
+        "title": "fix(workspace): \u5347\u7ea7 proot \u81f3 5.1.107.105 (#2468)",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/ai/transformers/WorkspaceReminderTransformer.kt",
+          "workspace/src/main/jniLibs/arm64-v8a/libproot_exec.so",
+          "workspace/src/main/jniLibs/arm64-v8a/libproot_loader.so",
+          "workspace/src/main/jniLibs/x86_64/libproot_exec.so"
+        ],
+        "category": "manual",
+        "status": "equivalent",
+        "reason": "patch or commit already present locally"
+      },
+      {
+        "sha": "5ba2690245dcf0bfc3e067bd6794253fad21d12e",
+        "title": "fix(workspace): \u4fee\u590d /tmp \u7f3a\u5c11\u7c98\u6ede\u4f4d (#2468)",
+        "paths": [
+          "workspace/src/main/java/me/rerere/workspace/RootfsPatcher.kt",
+          "workspace/src/test/java/me/rerere/workspace/ExampleUnitTest.kt"
+        ],
+        "category": "manual",
+        "status": "equivalent",
+        "reason": "patch or commit already present locally"
+      },
+      {
+        "sha": "12d343db0fa0456ef5c014c6755b97bbaa6c797e",
+        "title": "feat(safe-mode): \u63d0\u793a\u53ef\u590d\u5236\u62a5\u9519\u4fe1\u606f\u62a5\u544a\u7ed9\u4f5c\u8005",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/ui/activity/SafeModeActivity.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "7a8a551646fec43abac70185461a90ae42afd40a",
+        "title": "feat(workspace): \u6587\u4ef6\u9875\u652f\u6301\u65b0\u5efa\u6587\u4ef6\u5939\u548c\u591a\u9009\u5bfc\u5165 (#2471)",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/repository/WorkspaceRepository.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailVM.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml",
+          "workspace/src/main/java/me/rerere/workspace/LocalWorkspaceBackend.kt",
+          "workspace/src/main/java/me/rerere/workspace/WorkspaceBackend.kt",
+          "workspace/src/main/java/me/rerere/workspace/WorkspaceFileSystem.kt",
+          "workspace/src/main/java/me/rerere/workspace/WorkspaceManager.kt",
+          "workspace/src/main/java/me/rerere/workspace/ssh/SshWorkspaceBackend.kt",
+          "workspace/src/test/java/me/rerere/workspace/LocalWorkspaceBackendTest.kt",
+          "workspace/src/test/java/me/rerere/workspace/ssh/SshWorkspaceBackendTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "328d9b7fd182d89fa8a466be0557b67f5ea7376e",
+        "title": "docs(readme): \u66f4\u65b0 MIYU's AI \u8d5e\u52a9\u5546\u63cf\u8ff0",
+        "paths": [
+          "README.md",
+          "README_ZH_CN.md",
+          "README_ZH_TW.md"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "1f86724584a55e995e14ccd15918387089a22448",
+        "title": "docs: \u8bb0\u5f55 Rust Server \u8fc1\u79fb\u65b9\u6848\u3001\u6d88\u606f\u6a21\u578b\u4e0e\u63d0\u4f9b\u5546\u8bbe\u8ba1",
+        "paths": [
+          "docs/rust-server-migration/README.md",
+          "docs/rust-server-migration/message-design.md",
+          "docs/rust-server-migration/provider.md"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "00154fa00f8698b2f74568df441fd24fc1bc5375",
+        "title": "docs: \u8865\u5145\u5de5\u4f5c\u533a\u4e0e\u8bbe\u5907\u6267\u884c\u3001\u6388\u6743\u53ca\u79bb\u7ebf\u6062\u590d\u65b9\u6848",
+        "paths": [
+          "docs/rust-server-migration/README.md",
+          "docs/rust-server-migration/execution.md"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "a09e4dc54d9283df739744548eccf2f39b35929b",
+        "title": "fix(db): \u6570\u636e\u5e93\u62a5\u635f\u574f\u65f6\u4e0d\u518d\u5220\u9664\u5e93\u6587\u4ef6\uff0cFTS \u7d22\u5f15\u635f\u574f\u53ea\u91cd\u5efa\u7d22\u5f15",
+        "paths": [
+          "app/src/androidTest/java/me/rerere/rikkahub/data/repository/ConversationRepositoryLoneSurrogateTest.kt",
+          "app/src/androidTest/java/me/rerere/rikkahub/data/repository/MessageIndexCorruptionTest.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/db/SQLiteConfiguration.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/db/fts/MessageFtsManager.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/repository/ConversationRepository.kt",
+          "app/src/main/java/me/rerere/rikkahub/di/RepositoryModule.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "local persistence/workspace invariant requires semantic adaptation: app/src/main/java/me/rerere/rikkahub/data/db/SQLiteConfiguration.kt"
+      },
+      {
+        "sha": "8248807a05cf76cc4340cb63a9b5eefb605169a8",
+        "title": "feat(backup): S3 \u5907\u4efd\u652f\u6301\u81ea\u5b9a\u4e49\u5b58\u653e\u8def\u5f84",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/sync/S3Sync.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/sync/s3/S3Config.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/backup/tabs/S3Tab.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "411cda2cacaaf4cc16860453212a02451660b454",
+        "title": "feat(web): \u6587\u4ef6\u5939\u680f\u652f\u6301\u6eda\u8f6e\u6a2a\u5411\u6eda\u52a8\uff0c\u53d1\u9001\u540e\u53ef\u7f6e\u9876\u6211\u7684\u6d88\u606f",
+        "paths": [
+          "web-ui/app/components/conversation-pin.tsx",
+          "web-ui/app/components/conversation-sidebar.tsx",
+          "web-ui/app/components/extended/conversation.tsx",
+          "web-ui/app/hooks/use-horizontal-wheel-scroll.ts",
+          "web-ui/app/routes/conversations.tsx"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "3e70c0115e761e3a3b8dce763169e7f3c6ae1a46",
         "title": "chore: bump version to 3.4.1",
-        "classification": "not-applicable",
-        "note": "RM 独立版本线，不同步上游版本号"
+        "paths": [
+          "app/build.gradle.kts"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "00154fa0",
-        "title": "docs: 补充工作区与设备执行、授权及离线恢复方案",
-        "classification": "not-applicable",
-        "note": "上游设计文档，无代码改动"
+        "sha": "52656fa1ff48e21381214b8e43e760e5a53d446d",
+        "title": "fix(web): \u4fee\u590d\u53d1\u9001\u540e\u7f6e\u9876\u6211\u7684\u6d88\u606f\u4e0d\u751f\u6548",
+        "paths": [
+          "web-ui/app/components/conversation-pin.tsx",
+          "web-ui/app/types/dto.ts"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "outside conservative module-source allowlist: web-ui/app/components/conversation-pin.tsx"
       },
       {
-        "sha": "1f867245",
-        "title": "docs: 记录 Rust Server 迁移方案、消息模型与提供商设计",
-        "classification": "not-applicable",
-        "note": "上游设计文档，无代码改动"
+        "sha": "3a6ee12246b531b998b0b21304251e0e7a51f821",
+        "title": "fix(ai): OpenRouter \u4f59\u989d\u6838\u5b9e\u8d85\u65f6\u7684 429 \u81ea\u52a8\u91cd\u8bd5",
+        "paths": [
+          "ai/src/main/java/me/rerere/ai/agent/Retry.kt",
+          "ai/src/main/java/me/rerere/ai/provider/providers/claude/ClaudeProvider.kt",
+          "ai/src/main/java/me/rerere/ai/provider/providers/openai/ChatCompletionsAPI.kt",
+          "ai/src/main/java/me/rerere/ai/provider/providers/openai/ResponseAPI.kt",
+          "ai/src/main/java/me/rerere/ai/util/ErrorParser.kt",
+          "ai/src/test/java/me/rerere/ai/agent/RetryTest.kt",
+          "ai/src/test/java/me/rerere/ai/util/SseFailureTest.kt",
+          "app/src/main/java/me/rerere/rikkahub/service/ChatService.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "local persistence/workspace invariant requires semantic adaptation: app/src/main/java/me/rerere/rikkahub/service/ChatService.kt"
       },
       {
-        "sha": "920ad00c",
-        "title": "docs: Rust 设计文档迁至 rikkahub-core",
-        "classification": "not-applicable",
-        "note": "上游文档目录搬迁，无代码改动"
+        "sha": "920ad00cbb027a7281da6341f6d776ff9b19d3b4",
+        "title": "docs: Rust \u8bbe\u8ba1\u6587\u6863\u8fc1\u81f3 rikkahub-core",
+        "paths": [
+          "docs/rust-server-migration/README.md",
+          "docs/rust-server-migration/execution.md",
+          "docs/rust-server-migration/message-design.md",
+          "docs/rust-server-migration/provider.md"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "328d9b7f",
-        "title": "docs(readme): 更新 MIYU's AI 赞助商描述",
-        "classification": "not-applicable",
-        "note": "NO_ADS_POLICY：RM README 无赞助商区块"
+        "sha": "d1398671031fabeb50403a71309f7481b4588bd5",
+        "title": "docs(readme): \u66f4\u65b0\u4e91\u5f69 AI \u548c CheapAI \u57df\u540d",
+        "paths": [
+          "README.md",
+          "README_ZH_CN.md",
+          "README_ZH_TW.md"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       },
       {
-        "sha": "d1398671",
-        "title": "docs(readme): 更新云彩 AI 和 CheapAI 域名",
-        "classification": "not-applicable",
-        "note": "NO_ADS_POLICY：赞助商/中转域名导流，拒绝"
+        "sha": "ded60289b281b856c245ec46c495986dc8accb4b",
+        "title": "fix(ui): \u4fee\u590d diff \u542b\u8d85\u957f\u884c\u65f6\u5d29\u6e83",
+        "paths": [
+          "ui/src/main/java/me/rerere/ui/richtext/DiffView.kt",
+          "ui/src/test/java/me/rerere/ui/richtext/DiffViewTest.kt"
+        ],
+        "category": "candidate",
+        "status": "blocked",
+        "reason": "earlier conflict/failed pick; application stopped"
+      },
+      {
+        "sha": "9c2afcaa0df44d2d140f4a169d0aade097d7f6ca",
+        "title": "feat(search): \u65b0\u589e AnySearch \u641c\u7d22\u670d\u52a1",
+        "paths": [
+          "app/src/main/assets/icons/anysearch-color.svg",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingSearchDetailPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/utils/AIIconMatcher.kt",
+          "app/src/test/java/me/rerere/rikkahub/utils/AIIconMatcherTest.kt",
+          "search/src/main/java/me/rerere/search/AnySearchService.kt",
+          "search/src/main/java/me/rerere/search/SearchService.kt",
+          "search/src/test/java/me/rerere/search/AnySearchServiceTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "87a1919018db8dd2708da408d8706129b4b01d96",
+        "title": "feat(search): DeepSeek \u7f6e\u9876\uff0c\u4e0d\u518d\u5141\u8bb8\u6dfb\u52a0 RikkaHub \u641c\u7d22",
+        "paths": [
+          "search/src/main/java/me/rerere/search/SearchService.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "dc85b8eeb22b6a0c5d44ce6c809984133eda7b16",
+        "title": "feat(i18n): MCP \u6807\u9898\u6539\u4e3a\u300c\u8fde\u63a5\u5668 (MCP)\u300d",
+        "paths": [
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "62a77fa9c1d04434ca47b95cca58c0b8b3cd1a0b",
+        "title": "refactor(mcp): MCP \u5ba2\u6237\u7aef\u4ece mcp-kotlin-sdk \u8fc1\u79fb\u5230 mcp4k",
+        "paths": [
+          "app/build.gradle.kts",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpManager.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpOAuthCoordinator.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpSessionRegistry.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpToolSchema.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/mcp/McpToolSchemaTest.kt",
+          "gradle/libs.versions.toml"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "0fd27306797263d5f5b201ac6a617c206338424d",
+        "title": "feat(mcp): \u663e\u793a\u670d\u52a1\u5668\u5934\u50cf\u548c\u4fe1\u606f\uff0c\u8be6\u60c5\u9875\u652f\u6301\u6388\u6743\u4e0e\u767b\u51fa",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpConfig.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpIcon.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpManager.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpOAuthCoordinator.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpServerInfo.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpSessionRegistry.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpStatus.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ai/McpPicker.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ai/McpServerAvatar.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingMcpDetailPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingMcpPage.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/mcp/McpBasicSettingsTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/mcp/McpIconTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/mcp/McpServerInfoTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "90c6ba1a315de7e1ca048518792d4e9c2d58cdf5",
+        "title": "style(mcp): \u91cd\u505a\u8be6\u60c5\u9875\u5de5\u5177\u5217\u8868",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingMcpDetailPage.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "20de8ce4372336817ccb84bf52b6a14d3296d479",
+        "title": "feat(i18n): \u7edf\u4e00\u5176\u4f59 MCP \u6807\u9898\u4e3a\u300c\u8fde\u63a5\u5668 (MCP)\u300d",
+        "paths": [
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml",
+          "web-ui/app/locales/en-US/input.json",
+          "web-ui/app/locales/zh-CN/input.json"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "f9d2df555cc9df2292aaaca2c2e7b1a7351276d0",
+        "title": "feat(chat): MCP \u5de5\u5177\u8c03\u7528\u663e\u793a\u670d\u52a1\u5668\u56fe\u6807\u548c\u5de5\u5177\u6807\u9898",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpIcon.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpServerInfo.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpSessionRegistry.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpToolName.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/tools/ChatToolFactory.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ai/McpServerAvatar.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageCot.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageTools.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingMcpDetailPage.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/mcp/McpToolNameTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "abf370ac8d7028b463b21495eb0aa6d649b49967",
+        "title": "feat(mcp): \u652f\u6301 MCP \u670d\u52a1\u5668\u63d0\u4f9b\u7684\u6280\u80fd",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpConfig.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpManager.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpSessionRegistry.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/mcp/McpSkill.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/tools/ChatToolFactory.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/tools/SkillsTools.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/tools/BuiltinToolUIs.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingMcpDetailPage.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/mcp/McpSkillTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/tools/McpSkillToolsTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "244cbe0ab60fff722383e2a17f994673e6680c9f",
+        "title": "chore(deps): \u5347\u7ea7\u4f9d\u8d56\u7248\u672c",
+        "paths": [
+          "gradle/libs.versions.toml"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "52073b7f14f0feab25fb268d1eecaad9977b64d2",
+        "title": "feat(provider): ChatGPT \u767b\u5f55\u8fc1\u79fb\u5230\u5b98\u65b9 SIWC",
+        "paths": [
+          "ai/README.md",
+          "ai/src/main/java/me/rerere/ai/provider/ProviderQuota.kt",
+          "ai/src/main/java/me/rerere/ai/provider/ProviderSetting.kt",
+          "ai/src/main/java/me/rerere/ai/provider/providers/chatgpt/ChatGPTProvider.kt",
+          "ai/src/main/java/me/rerere/ai/provider/providers/openai/ResponseAPI.kt",
+          "ai/src/test/java/me/rerere/ai/provider/QuotaQueryRunnerTest.kt",
+          "ai/src/test/java/me/rerere/ai/provider/providers/chatgpt/ChatGPTProviderTest.kt",
+          "ai/src/test/java/me/rerere/ai/provider/providers/chatgpt/CodexEventStreamTest.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/account/ChatGPTAuth.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/account/GrokAuth.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/account/Jwt.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/account/ProviderAccountManager.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/SettingsNormalization.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/sync/BackupManager.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ui/ShareSheet.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt",
+          "app/src/main/java/me/rerere/rikkahub/web/routes/EventsRoutes.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/account/ChatGPTAuthTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/account/GrokAuthTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/account/ProviderAccountManagerTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/account/TestJwtSigner.kt",
+          "common/src/main/java/me/rerere/common/http/sse/RealEventSource.kt",
+          "oauth/src/main/java/me/rerere/oauth/OAuthHttpClient.kt",
+          "oauth/src/main/java/me/rerere/oauth/OAuthLoopbackCallbackServer.kt",
+          "oauth/src/test/java/me/rerere/oauth/OAuthHttpClientTest.kt",
+          "oauth/src/test/java/me/rerere/oauth/OAuthLoopbackCallbackServerTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "d02925f235bc11eb66343a2ad05e61468ccc0245",
+        "title": "fix(provider): \u907f\u514d ChatGPT \u91cd\u590d\u6ce8\u518c\u5ba2\u6237\u7aef",
+        "paths": [
+          "ai/README.md",
+          "ai/src/main/java/me/rerere/ai/provider/ProviderSetting.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/account/ProviderAccountManager.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/PreferencesStore.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/SettingsFields.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/SettingsNormalization.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/account/ProviderAccountManagerTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/datastore/SettingsFieldsTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "outside conservative module-source allowlist: ai/README.md"
+      },
+      {
+        "sha": "ee8079944e310bd96b70f9424bcac2fe057f873d",
+        "title": "fix(provider): \u8865\u56de ChatGPT \u8bf7\u6c42\u7684\u4f1a\u8bdd\u5934",
+        "paths": [
+          "ai/README.md",
+          "ai/src/main/java/me/rerere/ai/provider/providers/chatgpt/ChatGPTProvider.kt",
+          "ai/src/test/java/me/rerere/ai/provider/providers/chatgpt/ChatGPTProviderTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "outside conservative module-source allowlist: ai/README.md"
+      },
+      {
+        "sha": "1792d746f815357deff8ba3bb2fbba83bbc74c43",
+        "title": "feat(memory): \u652f\u6301\u5bfc\u51fa\u548c\u5bfc\u5165\u8bb0\u5fc6",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/export/MemorySerializer.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/repository/MemoryRepository.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/AssistantDetailVM.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/AssistantMemoryPage.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml",
+          "app/src/test/java/me/rerere/rikkahub/data/export/MemorySerializerTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/repository/MemoryRepositoryTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "ec23f9c3843baab557aec9ffea9b462e886abb33",
+        "title": "fix(ui): \u4fee\u590d\u5207\u6362\u754c\u9762\u65f6\u952e\u76d8\u6b8b\u7559",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/RouteActivity.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/context/NavContext.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatPage.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "touches a path changed by an earlier deferred commit"
+      },
+      {
+        "sha": "b9d50293308b99f904495be9e9f12e7022faf767",
+        "title": "fix(assistant): \u4fee\u590d\u9017\u53f7\u5c0f\u6570\u70b9\u8bed\u8a00\u4e0b\u7684\u6570\u503c\u8bbe\u7f6e",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/AssistantBasicPage.kt"
+        ],
+        "category": "candidate",
+        "status": "blocked",
+        "reason": "earlier conflict/failed pick; application stopped"
+      },
+      {
+        "sha": "ad431bc5b720eed6d51f7f8de036b44f33be4ec2",
+        "title": "feat(workspace): \u652f\u6301\u540c\u65f6\u7ed1\u5b9a\u591a\u4e2a\u5de5\u4f5c\u533a",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/ai/tools/BoundWorkspaces.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/tools/ChatToolFactory.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/tools/WorkspaceTools.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/transformers/WorkspaceReminderTransformer.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/db/entity/WorkspaceEntity.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/model/Assistant.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/model/AssistantWorkspaces.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/model/ConversationConfig.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/repository/WorkspaceRepository.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ai/FilesPicker.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ai/WorkspaceSelectSheet.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/tools/WorkspaceToolUIs.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/assistant/detail/AssistantBasicPage.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/tools/WorkspaceTargetsTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/model/AssistantWorkspacesTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/model/ConversationConfigTest.kt",
+          "web-ui/app/types/conversation.ts"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "439e2fd5e64d9bbf5fc76d5ae94e68c1e6c92cb5",
+        "title": "feat(workspace): \u652f\u6301\u4e91\u6c99\u7bb1\u5de5\u4f5c\u533a",
+        "paths": [
+          "app/schemas/me.rerere.rikkahub.data.db.AppDatabase/36.json",
+          "app/src/main/java/me/rerere/rikkahub/RouteActivity.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/transformers/WorkspaceReminderTransformer.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/db/AppDatabase.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/db/dao/WorkspaceDAO.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/db/entity/WorkspaceEntity.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/model/SandboxWorkspaceSettings.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/repository/WorkspaceExceptions.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/repository/WorkspaceRepository.kt",
+          "app/src/main/java/me/rerere/rikkahub/di/RepositoryModule.kt",
+          "app/src/main/java/me/rerere/rikkahub/di/ViewModelModule.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ai/WorkspaceSelectSheet.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ai/completion/WorkspaceCompletionProvider.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailVM.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceFileEditorPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspacePage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceSandboxCard.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceSandboxEditorPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceSandboxEditorVM.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceSshEditorPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceSshEditorVM.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceVM.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml",
+          "app/src/test/java/me/rerere/rikkahub/data/model/AssistantWorkspacesTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceErrorTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceSandboxEditorStateTest.kt",
+          "gradle/libs.versions.toml",
+          "workspace/build.gradle.kts",
+          "workspace/src/main/java/me/rerere/workspace/BlockingSteps.kt",
+          "workspace/src/main/java/me/rerere/workspace/RemotePaths.kt",
+          "workspace/src/main/java/me/rerere/workspace/Workspace.kt",
+          "workspace/src/main/java/me/rerere/workspace/sandbox/E2bApi.kt",
+          "workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt",
+          "workspace/src/main/java/me/rerere/workspace/sandbox/SandboxConfig.kt",
+          "workspace/src/main/java/me/rerere/workspace/sandbox/SandboxSessions.kt",
+          "workspace/src/main/java/me/rerere/workspace/sandbox/SandboxWorkspaceBackend.kt",
+          "workspace/src/main/java/me/rerere/workspace/ssh/SshConnection.kt",
+          "workspace/src/main/java/me/rerere/workspace/ssh/SshConnectionPool.kt",
+          "workspace/src/main/java/me/rerere/workspace/ssh/SshWorkspaceBackend.kt",
+          "workspace/src/test/java/me/rerere/workspace/sandbox/SandboxSessionsTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "a8857476b431214f26e055ecfde9572fcd5d787a",
+        "title": "feat(workspace): \u4e91\u6c99\u7bb1\u652f\u6301\u516c\u7f51\u8bbf\u95ee\u7aef\u53e3",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/ai/transformers/WorkspaceReminderTransformer.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/model/SandboxWorkspaceSettings.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/repository/WorkspaceRepository.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceSandboxEditorPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceSandboxEditorVM.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceVM.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/transformers/WorkspaceReminderTransformerTest.kt",
+          "workspace/src/main/java/me/rerere/workspace/BlockingSteps.kt",
+          "workspace/src/main/java/me/rerere/workspace/sandbox/E2bApi.kt",
+          "workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt",
+          "workspace/src/main/java/me/rerere/workspace/sandbox/SandboxConfig.kt",
+          "workspace/src/main/java/me/rerere/workspace/sandbox/SandboxSessions.kt",
+          "workspace/src/main/java/me/rerere/workspace/sandbox/SandboxWorkspaceBackend.kt",
+          "workspace/src/test/java/me/rerere/workspace/sandbox/SandboxSessionsTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "a9295d9fa1b0fc0cccdadffad5176c0594dd3bea",
+        "title": "docs(sponsor): \u66f4\u65b0 APIMart \u7684 Logo \u548c\u4ecb\u7ecd",
+        "paths": [
+          "README.md",
+          "README_ZH_CN.md",
+          "README_ZH_TW.md",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/DefaultProviders.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/RecommendedProviders.kt",
+          "docs/sponsors/api-mart.png"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "95a26fa4b538d7379c342d3f5b5c474852b5b18a",
+        "title": "docs(sponsor): \u53bb\u6389\u8d5e\u52a9\u5546\u8868\u683c\u4ecb\u7ecd\u4e2d\u7684\u52a0\u7c97",
+        "paths": [
+          "README.md",
+          "README_ZH_CN.md",
+          "README_ZH_TW.md"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "179cf36be352614f193090d2290f11ec3c1ee089",
+        "title": "fix(chat): \u4fee\u590d\u538b\u7f29\u4e0a\u4e0b\u6587\u957f\u65f6\u95f4\u5361\u4f4f\u4e14\u5931\u8d25\u65e0\u63d0\u793a",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/ai/ChatRequestFactory.kt",
+          "app/src/main/java/me/rerere/rikkahub/service/ChatService.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ui/ErrorCard.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/CompressionSummaryTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "local persistence/workspace invariant requires semantic adaptation: app/src/main/java/me/rerere/rikkahub/data/ai/ChatRequestFactory.kt"
+      },
+      {
+        "sha": "7b028a40c8dd05269c403316d1775d4be4772bd4",
+        "title": "perf(chat): \u964d\u4f4e\u957f\u5bf9\u8bdd\u53d1\u9001\u548c\u4fdd\u5b58\u65f6\u7684\u5185\u5b58\u5360\u7528",
+        "paths": [
+          "ai/src/main/java/me/rerere/ai/provider/providers/claude/ClaudeProvider.kt",
+          "ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt",
+          "ai/src/main/java/me/rerere/ai/provider/providers/google/InteractionsAPI.kt",
+          "ai/src/main/java/me/rerere/ai/provider/providers/openai/ChatCompletionsAPI.kt",
+          "ai/src/main/java/me/rerere/ai/provider/providers/openai/ResponseAPI.kt",
+          "ai/src/main/java/me/rerere/ai/util/JsonRequestBody.kt",
+          "ai/src/test/java/me/rerere/ai/util/JsonRequestBodyTest.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/repository/ConversationRepository.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "051cadedeffe57c4b333c22930579e7d2ec80f2a",
+        "title": "feat(provider): \u5185\u7f6e\u5e76\u63a8\u8350\u65b0\u5e0c\u671b\u63d0\u4f9b\u5546",
+        "paths": [
+          "app/src/main/assets/icons/xinxiwang.png",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/DefaultProviders.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/RecommendedProviders.kt",
+          "app/src/main/java/me/rerere/rikkahub/utils/AIIconMatcher.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "db68fa6d4307ee96f2b2ab3d4d773fe48607bcd1",
+        "title": "feat(provider): \u63d0\u4f9b\u5546\u5217\u8868\u652f\u6301\u6309\u7c7b\u522b\u7b5b\u9009",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/ProviderCategory.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingProviderPage.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml",
+          "app/src/test/java/me/rerere/rikkahub/data/datastore/ProviderCategoryTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "26c320077f6541e0f08515f543543dd5958d5578",
+        "title": "fix(chat): \u4fee\u590d\u6d41\u5f0f\u538b\u7f29\u7684\u5b8c\u6574\u6027\u5224\u65ad\u548c\u9519\u8bef\u5361\u7247\u6b8b\u7559",
+        "paths": [
+          "ai/src/main/java/me/rerere/ai/provider/providers/google/InteractionsStreamDecoder.kt",
+          "ai/src/main/java/me/rerere/ai/provider/providers/openai/ChatCompletionsStreamDecoder.kt",
+          "ai/src/test/java/me/rerere/ai/provider/providers/google/InteractionsApiTest.kt",
+          "ai/src/test/java/me/rerere/ai/provider/providers/openai/ChatCompletionsStreamDecoderNullTest.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/ChatRequestFactory.kt",
+          "app/src/main/java/me/rerere/rikkahub/service/ChatService.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatVM.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/CompressionSummaryTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "local persistence/workspace invariant requires semantic adaptation: app/src/main/java/me/rerere/rikkahub/data/ai/ChatRequestFactory.kt"
+      },
+      {
+        "sha": "559c1dafcf3c2f9a00a4082dcbee98368b10d907",
+        "title": "fix(google): \u5de5\u5177\u53c2\u6570\u6539\u7528\u767d\u540d\u5355\u8fc7\u6ee4\u4e0d\u652f\u6301\u7684 Schema \u5b57\u6bb5",
+        "paths": [
+          "ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt",
+          "ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleToolSchema.kt",
+          "ai/src/main/java/me/rerere/ai/util/Request.kt",
+          "ai/src/test/java/me/rerere/ai/provider/providers/google/GoogleToolCombinationTest.kt",
+          "ai/src/test/java/me/rerere/ai/provider/providers/google/GoogleToolSchemaTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "touches a path changed by an earlier deferred commit"
+      },
+      {
+        "sha": "4768fe365163ebd3477177a67e7f34a5863cda90",
+        "title": "fix(skills): \u907f\u514d skill-creator \u628a\u6280\u80fd\u5199\u5230\u8fdc\u7a0b\u5de5\u4f5c\u533a",
+        "paths": [
+          "app/src/main/assets/builtin_skills/skill-creator/SKILL.md"
+        ],
+        "category": "manual",
+        "status": "equivalent",
+        "reason": "patch or commit already present locally"
+      },
+      {
+        "sha": "194e83f1bbf9348207e78eb894f6594e8754edb5",
+        "title": "feat(chat): \u957f\u9644\u4ef6\u6539\u4e3a\u7528\u5de5\u5177\u6309\u9700\u8bfb\u53d6",
+        "paths": [
+          "ai/src/main/java/me/rerere/ai/ui/MessageMetadata.kt",
+          "app/src/androidTest/java/me/rerere/rikkahub/data/repository/ConversationRepositoryLoneSurrogateTest.kt",
+          "app/src/androidTest/java/me/rerere/rikkahub/data/repository/MessageIndexCorruptionTest.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/ChatRequestFactory.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/tools/ChatToolFactory.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/tools/DocumentTools.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/transformers/DocumentAsPromptTransformer.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/transformers/Transformer.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/files/DocumentReader.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/files/FilesManager.kt",
+          "app/src/main/java/me/rerere/rikkahub/di/AppModule.kt",
+          "app/src/main/java/me/rerere/rikkahub/di/RepositoryModule.kt",
+          "app/src/main/java/me/rerere/rikkahub/service/ChatService.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/tools/ToolUI.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/tools/WorkspaceToolUIs.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/tools/DocumentToolsTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/files/DocumentReaderTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "f9b7ba02cdb357393828f692c877a581b5ef5e40",
+        "title": "fix(chat): \u4e0a\u4f20\u6587\u4ef6\u6539\u4e3a\u6309\u5185\u5bb9\u8bc6\u522b\u6587\u672c\uff0c\u4e0d\u518d\u4f9d\u8d56\u6269\u5c55\u540d\u767d\u540d\u5355",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/files/DocumentReader.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/files/FilesManager.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ai/ChatAttachmentPicker.kt",
+          "app/src/main/java/me/rerere/rikkahub/utils/ChatUtil.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/files/DocumentReaderTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/utils/ChatUtilTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "local persistence/workspace invariant requires semantic adaptation: app/src/main/java/me/rerere/rikkahub/data/files/DocumentReader.kt"
+      },
+      {
+        "sha": "4da52bd794a44cd63f2abef7cefba47341a02e30",
+        "title": "feat(chat): \u65b0\u589e\u81ea\u52a8\u5ba1\u6279\uff0c\u7531\u5feb\u901f\u6a21\u578b\u5ba1\u6838\u9700\u8981\u5ba1\u6279\u7684\u5de5\u5177\u8c03\u7528",
+        "paths": [
+          "ai/src/main/java/me/rerere/ai/agent/Agent.kt",
+          "ai/src/main/java/me/rerere/ai/agent/AgentLoop.kt",
+          "ai/src/main/java/me/rerere/ai/core/Tool.kt",
+          "ai/src/main/java/me/rerere/ai/ui/UIMessagePart.kt",
+          "ai/src/test/java/me/rerere/ai/agent/AgentLoopTest.kt",
+          "ai/src/test/java/me/rerere/ai/ui/ToolApprovalStateTest.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/ChatRequestFactory.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/ToolApprovalReviewer.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/UsageRecorder.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/prompts/ToolApproval.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/tools/local/AskUserTool.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/PreferencesStore.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/SettingsFields.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/model/Conversation.kt",
+          "app/src/main/java/me/rerere/rikkahub/di/AppModule.kt",
+          "app/src/main/java/me/rerere/rikkahub/di/DataSourceModule.kt",
+          "app/src/main/java/me/rerere/rikkahub/service/ChatService.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageTools.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/floating/ChatFloatingContent.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingModelPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/stats/StatsPage.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/ToolApprovalReviewerTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/datastore/SettingsFieldsTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/model/ConversationMessagesTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/data/model/ConversationToolCallsTest.kt",
+          "app/src/test/java/me/rerere/rikkahub/ui/floating/FloatingChatUiStateTest.kt",
+          "web-ui/app/components/message/parts/tool-part.tsx",
+          "web-ui/app/locales/en-US/message.json",
+          "web-ui/app/locales/zh-CN/message.json",
+          "web-ui/app/types/parts.ts"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "a676fe05c07b53d9de47a856338b5ca2b429b27b",
+        "title": "fix(webview): \u6e32\u67d3\u8fdb\u7a0b\u5d29\u6e83\u65f6\u4e0d\u518d\u95ea\u9000\uff0c\u5e76\u9ed8\u8ba4\u5f00\u542f HTML/SVG \u5185\u5d4c\u9884\u89c8",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/ui/components/richtext/HighlightCodeBlock.kt",
+          "ui/src/main/java/me/rerere/ui/webview/WebView.kt",
+          "ui/src/main/res/values-ar/strings.xml",
+          "ui/src/main/res/values-de/strings.xml",
+          "ui/src/main/res/values-ja/strings.xml",
+          "ui/src/main/res/values-ko-rKR/strings.xml",
+          "ui/src/main/res/values-ru/strings.xml",
+          "ui/src/main/res/values-th/strings.xml",
+          "ui/src/main/res/values-zh-rTW/strings.xml",
+          "ui/src/main/res/values-zh/strings.xml",
+          "ui/src/main/res/values/strings.xml"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "touches a path changed by an earlier deferred commit"
+      },
+      {
+        "sha": "e9ced3b54c2dd0bc9063c47aade992d61cccc200",
+        "title": "fix(markdown): \u4fee\u590d\u5757\u7ea7\u516c\u5f0f\u6e32\u67d3\u540e\u65e0\u6cd5\u9009\u4e2d\u590d\u5236",
+        "paths": [
+          "app/src/androidTest/java/me/rerere/rikkahub/ui/components/richtext/MathBlockSelectionTest.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/richtext/MathBlock.kt"
+        ],
+        "category": "candidate",
+        "status": "blocked",
+        "reason": "earlier conflict/failed pick; application stopped"
+      },
+      {
+        "sha": "fa19282c32fbdd0ecfbbe719a79c349067f173b7",
+        "title": "build(deps): \u5347\u7ea7 bettertext \u81f3 v0.1.8",
+        "paths": [
+          "app/src/androidTest/java/me/rerere/rikkahub/ui/components/richtext/MathBlockSelectionTest.kt",
+          "gradle/libs.versions.toml"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "f7f429f41d338f6b1345518ce9e4b2cd5312a26a",
+        "title": "chore: bump version to 3.5.0",
+        "paths": [
+          "app/build.gradle.kts"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "7c4d608b16777992007c22113b36fb8b790c8a22",
+        "title": "feat(workspace): \u4e91\u6c99\u7bb1\u652f\u6301\u4ea4\u4e92\u5f0f\u7ec8\u7aef",
+        "paths": [
+          "AGENTS.md",
+          "app/src/main/java/me/rerere/rikkahub/data/repository/WorkspaceRepository.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/RemoteTerminalTransport.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/SshTerminalTransport.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailVM.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceTerminalSessionManager.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml",
+          "workspace/src/main/java/me/rerere/workspace/RemoteShell.kt",
+          "workspace/src/main/java/me/rerere/workspace/Workspace.kt",
+          "workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt",
+          "workspace/src/main/java/me/rerere/workspace/sandbox/SandboxSessions.kt",
+          "workspace/src/main/java/me/rerere/workspace/sandbox/SandboxShell.kt",
+          "workspace/src/main/java/me/rerere/workspace/sandbox/SandboxWorkspaceBackend.kt",
+          "workspace/src/main/java/me/rerere/workspace/ssh/SshShell.kt",
+          "workspace/src/test/java/me/rerere/workspace/sandbox/SandboxSessionsTest.kt",
+          "workspace/src/test/java/me/rerere/workspace/ssh/SshWorkspaceBackendTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "c8a5486ceec77e0922d51fa70c9663496ef5781c",
+        "title": "feat(chat): \u521b\u5efa\u5206\u652f\u65f6\u53ef\u53ea\u5e26\u538b\u7f29\u540e\u7684\u5bf9\u8bdd",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/model/ConversationFork.kt",
+          "app/src/main/java/me/rerere/rikkahub/service/ChatService.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageContextCheckpoint.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatList.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatVM.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ForkConversationDialog.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml",
+          "app/src/test/java/me/rerere/rikkahub/data/model/ConversationForkTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "090f2301712861e7dc4ab2f6caa5ca2f4f87a701",
+        "title": "feat(chat): \u652f\u6301\u5f15\u7528\u6d88\u606f\u5185\u5bb9\u56de\u590d",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/data/model/ChatDraft.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/ai/ChatInput.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/QuotableContent.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/hooks/ChatInputState.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatList.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatPage.kt",
+          "app/src/main/res/values-ar/strings.xml",
+          "app/src/main/res/values-de/strings.xml",
+          "app/src/main/res/values-ja/strings.xml",
+          "app/src/main/res/values-ko-rKR/strings.xml",
+          "app/src/main/res/values-ru/strings.xml",
+          "app/src/main/res/values-th/strings.xml",
+          "app/src/main/res/values-zh-rTW/strings.xml",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml",
+          "app/src/test/java/me/rerere/rikkahub/ui/hooks/ChatInputStateTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "94a1c7f2e6b99ed03b3127b3f95956f9409e10ba",
+        "title": "feat(chat): \u652f\u6301\u6253\u5f00\u6d88\u606f\u91cc\u7684\u5de5\u4f5c\u533a\u6587\u4ef6\u94fe\u63a5",
+        "paths": [
+          "app/src/androidTest/java/me/rerere/rikkahub/ui/components/message/WorkspaceUriHandlerTest.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/ai/transformers/WorkspaceReminderTransformer.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessage.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/message/WorkspaceUriHandler.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/components/richtext/Markdown.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/context/LocalWorkspace.kt",
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt",
+          "app/src/main/java/me/rerere/rikkahub/utils/ContextUtil.kt",
+          "app/src/main/res/values-zh/strings.xml",
+          "app/src/main/res/values/strings.xml",
+          "app/src/test/java/me/rerere/rikkahub/data/ai/transformers/WorkspaceReminderTransformerTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "5b0ce0008a690589f6d4beaef85c63a18138c3ad",
+        "title": "fix(workspace): \u6e05\u7406\u548c\u5220\u9664\u76ee\u5f55\u65f6\u4e0d\u518d\u8ddf\u968f\u8f6f\u94fe\uff0c\u907f\u514d\u8bef\u5220\u5171\u4eab\u5b58\u50a8",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/RikkaHubApp.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/files/FilesManager.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/skills/BuiltinSkills.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/skills/SkillManager.kt",
+          "app/src/main/java/me/rerere/rikkahub/service/WorkspaceDocumentsProvider.kt",
+          "workspace/src/main/java/me/rerere/workspace/FileDeletion.kt",
+          "workspace/src/main/java/me/rerere/workspace/RootfsInstaller.kt",
+          "workspace/src/main/java/me/rerere/workspace/WorkspaceFileSystem.kt",
+          "workspace/src/main/java/me/rerere/workspace/WorkspaceManager.kt",
+          "workspace/src/test/java/me/rerere/workspace/SymlinkDeletionTest.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "local persistence/workspace invariant requires semantic adaptation: app/src/main/java/me/rerere/rikkahub/data/files/FilesManager.kt"
+      },
+      {
+        "sha": "1b76bd44d21227fc2fd8688c638944def8b6e948",
+        "title": "fix(workspace): \u4fee\u590d\u672c\u5730\u548c SSH \u5de5\u4f5c\u533a\u7ec8\u7aef\u4e00\u76f4\u505c\u5728\u52a0\u8f7d\u4e2d",
+        "paths": [
+          "app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailVM.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "touches a path changed by an earlier deferred commit"
+      },
+      {
+        "sha": "d5ff9163dd2302e65faeb55017dc01646a066298",
+        "title": "chore: bump version to 3.5.1",
+        "paths": [
+          "app/build.gradle.kts"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "7e8ec7057665b796f3e7d37cc536cc41da8a2709",
+        "title": "chore(provider): \u66f4\u6362 STA1N \u57df\u540d",
+        "paths": [
+          "README.md",
+          "README_ZH_CN.md",
+          "README_ZH_TW.md",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/DefaultProviders.kt",
+          "app/src/main/java/me/rerere/rikkahub/data/datastore/RecommendedProviders.kt"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
+      },
+      {
+        "sha": "80c0440aed5c3b706207de818f2ecb0eeb95f70d",
+        "title": "docs(readme): MIYU's AI \u8d5e\u52a9\u4f4d\u6539\u4e3a\u9876\u90e8\u6a2a\u5e45",
+        "paths": [
+          "README.md",
+          "README_ZH_CN.md",
+          "README_ZH_TW.md",
+          "docs/sponsors/miyu-banner-tw.svg",
+          "docs/sponsors/miyu-banner.svg"
+        ],
+        "category": "manual",
+        "status": "manual",
+        "reason": "not a non-breaking Conventional Commit fix"
       }
-    ]
+    ],
+    "month": "2027-01"
   },
   "full_range_review": {
     "schema": 1,
@@ -229,10 +2029,10 @@
     "items": [
       {
         "sha": "496c6311d",
-        "title": "fix(google): 修复模型列表缺少 supportedGenerationMethods 时崩溃",
+        "title": "fix(google): \u4fee\u590d\u6a21\u578b\u5217\u8868\u7f3a\u5c11 supportedGenerationMethods \u65f6\u5d29\u6e83",
         "category": "equivalent",
         "status": "already-present",
-        "reason": "RM GoogleProvider.kt:162-186 用 jsonArrayOrNull/orEmpty 逐条跳过，比上游更稳",
+        "reason": "RM GoogleProvider.kt:162-186 \u7528 jsonArrayOrNull/orEmpty \u9010\u6761\u8df3\u8fc7\uff0c\u6bd4\u4e0a\u6e38\u66f4\u7a33",
         "path": "ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt"
       },
       {
@@ -240,36 +2040,36 @@
         "title": "chore: bump version to 3.3.4",
         "category": "not-applicable",
         "status": "rejected",
-        "reason": "RM 独立版本线（交付目标 2.0.0），不同步上游版本号",
+        "reason": "RM \u72ec\u7acb\u7248\u672c\u7ebf\uff08\u4ea4\u4ed8\u76ee\u6807 2.0.0\uff09\uff0c\u4e0d\u540c\u6b65\u4e0a\u6e38\u7248\u672c\u53f7",
         "path": "app/build.gradle.kts"
       },
       {
         "sha": "7f0a05043",
-        "title": "feat(asr): OpenAI Realtime 听写停止时提交音频并等待最终转写",
+        "title": "feat(asr): OpenAI Realtime \u542c\u5199\u505c\u6b62\u65f6\u63d0\u4ea4\u97f3\u9891\u5e76\u7b49\u5f85\u6700\u7ec8\u8f6c\u5199",
         "category": "equivalent",
         "status": "already-present",
-        "reason": "speech/.../OpenAIRealtimeASRController.kt:45-46,175-181,276-284 与 PendingTranscriptionTest 3 例已在 RM（模块从 app 移到 speech）",
+        "reason": "speech/.../OpenAIRealtimeASRController.kt:45-46,175-181,276-284 \u4e0e PendingTranscriptionTest 3 \u4f8b\u5df2\u5728 RM\uff08\u6a21\u5757\u4ece app \u79fb\u5230 speech\uff09",
         "path": "speech/src/main/java/me/rerere/asr/providers/OpenAIRealtimeASRController.kt"
       },
       {
         "sha": "dfcf07dcb",
-        "title": "feat(chat): 发送后滚动方式默认改为跟随回复",
+        "title": "feat(chat): \u53d1\u9001\u540e\u6eda\u52a8\u65b9\u5f0f\u9ed8\u8ba4\u6539\u4e3a\u8ddf\u968f\u56de\u590d",
         "category": "conflict",
         "status": "rejected",
-        "reason": "违反「聊天滚动钉住用户消息」产品红线",
+        "reason": "\u8fdd\u53cd\u300c\u804a\u5929\u6eda\u52a8\u9489\u4f4f\u7528\u6237\u6d88\u606f\u300d\u4ea7\u54c1\u7ea2\u7ebf",
         "path": "app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt"
       },
       {
         "sha": "3bb5cf8de",
-        "title": "docs(readme): 将云彩 AI 赞助商置顶",
+        "title": "docs(readme): \u5c06\u4e91\u5f69 AI \u8d5e\u52a9\u5546\u7f6e\u9876",
         "category": "not-applicable",
         "status": "rejected",
-        "reason": "NO_ADS_POLICY：RM README 无赞助商区块",
+        "reason": "NO_ADS_POLICY\uff1aRM README \u65e0\u8d5e\u52a9\u5546\u533a\u5757",
         "path": "README.md"
       },
       {
         "sha": "417545ca0",
-        "title": "docs(readme): 将 NaAPI 赞助商移至 MaruCode 之前",
+        "title": "docs(readme): \u5c06 NaAPI \u8d5e\u52a9\u5546\u79fb\u81f3 MaruCode \u4e4b\u524d",
         "category": "not-applicable",
         "status": "rejected",
         "reason": "NO_ADS_POLICY",
@@ -277,7 +2077,7 @@
       },
       {
         "sha": "6d2b2ba6e",
-        "title": "docs(readme): 新增 CheapAI、云彩 AI 赞助商并移除真测",
+        "title": "docs(readme): \u65b0\u589e CheapAI\u3001\u4e91\u5f69 AI \u8d5e\u52a9\u5546\u5e76\u79fb\u9664\u771f\u6d4b",
         "category": "not-applicable",
         "status": "rejected",
         "reason": "NO_ADS_POLICY",
@@ -285,10 +2085,10 @@
       },
       {
         "sha": "17739023e",
-        "title": "feat(chat): 自动滚动开关改为发送后滚动方式",
+        "title": "feat(chat): \u81ea\u52a8\u6eda\u52a8\u5f00\u5173\u6539\u4e3a\u53d1\u9001\u540e\u6eda\u52a8\u65b9\u5f0f",
         "category": "conflict",
         "status": "rejected",
-        "reason": "RM 保留 enableAutoScroll + 置顶为唯一行为，不引入可关闭置顶的模式开关",
+        "reason": "RM \u4fdd\u7559 enableAutoScroll + \u7f6e\u9876\u4e3a\u552f\u4e00\u884c\u4e3a\uff0c\u4e0d\u5f15\u5165\u53ef\u5173\u95ed\u7f6e\u9876\u7684\u6a21\u5f0f\u5f00\u5173",
         "path": "app/src/main/java/me/rerere/rikkahub/data/datastore/Settings.kt"
       },
       {
@@ -296,15 +2096,15 @@
         "title": "chore: bump version to 3.3.3",
         "category": "not-applicable",
         "status": "rejected",
-        "reason": "RM 独立版本线",
+        "reason": "RM \u72ec\u7acb\u7248\u672c\u7ebf",
         "path": "app/build.gradle.kts"
       },
       {
         "sha": "27f123daf",
-        "title": "fix(chat): 修复发送后用户消息不置顶，长消息只露出底部",
+        "title": "fix(chat): \u4fee\u590d\u53d1\u9001\u540e\u7528\u6237\u6d88\u606f\u4e0d\u7f6e\u9876\uff0c\u957f\u6d88\u606f\u53ea\u9732\u51fa\u5e95\u90e8",
         "category": "port",
         "status": "needs-module",
-        "reason": "IME 门闩已等价（ChatScrollAnchor.kt:142）；缺锚点 Peek/偏移/二次校正，文件在 ui/** 属并行执行者，补丁点见矩阵 3.5",
+        "reason": "IME \u95e8\u95e9\u5df2\u7b49\u4ef7\uff08ChatScrollAnchor.kt:142\uff09\uff1b\u7f3a\u951a\u70b9 Peek/\u504f\u79fb/\u4e8c\u6b21\u6821\u6b63\uff0c\u6587\u4ef6\u5728 ui/** \u5c5e\u5e76\u884c\u6267\u884c\u8005\uff0c\u8865\u4e01\u70b9\u89c1\u77e9\u9635 3.5",
         "path": "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatScrollAnchor.kt"
       },
       {
@@ -312,68 +2112,68 @@
         "title": "chore: bump version to 3.3.2",
         "category": "not-applicable",
         "status": "rejected",
-        "reason": "RM 独立版本线",
+        "reason": "RM \u72ec\u7acb\u7248\u672c\u7ebf",
         "path": "app/build.gradle.kts"
       },
       {
         "sha": "6e709e04a",
-        "title": "feat: gemini接口支持xhigh推理",
+        "title": "feat: gemini\u63a5\u53e3\u652f\u6301xhigh\u63a8\u7406",
         "category": "port",
         "status": "applied",
-        "reason": "GoogleProvider 已等价；InteractionsAPI.kt 仍把 XHIGH 压成 high，本分支修正并扩测试",
+        "reason": "GoogleProvider \u5df2\u7b49\u4ef7\uff1bInteractionsAPI.kt \u4ecd\u628a XHIGH \u538b\u6210 high\uff0c\u672c\u5206\u652f\u4fee\u6b63\u5e76\u6269\u6d4b\u8bd5",
         "path": "ai/src/main/java/me/rerere/ai/provider/providers/google/InteractionsAPI.kt"
       },
       {
         "sha": "702ee1c14",
-        "title": "feat(i18n): 新增泰语翻译",
+        "title": "feat(i18n): \u65b0\u589e\u6cf0\u8bed\u7ffb\u8bd1",
         "category": "port",
         "status": "applied",
-        "reason": "按 RM key 集补 values-th（app 1777/ui 30/search 5/oauth 15），localeFilters 与 i18n 术语表同步",
+        "reason": "\u6309 RM key \u96c6\u8865 values-th\uff08app 1777/ui 30/search 5/oauth 15\uff09\uff0clocaleFilters \u4e0e i18n \u672f\u8bed\u8868\u540c\u6b65",
         "path": "app/src/main/res/values-th/strings.xml"
       },
       {
         "sha": "b4d72df22",
-        "title": "chore(agents): 移除 claude-api 与 gemini-api-dev 技能",
+        "title": "chore(agents): \u79fb\u9664 claude-api \u4e0e gemini-api-dev \u6280\u80fd",
         "category": "not-applicable",
         "status": "rejected",
-        "reason": "上游删除其自己仓库里的通用 API 文档；RM 侧 .agents/skills 96 文件是 RM 跟踪的内容（skills-lock.json 锁定），不在 RM-053~055 范围，不随上游删除",
+        "reason": "\u4e0a\u6e38\u5220\u9664\u5176\u81ea\u5df1\u4ed3\u5e93\u91cc\u7684\u901a\u7528 API \u6587\u6863\uff1bRM \u4fa7 .agents/skills 96 \u6587\u4ef6\u662f RM \u8ddf\u8e2a\u7684\u5185\u5bb9\uff08skills-lock.json \u9501\u5b9a\uff09\uff0c\u4e0d\u5728 RM-053~055 \u8303\u56f4\uff0c\u4e0d\u968f\u4e0a\u6e38\u5220\u9664",
         "path": ".agents/skills"
       },
       {
         "sha": "87ab713d9",
-        "title": "refactor(chat): 清理 ChatService 中复述代码的注释",
+        "title": "refactor(chat): \u6e05\u7406 ChatService \u4e2d\u590d\u8ff0\u4ee3\u7801\u7684\u6ce8\u91ca",
         "category": "port",
         "status": "needs-module",
-        "reason": "RM ChatService.kt:217/659/677 仍有同样注释；纯注释整理，落在 service/** 属并行执行者",
+        "reason": "RM ChatService.kt:217/659/677 \u4ecd\u6709\u540c\u6837\u6ce8\u91ca\uff1b\u7eaf\u6ce8\u91ca\u6574\u7406\uff0c\u843d\u5728 service/** \u5c5e\u5e76\u884c\u6267\u884c\u8005",
         "path": "app/src/main/java/me/rerere/rikkahub/service/ChatService.kt"
       },
       {
         "sha": "463ac23c7",
-        "title": "feat(chat): 按会话持久化输入草稿，切换会话或进程被杀后可恢复",
+        "title": "feat(chat): \u6309\u4f1a\u8bdd\u6301\u4e45\u5316\u8f93\u5165\u8349\u7a3f\uff0c\u5207\u6362\u4f1a\u8bdd\u6216\u8fdb\u7a0b\u88ab\u6740\u540e\u53ef\u6062\u590d",
         "category": "equivalent",
         "status": "already-present",
-        "reason": "RM 自有 data/chat/ChatDraftStore.kt + ChatDraftSession.kt + 4 组测试 + rm018 workflow；附件与编辑态按 RM-018 决定不持久化",
+        "reason": "RM \u81ea\u6709 data/chat/ChatDraftStore.kt + ChatDraftSession.kt + 4 \u7ec4\u6d4b\u8bd5 + rm018 workflow\uff1b\u9644\u4ef6\u4e0e\u7f16\u8f91\u6001\u6309 RM-018 \u51b3\u5b9a\u4e0d\u6301\u4e45\u5316",
         "path": "app/src/main/java/me/rerere/rikkahub/data/chat/ChatDraftStore.kt"
       },
       {
         "sha": "562b9427d",
-        "title": "fix(memory): conversation_search 只搜索当前助手的对话",
+        "title": "fix(memory): conversation_search \u53ea\u641c\u7d22\u5f53\u524d\u52a9\u624b\u7684\u5bf9\u8bdd",
         "category": "equivalent",
         "status": "already-present",
-        "reason": "ConversationTools.kt 与上游 HEAD 逐字节相同",
+        "reason": "ConversationTools.kt \u4e0e\u4e0a\u6e38 HEAD \u9010\u5b57\u8282\u76f8\u540c",
         "path": "app/src/main/java/me/rerere/rikkahub/data/ai/tools/ConversationTools.kt"
       },
       {
         "sha": "a45e43674",
-        "title": "fix(chat): 发送图片长边上限降到 8000px",
+        "title": "fix(chat): \u53d1\u9001\u56fe\u7247\u957f\u8fb9\u4e0a\u9650\u964d\u5230 8000px",
         "category": "equivalent",
         "status": "already-present",
-        "reason": "FileEncoder.kt:128-129 MAX_IMAGE_DIMENSION=8_000，测试断言已钉住",
+        "reason": "FileEncoder.kt:128-129 MAX_IMAGE_DIMENSION=8_000\uff0c\u6d4b\u8bd5\u65ad\u8a00\u5df2\u9489\u4f4f",
         "path": "ai/src/main/java/me/rerere/ai/util/FileEncoder.kt"
       },
       {
         "sha": "c79cc7ef2",
-        "title": "docs(readme): 移除随想AI中转赞助商及其图标",
+        "title": "docs(readme): \u79fb\u9664\u968f\u60f3AI\u4e2d\u8f6c\u8d5e\u52a9\u5546\u53ca\u5176\u56fe\u6807",
         "category": "not-applicable",
         "status": "rejected",
         "reason": "NO_ADS_POLICY",
@@ -381,15 +2181,15 @@
       },
       {
         "sha": "c08d72003",
-        "title": "refactor(chat): 移除聊天页未配置模型时的快速入门卡片",
+        "title": "refactor(chat): \u79fb\u9664\u804a\u5929\u9875\u672a\u914d\u7f6e\u6a21\u578b\u65f6\u7684\u5feb\u901f\u5165\u95e8\u5361\u7247",
         "category": "conflict",
         "status": "rejected",
-        "reason": "RM 保留快速导入卡片（ChatList.kt:633-634）",
+        "reason": "RM \u4fdd\u7559\u5feb\u901f\u5bfc\u5165\u5361\u7247\uff08ChatList.kt:633-634\uff09",
         "path": "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatList.kt"
       },
       {
         "sha": "55a0631fe",
-        "title": "feat(workspace): Shell 工具新增可选 description 参数并作为步骤标题显示",
+        "title": "feat(workspace): Shell \u5de5\u5177\u65b0\u589e\u53ef\u9009 description \u53c2\u6570\u5e76\u4f5c\u4e3a\u6b65\u9aa4\u6807\u9898\u663e\u793a",
         "category": "equivalent",
         "status": "already-present",
         "reason": "WorkspaceTools.kt:261-263 + WorkspaceToolUIs.kt:296-311",
@@ -397,23 +2197,23 @@
       },
       {
         "sha": "2afc907d2",
-        "title": "feat(chat): 发送消息后用户消息滚到顶部，回复在下方展开不跟随滚动",
+        "title": "feat(chat): \u53d1\u9001\u6d88\u606f\u540e\u7528\u6237\u6d88\u606f\u6eda\u5230\u9876\u90e8\uff0c\u56de\u590d\u5728\u4e0b\u65b9\u5c55\u5f00\u4e0d\u8ddf\u968f\u6eda\u52a8",
         "category": "equivalent",
         "status": "already-present",
-        "reason": "RM 自有 ChatScrollAnchor.kt（含窗口化）+ ChatScrollAnchorTest 9 例 + LongChatSendAnchorTest",
+        "reason": "RM \u81ea\u6709 ChatScrollAnchor.kt\uff08\u542b\u7a97\u53e3\u5316\uff09+ ChatScrollAnchorTest 9 \u4f8b + LongChatSendAnchorTest",
         "path": "app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatScrollAnchor.kt"
       },
       {
         "sha": "3aade2e59",
-        "title": "fix(chat): 长时间工具调用中途定期落库",
+        "title": "fix(chat): \u957f\u65f6\u95f4\u5de5\u5177\u8c03\u7528\u4e2d\u9014\u5b9a\u671f\u843d\u5e93",
         "category": "equivalent",
         "status": "already-present",
-        "reason": "ChatService.kt:106 TurnCheckpointInterval=30.seconds，:975-977 调用点，:1125-1129 saveTurnCheckpoint",
+        "reason": "ChatService.kt:106 TurnCheckpointInterval=30.seconds\uff0c:975-977 \u8c03\u7528\u70b9\uff0c:1125-1129 saveTurnCheckpoint",
         "path": "app/src/main/java/me/rerere/rikkahub/service/ChatService.kt"
       },
       {
         "sha": "b2b4eca6a",
-        "title": "fix(floating): 修复悬浮球变形阴影缓存无限增长导致的 OOM",
+        "title": "fix(floating): \u4fee\u590d\u60ac\u6d6e\u7403\u53d8\u5f62\u9634\u5f71\u7f13\u5b58\u65e0\u9650\u589e\u957f\u5bfc\u81f4\u7684 OOM",
         "category": "equivalent",
         "status": "already-present",
         "reason": "ChatFloatingContent.kt:165,183,192-193 morphingDropShadow",
@@ -421,7 +2221,7 @@
       },
       {
         "sha": "1fb091529",
-        "title": "fix(provider): 连接测试使用模型的提供商重写配置",
+        "title": "fix(provider): \u8fde\u63a5\u6d4b\u8bd5\u4f7f\u7528\u6a21\u578b\u7684\u63d0\u4f9b\u5546\u91cd\u5199\u914d\u7f6e",
         "category": "equivalent",
         "status": "already-present",
         "reason": "ProviderConnectionTester.kt:127 testModel.findProvider(...)",
@@ -429,7 +2229,7 @@
       },
       {
         "sha": "e258d9de2",
-        "title": "perf(mediagen): generate / watch 默认轮询间隔由 15 秒改为 5 秒",
+        "title": "perf(mediagen): generate / watch \u9ed8\u8ba4\u8f6e\u8be2\u95f4\u9694\u7531 15 \u79d2\u6539\u4e3a 5 \u79d2",
         "category": "equivalent",
         "status": "already-present",
         "reason": "MediaGenerationManager.kt:56,73 interval=5.seconds",
@@ -437,10 +2237,10 @@
       },
       {
         "sha": "22b3473db",
-        "title": "feat(mediagen): 新增 APIMart 提供商",
+        "title": "feat(mediagen): \u65b0\u589e APIMart \u63d0\u4f9b\u5546",
         "category": "equivalent",
         "status": "already-present",
-        "reason": "apimart 提供者与测试逐字节相同；差异仅 runCatchingCancellable（RM-059）",
+        "reason": "apimart \u63d0\u4f9b\u8005\u4e0e\u6d4b\u8bd5\u9010\u5b57\u8282\u76f8\u540c\uff1b\u5dee\u5f02\u4ec5 runCatchingCancellable\uff08RM-059\uff09",
         "path": "mediagen/src/main/java/me/rerere/mediagen/provider/providers/apimart/ApiMartMediaGenerationProvider.kt"
       }
     ],
